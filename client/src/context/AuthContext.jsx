@@ -1,0 +1,61 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { authApi } from '../api/auth.api.js';
+import { usersApi } from '../api/users.api.js';
+import { markSignedIn } from '../utils/returningVisitor.js';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [isNewUser, setIsNewUser] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState(null);
+  const [initializing, setInitializing] = useState(true);
+
+  useEffect(() => {
+    Promise.allSettled([usersApi.getMe(), authApi.getConfig()]).then(([me, cfg]) => {
+      if (me.status === 'fulfilled') setUser(me.value.user);
+      if (cfg.status === 'fulfilled') setGoogleClientId(cfg.value.googleClientId);
+      setInitializing(false);
+    });
+  }, []);
+
+  /**
+   * Each sign-in method resolves to { user, isNewUser }. Setting the user makes the
+   * <GuestOnly> guard redirect away from login/register (see router/guards.jsx).
+   */
+  const handleSignIn = useCallback(async (promise) => {
+    const result = await promise;
+    setIsNewUser(Boolean(result.isNewUser));
+    setUser(result.user);
+    markSignedIn();
+    return result;
+  }, []);
+
+  const register = useCallback((credentials) => handleSignIn(authApi.register(credentials)), [handleSignIn]);
+  const login = useCallback((credentials) => handleSignIn(authApi.login(credentials)), [handleSignIn]);
+  const loginWithGoogle = useCallback((credential) => handleSignIn(authApi.loginWithGoogle(credential)), [handleSignIn]);
+
+  const logout = useCallback(async () => {
+    await authApi.logout().catch(() => {});
+    setUser(null);
+  }, []);
+
+  const updateProfile = useCallback(async (profile) => {
+    const { user: updated } = await usersApi.updateMe(profile);
+    setUser(updated);
+    return updated;
+  }, []);
+
+  const value = useMemo(
+    () => ({ user, isNewUser, initializing, googleClientId, register, login, loginWithGoogle, logout, updateProfile }),
+    [user, isNewUser, initializing, googleClientId, register, login, loginWithGoogle, logout, updateProfile],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
+  return ctx;
+}
