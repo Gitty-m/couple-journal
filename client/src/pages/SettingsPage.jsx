@@ -18,20 +18,26 @@ export default function SettingsPage() {
     <>
       <PageHeader title="הגדרות" backTo="/more" />
 
-      <h2 className="section-title">הפרופיל שלנו</h2>
-      <div className="card">
-        <ProfileForm onSaved={() => showToast('נשמר')} />
-      </div>
+      <div className="columns">
+        <section>
+          <h2 className="section-title">הפרופיל שלנו</h2>
+          <div className="card">
+            <ProfileForm onSaved={() => showToast('נשמר')} />
+          </div>
+        </section>
 
-      <h2 className="section-title">חשבון</h2>
-      <div className="card stack">
-        <div className="muted">
-          מחובר/ת כ־<span dir="ltr">{user.email}</span>
-          {user.hasGoogle && ' · דרך Google'}
-        </div>
-        <button type="button" className="btn ghost" onClick={handleLogout}>
-          התנתקות
-        </button>
+        <section>
+          <h2 className="section-title">חשבון</h2>
+          <div className="card stack">
+            <div className="muted">
+              מחובר/ת כ־<span dir="ltr">{user.email}</span>
+              {user.hasGoogle && ' · דרך Google'}
+            </div>
+            <button type="button" className="btn ghost" onClick={handleLogout}>
+              התנתקות
+            </button>
+          </div>
+        </section>
       </div>
     </>
   );

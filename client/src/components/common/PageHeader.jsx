@@ -10,7 +10,11 @@ export default function PageHeader({ title, action, onAction, backTo }) {
           {action}
         </button>
       )}
-      {backTo && <Link to={backTo}>חזרה</Link>}
+      {backTo && (
+        <Link to={backTo} className="back-link">
+          חזרה
+        </Link>
+      )}
     </div>
   );
 }

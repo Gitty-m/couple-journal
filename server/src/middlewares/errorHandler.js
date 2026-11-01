@@ -1,3 +1,4 @@
+import multer from 'multer';
 import { UniqueConstraintError, ValidationError } from 'sequelize';
 import { AppError } from '../utils/AppError.js';
 import { config } from '../config/index.js';
@@ -16,6 +17,8 @@ export function errorHandler(err, _req, res, _next) {
     error = AppError.badRequest('הנתונים שנשלחו אינם תקינים');
   } else if (err?.type === 'entity.parse.failed') {
     error = AppError.badRequest('גוף הבקשה אינו JSON תקין');
+  } else if (err instanceof multer.MulterError) {
+    error = AppError.badRequest(err.code === 'LIMIT_FILE_SIZE' ? 'הקובץ גדול מדי' : 'העלאת הקובץ נכשלה');
   }
 
   if (!(error instanceof AppError)) {

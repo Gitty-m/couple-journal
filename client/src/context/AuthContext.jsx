@@ -46,9 +46,27 @@ export function AuthProvider({ children }) {
     return updated;
   }, []);
 
+  /** Reloads the user, e.g. after pairing filled in their name. */
+  const refreshUser = useCallback(async () => {
+    const { user: fresh } = await usersApi.getMe();
+    setUser(fresh);
+    return fresh;
+  }, []);
+
   const value = useMemo(
-    () => ({ user, isNewUser, initializing, googleClientId, register, login, loginWithGoogle, logout, updateProfile }),
-    [user, isNewUser, initializing, googleClientId, register, login, loginWithGoogle, logout, updateProfile],
+    () => ({
+      user,
+      isNewUser,
+      initializing,
+      googleClientId,
+      register,
+      login,
+      loginWithGoogle,
+      logout,
+      updateProfile,
+      refreshUser,
+    }),
+    [user, isNewUser, initializing, googleClientId, register, login, loginWithGoogle, logout, updateProfile, refreshUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

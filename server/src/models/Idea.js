@@ -8,7 +8,8 @@ export class Idea extends Model {}
 Idea.init(
   {
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-    userId: { type: DataTypes.UUID, allowNull: false },
+    spaceId: { type: DataTypes.UUID, allowNull: false },
+    createdBy: { type: DataTypes.UUID, allowNull: true },
     category: {
       type: DataTypes.STRING(20),
       allowNull: false,
@@ -16,5 +17,5 @@ Idea.init(
     },
     text: { type: DataTypes.STRING(500), allowNull: false },
   },
-  { sequelize, modelName: 'Idea', tableName: 'ideas', indexes: [{ fields: ['user_id', 'category'] }] },
+  { sequelize, modelName: 'Idea', tableName: 'ideas', indexes: [{ fields: ['space_id', 'category'] }] },
 );

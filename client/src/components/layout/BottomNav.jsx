@@ -1,13 +1,11 @@
 import { NavLink, useLocation } from 'react-router-dom';
+import { MAIN_LINKS, MORE_LINKS } from './navigation.js';
 
-const LINKS = [
-  { to: '/', emoji: '🏠', label: 'בית', end: true },
-  { to: '/events', emoji: '📅', label: 'אירועים' },
-  null, // add button slot
-  { to: '/memories', emoji: '📸', label: 'חוויות' },
-  { to: '/more', emoji: '☰', label: 'עוד', match: ['/more', '/ideas', '/settings'] },
-];
+const [home, events, memories] = MAIN_LINKS;
+const more = { to: '/more', emoji: '☰', label: 'עוד', match: ['/more', ...MORE_LINKS.map((l) => l.to)] };
+const LINKS = [home, events, null /* add button slot */, memories, more];
 
+/** Phone navigation, fixed to the bottom of the screen. Hidden on desktop, where <Sidebar> takes over. */
 export default function BottomNav({ onAdd }) {
   const { pathname } = useLocation();
 

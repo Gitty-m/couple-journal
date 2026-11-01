@@ -1,3 +1,3 @@
-import { createResourceApi } from './resource.js';
+import { createSpaceResourceApi } from './resource.js';
 
-export const memoriesApi = createResourceApi('/memories');
+export const memoriesApi = createSpaceResourceApi('memories');

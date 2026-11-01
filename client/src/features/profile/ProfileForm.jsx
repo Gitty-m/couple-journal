@@ -1,23 +1,33 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { toIsoDate } from '../../utils/dates.js';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 
-/** Edits the couple's profile. Every field is optional. */
+/**
+ * Edits the user's name and the couple's details. Every field is optional.
+ * Once paired, the start date is shared (saved to the couple journal) and the partner's name comes from their own profile.
+ */
 export default function ProfileForm({ submitLabel = 'שמירה', onSaved, children }) {
   const { user, updateProfile } = useAuth();
+  const { coupleSpace, partner, relationshipStart, updateCoupleProfile } = useSpace();
   const [form, setForm] = useState({
     name: user.name ?? '',
     partnerName: user.partnerName ?? '',
-    relationshipStart: user.relationshipStart ?? '',
+    relationshipStart: relationshipStart ?? '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const save = useSubmit(async () => {
-    const updated = await updateProfile({ ...form, relationshipStart: form.relationshipStart || null });
-    onSaved?.(updated);
+    const start = form.relationshipStart || null;
+    if (coupleSpace) {
+      await updateCoupleProfile({ relationshipStart: start });
+      onSaved?.(await updateProfile({ name: form.name }));
+    } else {
+      onSaved?.(await updateProfile({ ...form, relationshipStart: start }));
+    }
   });
 
   return (
@@ -28,17 +38,19 @@ export default function ProfileForm({ submitLabel = 'שמירה', onSaved, child
         save.run();
       }}
     >
-      <div className="two">
+      <div className={partner ? undefined : 'two'}>
         <FormField label="השם שלך" maxLength={50} value={form.name} onChange={(e) => set({ name: e.target.value })} />
-        <FormField
-          label="בן/בת הזוג"
-          maxLength={50}
-          value={form.partnerName}
-          onChange={(e) => set({ partnerName: e.target.value })}
-        />
+        {!partner && (
+          <FormField
+            label="בן/בת הזוג"
+            maxLength={50}
+            value={form.partnerName}
+            onChange={(e) => set({ partnerName: e.target.value })}
+          />
+        )}
       </div>
       <FormField
-        label="מתי התחלתם להיות יחד?"
+        label={coupleSpace ? 'מתי התחלתם להיות יחד? (משותף לשניכם)' : 'מתי התחלתם להיות יחד?'}
         type="date"
         max={toIsoDate()}
         value={form.relationshipStart}

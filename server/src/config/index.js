@@ -31,4 +31,20 @@ export const config = Object.freeze({
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID || '',
   },
+
+  uploads: {
+    dir: process.env.UPLOADS_DIR || 'data/uploads',
+  },
+
+  // Optional: with an API key the photo import asks Claude to title and describe each moment.
+  ai: {
+    apiKey: process.env.ANTHROPIC_API_KEY || '',
+    model: process.env.AI_MODEL || 'claude-opus-5-5',
+  },
+
+  // Place names for photo locations come from OpenStreetMap's Nominatim (free, max 1 request/second).
+  geocoding: {
+    enabled: process.env.GEOCODING !== 'off',
+    userAgent: process.env.GEOCODING_USER_AGENT || 'zugi-couple-journal/0.1',
+  },
 });

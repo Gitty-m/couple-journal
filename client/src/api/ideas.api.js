@@ -1,10 +1,11 @@
 import { http } from './http.js';
-import { createResourceApi } from './resource.js';
+import { createSpaceResourceApi } from './resource.js';
 
-const resource = createResourceApi('/ideas');
+const resource = createSpaceResourceApi('ideas');
 
 export const ideasApi = {
   ...resource,
-  list: (category) => resource.list(category ? `?category=${encodeURIComponent(category)}` : ''),
-  getSuggestions: () => http.get('/ideas/suggestions'),
+  list: (spaceId, category) =>
+    resource.list(spaceId, category ? `?category=${encodeURIComponent(category)}` : ''),
+  getSuggestions: () => http.get('/idea-suggestions'),
 };

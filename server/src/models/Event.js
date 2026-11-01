@@ -8,7 +8,8 @@ export class Event extends Model {}
 Event.init(
   {
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
-    userId: { type: DataTypes.UUID, allowNull: false },
+    spaceId: { type: DataTypes.UUID, allowNull: false },
+    createdBy: { type: DataTypes.UUID, allowNull: true },
     type: {
       type: DataTypes.STRING(20),
       allowNull: false,
@@ -20,5 +21,5 @@ Event.init(
     yearly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
   },
-  { sequelize, modelName: 'Event', tableName: 'events', indexes: [{ fields: ['user_id'] }] },
+  { sequelize, modelName: 'Event', tableName: 'events', indexes: [{ fields: ['space_id'] }] },
 );

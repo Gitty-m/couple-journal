@@ -1,15 +1,16 @@
 import { Router } from 'express';
 import { eventController } from '../controllers/event.controller.js';
-import { requireAuth } from '../middlewares/requireAuth.js';
 import { validateBody } from '../middlewares/validate.js';
 import { createEventSchema, updateEventSchema } from '../validators/event.validator.js';
+import { moveToSpaceSchema } from '../validators/space.validator.js';
 
-const router = Router();
+// Mounted under /spaces/:spaceId, which already checked auth and membership.
+const router = Router({ mergeParams: true });
 
-router.use(requireAuth);
 router.get('/', eventController.list);
 router.post('/', validateBody(createEventSchema), eventController.create);
 router.patch('/:id', validateBody(updateEventSchema), eventController.update);
 router.delete('/:id', eventController.remove);
+router.post('/:id/move', validateBody(moveToSpaceSchema), eventController.move);
 
 export default router;

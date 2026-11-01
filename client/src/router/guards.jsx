@@ -15,6 +15,12 @@ export function RequireAuth() {
   return <Outlet />;
 }
 
+/** Where a sign-in should continue to, including the query string (e.g. /couple?code=...). */
+function requestedPath(location) {
+  const from = location.state?.from;
+  return from ? from.pathname + (from.search ?? '') : '/';
+}
+
 /**
  * Only signed-out users (login / register). Once someone signs in here, this is the
  * single place that decides where they go: new users to /welcome to fill in their
@@ -26,8 +32,9 @@ export function GuestOnly() {
 
   if (initializing) return <LoadingScreen />;
   if (user) {
-    const destination = isNewUser ? '/welcome' : (location.state?.from?.pathname ?? '/');
-    return <Navigate to={destination} replace />;
+    // New users fill in their profile first, then continue to what they asked for.
+    if (isNewUser) return <Navigate to="/welcome" replace state={{ next: requestedPath(location) }} />;
+    return <Navigate to={requestedPath(location)} replace />;
   }
   return <Outlet />;
 }

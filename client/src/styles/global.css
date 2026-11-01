@@ -398,6 +398,295 @@ button.row:hover, a.row:hover { border-color: var(--rose-2); }
 
 .nav { z-index: 40; }
 
+/* Spaces & couple pairing */
+.space-switch { margin-bottom: 18px; }
+.invite-partner { margin-top: 14px; }
+.row.plain { background: none; border: 0; padding: 0; }
+.stack > p.muted { margin: 0; }
+.form .hint { margin: -6px 0 0; font-size: .85rem; }
+.invite-code {
+  text-align: center; font-size: 1.9rem; font-weight: 600; letter-spacing: .25em;
+  color: var(--rose); background: var(--rose-soft); border-radius: 16px; padding: 14px 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------- Photos & photo import ---------- */
+.photo-thumbs { display: flex; gap: 6px; margin-top: 10px; }
+.photo-thumb {
+  position: relative; flex: 0 1 72px; aspect-ratio: 1; min-width: 0;
+  border-radius: 12px; overflow: hidden; background: var(--bg-2);
+}
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-more {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  background: rgba(0, 0, 0, .45); color: #fff; font-weight: 600;
+}
+.form > .photo-thumbs { margin-top: 0; }
+
+.import-cta { margin-bottom: 16px; }
+.import-pick, .import-progress { text-align: center; display: flex; flex-direction: column; gap: 12px; }
+.import-pick .em, .import-progress .em { font-size: 2.4rem; }
+.import-pick h2, .import-progress h2 { margin: 0; font-size: 1.15rem; }
+.import-pick p, .import-progress p { margin: 0; }
+.import-pick .check { justify-content: center; }
+.import-progress progress { width: 100%; accent-color: var(--rose); }
+.import-summary { margin: 0 0 14px; }
+.moment-draft { display: flex; flex-direction: column; gap: 10px; }
+.moment-draft .photo-thumbs { margin-top: 0; }
+.moment-draft .field { margin: 0; }
+.moment-draft.excluded { opacity: .55; }
+/* Stays in view above the bottom nav while scrolling through the moments */
+.import-actions {
+  position: sticky; bottom: 84px; display: flex; flex-direction: column; gap: 8px;
+  padding: 14px 0; margin-top: 8px;
+  background: linear-gradient(to top, var(--bg) 75%, transparent);
+}
+/* Faces found in an import: tap to choose who the couple is */
+.couple-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.couple-picker .face {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  border: 0; background: none; cursor: pointer; font: inherit; font-size: .72rem; color: var(--muted);
+}
+.couple-picker .face img {
+  width: 64px; height: 64px; border-radius: 50%; object-fit: cover;
+  border: 3px solid transparent; opacity: .55; transition: opacity .15s, border-color .15s;
+}
+.couple-picker .face.on img { border-color: var(--rose); opacity: 1; }
+.couple-picker .face.on { color: var(--rose); }
+.couple-filter { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; text-align: center; }
+
+a.btn { display: inline-block; text-align: center; text-decoration: none; }
+
+/* Folder picking needs a computer: hidden on touch devices (phones and tablets can't choose a folder) */
+@media (pointer: coarse) { .computer-only { display: none; } }
+
+/* ---------- Calendar ----------
+ * Sized by its own width (container queries), since it lives in a column on the home page:
+ * narrow → compact (emoji-only month, stacked week); wider → names in the month, a 7-column week.
+ */
+.calendar { container-type: inline-size; }
+
+.cal-toolbar { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+.cal-views { margin: 0; }
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-nav .icon-btn { font-size: 1.6rem; line-height: 1; }
+.cal-title { flex: 1; text-align: center; font-size: 1.1rem; font-weight: 600; }
+.cal-today { padding: 8px 14px; }
+
+/* An event inside a cell: a small pill with emoji + name */
+.cal-chip {
+  display: flex; align-items: center; gap: 5px; width: 100%; min-width: 0;
+  border: 0; border-radius: 8px; padding: 4px 8px; cursor: pointer;
+  background: var(--rose-soft); color: var(--rose); font-size: .85rem; text-align: start;
+}
+.cal-chip:hover { filter: brightness(.97); }
+.cal-chip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Month. Narrow cells are too small for names: emojis only, and tapping anywhere selects the day. */
+.cal-month {
+  background: var(--card); border: 1px solid var(--line);
+  border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px;
+}
+.cal-weekdays, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.cal-weekdays span { text-align: center; font-size: .75rem; color: var(--muted); padding: 4px 0 8px; }
+.cal-grid { gap: 4px; }
+.cal-cell { position: relative; min-height: 58px; padding: 28px 2px 4px; }
+.cal-day {
+  position: absolute; inset: 0; border: 0; border-radius: 12px; cursor: pointer;
+  background: none; color: inherit; font-size: .9rem;
+  display: flex; justify-content: center; align-items: flex-start; padding-top: 6px;
+}
+.cal-day:hover { background: var(--bg-2); }
+.cal-cell.outside { opacity: .4; }
+.cal-cell.today .cal-day { color: var(--rose); font-weight: 700; }
+.cal-cell.selected .cal-day { background: var(--rose-soft); box-shadow: inset 0 0 0 1.5px var(--rose-2); }
+.cal-chips {
+  position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px;
+  pointer-events: none;
+}
+.cal-month .cal-chip { width: auto; padding: 0; background: none; font-size: .8rem; }
+.cal-month .cal-chip-title { display: none; }
+.cal-more { font-size: .7rem; color: var(--muted); }
+
+/* Week: stacked days when narrow */
+.cal-week { display: flex; flex-direction: column; gap: 8px; }
+.cal-week-day {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px 12px;
+}
+.cal-week-day.today { border-color: var(--rose-2); }
+.cal-week-head {
+  flex: none; width: 64px; display: flex; flex-direction: column; align-items: center;
+  border: 0; border-radius: 14px; padding: 6px 0; cursor: pointer;
+  background: var(--bg-2); color: inherit;
+}
+.cal-week-head span { font-size: .72rem; color: var(--muted); }
+.cal-week-head b { font-size: 1.2rem; }
+.cal-week-day.today .cal-week-head { background: var(--rose-soft); color: var(--rose); }
+.cal-week-items { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.cal-add {
+  flex: none; width: 32px; height: 32px; border-radius: 10px; cursor: pointer;
+  border: 1px dashed var(--line); background: none; color: var(--muted); font-size: 1.1rem;
+}
+.cal-add:hover { border-color: var(--rose-2); color: var(--rose); }
+
+/* Year: small months */
+.cal-year { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.mini-month { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
+.mini-title {
+  display: block; width: 100%; border: 0; background: none; cursor: pointer; color: inherit;
+  font-weight: 600; font-size: .95rem; padding: 2px 4px 8px; text-align: start;
+}
+.mini-title:hover { color: var(--rose); }
+.mini-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 1px; text-align: center; }
+.mini-weekday { font-size: .62rem; color: var(--muted); padding-bottom: 2px; }
+.mini-day {
+  aspect-ratio: 1; border: 0; border-radius: 6px; padding: 0; cursor: pointer;
+  background: none; color: inherit; font-size: .7rem;
+}
+.mini-day:hover { background: var(--bg-2); }
+.mini-day.has-events { background: var(--rose); color: #fff; font-weight: 600; }
+.mini-day.today { box-shadow: inset 0 0 0 1.5px var(--rose); }
+
+@container (min-width: 480px) {
+  .cal-cell { min-height: 84px; padding: 32px 5px 5px; }
+  .cal-day { justify-content: flex-start; padding: 7px 10px; }
+  .cal-chips { flex-direction: column; flex-wrap: nowrap; pointer-events: auto; }
+  .cal-month .cal-chip { width: 100%; padding: 3px 6px; background: var(--rose-soft); font-size: .78rem; }
+  .cal-month .cal-chip-title { display: block; }
+
+  .cal-year { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .mini-day { font-size: .76rem; }
+}
+
+@container (min-width: 720px) {
+  .cal-toolbar { flex-direction: row; align-items: center; justify-content: space-between; gap: 24px; }
+  .cal-views { width: 320px; }
+  .cal-nav { flex: 1; max-width: 480px; }
+
+  .cal-week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cal-week-day { flex-direction: column; align-items: stretch; min-height: 360px; padding: 10px; }
+  .cal-week-head { width: auto; }
+  .cal-week-items { flex: 1; }
+  .cal-add { width: 100%; }
+
+  .cal-year { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------- Responsive ----------
+ * One app, two layouts, chosen by screen width:
+ * - Phone (default, < 768px): top bar + bottom nav, one column. Everything above is the phone design.
+ * - Tablet (768px+): wider content, lists and memories in a grid.
+ * - Desktop (1024px+): a sidebar replaces the top bar and bottom nav, content fills the screen.
+ */
+.sidebar, .auth-aside { display: none; }
+
+@media (min-width: 768px) {
+  .shell { max-width: 760px; padding-top: 28px; }
+
+  .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+
+  .timeline {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+    gap: 14px; align-items: start; padding-right: 0;
+  }
+  .timeline::before, .memory::before { display: none; }
+  .memory { margin-bottom: 0; }
+
+  .columns {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 0 24px; align-items: start;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
+  .phone-only, .nav { display: none; }
+  .shell { max-width: 1240px; width: 100%; padding: 40px 48px 56px; }
+  .import-actions { bottom: 0; }
+
+  /* Sidebar (on the right, since the page is RTL) */
+  .sidebar {
+    display: flex; flex-direction: column; gap: 18px;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 28px 20px;
+    background: color-mix(in srgb, var(--card) 72%, transparent);
+    backdrop-filter: blur(14px);
+    border-inline-end: 1px solid var(--line);
+  }
+  .sidebar .topbar { flex-direction: column; align-items: flex-start; gap: 6px; margin: 0; }
+  .sidebar .brand { font-size: 1.2rem; }
+  .sidebar .space-switch { margin: 0; }
+  .side-nav { display: flex; flex-direction: column; gap: 14px; }
+  .side-links { display: flex; flex-direction: column; gap: 4px; }
+  .side-links + .side-links { border-top: 1px solid var(--line); padding-top: 14px; }
+  .side-links a {
+    display: flex; align-items: center; gap: 12px;
+    padding: 10px 14px; border-radius: 14px;
+    color: var(--text); text-decoration: none; font-size: .95rem;
+    transition: background .15s;
+  }
+  .side-links a:hover { background: var(--bg-2); }
+  .side-links a.on { background: var(--rose-soft); color: var(--rose); font-weight: 500; }
+  .side-links .em { font-size: 1.15rem; }
+
+  /* Page chrome: the sidebar already links everywhere, so "back" links aren't needed */
+  .back-link { display: none; }
+  .page-header { margin: 0 4px 22px; }
+  .page-header h1 { font-size: 1.7rem; }
+  .columns > section > .section-title { margin-top: 0; }
+  .narrow { max-width: 560px; }
+
+  /* Home: counter and next event beside actions and upcoming */
+  .home-grid {
+    display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: 32px; align-items: start;
+  }
+  .home-grid > section > .section-title:first-child { margin-top: 0; }
+  .hero { padding: 44px 28px 36px; }
+  .hero .big { font-size: 4.4rem; }
+
+  /* Ideas: categories and "inspire me" stay in view beside the lists */
+  .ideas-layout {
+    display: grid; grid-template-columns: 340px minmax(0, 1fr);
+    gap: 32px; align-items: start;
+  }
+  .ideas-aside { position: sticky; top: 40px; }
+  .ideas-layout > div:last-child > .section-title:first-child { margin-top: 0; }
+
+  .toast { bottom: 32px; }
+
+  /* Sign-in: an intro panel beside the form */
+  .auth {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+    gap: 48px; max-width: 1080px; margin: 0 auto;
+    align-items: center; justify-items: stretch;
+  }
+  .auth .card { max-width: none; }
+  .auth .head .logo { display: none; } /* the side panel already shows it */
+  .auth-aside {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; justify-content: center; gap: 22px;
+    min-height: 540px; padding: 56px 48px; border-radius: 32px;
+    color: #fff; box-shadow: var(--shadow);
+    background: linear-gradient(135deg, #f07b8c 0%, #e8657a 45%, #d9577a 100%);
+  }
+  .auth-aside::before, .auth-aside::after {
+    content: ""; position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .12);
+  }
+  .auth-aside::before { width: 320px; height: 320px; top: -120px; left: -100px; }
+  .auth-aside::after { width: 220px; height: 220px; bottom: -90px; right: -60px; }
+  .auth-aside > * { position: relative; }
+  .auth-aside .logo { width: 92px; height: 92px; padding: 12px; background: #fff; border-radius: 26px; }
+  .auth-aside h2 { font-size: 2.3rem; font-weight: 700; }
+  .auth-aside ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 14px; font-size: 1.1rem; }
+  .auth-aside li { display: flex; align-items: center; gap: 12px; }
+  .auth-aside li span {
+    flex: none; width: 44px; height: 44px; border-radius: 14px;
+    display: grid; place-items: center; background: rgba(255, 255, 255, .2);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

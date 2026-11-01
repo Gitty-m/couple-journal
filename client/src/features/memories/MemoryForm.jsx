@@ -1,32 +1,47 @@
 import { useState } from 'react';
 import { memoriesApi } from '../../api/memories.api.js';
 import { MOODS } from '../../constants/ideas.js';
+import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { toIsoDate } from '../../utils/dates.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
+import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
+import PhotoThumbs from '../photos/PhotoThumbs.jsx';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 
 export default function MemoryForm({ memory = {}, onDone }) {
+  const { isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
+  const [shareWithCouple, setShareWithCouple] = useState(false);
   const [form, setForm] = useState({
     title: memory.title ?? '',
     date: memory.date ?? toIsoDate(),
     mood: memory.mood ?? MOODS[0],
     text: memory.text ?? '',
+    place: memory.place ?? '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const save = useSubmit(async () => {
-    await (isEdit ? memoriesApi.update(memory.id, form) : memoriesApi.create(form));
-    onDone('החוויה נשמרה 📸');
+    if (isEdit) {
+      await memoriesApi.update(memory.spaceId, memory.id, form);
+    } else {
+      await memoriesApi.create(spaceIdForNew(shareWithCouple), form);
+    }
+    onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי 💑' : 'החוויה נשמרה 📸');
   });
   const remove = useSubmit(async () => {
-    await memoriesApi.remove(memory.id);
+    await memoriesApi.remove(memory.spaceId, memory.id);
     onDone('החוויה נמחקה');
   });
+
+  // From the personal journal it's easy to miss that a shared item is the partner's too.
+  const deleteQuestion =
+    isPrivate && isSharedItem(memory) ? 'למחוק את החוויה? היא תימחק גם מהיומן הזוגי' : 'למחוק את החוויה?';
 
   return (
     <form
@@ -36,6 +51,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
         save.run();
       }}
     >
+      <PhotoThumbs photos={memory.photos} max={8} />
       <FormField
         label="מה עשיתם?"
         required
@@ -45,6 +61,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
         placeholder="למשל: שקיעה בחוף בית ינאי"
       />
       <FormField label="מתי?" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
+      <FormField label="איפה?" maxLength={120} value={form.place} onChange={(e) => set({ place: e.target.value })} />
       <ChoiceChips name="mood" label="איך היה?" options={MOOD_OPTIONS} value={form.mood} onChange={(mood) => set({ mood })} />
       <FormField
         label="כמה מילים לזכור"
@@ -53,16 +70,18 @@ export default function MemoryForm({ memory = {}, onDone }) {
         value={form.text}
         onChange={(e) => set({ text: e.target.value })}
       />
+      {!isEdit && <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />}
       <ErrorMessage error={save.error || remove.error} />
       <button className="btn block" disabled={save.pending}>
         {save.pending ? 'שומר...' : 'שמירה'}
       </button>
+      <ShareToCoupleButton item={memory} api={memoriesApi} onDone={onDone} />
       {isEdit && (
         <button
           type="button"
           className="btn danger block"
           disabled={remove.pending}
-          onClick={() => window.confirm('למחוק את החוויה?') && remove.run()}
+          onClick={() => window.confirm(deleteQuestion) && remove.run()}
         >
           מחיקה
         </button>

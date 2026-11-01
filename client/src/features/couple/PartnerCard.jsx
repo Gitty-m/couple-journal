@@ -1,0 +1,40 @@
+import { coupleApi } from '../../api/couple.api.js';
+import { useSpace } from '../../context/SpaceContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+import { useSubmit } from '../../hooks/useSubmit.js';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+
+const DISCONNECT_CONFIRM =
+  'לנתק את היומן הזוגי?\nהיומן המשותף יוסתר משניכם אבל יישמר — אם תתחברו שוב, הכל יחזור.';
+
+export default function PartnerCard() {
+  const { partner, reloadSpaces } = useSpace();
+  const showToast = useToast();
+
+  const disconnect = useSubmit(async () => {
+    await coupleApi.disconnect();
+    await reloadSpaces();
+    showToast('היומן הזוגי נותק');
+  });
+
+  return (
+    <div className="card stack">
+      <div className="row plain">
+        <span className="badge">💑</span>
+        <span className="body">
+          <span className="title">מחוברים עם {partner?.name || 'בן/בת הזוג'}</span>
+          <span className="sub">שניכם רואים ומעדכנים את אותו יומן. מה שב"שלי" נשאר רק אצלך.</span>
+        </span>
+      </div>
+      <ErrorMessage error={disconnect.error} />
+      <button
+        type="button"
+        className="btn danger block"
+        disabled={disconnect.pending}
+        onClick={() => window.confirm(DISCONNECT_CONFIRM) && disconnect.run()}
+      >
+        ניתוק היומן הזוגי
+      </button>
+    </div>
+  );
+}

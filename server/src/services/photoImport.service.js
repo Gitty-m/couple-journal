@@ -1,0 +1,88 @@
+import { Memory, Photo, sequelize } from '../models/index.js';
+import { AppError } from '../utils/AppError.js';
+import { mapWithConcurrency } from '../utils/concurrency.js';
+import { aiDescriber } from './aiDescriber.service.js';
+import { geocodingService } from './geocoding.service.js';
+import { photoService } from './photo.service.js';
+import { photoStorage } from './photoStorage.service.js';
+import { centerOf, mergeSessions, samplePhotos, splitIntoSessions } from './photoMoments.js';
+
+/** Photos Claude sees per moment, and how many moments are described at the same time. */
+const AI_PHOTOS_PER_MOMENT = 3;
+const AI_CONCURRENCY = 3;
+const DEFAULT_MOOD = '❤️';
+
+/** A title from the place alone, for when AI is off or didn't answer. */
+function fallbackDescription({ place, date, endDate }) {
+  let title = 'רגע ביחד';
+  if (place) title = endDate !== date ? `טיול ב${place}` : `יום ב${place}`;
+  return { title, text: '', mood: DEFAULT_MOOD };
+}
+
+async function describe(moment) {
+  const previews = await Promise.all(
+    samplePhotos(moment.photos, AI_PHOTOS_PER_MOMENT).map((photo) => photoStorage.read(photo.id, 'thumb')),
+  );
+  const facts = { date: moment.date, endDate: moment.endDate, place: moment.place, photoCount: moment.photos.length };
+  return (await aiDescriber.describeMoment(facts, previews)) ?? fallbackDescription(moment);
+}
+
+/**
+ * Builds a retroactive journal from uploaded photos: groups them into moments by when and where they were taken,
+ * names the places, and suggests a memory for each moment. Nothing is saved until the user approves (save).
+ */
+export const photoImportService = {
+  async plan(space, photoIds) {
+    const photos = await photoService.findStaged(space, photoIds);
+    const dated = photos.filter((p) => p.takenAt && p.takenOn);
+    const undatedPhotoIds = photos.filter((p) => !dated.includes(p)).map((p) => p.id);
+
+    const sessions = splitIntoSessions(dated);
+    await Promise.all(
+      sessions.map(async (session) => {
+        const center = centerOf(session.photos);
+        session.place = center ? await geocodingService.placeName(center.latitude, center.longitude) : null;
+      }),
+    );
+
+    const moments = mergeSessions(sessions).map((m) => ({
+      photos: m.photos,
+      place: m.place,
+      date: m.photos[0].takenOn,
+      endDate: m.photos.at(-1).takenOn,
+    }));
+    const descriptions = await mapWithConcurrency(moments, AI_CONCURRENCY, describe);
+
+    return {
+      aiEnabled: aiDescriber.isEnabled(),
+      undatedPhotoIds,
+      moments: moments.map((m, i) => ({
+        date: m.date,
+        endDate: m.endDate,
+        place: m.place,
+        ...descriptions[i],
+        photoIds: m.photos.map((p) => p.id),
+      })),
+    };
+  },
+
+  /** Saves the approved moments as memories with their photos, and deletes the photos left out. */
+  async save(space, userId, { moments, discardPhotoIds }) {
+    const usedIds = moments.flatMap((m) => m.photoIds);
+    if (new Set(usedIds).size !== usedIds.length) throw AppError.badRequest('אותה תמונה הופיעה בשני רגעים');
+
+    const created = await sequelize.transaction(async (transaction) => {
+      const staged = await photoService.findStaged(space, usedIds, { transaction });
+      if (staged.length !== usedIds.length) throw AppError.badRequest('חלק מהתמונות כבר לא זמינות, נסו לייבא שוב');
+
+      for (const { photoIds, ...fields } of moments) {
+        const memory = await Memory.create({ ...fields, spaceId: space.id, createdBy: userId }, { transaction });
+        await Photo.update({ memoryId: memory.id }, { where: { id: photoIds }, transaction });
+      }
+      return moments.length;
+    });
+
+    await photoService.removeStaged(space, discardPhotoIds);
+    return { created };
+  },
+};

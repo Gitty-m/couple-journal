@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import { coupleController } from '../controllers/couple.controller.js';
+import { requireAuth } from '../middlewares/requireAuth.js';
+import { validateBody } from '../middlewares/validate.js';
+import { authLimiter } from '../middlewares/rateLimiters.js';
+import { joinCoupleSchema, updateCoupleSchema } from '../validators/couple.validator.js';
+
+const router = Router();
+
+router.use(requireAuth);
+router.post('/invite', coupleController.createInvite);
+router.post('/join', authLimiter, validateBody(joinCoupleSchema), coupleController.join);
+router.patch('/', validateBody(updateCoupleSchema), coupleController.update);
+router.delete('/', coupleController.disconnect);
+
+export default router;

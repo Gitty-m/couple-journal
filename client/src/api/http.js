@@ -8,13 +8,15 @@ export class ApiError extends Error {
 }
 
 async function request(method, path, body) {
+  // FormData (file uploads) is sent as multipart; the browser sets its Content-Type with the boundary.
+  const isForm = body instanceof FormData;
   let response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      headers: body && !isForm ? { 'Content-Type': 'application/json' } : undefined,
+      body: body && !isForm ? JSON.stringify(body) : body,
     });
   } catch {
     throw new ApiError('אין חיבור לשרת, בדקו את החיבור ונסו שוב', 0);
@@ -32,6 +34,5 @@ async function request(method, path, body) {
 export const http = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
-  patch: (path, body) => request('PATCH', path, body),
-  delete: (path) => request('DELETE', path),
+  patch: (path, body) => request('PATCH', path, body),  delete: (path) => request('DELETE', path),
 };

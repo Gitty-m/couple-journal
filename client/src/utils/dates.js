@@ -78,14 +78,72 @@ export function pastEvents(events) {
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
-/** How many years a yearly event marks on its next occurrence (e.g. 5th anniversary). */
-export function occurrenceNumber(event) {
-  if (!event.yearly) return 0;
-  return event.next.getFullYear() - parseIsoDate(event.date).getFullYear();
-}
-
 export function relativeDayLabel(daysLeft) {
   if (daysLeft === 0) return 'היום!';
   if (daysLeft === 1) return 'מחר';
   return `בעוד ${daysLeft} ימים`;
+}
+
+/* ---------- Calendar ---------- */
+
+export function addDays(date, days) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/** Same day of the month `months` later, clamped to the month's length (Jan 31 + 1 month → Feb 28). */
+export function addMonths(date, months) {
+  const target = new Date(date.getFullYear(), date.getMonth() + months, 1);
+  const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), lastDay));
+}
+
+export function isSameDay(a, b) {
+  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+}
+
+/** Weeks start on Sunday, as in Israel. */
+export function startOfWeek(date) {
+  return addDays(date, -date.getDay());
+}
+
+/** The 6 weeks (42 days) shown for a month, starting on the Sunday on or before the 1st. */
+export function monthGridDays(year, month) {
+  const first = startOfWeek(new Date(year, month, 1));
+  return Array.from({ length: 42 }, (_, i) => addDays(first, i));
+}
+
+/** A yearly event's date in `year`; Feb 29 falls on Feb 28 in other years. */
+function dateInYear(base, year) {
+  const date = new Date(year, base.getMonth(), base.getDate());
+  return date.getMonth() === base.getMonth() ? date : new Date(year, base.getMonth() + 1, 0);
+}
+
+/**
+ * Every date an event happens on between `start` and `end` (inclusive), soonest first, as
+ * { event, date }. Yearly events repeat every year from their original date onwards.
+ */
+export function occurrencesBetween(events, start, end) {
+  const occurrences = [];
+  for (const event of events) {
+    const base = parseIsoDate(event.date);
+    if (!event.yearly) {
+      if (base >= start && base <= end) occurrences.push({ event, date: base });
+      continue;
+    }
+    for (let year = Math.max(start.getFullYear(), base.getFullYear()); year <= end.getFullYear(); year++) {
+      const date = dateInYear(base, year);
+      if (date >= start && date <= end) occurrences.push({ event, date });
+    }
+  }
+  return occurrences.sort((a, b) => a.date - b.date);
+}
+
+/** Occurrences grouped by day, keyed by YYYY-MM-DD. */
+export function groupByDay(occurrences) {
+  const byDay = new Map();
+  for (const occurrence of occurrences) {
+    const key = toIsoDate(occurrence.date);
+    byDay.set(key, [...(byDay.get(key) ?? []), occurrence]);
+  }
+  return byDay;
 }

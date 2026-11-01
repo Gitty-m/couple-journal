@@ -1,14 +1,14 @@
 import { ideaService } from '../services/idea.service.js';
-import { createUserOwnedCrudController } from './userOwnedCrud.controller.js';
+import { createSpaceScopedCrudController } from './spaceScopedCrud.controller.js';
 
-const crud = createUserOwnedCrudController(ideaService);
+const crud = createSpaceScopedCrudController(ideaService);
 
 export const ideaController = {
   ...crud,
 
   async list(req, res) {
     const category = typeof req.query.category === 'string' ? req.query.category : undefined;
-    res.json(await ideaService.list(req.user.id, category));
+    res.json(await ideaService.list(req.space, req.user.id, category));
   },
 
   suggestions(_req, res) {

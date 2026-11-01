@@ -1,14 +1,15 @@
 import { Link } from 'react-router-dom';
 import { eventsApi } from '../api/events.api.js';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
-import { relativeDayLabel, upcomingEvents } from '../utils/dates.js';
+import { relativeDayLabel, toIsoDate, upcomingEvents } from '../utils/dates.js';
 import TogetherHero from '../features/couple/TogetherHero.jsx';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
+import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
 import NextEventCard from '../features/events/NextEventCard.jsx';
-import EventRow from '../features/events/EventRow.jsx';
-import EmptyState from '../components/common/EmptyState.jsx';
+import Calendar from '../features/calendar/Calendar.jsx';
 
 const REMINDER_DAYS = 7;
 
@@ -22,56 +23,67 @@ const QUICK_ACTIONS = [
 export default function HomePage() {
   const { user } = useAuth();
   const { openDialog, dataVersion } = useAppLayout();
-  const { data: events } = useAsyncData(() => eventsApi.list(), [dataVersion]);
+  const { currentSpace, coupleSpace, partner, relationshipStart } = useSpace();
+  const { data: events } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id, dataVersion]);
 
   const upcoming = upcomingEvents(events ?? []);
-  const [next, ...later] = upcoming;
+  const [next] = upcoming;
   const soon = upcoming.filter((e) => e.daysLeft <= REMINDER_DAYS);
 
+  // One column on phones; on desktop the counter and next event sit beside the actions and calendar.
   return (
-    <>
-      {user.relationshipStart ? (
-        <TogetherHero name={user.name} partnerName={user.partnerName} since={user.relationshipStart} />
-      ) : (
-        <CompleteProfileCard />
-      )}
+    <div className="home-grid">
+      <section>
+        {relationshipStart ? (
+          <TogetherHero
+            name={user.name}
+            partnerName={partner?.name ?? user.partnerName}
+            since={relationshipStart}
+          />
+        ) : (
+          <CompleteProfileCard />
+        )}
 
-      {soon.length > 0 && (
-        <div className="banner" role="status">
-          <span aria-hidden="true">🔔</span>
-          <div>
-            {soon.map((e, i) => (
-              <span key={e.id}>
-                {i > 0 && ' · '}
-                <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
-              </span>
-            ))}
+        {!coupleSpace && <InvitePartnerCard />}
+
+        {soon.length > 0 && (
+          <div className="banner" role="status">
+            <span aria-hidden="true">🔔</span>
+            <div>
+              {soon.map((e, i) => (
+                <span key={e.id}>
+                  {i > 0 && ' · '}
+                  <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
+                </span>
+              ))}
+            </div>
           </div>
+        )}
+
+        {events && <NextEventCard event={next} onAdd={() => openDialog('event')} />}
+      </section>
+
+      <section>
+        <h2 className="section-title">מה עושים?</h2>
+        <div className="quick">
+          {QUICK_ACTIONS.map((a) => (
+            <button key={a.kind} type="button" onClick={() => openDialog(a.kind)}>
+              <span className="em" aria-hidden="true">{a.emoji}</span>
+              {a.label}
+            </button>
+          ))}
         </div>
-      )}
 
-      {events && <NextEventCard event={next} onAdd={() => openDialog('event')} />}
-
-      <h2 className="section-title">מה עושים?</h2>
-      <div className="quick">
-        {QUICK_ACTIONS.map((a) => (
-          <button key={a.kind} type="button" onClick={() => openDialog(a.kind)}>
-            <span className="em" aria-hidden="true">{a.emoji}</span>
-            {a.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="section-title">
-        <h2>בקרוב</h2>
-        <Link to="/events">הכל</Link>
-      </div>
-      <div className="list">
-        {later.slice(0, 3).map((e) => (
-          <EventRow key={e.id} event={e} onClick={() => openDialog('event', e)} />
-        ))}
-        {events && later.length === 0 && <EmptyState>אין עוד אירועים בקרוב</EmptyState>}
-      </div>
-    </>
+        <div className="section-title">
+          <h2>לוח שנה</h2>
+          <Link to="/events">כל האירועים</Link>
+        </div>
+        <Calendar
+          events={events ?? []}
+          onOpen={(event) => openDialog('event', event)}
+          onAdd={(date) => openDialog('event', { date: toIsoDate(date), type: 'other' })}
+        />
+      </section>
+    </div>
   );
 }

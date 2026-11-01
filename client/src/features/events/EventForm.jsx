@@ -2,18 +2,24 @@ import { useState } from 'react';
 import { eventsApi } from '../../api/events.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
+import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 
 const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({ value, label: `${t.emoji} ${t.label}` }));
 
 /** Create or edit an event. `event` may be an existing event or a preset like { type: 'date' }. */
 export default function EventForm({ event = {}, onDone }) {
   const { user } = useAuth();
+  const { partner, isPrivate, isSharedItem, spaceIdForNew } = useSpace();
+  const partnerName = partner?.name ?? user?.partnerName;
   const isEdit = Boolean(event.id);
   const initialType = event.type ?? 'anniversary';
+  const [shareWithCouple, setShareWithCouple] = useState(false);
 
   const [form, setForm] = useState({
     type: initialType,
@@ -25,13 +31,21 @@ export default function EventForm({ event = {}, onDone }) {
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
 
   const save = useSubmit(async () => {
-    await (isEdit ? eventsApi.update(event.id, form) : eventsApi.create(form));
-    onDone('נשמר 💕');
+    if (isEdit) {
+      await eventsApi.update(event.spaceId, event.id, form);
+    } else {
+      await eventsApi.create(spaceIdForNew(shareWithCouple), form);
+    }
+    onDone(shareWithCouple ? 'נשמר ושותף ביומן הזוגי 💑' : 'נשמר 💕');
   });
   const remove = useSubmit(async () => {
-    await eventsApi.remove(event.id);
+    await eventsApi.remove(event.spaceId, event.id);
     onDone('האירוע נמחק');
   });
+
+  // From the personal journal it's easy to miss that a shared item is the partner's too.
+  const deleteQuestion =
+    isPrivate && isSharedItem(event) ? 'למחוק את האירוע? הוא יימחק גם מהיומן הזוגי' : 'למחוק את האירוע?';
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -53,7 +67,7 @@ export default function EventForm({ event = {}, onDone }) {
         maxLength={100}
         value={form.title}
         onChange={(e) => set({ title: e.target.value })}
-        placeholder={user?.partnerName ? `למשל: יום ההולדת של ${user.partnerName}` : 'למשל: יום הנישואין שלנו'}
+        placeholder={partnerName ? `למשל: יום ההולדת של ${partnerName}` : 'למשל: יום הנישואין שלנו'}
       />
       <FormField label="תאריך" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
       <label className="check">
@@ -68,16 +82,24 @@ export default function EventForm({ event = {}, onDone }) {
         onChange={(e) => set({ notes: e.target.value })}
         placeholder="רעיון למתנה, שם מסעדה..."
       />
+      {!isEdit && (
+        <ShareWithCoupleField
+          checked={shareWithCouple}
+          onChange={setShareWithCouple}
+          suggest={EVENT_TYPES[form.type].couple}
+        />
+      )}
       <ErrorMessage error={save.error || remove.error} />
       <button className="btn block" disabled={save.pending}>
         {save.pending ? 'שומר...' : 'שמירה'}
       </button>
+      <ShareToCoupleButton item={event} api={eventsApi} onDone={onDone} />
       {isEdit && (
         <button
           type="button"
           className="btn danger block"
           disabled={remove.pending}
-          onClick={() => window.confirm('למחוק את האירוע?') && remove.run()}
+          onClick={() => window.confirm(deleteQuestion) && remove.run()}
         >
           מחיקת האירוע
         </button>

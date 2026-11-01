@@ -1,4 +1,4 @@
 import { eventService } from '../services/event.service.js';
-import { createUserOwnedCrudController } from './userOwnedCrud.controller.js';
+import { createSpaceScopedCrudController } from './spaceScopedCrud.controller.js';
 
-export const eventController = createUserOwnedCrudController(eventService);
+export const eventController = createSpaceScopedCrudController(eventService);

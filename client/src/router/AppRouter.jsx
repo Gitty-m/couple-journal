@@ -7,8 +7,10 @@ import WelcomePage from '../pages/WelcomePage.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import EventsPage from '../pages/EventsPage.jsx';
 import MemoriesPage from '../pages/MemoriesPage.jsx';
+import PhotoImportPage from '../pages/PhotoImportPage.jsx';
 import IdeasPage from '../pages/IdeasPage.jsx';
 import MorePage from '../pages/MorePage.jsx';
+import CouplePage from '../pages/CouplePage.jsx';
 import SettingsPage from '../pages/SettingsPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 
@@ -26,8 +28,10 @@ export default function AppRouter() {
           <Route index element={<HomePage />} />
           <Route path="/events" element={<EventsPage />} />
           <Route path="/memories" element={<MemoriesPage />} />
+          <Route path="/memories/import" element={<PhotoImportPage />} />
           <Route path="/ideas" element={<IdeasPage />} />
           <Route path="/more" element={<MorePage />} />
+          <Route path="/couple" element={<CouplePage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Route>

@@ -1,21 +1,28 @@
 import { useState } from 'react';
 import { ideasApi } from '../api/ideas.api.js';
 import { IDEA_CATEGORIES } from '../constants/ideas.js';
+import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 
-function IdeaRow({ emoji, text, onCopy, onDelete }) {
+function IdeaRow({ emoji, text, label, onCopy, onShare, onDelete }) {
   return (
     <div className="row">
       <span className="badge">{emoji}</span>
       <span className="body">
         <span className="title light">{text}</span>
+        {label && <span className="sub">{label}</span>}
       </span>
       {onCopy && (
         <button type="button" className="icon-btn" onClick={onCopy} aria-label="העתקה">
           📋
+        </button>
+      )}
+      {onShare && (
+        <button type="button" className="icon-btn" onClick={onShare} aria-label="שיתוף ביומן הזוגי">
+          💑
         </button>
       )}
       {onDelete && (
@@ -30,11 +37,12 @@ function IdeaRow({ emoji, text, onCopy, onDelete }) {
 export default function IdeasPage() {
   const { openDialog, refreshData, dataVersion } = useAppLayout();
   const showToast = useToast();
+  const { currentSpace, coupleSpace, isPrivate, isSharedItem, itemLabel } = useSpace();
   const [tab, setTab] = useState('dates');
   const [picked, setPicked] = useState(null);
 
   const { data: suggestions } = useAsyncData(() => ideasApi.getSuggestions(), []);
-  const { data: mine } = useAsyncData(() => ideasApi.list(tab), [tab, dataVersion]);
+  const { data: mine } = useAsyncData(() => ideasApi.list(currentSpace.id, tab), [currentSpace.id, tab, dataVersion]);
 
   const category = IDEA_CATEGORIES[tab];
   const builtIn = suggestions?.[tab] ?? [];
@@ -50,10 +58,20 @@ export default function IdeasPage() {
     showToast('הברכה הועתקה 💌');
   };
 
-  const remove = async (id) => {
-    await ideasApi.remove(id);
+  const remove = async (idea) => {
+    await ideasApi.remove(idea.spaceId, idea.id);
     refreshData();
   };
+
+  // Personal ideas can be shared with the partner once the couple is paired.
+  const share =
+    isPrivate
+      ? async (idea) => {
+          await ideasApi.move(idea.spaceId, idea.id, coupleSpace.id);
+          refreshData();
+          showToast('שותף ביומן הזוגי 💑');
+        }
+      : null;
 
   const selectTab = (key) => {
     setTab(key);
@@ -66,56 +84,65 @@ export default function IdeasPage() {
     <>
       <PageHeader title="רעיונות" backTo="/more" />
 
-      <div className="tabs" role="tablist">
-        {Object.entries(IDEA_CATEGORIES).map(([key, c]) => (
-          <button
-            key={key}
-            type="button"
-            role="tab"
-            aria-selected={key === tab}
-            className={key === tab ? 'on' : undefined}
-            onClick={() => selectTab(key)}
-          >
-            {c.emoji} {c.title}
-          </button>
-        ))}
-      </div>
-
-      <div className="card idea-pick">
-        <div className="em" aria-hidden="true">{category.emoji}</div>
-        <h3 aria-live="polite">{picked ?? 'צריכים השראה?'}</h3>
-        <button type="button" className="btn" onClick={shuffle}>
-          🎲 הגרילו לי רעיון
-        </button>
-      </div>
-
-      {own.length > 0 && (
-        <>
-          <h2 className="section-title">שלנו</h2>
-          <div className="list">
-            {own.map((idea) => (
-              <IdeaRow
-                key={idea.id}
-                emoji={category.emoji}
-                text={idea.text}
-                onCopy={onCopy && (() => onCopy(idea.text))}
-                onDelete={() => remove(idea.id)}
-              />
+      {/* On desktop the categories and the "inspire me" card stay beside the lists. */}
+      <div className="ideas-layout">
+        <div className="ideas-aside">
+          <div className="tabs" role="tablist">
+            {Object.entries(IDEA_CATEGORIES).map(([key, c]) => (
+              <button
+                key={key}
+                type="button"
+                role="tab"
+                aria-selected={key === tab}
+                className={key === tab ? 'on' : undefined}
+                onClick={() => selectTab(key)}
+              >
+                {c.emoji} {c.title}
+              </button>
             ))}
           </div>
-        </>
-      )}
 
-      <div className="section-title">
-        <h2>{category.title} מומלצים</h2>
-        <button type="button" className="link-btn" onClick={() => openDialog('idea', { category: tab })}>
-          + רעיון משלנו
-        </button>
-      </div>
-      <div className="list">
-        {builtIn.map((text) => (
-          <IdeaRow key={text} emoji={category.emoji} text={text} onCopy={onCopy && (() => onCopy(text))} />
-        ))}
+          <div className="card idea-pick">
+            <div className="em" aria-hidden="true">{category.emoji}</div>
+            <h3 aria-live="polite">{picked ?? 'צריכים השראה?'}</h3>
+            <button type="button" className="btn" onClick={shuffle}>
+              🎲 הגרילו לי רעיון
+            </button>
+          </div>
+        </div>
+
+        <div>
+          {own.length > 0 && (
+            <>
+              <h2 className="section-title">{isPrivate ? 'שלי' : 'שלנו'}</h2>
+              <div className="list list-grid">
+                {own.map((idea) => (
+                  <IdeaRow
+                    key={idea.id}
+                    emoji={category.emoji}
+                    text={idea.text}
+                    label={itemLabel(idea)}
+                    onCopy={onCopy && (() => onCopy(idea.text))}
+                    onShare={share && !isSharedItem(idea) ? () => share(idea) : null}
+                    onDelete={() => remove(idea)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
+
+          <div className="section-title">
+            <h2>{category.title} מומלצים</h2>
+            <button type="button" className="link-btn" onClick={() => openDialog('idea', { category: tab })}>
+              {isPrivate ? '+ רעיון משלי' : '+ רעיון משלנו'}
+            </button>
+          </div>
+          <div className="list list-grid">
+            {builtIn.map((text) => (
+              <IdeaRow key={text} emoji={category.emoji} text={text} onCopy={onCopy && (() => onCopy(text))} />
+            ))}
+          </div>
+        </div>
       </div>
     </>
   );

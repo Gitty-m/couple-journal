@@ -1,8 +1,8 @@
 import { Idea } from '../models/index.js';
 import { IDEA_SUGGESTIONS } from '../data/ideaSuggestions.js';
-import { createUserOwnedCrudService } from './userOwnedCrud.service.js';
+import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 
-const crud = createUserOwnedCrudService(Idea, {
+const crud = createSpaceScopedCrudService(Idea, {
   order: [['createdAt', 'DESC']],
   notFoundMessage: 'הרעיון לא נמצא',
 });
@@ -10,8 +10,8 @@ const crud = createUserOwnedCrudService(Idea, {
 export const ideaService = {
   ...crud,
 
-  list(userId, category) {
-    return crud.list(userId, category ? { category } : {});
+  list(space, userId, category) {
+    return crud.list(space, userId, category ? { category } : {});
   },
 
   getSuggestions() {

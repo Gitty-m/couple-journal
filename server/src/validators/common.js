@@ -20,5 +20,13 @@ export const optionalText = (max) =>
     .nullable()
     .optional();
 
+/** A date that isn't in the future (YYYY-MM-DD). */
+export const pastIsoDate = isoDate.refine(
+  (v) => v <= new Date().toISOString().slice(0, 10),
+  'התאריך לא יכול להיות בעתיד',
+);
+
 export const requiredText = (max, message = 'שדה חובה') =>
   z.string({ required_error: message }).trim().min(1, message).max(max, `עד ${max} תווים`);
+
+export const uuid = z.string().uuid('מזהה לא תקין');
