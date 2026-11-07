@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-/** Open modals, innermost last: Escape closes only the top one, and the page scrolls again when all are closed. */
+/** Open layers (modals, the photo viewer), innermost last: Escape closes only the top one, and the page scrolls again when all are closed. */
 const stack = [];
 
-export default function Modal({ title, onClose, children }) {
+/** Makes the calling component a layer over the page: the page behind stops scrolling, and Escape closes the top layer. */
+export function useModalLayer(onClose) {
   const token = useRef({});
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -21,6 +22,10 @@ export default function Modal({ title, onClose, children }) {
       if (stack.length === 0) document.body.style.overflow = '';
     };
   }, []);
+}
+
+export default function Modal({ title, onClose, children }) {
+  useModalLayer(onClose);
 
   return createPortal(
     <div className="modal">

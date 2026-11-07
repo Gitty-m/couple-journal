@@ -421,7 +421,56 @@ button.row:hover, a.row:hover { border-color: var(--rose-2); }
   position: absolute; inset: 0; display: grid; place-items: center;
   background: rgba(0, 0, 0, .45); color: #fff; font-weight: 600;
 }
+button.photo-thumb { border: 0; padding: 0; font: inherit; color: inherit; cursor: zoom-in; }
+button.photo-thumb:hover img { transform: scale(1.05); }
+button.photo-thumb img { transition: transform .2s; }
+button.photo-thumb:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
 .form > .photo-thumbs { margin-top: 0; }
+
+/* A memory card: the button's layer covers the whole card (it opens the memory), the photos sit above it */
+.memory-open {
+  display: block; width: 100%; padding: 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: start; cursor: pointer;
+}
+.memory-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
+.memory-open:focus-visible { outline: none; }
+.memory-open:focus-visible::after { outline: 2px solid var(--rose); outline-offset: 2px; }
+.memory .photo-thumbs { position: relative; z-index: 1; pointer-events: none; }
+.memory .photo-thumb { pointer-events: auto; }
+
+/* Photos shown large (PhotoLightbox) */
+.lightbox { position: fixed; inset: 0; z-index: 90; background: rgba(12, 8, 10, .94); color: #fff; animation: fade .2s ease-out; }
+.lightbox-track {
+  position: absolute; inset: 0; display: flex; overflow-x: auto; overscroll-behavior: contain;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+}
+.lightbox-track::-webkit-scrollbar { display: none; }
+.lightbox-slide {
+  flex: 0 0 100%; display: flex; align-items: center; justify-content: center;
+  padding: 68px 16px 24px; scroll-snap-align: center; scroll-snap-stop: always;
+}
+.lightbox-slide img {
+  display: block; max-width: 100%; max-height: 100%; border-radius: 8px;
+  background: center / cover no-repeat; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); user-select: none;
+}
+/* With the photo's size known, its box is the size it will show at, before it loads (the preview fills it) */
+.lightbox-slide img.sized {
+  max-height: none; height: auto; aspect-ratio: var(--ratio);
+  width: min(100%, calc((100vh - 92px) * var(--ratio)));
+  width: min(100%, calc((100dvh - 92px) * var(--ratio)));
+}
+.lightbox-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: linear-gradient(rgba(0, 0, 0, .55), transparent); pointer-events: none;
+}
+.lightbox-bar > * { pointer-events: auto; }
+.lightbox-count { font-size: .85rem; opacity: .85; direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+.lightbox-caption { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lightbox-close {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; border: 0; cursor: pointer;
+  background: rgba(255, 255, 255, .14); color: #fff; font-size: 1.05rem;
+}
+.lightbox-close:hover { background: rgba(255, 255, 255, .26); }
 
 /* Previous / next over a row of photos (SlideArrows): the page is RTL, so "next" is on the left.
    The buttons are LTR so their arrows aren't mirrored, hence physical sides rather than inline-start/end. */
@@ -435,6 +484,7 @@ button.row:hover, a.row:hover { border-color: var(--rose-2); }
 .slide-arrow.at-end { opacity: 0; cursor: default; }
 .slide-arrow-prev { right: 10px; }
 .slide-arrow-next { left: 10px; }
+.lightbox .slide-arrow { top: calc(50% - 22px); width: 44px; height: 44px; font-size: 1.9rem; }
 @media (pointer: coarse) {
   .carousel .slide-arrow { top: calc(50% - 15px); width: 30px; height: 30px; font-size: 1.3rem; background: rgba(255, 255, 255, .8); }
 }

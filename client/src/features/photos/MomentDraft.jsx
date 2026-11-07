@@ -23,7 +23,7 @@ export default function MomentDraft({ moment, onChange }) {
           {moment.showsCouple === false && ' · בלי אתכם'}
         </span>
       </label>
-      <PhotoThumbs photos={moment.photos} max={6} />
+      <PhotoThumbs photos={moment.photos} max={6} zoomable caption={moment.title} />
       {moment.include && (
         <>
           <FormField

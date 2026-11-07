@@ -55,7 +55,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
         save.run();
       }}
     >
-      <PhotoThumbs photos={memory.photos} max={8} />
+      <PhotoThumbs photos={memory.photos} max={8} zoomable caption={memory.title} />
       <FormField
         label="מה עשיתם?"
         required
