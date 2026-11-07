@@ -1,83 +1,182 @@
 import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { engagementApi } from '../../api/engagement.api.js';
 import { socialApi } from '../../api/social.api.js';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
-import { timeAgo } from '../../utils/dates.js';
+import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Avatar from './Avatar.jsx';
-import ProfileName from './ProfileName.jsx';
+import CommentItem from './CommentItem.jsx';
 
-/** A memory's comments, oldest first, and a box to add one (signed in). */
-export default function CommentsSection({ memoryId }) {
+/** A thread with more replies than this starts folded. */
+const REPLIES_SHOWN = 2;
+
+/** Applies `change` to the comment with this id, whether it opens a thread or replies in one. */
+const updateIn = (threads, id, change) =>
+  threads.map((t) =>
+    t.id === id ? { ...t, ...change(t) } : { ...t, replies: t.replies.map((r) => (r.id === id ? { ...r, ...change(r) } : r)) },
+  );
+
+/** The box for writing a comment, or a reply (with ✕ and Escape to cancel). */
+function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSend, onCancel }) {
   const social = useSocial();
-  const location = useLocation();
-  const [comments, setComments] = useState(null);
-  const [error, setError] = useState(null);
-  const [text, setText] = useState('');
-
-  useEffect(() => {
-    socialApi.comments(memoryId, social?.spaceId).then(setComments, setError);
-  }, [memoryId, social?.spaceId]);
-
-  const add = useSubmit(async () => {
-    const comment = await engagementApi.comment(social.spaceId, memoryId, text);
-    setComments((list) => [...list, comment]);
+  const [text, setText] = useState(initial);
+  const send = useSubmit(async () => {
+    await onSend(text);
     setText('');
   });
 
-  const remove = async (commentId) => {
-    if (!window.confirm('למחוק את התגובה?')) return;
-    await engagementApi.deleteComment(social.spaceId, commentId);
-    setComments((list) => list.filter((c) => c.id !== commentId));
+  return (
+    <>
+      <form
+        className="comment-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (text.trim()) send.run();
+        }}
+      >
+        <Avatar profile={social.profile} size="xs" />
+        <input
+          value={text}
+          maxLength={500}
+          autoFocus={autoFocus}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
+          placeholder={placeholder}
+          aria-label={label}
+        />
+        <button className="btn small" disabled={send.pending || !text.trim()}>
+          שליחה
+        </button>
+        {onCancel && (
+          <button type="button" className="icon-btn" aria-label="ביטול התשובה" onClick={onCancel}>
+            ✕
+          </button>
+        )}
+      </form>
+      <ErrorMessage error={send.error} />
+    </>
+  );
+}
+
+/** A comment with its replies under it (folded when there are many) and, while answering in it, the reply box. */
+function CommentThread({ thread, replyingTo, signedIn, onLike, onDelete, onReply, onSendReply, onCancelReply }) {
+  const [open, setOpen] = useState(thread.replies.length <= REPLIES_SHOWN);
+  const props = (comment) => ({
+    comment,
+    signedIn,
+    onLike: () => onLike(comment),
+    onDelete: () => onDelete(comment),
+    onReply: () => {
+      setOpen(true);
+      onReply(comment);
+    },
+  });
+
+  return (
+    <CommentItem {...props(thread)}>
+      {thread.replies.length > 0 &&
+        (open ? (
+          <ul className="comment-list comment-replies">
+            {thread.replies.map((reply) => (
+              <CommentItem key={reply.id} {...props(reply)} />
+            ))}
+          </ul>
+        ) : (
+          <button type="button" className="replies-toggle" onClick={() => setOpen(true)}>
+            הצגת {countLabel(thread.replies.length, 'תשובה אחת', 'תשובות')}
+          </button>
+        ))}
+      {replyingTo && (
+        <CommentForm
+          key={replyingTo.id}
+          // Answering a reply names who it answers, since the thread is one level deep.
+          initial={replyingTo.id === thread.id ? '' : `@${replyingTo.author.handle} `}
+          placeholder={`תשובה ל${replyingTo.author.displayName}...`}
+          label="תשובה"
+          autoFocus
+          onSend={(text) => onSendReply(replyingTo, text)}
+          onCancel={onCancelReply}
+        />
+      )}
+    </CommentItem>
+  );
+}
+
+/** A memory's comments, oldest first, with their replies under them. Signed in, you comment, reply and like. */
+export default function CommentsSection({ memoryId }) {
+  const social = useSocial();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [threads, setThreads] = useState(null);
+  const [error, setError] = useState(null);
+  // The comment being answered, and the thread it's in.
+  const [replying, setReplying] = useState(null);
+
+  useEffect(() => {
+    socialApi.comments(memoryId, social?.spaceId).then(setThreads, setError);
+  }, [memoryId, social?.spaceId]);
+
+  const like = async (comment) => {
+    if (!social) {
+      navigate('/register', { state: { from: location } });
+      return;
+    }
+    const flip = (c) => ({ likedByMe: !c.likedByMe, likeCount: c.likeCount + (c.likedByMe ? -1 : 1) });
+    setThreads((list) => updateIn(list, comment.id, flip));
+    try {
+      await (comment.likedByMe ? engagementApi.unlikeComment : engagementApi.likeComment)(social.spaceId, comment.id);
+    } catch {
+      setThreads((list) => updateIn(list, comment.id, flip));
+    }
   };
+
+  const remove = async (comment) => {
+    const question = comment.replies?.length ? 'למחוק את התגובה ואת התשובות אליה?' : 'למחוק את התגובה?';
+    if (!window.confirm(question)) return;
+    await engagementApi.deleteComment(social.spaceId, comment.id);
+    setThreads((list) =>
+      list.filter((t) => t.id !== comment.id).map((t) => ({ ...t, replies: t.replies.filter((r) => r.id !== comment.id) })),
+    );
+  };
+
+  const addComment = async (text) => {
+    const comment = await engagementApi.comment(social.spaceId, memoryId, text);
+    setThreads((list) => [...list, comment]);
+  };
+
+  const sendReply = async (threadId, to, text) => {
+    const reply = await engagementApi.comment(social.spaceId, memoryId, text, to.id);
+    setThreads((list) => list.map((t) => (t.id === threadId ? { ...t, replies: [...t.replies, reply] } : t)));
+    setReplying(null);
+  };
+
+  const count = threads?.reduce((n, t) => n + 1 + t.replies.length, 0) ?? 0;
 
   return (
     <section className="comments">
-      <h2 className="section-title">תגובות {comments?.length > 0 && `(${comments.length})`}</h2>
+      <h2 className="section-title">תגובות {count > 0 && `(${count})`}</h2>
       <ErrorMessage error={error} />
-      {comments?.length === 0 && <p className="muted">עוד אין תגובות{social ? '. היו הראשונים!' : '.'}</p>}
+      {threads?.length === 0 && <p className="muted">עוד אין תגובות{social ? '. היו הראשונים!' : '.'}</p>}
       <ul className="comment-list">
-        {comments?.map((c) => (
-          <li key={c.id} className="comment">
-            <Avatar profile={c.author} size="xs" />
-            <div className="comment-body">
-              <div className="comment-head">
-                <ProfileName profile={c.author} />
-                <span className="post-meta">{timeAgo(c.createdAt)}</span>
-              </div>
-              <p>{c.text}</p>
-            </div>
-            {c.canDelete && social && (
-              <button type="button" className="icon-btn" aria-label="מחיקת התגובה" onClick={() => remove(c.id)}>
-                🗑
-              </button>
-            )}
-          </li>
+        {threads?.map((thread) => (
+          <CommentThread
+            key={thread.id}
+            thread={thread}
+            replyingTo={replying?.threadId === thread.id ? replying.to : null}
+            signedIn={Boolean(social)}
+            onLike={like}
+            onDelete={remove}
+            onReply={(to) => setReplying({ threadId: thread.id, to })}
+            onSendReply={(to, text) => sendReply(thread.id, to, text)}
+            onCancelReply={() => setReplying(null)}
+          />
         ))}
       </ul>
 
       {social ? (
-        <form
-          className="comment-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (text.trim()) add.run();
-          }}
-        >
-          <Avatar profile={social.profile} size="xs" />
-          <input
-            value={text}
-            maxLength={500}
-            onChange={(e) => setText(e.target.value)}
-            placeholder="כתבו תגובה..."
-            aria-label="תגובה"
-          />
-          <button className="btn small" disabled={add.pending || !text.trim()}>
-            שליחה
-          </button>
-        </form>
+        <CommentForm placeholder="כתבו תגובה..." label="תגובה" onSend={addComment} />
       ) : (
         <p className="muted">
           <Link to="/login" state={{ from: location }}>
@@ -86,7 +185,6 @@ export default function CommentsSection({ memoryId }) {
           כדי להגיב
         </p>
       )}
-      <ErrorMessage error={add.error} />
     </section>
   );
 }

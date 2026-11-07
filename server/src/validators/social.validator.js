@@ -31,4 +31,6 @@ export const memoryTagsSchema = z.object({
 export const commentSchema = z.object({
   memoryId: uuid,
   text: requiredText(500, 'נא לכתוב תגובה'),
+  // Replying: the comment answered.
+  parentId: uuid.optional(),
 });

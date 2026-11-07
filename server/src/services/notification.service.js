@@ -7,14 +7,23 @@ import { PROFILE_INCLUDE, profileService } from './profile.service.js';
 const PAGE_SIZE = 30;
 const EXCERPT_LENGTH = 120;
 /** Repeating these (unlike and like again, unfollow and follow again) shouldn't notify twice. */
-const ONCE_TYPES = new Set(['follow', 'like']);
+const ONCE_TYPES = new Set(['follow', 'like', 'comment_like']);
 
 export const notificationService = {
   /** Tells `recipientProfileId` that `actorProfileId` did something. Never notifies a profile about itself. */
-  async notify({ recipientProfileId, actorProfileId, type, memoryId = null, storyId = null, tagId = null, text = null }) {
+  async notify({
+    recipientProfileId,
+    actorProfileId,
+    type,
+    memoryId = null,
+    storyId = null,
+    tagId = null,
+    commentId = null,
+    text = null,
+  }) {
     if (recipientProfileId === actorProfileId) return;
     if (ONCE_TYPES.has(type)) {
-      const already = await Notification.findOne({ where: { recipientProfileId, actorProfileId, type, memoryId } });
+      const already = await Notification.findOne({ where: { recipientProfileId, actorProfileId, type, memoryId, commentId } });
       if (already) return;
     }
     await Notification.create({
@@ -24,6 +33,7 @@ export const notificationService = {
       memoryId,
       storyId,
       tagId,
+      commentId,
       text: text ? text.slice(0, EXCERPT_LENGTH) : null,
     });
   },

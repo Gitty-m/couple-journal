@@ -8,9 +8,10 @@
 - **הכול פרטי כברירת מחדל.** כל חוויה מתחילה 🔒 פרטית. בלחיצה אפשר לשתף אותה 🔗 בקישור (רק מי שקיבל אותו, גם בלי חשבון) או 🌍 ציבורית (בפרופיל ובפיד), בדומה ליוטיוב.
 - **פרופילים.** לכל יומן יש פרופיל: "שלי" אישי ו"שלנו" זוגי. היומן שבו נמצאים הוא הפרופיל שפועל ברשת. פרופיל פרטי לא מופיע בשום מקום. לפני השיתוף הציבורי הראשון מציעים להפוך אותו לציבורי, ומסבירים בדיוק מה ייראה.
 - **פיד.** "עוקבים" ו"גילוי", עם לייקים (גם בהקשה כפולה על התמונה), תגובות ושיתוף קישור. יש גם דף "גילוי פרופילים" עם חיפוש.
+- **תגובות.** לייק לתגובה, ותשובות לתגובה ששומרות על השיחה במקום אחד. תשובה לתשובה מתחילה ב־@שם, וכל @שם בתגובה מקשר לפרופיל.
 - **סטוריז ל־24 שעות.** תמונה, טקסט על רקע, המלצה על פרופיל אחר, או שיתוף חוויה, עם תצוגה מקדימה חיה. סטורי יכול להיות "רק אנחנו" או ציבורי. הבעלים רואים כמה צפו, אבל לא מי.
 - **תיוגים באישור.** תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו.
-- **התראות.** עוקבים, לייקים, תגובות, תיוגים והמלצות.
+- **התראות.** עוקבים, לייקים, תגובות, תשובות לתגובות, לייקים לתגובות, תיוגים והמלצות.
 - **חסימה.** הדדית: לא רואים אחד את השני, והמעקב מתבטל.
 - **מרכז הפרטיות.** כל מה שמשותף במקום אחד, מי עוקב (עם אפשרות הסרה), החסימות, וכפתור "להפוך הכול לפרטי".
 
@@ -105,7 +106,7 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
         ├── config/             # משתני סביבה וחיבור למסד הנתונים
         ├── db/                 # מיגרציות (migrations/) והרצתן
         ├── models/             # User, Space, SpaceMember, CoupleInvite, Event, Memory, Idea, Photo,
-        │                       # Profile, Follow, Block, MemoryLike, MemoryComment, Story, StoryView, Tag, Notification
+        │                       # Profile, Follow, Block, MemoryLike, MemoryComment, CommentLike, Story, StoryView, Tag, Notification
         ├── services/           # לוגיקה עסקית וגישה לנתונים (כללי "מי רואה מה" כולם ב־audience.service.js)
         ├── controllers/        # טיפול בבקשות HTTP — דקים, קוראים לשירותים
         ├── routes/             # הגדרת נתיבים + middlewares לכל נתיב
@@ -159,7 +160,8 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 | GET | `/spaces/:spaceId/feed?tab=following\|explore` 🔒 | הפיד |
 | GET / POST / DELETE | `/spaces/:spaceId/follows[/:profileId]` 🔒 | מעקב, וגם `/followers` (והסרת עוקב) |
 | POST / DELETE | `/spaces/:spaceId/likes/:memoryId` 🔒 | לייק |
-| POST / DELETE | `/spaces/:spaceId/comments[/:id]` 🔒 | תגובה |
+| POST / DELETE | `/spaces/:spaceId/comments[/:id]` 🔒 | תגובה, או תשובה לתגובה (`parentId`) |
+| POST / DELETE | `/spaces/:spaceId/comments/:id/like` 🔒 | לייק לתגובה |
 | GET / POST | `/spaces/:spaceId/tags/requests`, `/tags/:id/approve\|decline` 🔒 | בקשות תיוג |
 | GET / POST / DELETE | `/spaces/:spaceId/stories[/:id]` 🔒 | סטוריז (multipart לתמונה), וגם `/:id/views` |
 | GET / POST | `/spaces/:spaceId/notifications`, `/unread-count`, `/read` 🔒 | התראות |
@@ -172,7 +174,7 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 |--------|------|-------|
 | GET | `/social/profiles?q=` | פרופילים ציבוריים לגילוי |
 | GET | `/social/profiles/:handle` (+ `/memories`, `/tagged`, `/stories`) | פרופיל, החוויות שלו, תיוגים מאושרים, סטוריז |
-| GET | `/social/memories/:id` (+ `/comments`) | חוויה משותפת ותגובותיה |
+| GET | `/social/memories/:id` (+ `/comments`) | חוויה משותפת, ותגובותיה עם התשובות והלייקים |
 | GET | `/social/photos/:id/file?size=thumb` | תמונה, רק אם מה שהיא שייכת אליו גלוי לצופה |
 
 ## בנייה לפרודקשן

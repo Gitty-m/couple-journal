@@ -4,8 +4,8 @@ const verb = (profile, couple, person) => (profile.kind === 'couple' ? couple : 
 /** "you" as the recipient: plural for the couple's profile, singular for a personal one. */
 const you = (me) =>
   me?.kind === 'personal'
-    ? { object: 'אותך', after: 'אחריך', about: 'עליך' }
-    : { object: 'אתכם', after: 'אחריכם', about: 'עליכם' };
+    ? { object: 'אותך', after: 'אחריך', about: 'עליך', of: 'שלך' }
+    : { object: 'אתכם', after: 'אחריכם', about: 'עליכם', of: 'שלכם' };
 
 /** The sentence after the actor's name, e.g. "התחילו לעקוב אחריכם". `me` is the recipient profile. */
 export function notificationText(n, me) {
@@ -19,6 +19,10 @@ export function notificationText(n, me) {
       return `${verb(a, 'אהבו', 'אהב/ה')} את ${title}`;
     case 'comment':
       return `${verb(a, 'הגיבו', 'הגיב/ה')} על ${title}: ${n.text ?? ''}`;
+    case 'reply':
+      return `${verb(a, 'השיבו', 'השיב/ה')} לתגובה ${r.of}: ${n.text ?? ''}`;
+    case 'comment_like':
+      return `${verb(a, 'אהבו', 'אהב/ה')} את התגובה ${r.of}: ${n.text ?? ''}`;
     case 'tag':
       return `${verb(a, 'תייגו', 'תייג/ה')} ${r.object} ${n.memory ? `ב${title}` : 'בסטורי'}`;
     case 'recommend':

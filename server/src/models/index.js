@@ -12,6 +12,7 @@ import { Follow } from './Follow.js';
 import { Block } from './Block.js';
 import { MemoryLike } from './MemoryLike.js';
 import { MemoryComment } from './MemoryComment.js';
+import { CommentLike } from './CommentLike.js';
 import { Story } from './Story.js';
 import { StoryView } from './StoryView.js';
 import { Tag } from './Tag.js';
@@ -55,6 +56,10 @@ MemoryLike.belongsTo(Profile, { foreignKey: 'profileId', onDelete: 'CASCADE' });
 Memory.hasMany(MemoryComment, { foreignKey: 'memoryId', as: 'comments', onDelete: 'CASCADE' });
 MemoryComment.belongsTo(Memory, { foreignKey: 'memoryId' });
 MemoryComment.belongsTo(Profile, { foreignKey: 'profileId', as: 'author', onDelete: 'CASCADE' });
+// Replies: one level under a top-level comment
+MemoryComment.hasMany(MemoryComment, { foreignKey: 'parentId', as: 'replies', onDelete: 'CASCADE' });
+MemoryComment.hasMany(CommentLike, { foreignKey: 'commentId', onDelete: 'CASCADE' });
+CommentLike.belongsTo(Profile, { foreignKey: 'profileId', onDelete: 'CASCADE' });
 
 Story.belongsTo(Profile, { foreignKey: 'profileId', as: 'profile', onDelete: 'CASCADE' });
 Story.belongsTo(Profile, { foreignKey: 'refProfileId', as: 'refProfile', onDelete: 'CASCADE' });
@@ -71,6 +76,7 @@ Notification.belongsTo(Profile, { foreignKey: 'actorProfileId', as: 'actor', onD
 Notification.belongsTo(Memory, { foreignKey: 'memoryId', onDelete: 'CASCADE' });
 Notification.belongsTo(Story, { foreignKey: 'storyId', onDelete: 'CASCADE' });
 Notification.belongsTo(Tag, { foreignKey: 'tagId', onDelete: 'CASCADE' });
+Notification.belongsTo(MemoryComment, { foreignKey: 'commentId', onDelete: 'CASCADE' });
 
 export {
   sequelize,
@@ -87,6 +93,7 @@ export {
   Block,
   MemoryLike,
   MemoryComment,
+  CommentLike,
   Story,
   StoryView,
   Tag,
