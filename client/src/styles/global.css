@@ -51,6 +51,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
   margin: 0 auto;
   padding: 20px 16px 110px;
 }
+/* Scrolling to something (a field that gets focus, a reply box) keeps it clear of the phone's bottom bar */
+html { scroll-padding-bottom: 110px; }
 
 .topbar {
   display: flex;
@@ -1100,6 +1102,7 @@ a.profile-name:hover .pn-name { color: var(--rose); }
 @media (min-width: 1024px) {
   .app { display: grid; grid-template-columns: 280px minmax(0, 1fr); min-height: 100vh; }
   .phone-only, .nav { display: none; }
+  html { scroll-padding-bottom: 0; }
   .shell { max-width: 1240px; width: 100%; padding: 40px 48px 56px; }
   .import-actions { bottom: 0; }
 
