@@ -13,7 +13,6 @@ import MorePage from '../pages/MorePage.jsx';
 import CouplePage from '../pages/CouplePage.jsx';
 import SettingsPage from '../pages/SettingsPage.jsx';
 import FeedPage from '../pages/FeedPage.jsx';
-import ProfilesPage from '../pages/ProfilesPage.jsx';
 import ProfilePage from '../pages/ProfilePage.jsx';
 import MyProfilePage from '../pages/MyProfilePage.jsx';
 import ProfileEditPage from '../pages/ProfileEditPage.jsx';
@@ -48,7 +47,6 @@ export default function AppRouter() {
           <Route path="/couple" element={<CouplePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/feed" element={<FeedPage />} />
-          <Route path="/profiles" element={<ProfilesPage />} />
           <Route path="/profile" element={<MyProfilePage />} />
           <Route path="/profile/edit" element={<ProfileEditPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />

@@ -8,7 +8,6 @@ const SECTIONS = [
     items: [
       { to: '/profile', emoji: '👤', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
       { to: '/notifications', emoji: '🔔', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
-      { to: '/profiles', emoji: '🔎', title: 'גילוי פרופילים', sub: 'זוגות ואנשים לעקוב אחריהם' },
       { to: '/privacy', emoji: '🛡️', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
     ],
   },

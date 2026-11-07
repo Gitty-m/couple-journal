@@ -5,12 +5,10 @@ import { countBy } from '../utils/countBy.js';
 import { HANDLE_PATTERN } from '../validators/profile.validator.js';
 import { audienceService } from './audience.service.js';
 import { followService } from './follow.service.js';
-import { photoService } from './photo.service.js';
 import { ACTIVE_PROFILE_INCLUDE, profileService } from './profile.service.js';
 import { storyService } from './story.service.js';
 
 const DIRECTORY_PAGE = 24;
-const PREVIEW_PHOTOS = 3;
 
 /** Public memories, followers and following, per profile. */
 async function statsFor(profiles) {
@@ -26,24 +24,6 @@ async function statsFor(profiles) {
       { memories: memories.get(p.spaceId) ?? 0, followers: followers.get(p.id) ?? 0, following: following.get(p.id) ?? 0 },
     ]),
   );
-}
-
-/** Covers of each profile's latest public memories: Map spaceId → [photo ids]. */
-async function previewPhotos(spaceIds) {
-  const memories = await Memory.findAll({
-    where: { spaceId: { [Op.in]: spaceIds }, visibility: 'public', publishedAt: { [Op.ne]: null } },
-    attributes: ['id', 'spaceId'],
-    order: [['publishedAt', 'DESC']],
-    limit: spaceIds.length * 6,
-  });
-  const covers = await photoService.coversFor(memories.map((m) => m.id));
-  const previews = new Map();
-  for (const m of memories) {
-    const list = previews.get(m.spaceId) ?? [];
-    if (covers.has(m.id) && list.length < PREVIEW_PHOTOS) list.push(covers.get(m.id));
-    previews.set(m.spaceId, list);
-  }
-  return previews;
 }
 
 /** Profile pages and the profiles directory, as the viewer sees them. */
@@ -100,10 +80,7 @@ export const profileViewService = {
     return { handle, valid, available };
   },
 
-  /**
-   * Public profiles to discover, most followed first, with a few of their latest photos.
-   * `q` searches handles and names.
-   */
+  /** Public profiles to discover (the feed's suggestions), most followed first. `q` searches handles and names. */
   async directory(viewer, { q, offset }) {
     const where = { visibility: 'public', id: audienceService.notBlocked(viewer) };
     const term = q?.replace(/[%_\\]/g, '');
@@ -119,9 +96,8 @@ export const profileViewService = {
       limit: DIRECTORY_PAGE,
       offset,
     });
-    const [stats, previews, followed, stories] = await Promise.all([
+    const [stats, followed, stories] = await Promise.all([
       statsFor(profiles),
-      previewPhotos(profiles.map((p) => p.spaceId)),
       viewer.profile ? followService.followedIds(viewer.profile.id) : [],
       storyService.summaryFor(viewer, profiles),
     ]);
@@ -132,7 +108,6 @@ export const profileViewService = {
         ...profileService.toMini(p),
         bio: p.bio,
         stats: stats.get(p.id),
-        previewPhotoIds: previews.get(p.spaceId) ?? [],
         isMine: audienceService.isMember(viewer, p.spaceId),
         isFollowing: following.has(p.id),
         stories: stories.get(p.id) ?? { count: 0, unseen: false },

@@ -80,8 +80,8 @@ export default function ProfilePage() {
       <EmptyState emoji="🔒" card>
         הפרופיל לא נמצא, או שהוא פרטי.
         <br />
-        <Link to={social ? '/profiles' : '/register'} className="btn small empty-cta">
-          {social ? 'גילוי פרופילים' : 'הצטרפות ליומן זוגי'}
+        <Link to={social ? '/feed?tab=explore' : '/register'} className="btn small empty-cta">
+          {social ? 'לפרופילים שכדאי להכיר' : 'הצטרפות ליומן זוגי'}
         </Link>
       </EmptyState>
     );

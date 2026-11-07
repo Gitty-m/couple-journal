@@ -10,8 +10,8 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import Avatar from '../features/social/Avatar.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
-import ProfileCard from '../features/social/ProfileCard.jsx';
 import ProfileName from '../features/social/ProfileName.jsx';
+import ProfileSuggestions from '../features/social/ProfileSuggestions.jsx';
 import StoriesBar from '../features/stories/StoriesBar.jsx';
 
 const TABS = [
@@ -19,12 +19,16 @@ const TABS = [
   { value: 'explore', label: '✨ גילוי' },
 ];
 
-/** The social home: stories, then memories from who we follow (or everyone's, in "גילוי"). */
+/**
+ * The social home: stories, then memories from who we follow (or everyone's, in "גילוי"), and profiles worth
+ * knowing with a search (beside the feed on desktop, in "גילוי" on phones).
+ */
 export default function FeedPage() {
   const social = useSocial();
   const { openDialog, dataVersion } = useAppLayout();
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'explore' ? 'explore' : 'following';
+  const showTab = (value) => setParams(value === 'explore' ? { tab: 'explore' } : {}, { replace: true });
   const [feed, setFeed] = useState({ items: null, nextBefore: null });
   const [error, setError] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -70,7 +74,7 @@ export default function FeedPage() {
               role="tab"
               aria-selected={tab === t.value}
               className={tab === t.value ? 'on' : undefined}
-              onClick={() => setParams(t.value === 'explore' ? { tab: 'explore' } : {}, { replace: true })}
+              onClick={() => showTab(t.value)}
             >
               {t.label}
             </button>
@@ -84,13 +88,7 @@ export default function FeedPage() {
           </p>
         )}
 
-        {tab === 'explore' && suggested.length > 0 && (
-          <div className="suggest-row" aria-label="פרופילים שכדאי להכיר">
-            {suggested.map((p) => (
-              <ProfileCard key={p.id} profile={p} compact />
-            ))}
-          </div>
-        )}
+        {tab === 'explore' && directory && <ProfileSuggestions suggested={suggested} row />}
 
         <ErrorMessage error={error} />
         {!feed.items && !error && <div className="card skeleton" aria-busy="true" aria-label="טוען" />}
@@ -106,9 +104,9 @@ export default function FeedPage() {
             <EmptyState emoji="🌱" card>
               עוד אין כאן כלום. עקבו אחרי פרופילים, והחוויות שהם משתפים יופיעו כאן.
               <br />
-              <Link to="/profiles" className="btn small empty-cta">
-                גילוי פרופילים
-              </Link>
+              <button type="button" className="btn small empty-cta" onClick={() => showTab('explore')}>
+                לפרופילים שכדאי להכיר
+              </button>
             </EmptyState>
           ) : (
             <EmptyState emoji="🌍" card>
@@ -140,19 +138,7 @@ export default function FeedPage() {
             </div>
           </div>
         )}
-        {suggested.length > 0 && (
-          <>
-            <div className="section-title">
-              <h2>פרופילים שכדאי להכיר</h2>
-              <Link to="/profiles">לכולם</Link>
-            </div>
-            <div className="stack">
-              {suggested.map((p) => (
-                <ProfileCard key={p.id} profile={p} compact />
-              ))}
-            </div>
-          </>
-        )}
+        {directory && <ProfileSuggestions suggested={suggested} />}
       </aside>
     </div>
   );
