@@ -26,8 +26,9 @@ export function createApp() {
           scriptSrc: ["'self'", `${GOOGLE_GSI}client`],
           frameSrc: [GOOGLE_GSI],
           connectSrc: ["'self'", GOOGLE_GSI],
-          styleSrc: ["'self'", "'unsafe-inline'", `${GOOGLE_GSI}style`, 'https://fonts.googleapis.com'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+          styleSrc: ["'self'", "'unsafe-inline'", `${GOOGLE_GSI}style`],
+          // Fonts are bundled with the client, so visitors' browsers never ask a font service
+          fontSrc: ["'self'"],
           // blob: previews of photos picked on the device before they're uploaded (stories, profile picture)
           imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com'],
         },
