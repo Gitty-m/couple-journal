@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
-import { relativeDayLabel, toIsoDate, upcomingEvents } from '../utils/dates.js';
+import { formatDate, relativeDayLabel, toIsoDate, upcomingEvents } from '../utils/dates.js';
 import TogetherHero from '../features/couple/TogetherHero.jsx';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
@@ -21,6 +21,14 @@ const QUICK_ACTIONS = [
   { kind: 'idea', icon: 'lightbulb', label: 'רעיון' },
 ];
 
+/** "בוקר טוב" … "לילה טוב", by the hour. */
+function greetingFor(hour) {
+  if (hour >= 5 && hour < 12) return 'בוקר טוב';
+  if (hour >= 12 && hour < 17) return 'צהריים טובים';
+  if (hour >= 17 && hour < 22) return 'ערב טוב';
+  return 'לילה טוב';
+}
+
 export default function HomePage() {
   const { user } = useAuth();
   const { openDialog, dataVersion } = useAppLayout();
@@ -31,62 +39,74 @@ export default function HomePage() {
   const [next] = upcoming;
   const soon = upcoming.filter((e) => e.daysLeft <= REMINDER_DAYS);
 
-  // One column on phones; on desktop the counter and next event sit beside the actions and calendar.
+  const now = new Date();
+
+  // Today's page, like a journal's: the date and a greeting. Then one column on phones; on desktop the
+  // counter and next event sit beside the actions and calendar.
   return (
-    <div className="home-grid">
-      <section>
-        {relationshipStart ? (
-          <TogetherHero
-            name={user.name}
-            partnerName={partner?.name ?? user.partnerName}
-            since={relationshipStart}
-          />
-        ) : (
-          <CompleteProfileCard />
-        )}
+    <>
+      <header className="home-greeting">
+        <p className="eyebrow">{formatDate(now, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+        <h1>
+          {greetingFor(now.getHours())}
+          {user.name && `, ${user.name}`}
+        </h1>
+      </header>
+      <div className="home-grid">
+        <section>
+          {relationshipStart ? (
+            <TogetherHero
+              name={user.name}
+              partnerName={partner?.name ?? user.partnerName}
+              since={relationshipStart}
+            />
+          ) : (
+            <CompleteProfileCard />
+          )}
 
-        {!coupleSpace && <InvitePartnerCard />}
+          {!coupleSpace && <InvitePartnerCard />}
 
-        {soon.length > 0 && (
-          <div className="banner" role="status">
-            <Icon name="bell" size={18} />
-            <div>
-              {soon.map((e, i) => (
-                <span key={e.id}>
-                  {i > 0 && ' · '}
-                  <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
-                </span>
-              ))}
+          {soon.length > 0 && (
+            <div className="banner" role="status">
+              <Icon name="bell" size={18} />
+              <div>
+                {soon.map((e, i) => (
+                  <span key={e.id}>
+                    {i > 0 && ' · '}
+                    <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
+                  </span>
+                ))}
+              </div>
             </div>
+          )}
+
+          {events && <NextEventCard event={next} onAdd={() => openDialog('event')} />}
+        </section>
+
+        <section>
+          <h2 className="section-title">מה עושים?</h2>
+          <div className="quick">
+            {QUICK_ACTIONS.map((a) => (
+              <button key={a.kind} type="button" onClick={() => openDialog(a.kind)}>
+                <span className="quick-icon">
+                  <Icon name={a.icon} size={20} />
+                </span>
+                {a.label}
+              </button>
+            ))}
           </div>
-        )}
 
-        {events && <NextEventCard event={next} onAdd={() => openDialog('event')} />}
-      </section>
-
-      <section>
-        <h2 className="section-title">מה עושים?</h2>
-        <div className="quick">
-          {QUICK_ACTIONS.map((a) => (
-            <button key={a.kind} type="button" onClick={() => openDialog(a.kind)}>
-              <span className="quick-icon">
-                <Icon name={a.icon} size={20} />
-              </span>
-              {a.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="section-title">
-          <h2>לוח שנה</h2>
-          <Link to="/events">כל האירועים</Link>
-        </div>
-        <Calendar
-          events={events ?? []}
-          onOpen={(event) => openDialog('event', event)}
-          onAdd={(date) => openDialog('event', { date: toIsoDate(date), type: 'other' })}
-        />
-      </section>
-    </div>
+          <div className="section-title">
+            <h2>לוח שנה</h2>
+            <Link to="/events">כל האירועים</Link>
+          </div>
+          <Calendar
+            events={events ?? []}
+            onOpen={(event) => openDialog('event', event)}
+            onAdd={(date) => openDialog('event', { date: toIsoDate(date), type: 'other' })}
+          />
+        </section>
+      </div>
+    </>
   );
 }

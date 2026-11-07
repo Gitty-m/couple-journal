@@ -425,6 +425,9 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .space-switch button .icon { opacity: .75; }
 
 /* ---------- Home: the counter, the next event, quick actions ---------- */
+.home-greeting { margin: 6px 2px 20px; }
+.home-greeting .eyebrow { margin: 0 0 2px; }
+.home-greeting h1 { font-family: var(--font-display); font-size: 2rem; font-weight: 500; line-height: 1.15; letter-spacing: -.015em; }
 .hero {
   position: relative; overflow: hidden; isolation: isolate; text-align: center;
   padding: 30px 22px 26px; border-radius: var(--radius-lg); color: var(--night-ink); background: var(--night);
@@ -1203,6 +1206,8 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .narrow { max-width: 560px; }
 
   /* Home: the counter and next event beside the actions and the calendar */
+  .home-greeting { margin: 0 2px 28px; }
+  .home-greeting h1 { font-size: 2.5rem; }
   .home-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 36px; align-items: start; }
   .home-grid > section > .section-title:first-child { margin-top: 0; }
   .hero { padding: 42px 30px 34px; }
