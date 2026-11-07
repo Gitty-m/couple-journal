@@ -1,9 +1,10 @@
 import { NavLink } from 'react-router-dom';
+import { useSocial } from '../../context/SocialContext.jsx';
 import SpaceSwitch from '../../features/spaces/SpaceSwitch.jsx';
 import TopBar from './TopBar.jsx';
-import { MAIN_LINKS, MORE_LINKS } from './navigation.js';
+import { MAIN_LINKS, MORE_LINKS, SOCIAL_LINKS } from './navigation.js';
 
-function SideLinks({ links }) {
+function SideLinks({ links, unread }) {
   return (
     <div className="side-links">
       {links.map((link) => (
@@ -12,6 +13,7 @@ function SideLinks({ links }) {
             {link.emoji}
           </span>
           {link.label}
+          {link.badge === 'notifications' && unread > 0 && <span className="count-badge">{unread > 99 ? '99+' : unread}</span>}
         </NavLink>
       ))}
     </div>
@@ -20,6 +22,7 @@ function SideLinks({ links }) {
 
 /** Desktop navigation, fixed to the side of the screen. Hidden on phones, where <BottomNav> takes over. */
 export default function Sidebar({ onAdd }) {
+  const unread = useSocial()?.unread ?? 0;
   return (
     <aside className="sidebar">
       <TopBar />
@@ -29,6 +32,7 @@ export default function Sidebar({ onAdd }) {
       </button>
       <nav className="side-nav" aria-label="ניווט ראשי">
         <SideLinks links={MAIN_LINKS} />
+        <SideLinks links={SOCIAL_LINKS} unread={unread} />
         <SideLinks links={MORE_LINKS} />
       </nav>
     </aside>

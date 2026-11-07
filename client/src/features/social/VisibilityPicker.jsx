@@ -1,0 +1,95 @@
+import { useState } from 'react';
+import { memoriesApi } from '../../api/memories.api.js';
+import { MEMORY_VISIBILITY, MEMORY_VISIBILITY_ORDER } from '../../constants/visibility.js';
+import { useSpace } from '../../context/SpaceContext.jsx';
+import { useToast } from '../../context/ToastContext.jsx';
+import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Modal from '../../components/common/Modal.jsx';
+import GoPublicForm from './GoPublicForm.jsx';
+
+const DONE_MESSAGE = {
+  private: 'החוויה פרטית 🔒',
+  link: 'הקישור הועתק — שלחו אותו למי שתרצו 🔗',
+  public: 'פורסם בפרופיל ובפיד 🌍',
+};
+
+/**
+ * Who sees a memory besides us, YouTube style: 🔒 private (the default) · 🔗 link · 🌍 public.
+ * Choosing public while the profile is private first asks to make the profile public (GoPublicForm).
+ */
+export default function VisibilityPicker({ memory, onChange, className = 'vis-chip' }) {
+  const showToast = useToast();
+  const { coupleSpace } = useSpace();
+  const [open, setOpen] = useState(false);
+  const [goPublic, setGoPublic] = useState(false);
+  const [error, setError] = useState(null);
+  const [pending, setPending] = useState(null);
+  const current = MEMORY_VISIBILITY[memory.visibility];
+  const isCouple = coupleSpace?.id === memory.spaceId;
+
+  const close = () => {
+    setOpen(false);
+    setGoPublic(false);
+    setError(null);
+  };
+
+  const apply = async (visibility) => {
+    setPending(visibility);
+    setError(null);
+    try {
+      await memoriesApi.setVisibility(memory.spaceId, memory.id, visibility);
+      if (visibility === 'link') await navigator.clipboard?.writeText(`${window.location.origin}/m/${memory.id}`).catch(() => {});
+      onChange(visibility);
+      showToast(DONE_MESSAGE[visibility]);
+      close();
+    } catch (err) {
+      if (err.details?.code === 'profile_private') setGoPublic(true);
+      else setError(err);
+    } finally {
+      setPending(null);
+    }
+  };
+
+  return (
+    <>
+      <button type="button" className={className} onClick={() => setOpen(true)} aria-label={`מי רואה: ${current.label}`}>
+        <span aria-hidden="true">{current.emoji}</span> {current.label}
+      </button>
+
+      {open && (
+        <Modal title={goPublic ? 'שיתוף עם כולם' : 'מי רואה את החוויה?'} onClose={close}>
+          {goPublic ? (
+            <GoPublicForm spaceId={memory.spaceId} onDone={() => apply('public')} onCancel={() => setGoPublic(false)} />
+          ) : (
+            <div className="vis-options" role="radiogroup" aria-label="מי רואה">
+              {MEMORY_VISIBILITY_ORDER.map((key) => {
+                const option = MEMORY_VISIBILITY[key];
+                const on = memory.visibility === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    className={`row vis-option${on ? ' on' : ''}`}
+                    disabled={pending !== null}
+                    onClick={() => (on ? close() : apply(key))}
+                  >
+                    <span className="badge" aria-hidden="true">{option.emoji}</span>
+                    <span className="body">
+                      <span className="title">{option.label}</span>
+                      <span className="sub">{isCouple || key !== 'private' ? option.who : option.whoMe}</span>
+                    </span>
+                    {pending === key ? <span className="muted">...</span> : on && <span className="vis-check">✓</span>}
+                  </button>
+                );
+              })}
+              <ErrorMessage error={error} />
+              <p className="muted vis-note">🛡️ תמיד אפשר להחזיר לפרטי בלחיצה.</p>
+            </div>
+          )}
+        </Modal>
+      )}
+    </>
+  );
+}

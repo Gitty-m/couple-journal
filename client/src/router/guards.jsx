@@ -2,6 +2,15 @@ import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { hasSignedInBefore } from '../utils/returningVisitor.js';
 import LoadingScreen from '../components/common/LoadingScreen.jsx';
+import AppLayout from '../components/layout/AppLayout.jsx';
+import PublicLayout from '../components/layout/PublicLayout.jsx';
+
+/** Shared pages (a profile, a memory): inside the app when signed in, in a light public frame when not. */
+export function SignedInOrPublic() {
+  const { user, initializing } = useAuth();
+  if (initializing) return <LoadingScreen />;
+  return user ? <AppLayout /> : <PublicLayout />;
+}
 
 /** Only signed-in users. First-time visitors are sent to signup, returning ones to login. */
 export function RequireAuth() {

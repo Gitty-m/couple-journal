@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { engagementApi } from '../../api/engagement.api.js';
+import { MEMORY_VISIBILITY } from '../../constants/visibility.js';
+import { useSocial } from '../../context/SocialContext.jsx';
+import { formatDate, timeAgo } from '../../utils/dates.js';
+import Avatar from './Avatar.jsx';
+import PhotoCarousel from './PhotoCarousel.jsx';
+import ProfileName from './ProfileName.jsx';
+import ShareButton from './ShareButton.jsx';
+
+/** A memory as a post: who shared it, its photos, likes (double-tap too), comments and a share link. */
+export default function FeedMemoryCard({ memory, children }) {
+  const social = useSocial();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [liked, setLiked] = useState(memory.likedByMe);
+  const [likes, setLikes] = useState(memory.likeCount);
+  const [burst, setBurst] = useState(0);
+  const visibility = MEMORY_VISIBILITY[memory.visibility];
+
+  const setLike = async (next) => {
+    if (!social) {
+      navigate('/register', { state: { from: location } });
+      return;
+    }
+    setLiked(next);
+    setLikes((n) => n + (next ? 1 : -1));
+    try {
+      await (next ? engagementApi.like : engagementApi.unlike)(social.spaceId, memory.id);
+    } catch {
+      setLiked(!next);
+      setLikes((n) => n + (next ? -1 : 1));
+    }
+  };
+
+  const onDoubleTap = () => {
+    setBurst((n) => n + 1);
+    if (!liked) setLike(true);
+  };
+
+  return (
+    <article className="card post">
+      {memory.profile && (
+        <header className="post-head">
+          <Link to={`/u/${memory.profile.handle}`} aria-hidden="true" tabIndex={-1}>
+            <Avatar profile={memory.profile} size="sm" />
+          </Link>
+          <div className="post-who">
+            <ProfileName profile={memory.profile} />
+            <span className="post-meta">
+              {memory.publishedAt ? timeAgo(memory.publishedAt) : formatDate(memory.date)} ·{' '}
+              <span title={visibility.label}>{visibility.emoji}</span>
+            </span>
+          </div>
+          {memory.visibility !== 'private' && <ShareButton path={`/m/${memory.id}`} title={memory.title} />}
+        </header>
+      )}
+
+      {memory.photos.length > 0 && (
+        <div className="post-media">
+          <PhotoCarousel photos={memory.photos} onDoubleTap={onDoubleTap} />
+          {burst > 0 && (
+            <span key={burst} className="heart-burst" aria-hidden="true">
+              ❤️
+            </span>
+          )}
+        </div>
+      )}
+
+      <div className="post-body">
+        <Link to={`/m/${memory.id}`} className="post-title">
+          {memory.mood} {memory.title}
+        </Link>
+        <span className="post-meta">
+          {formatDate(memory.date)}
+          {memory.place && ` · 📍 ${memory.place}`}
+        </span>
+        {memory.text && <p className="post-text">{memory.text}</p>}
+        {memory.tags.length > 0 && (
+          <p className="post-tags">
+            עם{' '}
+            {memory.tags.map((t) => (
+              <Link key={t.tagId} to={`/u/${t.handle}`} className={t.status === 'pending' ? 'pending' : undefined}>
+                @{t.handle}
+                {t.status === 'pending' && ' ⏳'}
+              </Link>
+            ))}
+          </p>
+        )}
+      </div>
+
+      <footer className="post-actions">
+        <button
+          type="button"
+          className={`post-action${liked ? ' liked' : ''}`}
+          aria-pressed={liked}
+          aria-label={liked ? 'ביטול לייק' : 'לייק'}
+          onClick={() => setLike(!liked)}
+        >
+          <span aria-hidden="true">{liked ? '❤️' : '🤍'}</span> {likes}
+        </button>
+        <Link to={`/m/${memory.id}`} className="post-action" aria-label="תגובות">
+          <span aria-hidden="true">💬</span> {memory.commentCount}
+        </Link>
+      </footer>
+      {children}
+    </article>
+  );
+}

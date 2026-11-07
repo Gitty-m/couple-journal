@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Outlet } from 'react-router-dom';
+import { SocialProvider } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
@@ -14,6 +15,7 @@ import EventForm from '../../features/events/EventForm.jsx';
 import MemoryForm from '../../features/memories/MemoryForm.jsx';
 import IdeaForm from '../../features/ideas/IdeaForm.jsx';
 import SpaceSwitch from '../../features/spaces/SpaceSwitch.jsx';
+import StoryComposer from '../../features/stories/StoryComposer.jsx';
 
 /** How often a paired user's journal checks for the partner's changes while open. */
 const SHARED_REFRESH_MS = 20_000;
@@ -25,6 +27,7 @@ const DIALOGS = {
   date: { title: () => 'דייט חדש', Form: EventForm, prop: 'event', preset: { type: 'date', yearly: false } },
   memory: { title: (item) => (item?.id ? 'עריכת חוויה' : 'חוויה חדשה'), Form: MemoryForm, prop: 'memory' },
   idea: { title: () => 'רעיון חדש', Form: IdeaForm, prop: 'idea' },
+  story: { title: () => 'סטורי חדש', Form: StoryComposer, prop: 'story' },
 };
 
 export default function AppLayout() {
@@ -34,8 +37,12 @@ export default function AppLayout() {
   const [dataVersion, setDataVersion] = useState(0);
 
   const openDialog = useCallback((kind, item) => setDialog({ kind, item }), []);
-  const closeDialog = useCallback(() => setDialog(null), []);
   const refreshData = useCallback(() => setDataVersion((v) => v + 1), []);
+  // Some changes inside a dialog apply right away (e.g. who sees a memory), so pages reload on close too.
+  const closeDialog = useCallback(() => {
+    setDialog(null);
+    refreshData();
+  }, [refreshData]);
 
   // Pick up the partner's changes (and pairing changes) when returning to the tab, and periodically once
   // paired: both journals show shared items (the personal one lists them too), so both need refreshing.
@@ -75,14 +82,15 @@ export default function AppLayout() {
     );
   }
 
+  // The social identity (profile, notifications) follows the journal switch, like everything else here.
   return (
-    <>
+    <SocialProvider>
       {/* Phones: top bar + bottom nav. Desktops: sidebar. CSS shows the right one for the screen. */}
       <div className="app">
         <Sidebar onAdd={() => openDialog('add')} />
         <div className="shell fade-in">
           <div className="phone-only">
-            <TopBar />
+            <TopBar actions />
             <SpaceSwitch />
           </div>
           <main>
@@ -102,6 +110,6 @@ export default function AppLayout() {
           )}
         </Modal>
       )}
-    </>
+    </SocialProvider>
   );
 }

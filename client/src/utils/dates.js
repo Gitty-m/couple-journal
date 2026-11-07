@@ -25,6 +25,20 @@ export function formatDate(value, options = { day: 'numeric', month: 'long', yea
 export const formatWeekdayDate = (value) =>
   formatDate(value, { weekday: 'long', day: 'numeric', month: 'long' });
 
+/** "עכשיו", "לפני 5 דק׳", "לפני 3 שע׳", "אתמול", "לפני 4 ימים", then the date. For timestamps (ISO strings with time). */
+export function timeAgo(value) {
+  const date = new Date(value);
+  const minutes = Math.floor((Date.now() - date) / 60_000);
+  if (minutes < 1) return 'עכשיו';
+  if (minutes < 60) return `לפני ${minutes} דק׳`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `לפני ${hours} שע׳`;
+  const days = Math.floor(hours / 24);
+  if (days === 1) return 'אתמול';
+  if (days < 7) return `לפני ${days} ימים`;
+  return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
 export function daysUntil(date) {
   return Math.round((date - startOfToday()) / DAY_MS);
 }

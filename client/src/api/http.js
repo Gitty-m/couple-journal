@@ -34,5 +34,6 @@ async function request(method, path, body) {
 export const http = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
-  patch: (path, body) => request('PATCH', path, body),  delete: (path) => request('DELETE', path),
+  patch: (path, body) => request('PATCH', path, body),
+  put: (path, body) => request('PUT', path, body),  delete: (path) => request('DELETE', path),
 };

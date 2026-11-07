@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
 import { MOODS } from '../../constants/ideas.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
@@ -10,6 +11,7 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 import PhotoThumbs from '../photos/PhotoThumbs.jsx';
+import VisibilityPicker from '../social/VisibilityPicker.jsx';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 
@@ -17,6 +19,8 @@ export default function MemoryForm({ memory = {}, onDone }) {
   const { isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
   const [shareWithCouple, setShareWithCouple] = useState(false);
+  // Changes right away (it's its own action), not with "שמירה".
+  const [visibility, setVisibility] = useState(memory.visibility ?? 'private');
   const [form, setForm] = useState({
     title: memory.title ?? '',
     date: memory.date ?? toIsoDate(),
@@ -71,6 +75,17 @@ export default function MemoryForm({ memory = {}, onDone }) {
         onChange={(e) => set({ text: e.target.value })}
       />
       {!isEdit && <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />}
+      {isEdit && (
+        <div className="share-world">
+          <span className="share-world-label">מי רואה את החוויה:</span>
+          <VisibilityPicker memory={{ ...memory, visibility }} onChange={setVisibility} />
+          {visibility !== 'private' && (
+            <Link to={`/m/${memory.id}`} className="link-btn" onClick={() => onDone()}>
+              לדף החוויה ‹
+            </Link>
+          )}
+        </div>
+      )}
       <ErrorMessage error={save.error || remove.error} />
       <button className="btn block" disabled={save.pending}>
         {save.pending ? 'שומר...' : 'שמירה'}

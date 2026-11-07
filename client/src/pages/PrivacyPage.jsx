@@ -1,0 +1,201 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { blocksApi } from '../api/blocks.api.js';
+import { followsApi } from '../api/follows.api.js';
+import { privacyApi } from '../api/privacy.api.js';
+import { profileApi } from '../api/profile.api.js';
+import { socialApi } from '../api/social.api.js';
+import { useSocial } from '../context/SocialContext.jsx';
+import { useToast } from '../context/ToastContext.jsx';
+import { useSubmit } from '../hooks/useSubmit.js';
+import { formatDate } from '../utils/dates.js';
+import PageHeader from '../components/common/PageHeader.jsx';
+import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import Modal from '../components/common/Modal.jsx';
+import Avatar from '../features/social/Avatar.jsx';
+import GoPublicForm from '../features/social/GoPublicForm.jsx';
+import ProfileName from '../features/social/ProfileName.jsx';
+import VisibilityPicker from '../features/social/VisibilityPicker.jsx';
+
+/** Everything this journal's profile shares, in one place, with a way to take any of it — or all of it — back. */
+export default function PrivacyPage() {
+  const social = useSocial();
+  const showToast = useToast();
+  const { spaceId } = social;
+  const [summary, setSummary] = useState(null);
+  const [error, setError] = useState(null);
+  const [goPublic, setGoPublic] = useState(false);
+
+  const load = useCallback(() => privacyApi.summary(spaceId).then(setSummary, setError), [spaceId]);
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const setProfileVisibility = useSubmit(async (visibility) => {
+    const updated = await profileApi.update(spaceId, { visibility });
+    social.setProfile(updated);
+    showToast(visibility === 'private' ? 'הפרופיל פרטי 🔒' : 'הפרופיל ציבורי 🌍');
+    await load();
+  });
+
+  const lockdown = useSubmit(async () => {
+    const question = 'להפוך הכול לפרטי? הפרופיל, כל החוויות והסטוריז הפעילים יהיו גלויים רק לכם. אפשר לשתף שוב בכל רגע.';
+    if (!window.confirm(question)) return;
+    setSummary(await privacyApi.lockdown(spaceId));
+    await social.reloadProfile();
+    showToast('הכול פרטי עכשיו 🔒');
+  });
+
+  const removeFollower = async (profile) => {
+    if (!window.confirm(`להסיר את ${profile.displayName} מהעוקבים?`)) return;
+    await followsApi.removeFollower(spaceId, profile.id);
+    load();
+  };
+
+  const unblock = async (profile) => {
+    await blocksApi.unblock(spaceId, profile.id);
+    showToast(`החסימה של @${profile.handle} בוטלה`);
+    load();
+  };
+
+  if (!summary) return <ErrorMessage error={error} />;
+  const { profile } = summary;
+  const isPublic = profile.visibility === 'public';
+  const we = profile.kind === 'couple';
+
+  return (
+    <div className="narrow privacy-page">
+      <PageHeader title="מרכז הפרטיות" backTo="/more" />
+
+      <section className={`card privacy-status ${isPublic ? 'is-public' : 'is-private'}`}>
+        <div className="privacy-status-top">
+          <Avatar profile={profile} size="md" />
+          <div>
+            <ProfileName profile={profile} />
+            <b className="privacy-state">{isPublic ? '🌍 הפרופיל ציבורי' : '🔒 הפרופיל פרטי'}</b>
+          </div>
+        </div>
+        <p className="muted">
+          {isPublic
+            ? `כולם יכולים למצוא ${we ? 'אתכם' : 'אותך'} ולראות רק את מה ש${we ? 'בחרתם' : 'בחרת'} לפרסם. כל השאר פרטי.`
+            : `אף אחד לא רואה את הפרופיל. חוויה ששותפה בקישור נפתחת רק למי שקיבל אותו.`}
+        </p>
+        <ErrorMessage error={setProfileVisibility.error} />
+        {isPublic ? (
+          <button type="button" className="btn ghost block" disabled={setProfileVisibility.pending} onClick={() => setProfileVisibility.run('private')}>
+            🔒 להפוך את הפרופיל לפרטי
+          </button>
+        ) : (
+          <button type="button" className="btn ghost block" onClick={() => setGoPublic(true)}>
+            🌍 להפוך את הפרופיל לציבורי
+          </button>
+        )}
+      </section>
+
+      <dl className="privacy-numbers">
+        <div>
+          <dd>{summary.shared.length}</dd>
+          <dt>חוויות משותפות</dt>
+        </div>
+        <div>
+          <dd>{summary.publicStories}</dd>
+          <dt>סטוריז ציבוריים</dt>
+        </div>
+        <div>
+          <dd>{summary.followers.length}</dd>
+          <dt>עוקבים</dt>
+        </div>
+        <Link to="/notifications" className="privacy-number-link">
+          <dd>{summary.pendingTags}</dd>
+          <dt>תיוגים לאישור</dt>
+        </Link>
+      </dl>
+
+      <h2 className="section-title">מה משותף עכשיו</h2>
+      {summary.shared.length === 0 ? (
+        <p className="card privacy-empty">🔒 שום חוויה לא משותפת. הכול פרטי.</p>
+      ) : (
+        <div className="list">
+          {summary.shared.map((m) => (
+            <div key={m.id} className="row shared-row">
+              {m.coverPhotoId ? (
+                <img className="notification-thumb" src={socialApi.photoUrl(m.coverPhotoId)} alt="" />
+              ) : (
+                <span className="badge" aria-hidden="true">📸</span>
+              )}
+              <Link to={`/m/${m.id}`} className="body">
+                <span className="title">{m.title}</span>
+                <span className="sub">{formatDate(m.date)}</span>
+              </Link>
+              <VisibilityPicker memory={{ ...m, spaceId }} onChange={load} />
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h2 className="section-title">מי עוקב {we ? 'אחריכם' : 'אחריך'}</h2>
+      {summary.followers.length === 0 ? (
+        <p className="muted">עוד אין עוקבים.</p>
+      ) : (
+        <div className="list">
+          {summary.followers.map((p) => (
+            <div key={p.id} className="row">
+              <Avatar profile={p} size="sm" />
+              <span className="body">
+                <ProfileName profile={p} />
+              </span>
+              <button type="button" className="btn ghost small" onClick={() => removeFollower(p)}>
+                הסרה
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <h2 className="section-title">חסומים</h2>
+      {summary.blocked.length === 0 ? (
+        <p className="muted">לא חסמתם אף אחד. אפשר לחסום מדף הפרופיל של כל אחד.</p>
+      ) : (
+        <div className="list">
+          {summary.blocked.map((p) => (
+            <div key={p.id} className="row">
+              <Avatar profile={p} size="sm" />
+              <span className="body">
+                <ProfileName profile={p} link={false} />
+              </span>
+              <button type="button" className="btn ghost small" onClick={() => unblock(p)}>
+                ביטול החסימה
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      <section className="card danger-zone">
+        <h2>🛡️ להפוך הכול לפרטי</h2>
+        <p className="muted">
+          בלחיצה אחת: הפרופיל, כל החוויות והסטוריז הפעילים {we ? 'יהיו גלויים רק לכם' : 'יהיו גלויים רק לך'}. העוקבים והתגובות
+          נשמרים, ואפשר לשתף שוב מתי ש{we ? 'תרצו' : 'תרצה/י'}.
+        </p>
+        <ErrorMessage error={lockdown.error} />
+        <button type="button" className="btn danger block" disabled={lockdown.pending} onClick={lockdown.run}>
+          {lockdown.pending ? 'רגע...' : 'להפוך הכול לפרטי'}
+        </button>
+      </section>
+
+      {goPublic && (
+        <Modal title="פרופיל ציבורי" onClose={() => setGoPublic(false)}>
+          <GoPublicForm
+            spaceId={spaceId}
+            onDone={async () => {
+              setGoPublic(false);
+              showToast('הפרופיל ציבורי 🌍');
+              await load();
+            }}
+            onCancel={() => setGoPublic(false)}
+          />
+        </Modal>
+      )}
+    </div>
+  );
+}

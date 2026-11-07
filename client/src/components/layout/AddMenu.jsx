@@ -1,7 +1,8 @@
 const OPTIONS = [
+  { kind: 'story', emoji: '✨', title: 'סטורי', sub: 'ל־24 שעות: תמונה, טקסט או המלצה' },
+  { kind: 'memory', emoji: '📸', title: 'חוויה משותפת', sub: 'לתעד רגע שלא רוצים לשכוח' },
   { kind: 'event', emoji: '📅', title: 'אירוע / תאריך חשוב', sub: 'יום נישואין, יום הולדת...' },
   { kind: 'date', emoji: '🍷', title: 'דייט או יציאה', sub: 'נזכיר לכם כשזה מתקרב' },
-  { kind: 'memory', emoji: '📸', title: 'חוויה משותפת', sub: 'לתעד רגע שלא רוצים לשכוח' },
   { kind: 'idea', emoji: '💡', title: 'רעיון', sub: 'לדייט, למתנה או לברכה' },
 ];
 
