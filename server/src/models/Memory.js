@@ -1,6 +1,12 @@
 import { DataTypes, Model } from 'sequelize';
 import { sequelize } from '../config/database.js';
 
+/**
+ * Who sees a memory besides the space's members. private: nobody (the default). link: anyone with its link.
+ * public: also listed on the profile and in feeds, while the profile itself is public.
+ */
+export const MEMORY_VISIBILITIES = Object.freeze(['private', 'link', 'public']);
+
 export class Memory extends Model {}
 
 Memory.init(
@@ -13,6 +19,14 @@ Memory.init(
     mood: { type: DataTypes.STRING(16), allowNull: false, defaultValue: '❤️' },
     text: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
     place: { type: DataTypes.STRING(120), allowNull: true },
+    visibility: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: 'private',
+      validate: { isIn: [MEMORY_VISIBILITIES] },
+    },
+    // When it was first made public: feeds are ordered by this, not by the (often old) memory date.
+    publishedAt: { type: DataTypes.DATE, allowNull: true },
   },
   { sequelize, modelName: 'Memory', tableName: 'memories', indexes: [{ fields: ['space_id'] }] },
 );

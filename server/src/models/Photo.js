@@ -2,9 +2,12 @@ import { DataTypes, Model } from 'sequelize';
 import { sequelize } from '../config/database.js';
 
 /**
- * An uploaded image. The files themselves live on disk (photoStorage.service.js), named by the photo id.
- * Until an import is saved, memoryId is null and the photo is only "staged".
+ * memory: part of a memory (or "staged" in an unfinished import while memoryId is null).
+ * story: the image of a story (storyId). avatar: a profile picture (profiles.avatar_photo_id).
  */
+export const PHOTO_PURPOSES = Object.freeze(['memory', 'story', 'avatar']);
+
+/** An uploaded image. The files themselves live on disk (photoStorage.service.js), named by the photo id. */
 export class Photo extends Model {}
 
 Photo.init(
@@ -12,7 +15,9 @@ Photo.init(
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
     spaceId: { type: DataTypes.UUID, allowNull: false },
     createdBy: { type: DataTypes.UUID, allowNull: true },
+    purpose: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'memory', validate: { isIn: [PHOTO_PURPOSES] } },
     memoryId: { type: DataTypes.UUID, allowNull: true },
+    storyId: { type: DataTypes.UUID, allowNull: true },
     width: { type: DataTypes.INTEGER, allowNull: true },
     height: { type: DataTypes.INTEGER, allowNull: true },
     takenAt: { type: DataTypes.DATE, allowNull: true },

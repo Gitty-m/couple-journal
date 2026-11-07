@@ -1,0 +1,79 @@
+import { Op } from 'sequelize';
+import { Memory, Notification, Profile, Story, Tag } from '../models/index.js';
+import { audienceService } from './audience.service.js';
+import { photoService } from './photo.service.js';
+import { PROFILE_INCLUDE, profileService } from './profile.service.js';
+
+const PAGE_SIZE = 30;
+const EXCERPT_LENGTH = 120;
+/** Repeating these (unlike and like again, unfollow and follow again) shouldn't notify twice. */
+const ONCE_TYPES = new Set(['follow', 'like']);
+
+export const notificationService = {
+  /** Tells `recipientProfileId` that `actorProfileId` did something. Never notifies a profile about itself. */
+  async notify({ recipientProfileId, actorProfileId, type, memoryId = null, storyId = null, tagId = null, text = null }) {
+    if (recipientProfileId === actorProfileId) return;
+    if (ONCE_TYPES.has(type)) {
+      const already = await Notification.findOne({ where: { recipientProfileId, actorProfileId, type, memoryId } });
+      if (already) return;
+    }
+    await Notification.create({
+      recipientProfileId,
+      actorProfileId,
+      type,
+      memoryId,
+      storyId,
+      tagId,
+      text: text ? text.slice(0, EXCERPT_LENGTH) : null,
+    });
+  },
+
+  /** The acting profile's notifications, newest first; nothing from blocked profiles. */
+  async list(viewer, { before } = {}) {
+    const me = audienceService.actingProfile(viewer);
+    const rows = await Notification.findAll({
+      where: {
+        recipientProfileId: me.id,
+        actorProfileId: audienceService.notBlocked(viewer),
+        ...(before && { createdAt: { [Op.lt]: new Date(before) } }),
+      },
+      include: [
+        { model: Profile, as: 'actor', include: PROFILE_INCLUDE },
+        { model: Memory, attributes: ['id', 'title'] },
+        { model: Story, attributes: ['id', 'kind', 'expiresAt'] },
+        { model: Tag, attributes: ['id', 'status'] },
+      ],
+      order: [['createdAt', 'DESC']],
+      limit: PAGE_SIZE,
+    });
+    const covers = await photoService.coversFor(rows.filter((n) => n.Memory).map((n) => n.Memory.id));
+
+    return {
+      items: rows.map((n) => ({
+        id: n.id,
+        type: n.type,
+        createdAt: n.createdAt,
+        read: Boolean(n.readAt),
+        text: n.text,
+        actor: profileService.toMini(n.actor),
+        memory: n.Memory ? { id: n.Memory.id, title: n.Memory.title, coverPhotoId: covers.get(n.Memory.id) ?? null } : null,
+        story: n.Story ? { id: n.Story.id, kind: n.Story.kind, active: new Date(n.Story.expiresAt) > new Date() } : null,
+        tag: n.Tag ? { id: n.Tag.id, status: n.Tag.status } : null,
+      })),
+      nextBefore: rows.length === PAGE_SIZE ? rows.at(-1).createdAt.toISOString() : null,
+    };
+  },
+
+  async unreadCount(viewer) {
+    const me = audienceService.actingProfile(viewer);
+    const count = await Notification.count({
+      where: { recipientProfileId: me.id, readAt: null, actorProfileId: audienceService.notBlocked(viewer) },
+    });
+    return { count };
+  },
+
+  async markAllRead(viewer) {
+    const me = audienceService.actingProfile(viewer);
+    await Notification.update({ readAt: new Date() }, { where: { recipientProfileId: me.id, readAt: null } });
+  },
+};

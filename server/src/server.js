@@ -3,15 +3,26 @@ import { config } from './config/index.js';
 import { sequelize } from './models/index.js';
 import { migrator } from './db/migrator.js';
 import { photoService } from './services/photo.service.js';
+import { storyService } from './services/story.service.js';
+
+/** How often stories past their 24 hours are deleted (they're already hidden from the moment they expire). */
+const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+
+async function cleanUp() {
+  await photoService.removeAbandoned();
+  await storyService.removeExpired();
+}
 
 async function start() {
   await sequelize.authenticate();
   await migrator.up();
-  await photoService.removeAbandoned();
+  await cleanUp();
 
   const server = createApp().listen(config.port, () => {
     console.log(`✓ Server running on http://localhost:${config.port} (${config.env})`);
   });
+  const cleanupTimer = setInterval(() => cleanUp().catch((err) => console.error('Cleanup failed:', err)), CLEANUP_INTERVAL_MS);
+  cleanupTimer.unref();
 
   const shutdown = () => server.close(() => sequelize.close().then(() => process.exit(0)));
   process.on('SIGINT', shutdown);

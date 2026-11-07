@@ -28,7 +28,8 @@ export function createApp() {
           connectSrc: ["'self'", GOOGLE_GSI],
           styleSrc: ["'self'", "'unsafe-inline'", `${GOOGLE_GSI}style`, 'https://fonts.googleapis.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com'],
-          imgSrc: ["'self'", 'data:', 'https://*.googleusercontent.com'],
+          // blob: previews of photos picked on the device before they're uploaded (stories, profile picture)
+          imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com'],
         },
       },
     }),

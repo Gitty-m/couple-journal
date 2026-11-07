@@ -7,6 +7,16 @@ import memoryRoutes from './memory.routes.js';
 import ideaRoutes from './idea.routes.js';
 import photoRoutes from './photo.routes.js';
 import photoImportRoutes from './photoImport.routes.js';
+import profileRoutes from './profile.routes.js';
+import feedRoutes from './feed.routes.js';
+import followRoutes from './follow.routes.js';
+import likeRoutes from './like.routes.js';
+import commentRoutes from './comment.routes.js';
+import tagRoutes from './tag.routes.js';
+import storyRoutes from './story.routes.js';
+import notificationRoutes from './notification.routes.js';
+import blockRoutes from './block.routes.js';
+import privacyRoutes from './privacy.routes.js';
 
 const router = Router();
 
@@ -19,5 +29,17 @@ router.use('/:spaceId/memories', memoryRoutes);
 router.use('/:spaceId/ideas', ideaRoutes);
 router.use('/:spaceId/photos', photoRoutes);
 router.use('/:spaceId/photo-import', photoImportRoutes);
+
+// Social: each journal acts as its profile ("שלי" personal, "שלנו" couple)
+router.use('/:spaceId/profile', profileRoutes);
+router.use('/:spaceId/feed', feedRoutes);
+router.use('/:spaceId/follows', followRoutes);
+router.use('/:spaceId/likes', likeRoutes);
+router.use('/:spaceId/comments', commentRoutes);
+router.use('/:spaceId/tags', tagRoutes);
+router.use('/:spaceId/stories', storyRoutes);
+router.use('/:spaceId/notifications', notificationRoutes);
+router.use('/:spaceId/blocks', blockRoutes);
+router.use('/:spaceId/privacy', privacyRoutes);
 
 export default router;

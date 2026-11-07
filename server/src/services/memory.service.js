@@ -1,6 +1,9 @@
-import { Memory, Photo } from '../models/index.js';
+import { Op } from 'sequelize';
+import { Memory, Photo, Story } from '../models/index.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
+import { engagementService } from './engagement.service.js';
 import { photoService } from './photo.service.js';
+import { tagService } from './tag.service.js';
 
 const crud = createSpaceScopedCrudService(Memory, {
   order: [
@@ -12,13 +15,33 @@ const crud = createSpaceScopedCrudService(Memory, {
   notFoundMessage: 'החוויה לא נמצאה',
 });
 
-/** Memories carry their photos: deleting a memory deletes its photos, and sharing it moves them along. */
+/**
+ * Memories carry their photos: deleting a memory deletes its photos, and sharing it moves them along.
+ * The journal also shows how shared memories are doing (likes and comments).
+ */
 export const memoryService = {
   ...crud,
+
+  async list(space, userId, where) {
+    const memories = await crud.list(space, userId, where);
+    const ids = memories.map((m) => m.id);
+    const { likes, comments } = await engagementService.countsFor(ids, null);
+    return memories.map((m) => ({
+      ...m.toJSON(),
+      likeCount: likes.get(m.id) ?? 0,
+      commentCount: comments.get(m.id) ?? 0,
+    }));
+  },
 
   async remove(space, id) {
     const memory = await crud.find(space, id);
     await photoService.removeForMemory(memory.id);
+    await tagService.removeForSubjects('memory', [memory.id]);
+    // Stories sharing this memory go too (with their images; the database would only drop the rows).
+    const stories = await Story.findAll({ where: { refMemoryId: memory.id }, attributes: ['id'] });
+    await photoService.removeForStories(stories.map((s) => s.id));
+    await tagService.removeForSubjects('story', stories.map((s) => s.id));
+    await Story.destroy({ where: { id: { [Op.in]: stories.map((s) => s.id) } } });
     await memory.destroy();
   },
 

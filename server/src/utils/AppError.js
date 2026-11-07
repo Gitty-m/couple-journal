@@ -15,6 +15,10 @@ export class AppError extends Error {
     return new AppError(401, message);
   }
 
+  static forbidden(message = 'אין הרשאה לפעולה הזו') {
+    return new AppError(403, message);
+  }
+
   static notFound(message = 'הפריט לא נמצא') {
     return new AppError(404, message);
   }

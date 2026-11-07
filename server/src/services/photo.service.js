@@ -22,14 +22,17 @@ async function destroyAll(photos) {
 }
 
 export const photoService = {
-  /** Stores a photo (JPEG buffers of the image and its preview) as staged, with no memory yet, in the space. */
-  async create(space, userId, { full, thumb }, meta) {
+  /**
+   * Stores a photo (JPEG buffers of the image and its preview) in the space.
+   * A memory photo starts staged (no memory yet); `storyId` attaches a story's image.
+   */
+  async create(space, userId, { full, thumb }, meta, { purpose = 'memory', storyId = null } = {}) {
     if (!full || !thumb) throw AppError.badRequest('לא התקבלה תמונה');
 
     const id = randomUUID();
     await photoStorage.save(id, { full, thumb });
     try {
-      return await Photo.create({ ...meta, id, spaceId: space.id, createdBy: userId });
+      return await Photo.create({ ...meta, id, spaceId: space.id, createdBy: userId, purpose, storyId });
     } catch (err) {
       await photoStorage.removeAll([id]);
       throw err;
@@ -46,15 +49,26 @@ export const photoService = {
     await destroyAll([await findInSpace(space, id)]);
   },
 
+  /** Deletes photos by id (e.g. a replaced avatar). */
+  async removeByIds(ids) {
+    await destroyAll(await Photo.findAll({ where: { id: { [Op.in]: ids } }, attributes: ['id'] }));
+  },
+
   /** Deletes every photo attached to a memory (used when the memory is deleted). */
   async removeForMemory(memoryId) {
     await destroyAll(await Photo.findAll({ where: { memoryId }, attributes: ['id'] }));
   },
 
+  /** Deletes the images of these stories (used when stories are deleted or expire). */
+  async removeForStories(storyIds) {
+    if (storyIds.length === 0) return;
+    await destroyAll(await Photo.findAll({ where: { storyId: { [Op.in]: storyIds } }, attributes: ['id'] }));
+  },
+
   /** Staged photos in the space with these ids, e.g. the ones an import is about to use. */
   findStaged(space, ids, { transaction } = {}) {
     return Photo.findAll({
-      where: { id: { [Op.in]: ids }, spaceId: space.id, memoryId: null },
+      where: { id: { [Op.in]: ids }, spaceId: space.id, purpose: 'memory', memoryId: null },
       order: [['takenAt', 'ASC']],
       transaction,
     });
@@ -67,9 +81,26 @@ export const photoService = {
   /** Cleans up uploads from imports that were never finished. */
   async removeAbandoned() {
     const photos = await Photo.findAll({
-      where: { memoryId: null, createdAt: { [Op.lt]: new Date(Date.now() - STAGED_PHOTO_TTL_MS) } },
+      where: {
+        purpose: 'memory',
+        memoryId: null,
+        createdAt: { [Op.lt]: new Date(Date.now() - STAGED_PHOTO_TTL_MS) },
+      },
       attributes: ['id'],
     });
     await destroyAll(photos);
+  },
+
+  /** The first photo of each memory (by when it was taken), as a Map memoryId → photo id. */
+  async coversFor(memoryIds) {
+    if (memoryIds.length === 0) return new Map();
+    const photos = await Photo.findAll({
+      where: { memoryId: { [Op.in]: memoryIds } },
+      attributes: ['id', 'memoryId'],
+      order: [['takenAt', 'ASC'], ['createdAt', 'ASC']],
+    });
+    const covers = new Map();
+    for (const photo of photos) if (!covers.has(photo.memoryId)) covers.set(photo.memoryId, photo.id);
+    return covers;
   },
 };
