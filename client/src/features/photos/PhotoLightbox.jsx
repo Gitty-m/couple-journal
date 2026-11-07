@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
+import Icon from '../../components/common/Icon.jsx';
 import { useModalLayer } from '../../components/common/Modal.jsx';
 import SlideArrows from '../../components/common/SlideArrows.jsx';
 import { useSlides } from '../../hooks/useSlides.js';
@@ -51,7 +52,7 @@ export default function PhotoLightbox({ photos, start = 0, caption, onClose }) {
         )}
         <span className="lightbox-caption">{caption}</span>
         <button type="button" className="lightbox-close" onClick={onClose} aria-label="סגירה">
-          ✕
+          <Icon name="x" size={20} />
         </button>
       </div>
       {photos.length > 1 && <SlideArrows index={index} count={photos.length} goTo={goTo} />}

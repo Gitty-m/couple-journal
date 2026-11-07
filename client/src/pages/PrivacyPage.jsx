@@ -11,6 +11,7 @@ import { useSubmit } from '../hooks/useSubmit.js';
 import { formatDate } from '../utils/dates.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
 import Avatar from '../features/social/Avatar.jsx';
 import GoPublicForm from '../features/social/GoPublicForm.jsx';
@@ -34,7 +35,7 @@ export default function PrivacyPage() {
   const setProfileVisibility = useSubmit(async (visibility) => {
     const updated = await profileApi.update(spaceId, { visibility });
     social.setProfile(updated);
-    showToast(visibility === 'private' ? 'הפרופיל פרטי 🔒' : 'הפרופיל ציבורי 🌍');
+    showToast(visibility === 'private' ? 'הפרופיל פרטי' : 'הפרופיל ציבורי');
     await load();
   });
 
@@ -43,7 +44,7 @@ export default function PrivacyPage() {
     if (!window.confirm(question)) return;
     setSummary(await privacyApi.lockdown(spaceId));
     await social.reloadProfile();
-    showToast('הכול פרטי עכשיו 🔒');
+    showToast('הכול פרטי עכשיו');
   });
 
   const removeFollower = async (profile) => {
@@ -69,10 +70,12 @@ export default function PrivacyPage() {
 
       <section className={`card privacy-status ${isPublic ? 'is-public' : 'is-private'}`}>
         <div className="privacy-status-top">
-          <Avatar profile={profile} size="md" />
+          <span className="privacy-status-icon">
+            <Icon name={isPublic ? 'globe' : 'lock'} size={22} />
+          </span>
           <div>
             <ProfileName profile={profile} />
-            <b className="privacy-state">{isPublic ? '🌍 הפרופיל ציבורי' : '🔒 הפרופיל פרטי'}</b>
+            <b className="privacy-state">{isPublic ? 'הפרופיל ציבורי' : 'הפרופיל פרטי'}</b>
           </div>
         </div>
         <p className="muted">
@@ -83,11 +86,13 @@ export default function PrivacyPage() {
         <ErrorMessage error={setProfileVisibility.error} />
         {isPublic ? (
           <button type="button" className="btn ghost block" disabled={setProfileVisibility.pending} onClick={() => setProfileVisibility.run('private')}>
-            🔒 להפוך את הפרופיל לפרטי
+            <Icon name="lock" size={16} />
+            להפוך את הפרופיל לפרטי
           </button>
         ) : (
           <button type="button" className="btn ghost block" onClick={() => setGoPublic(true)}>
-            🌍 להפוך את הפרופיל לציבורי
+            <Icon name="globe" size={16} />
+            להפוך את הפרופיל לציבורי
           </button>
         )}
       </section>
@@ -113,7 +118,7 @@ export default function PrivacyPage() {
 
       <h2 className="section-title">מה משותף עכשיו</h2>
       {summary.shared.length === 0 ? (
-        <p className="card privacy-empty">🔒 שום חוויה לא משותפת. הכול פרטי.</p>
+        <p className="card privacy-empty">שום חוויה לא משותפת. הכול פרטי.</p>
       ) : (
         <div className="list">
           {summary.shared.map((m) => (
@@ -121,7 +126,9 @@ export default function PrivacyPage() {
               {m.coverPhotoId ? (
                 <img className="notification-thumb" src={socialApi.photoUrl(m.coverPhotoId)} alt="" />
               ) : (
-                <span className="badge" aria-hidden="true">📸</span>
+                <span className="badge" aria-hidden="true">
+                  <Icon name="image" size={20} />
+                </span>
               )}
               <Link to={`/m/${m.id}`} className="body">
                 <span className="title">{m.title}</span>
@@ -172,7 +179,7 @@ export default function PrivacyPage() {
       )}
 
       <section className="card danger-zone">
-        <h2>🛡️ להפוך הכול לפרטי</h2>
+        <h2>להפוך הכול לפרטי</h2>
         <p className="muted">
           בלחיצה אחת: הפרופיל, כל החוויות והסטוריז הפעילים {we ? 'יהיו גלויים רק לכם' : 'יהיו גלויים רק לך'}. העוקבים והתגובות
           נשמרים, ואפשר לשתף שוב מתי ש{we ? 'תרצו' : 'תרצה/י'}.
@@ -189,7 +196,7 @@ export default function PrivacyPage() {
             spaceId={spaceId}
             onDone={async () => {
               setGoPublic(false);
-              showToast('הפרופיל ציבורי 🌍');
+              showToast('הפרופיל ציבורי');
               await load();
             }}
             onCancel={() => setGoPublic(false)}

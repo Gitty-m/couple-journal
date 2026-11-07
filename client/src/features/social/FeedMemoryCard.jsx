@@ -4,6 +4,7 @@ import { engagementApi } from '../../api/engagement.api.js';
 import { MEMORY_VISIBILITY } from '../../constants/visibility.js';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { formatDate, timeAgo } from '../../utils/dates.js';
+import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
 import PhotoCarousel from './PhotoCarousel.jsx';
 import ProfileName from './ProfileName.jsx';
@@ -50,7 +51,9 @@ export default function FeedMemoryCard({ memory, children }) {
             <ProfileName profile={memory.profile} />
             <span className="post-meta">
               {memory.publishedAt ? timeAgo(memory.publishedAt) : formatDate(memory.date)} ·{' '}
-              <span title={visibility.label}>{visibility.emoji}</span>
+              <span title={visibility.label}>
+                <Icon name={visibility.icon} size={13} />
+              </span>
             </span>
           </div>
           {memory.visibility !== 'private' && <ShareButton path={`/m/${memory.id}`} title={memory.title} />}
@@ -62,7 +65,7 @@ export default function FeedMemoryCard({ memory, children }) {
           <PhotoCarousel photos={memory.photos} onDoubleTap={onDoubleTap} />
           {burst > 0 && (
             <span key={burst} className="heart-burst" aria-hidden="true">
-              ❤️
+              <Icon name="heart" size={88} filled />
             </span>
           )}
         </div>
@@ -74,7 +77,7 @@ export default function FeedMemoryCard({ memory, children }) {
         </Link>
         <span className="post-meta">
           {formatDate(memory.date)}
-          {memory.place && ` · 📍 ${memory.place}`}
+          {memory.place && ` · ${memory.place}`}
         </span>
         {memory.text && <p className="post-text">{memory.text}</p>}
         {memory.tags.length > 0 && (
@@ -83,7 +86,7 @@ export default function FeedMemoryCard({ memory, children }) {
             {memory.tags.map((t) => (
               <Link key={t.tagId} to={`/u/${t.handle}`} className={t.status === 'pending' ? 'pending' : undefined}>
                 @{t.handle}
-                {t.status === 'pending' && ' ⏳'}
+                {t.status === 'pending' && ' (ממתין)'}
               </Link>
             ))}
           </p>
@@ -98,10 +101,10 @@ export default function FeedMemoryCard({ memory, children }) {
           aria-label={liked ? 'ביטול לייק' : 'לייק'}
           onClick={() => setLike(!liked)}
         >
-          <span aria-hidden="true">{liked ? '❤️' : '🤍'}</span> {likes}
+          <Icon name="heart" size={21} filled={liked} /> {likes}
         </button>
         <Link to={`/m/${memory.id}`} className="post-action" aria-label="תגובות">
-          <span aria-hidden="true">💬</span> {memory.commentCount}
+          <Icon name="message" size={20} /> {memory.commentCount}
         </Link>
       </footer>
       {children}

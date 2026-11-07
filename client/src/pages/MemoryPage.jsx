@@ -4,6 +4,7 @@ import { socialApi } from '../api/social.api.js';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import EmptyState from '../components/common/EmptyState.jsx';
+import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
 import CommentsSection from '../features/social/CommentsSection.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
@@ -39,7 +40,7 @@ export default function MemoryPage() {
 
   if (error) {
     return (
-      <EmptyState emoji="🔒" card>
+      <EmptyState icon="lock" card>
         החוויה לא נמצאה, או שהיא פרטית.
         <br />
         <Link to={social ? '/feed' : '/register'} className="btn small empty-cta">
@@ -58,11 +59,13 @@ export default function MemoryPage() {
             <VisibilityPicker memory={memory} onChange={(visibility) => setMemory((m) => ({ ...m, visibility }))} />
             {memory.visibility !== 'private' && (
               <button type="button" className="vis-chip" onClick={() => setTagging(true)}>
-                🏷️ תיוג
+                <Icon name="tag" size={15} />
+                תיוג
               </button>
             )}
             <button type="button" className="vis-chip" onClick={() => openDialog('memory', toJournalMemory(memory))}>
-              ✏️ עריכה
+              <Icon name="pencil" size={15} />
+              עריכה
             </button>
           </div>
         )}
@@ -72,9 +75,9 @@ export default function MemoryPage() {
 
       {!social && (
         <div className="card join-cta">
-          <span className="em" aria-hidden="true">💕</span>
+          <Icon name="heart" size={30} />
           <p>
-            <b>יומן זוגי</b> — היומן המשותף שלכם, והרשת החברתית שבה הכול פרטי עד שאתם בוחרים לשתף.
+            <b>יומן זוגי</b>: היומן המשותף שלכם, והרשת החברתית שבה הכול פרטי עד שאתם בוחרים לשתף.
           </p>
           <Link to="/register" className="btn">
             הצטרפות בחינם

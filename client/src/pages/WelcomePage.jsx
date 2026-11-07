@@ -9,7 +9,7 @@ export default function WelcomePage() {
   const goNext = () => navigate(next, { replace: true });
 
   return (
-    <AuthLayout title="נעים להכיר! 💕" subtitle="עוד כמה פרטים קטנים כדי שהיומן יהיה שלכם">
+    <AuthLayout title="נעים להכיר" subtitle="עוד כמה פרטים קטנים כדי שהיומן יהיה שלכם">
       <ProfileForm submitLabel="בואו נתחיל" onSaved={goNext}>
         <Link to={next} replace className="link-btn skip">
           אדלג בינתיים

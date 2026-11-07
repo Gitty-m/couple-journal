@@ -19,7 +19,7 @@ export default function JoinCoupleForm({ initialCode = '' }) {
     await coupleApi.join(code);
     await Promise.all([reloadSpaces(), refreshUser()]);
     setMode('couple');
-    showToast('התחברתם! 💑');
+    showToast('התחברתם!');
     navigate('/', { replace: true });
   });
 

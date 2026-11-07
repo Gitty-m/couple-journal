@@ -13,9 +13,9 @@ export default function ShareWithCoupleField({ checked, onChange, suggest = fals
     <>
       <label className="check">
         <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-        💑 לשתף גם ביומן הזוגי
+        לשתף גם ביומן הזוגי
       </label>
-      {suggest && !checked && <p className="muted hint">💡 תאריך ששייך לשניכם — כדאי לשתף</p>}
+      {suggest && !checked && <p className="muted hint">תאריך ששייך לשניכם, כדאי לשתף</p>}
     </>
   );
 }

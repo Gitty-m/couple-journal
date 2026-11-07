@@ -41,7 +41,7 @@ export default function FollowButton({ profile, onChange, small = false }) {
 
   return (
     <button type="button" className={className} disabled={pending} aria-pressed={following} onClick={toggle}>
-      {following ? 'במעקב ✓' : 'מעקב'}
+      {following ? 'במעקב' : 'מעקב'}
     </button>
   );
 }

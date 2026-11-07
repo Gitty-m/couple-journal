@@ -8,6 +8,7 @@ import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import Icon from '../components/common/Icon.jsx';
 import Avatar from '../features/social/Avatar.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
 import ProfileName from '../features/social/ProfileName.jsx';
@@ -16,7 +17,7 @@ import StoriesBar from '../features/stories/StoriesBar.jsx';
 
 const TABS = [
   { value: 'following', label: 'עוקבים' },
-  { value: 'explore', label: '✨ גילוי' },
+  { value: 'explore', label: 'גילוי' },
 ];
 
 /**
@@ -63,7 +64,7 @@ export default function FeedPage() {
   return (
     <div className="feed-layout">
       <div className="feed-main">
-        <PageHeader title="פיד" action="+ סטורי" onAction={() => openDialog('story')} />
+        <PageHeader title="פיד" action="סטורי" onAction={() => openDialog('story')} />
         {me && <StoriesBar onAdd={() => openDialog('story')} version={dataVersion} />}
 
         <div className="tabs feed-tabs" role="tablist">
@@ -83,8 +84,11 @@ export default function FeedPage() {
 
         {me?.visibility === 'private' && (
           <p className="privacy-hint">
-            🔒 הפרופיל {me.kind === 'couple' ? 'שלכם' : 'שלך'} פרטי: {me.kind === 'couple' ? 'אתם רואים' : 'רואים'} את הפיד, אבל
-            אף אחד לא {me.kind === 'couple' ? 'רואה אתכם' : 'רואה אותך'}. <Link to="/privacy">מרכז הפרטיות</Link>
+            <Icon name="lock" size={16} />
+            <span>
+              הפרופיל {me.kind === 'couple' ? 'שלכם' : 'שלך'} פרטי: {me.kind === 'couple' ? 'אתם רואים' : 'רואים'} את הפיד, אבל
+              אף אחד לא {me.kind === 'couple' ? 'רואה אתכם' : 'רואה אותך'}. <Link to="/privacy">מרכז הפרטיות</Link>
+            </span>
           </p>
         )}
 
@@ -101,7 +105,7 @@ export default function FeedPage() {
 
         {feed.items?.length === 0 &&
           (tab === 'following' ? (
-            <EmptyState emoji="🌱" card>
+            <EmptyState icon="users" card>
               עוד אין כאן כלום. עקבו אחרי פרופילים, והחוויות שהם משתפים יופיעו כאן.
               <br />
               <button type="button" className="btn small empty-cta" onClick={() => showTab('explore')}>
@@ -109,7 +113,7 @@ export default function FeedPage() {
               </button>
             </EmptyState>
           ) : (
-            <EmptyState emoji="🌍" card>
+            <EmptyState icon="globe" card>
               עוד אף אחד לא שיתף חוויה ציבורית. אולי תהיו הראשונים?
               <br />
               <Link to="/memories" className="btn small empty-cta">
@@ -133,8 +137,14 @@ export default function FeedPage() {
               <ProfileName profile={me} link={false} />
             </Link>
             <div className="me-card-links">
-              <Link to={`/u/${me.handle}`}>הפרופיל</Link>
-              <Link to="/privacy">🛡️ פרטיות</Link>
+              <Link to={`/u/${me.handle}`}>
+                <Icon name="user" size={16} />
+                הפרופיל
+              </Link>
+              <Link to="/privacy">
+                <Icon name="shield" size={16} />
+                פרטיות
+              </Link>
             </div>
           </div>
         )}

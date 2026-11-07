@@ -2,13 +2,14 @@ import { useState } from 'react';
 import { tagsApi } from '../../api/tags.api.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
 import ProfileSearch from './ProfileSearch.jsx';
 
 const MAX_TAGS = 10;
 
 /**
- * Who is tagged in one of our memories. New tags wait for the tagged profile's approval (⏳)
+ * Who is tagged in one of our memories. New tags wait for the tagged profile's approval
  * before they show to anyone else.
  */
 export default function TagEditor({ memory, onSaved }) {
@@ -24,7 +25,7 @@ export default function TagEditor({ memory, onSaved }) {
   return (
     <div className="form">
       <p className="muted">
-        🛡️ תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו. אפשר לתייג רק פרופילים ציבוריים.
+        תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו. אפשר לתייג רק פרופילים ציבוריים.
       </p>
       {tags.length > 0 && (
         <ul className="tag-list">
@@ -32,9 +33,9 @@ export default function TagEditor({ memory, onSaved }) {
             <li key={t.id} className="tag-chip">
               <Avatar profile={t} size="xs" />
               <span dir="ltr">@{t.handle}</span>
-              <span className="muted">{t.status === 'approved' ? '✓' : t.status === 'pending' ? '⏳ ממתין' : 'חדש'}</span>
+              <span className="muted">{t.status === 'approved' ? 'אושר' : t.status === 'pending' ? 'ממתין לאישור' : 'חדש'}</span>
               <button type="button" className="icon-btn" aria-label={`הסרת התיוג של ${t.displayName}`} onClick={() => remove(t.id)}>
-                ✕
+                <Icon name="x" size={14} />
               </button>
             </li>
           ))}

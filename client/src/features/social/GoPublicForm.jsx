@@ -4,6 +4,7 @@ import { useSocial } from '../../context/SocialContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import FormField from '../../components/common/FormField.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import HandleField from './HandleField.jsx';
 
 /**
@@ -40,7 +41,7 @@ export default function GoPublicForm({ spaceId, onDone, onCancel }) {
       }}
     >
       <div className="go-public-intro">
-        <span className="em" aria-hidden="true">🌍</span>
+        <Icon name="globe" size={24} />
         <p>
           כדי לשתף עם כולם, הפרופיל צריך להיות ציבורי. יראו בו רק את השם, שם המשתמש, כמה מילים עליכם ומה שתבחרו לפרסם.
           <b> כל השאר נשאר פרטי.</b>

@@ -26,7 +26,7 @@ export function notificationText(n, me) {
     case 'tag':
       return `${verb(a, 'תייגו', 'תייג/ה')} ${r.object} ${n.memory ? `ב${title}` : 'בסטורי'}`;
     case 'recommend':
-      return `${verb(a, 'המליצו', 'המליץ/ה')} ${r.about} בסטורי 💌`;
+      return `${verb(a, 'המליצו', 'המליץ/ה')} ${r.about} בסטורי`;
     default:
       return '';
   }

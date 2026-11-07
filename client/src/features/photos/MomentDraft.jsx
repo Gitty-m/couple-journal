@@ -18,7 +18,7 @@ export default function MomentDraft({ moment, onChange }) {
         <input type="checkbox" checked={moment.include} onChange={(e) => onChange({ include: e.target.checked })} />
         <span>
           {moment.mood} {dateRange(moment)}
-          {moment.place && ` · 📍 ${moment.place}`}
+          {moment.place && ` · ${moment.place}`}
           {` · ${countLabel(moment.photoIds.length, 'תמונה אחת', 'תמונות')}`}
           {moment.showsCouple === false && ' · בלי אתכם'}
         </span>

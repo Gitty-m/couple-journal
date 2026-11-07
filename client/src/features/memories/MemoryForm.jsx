@@ -36,7 +36,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
     } else {
       await memoriesApi.create(spaceIdForNew(shareWithCouple), form);
     }
-    onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי 💑' : 'החוויה נשמרה 📸');
+    onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי' : 'החוויה נשמרה');
   });
   const remove = useSubmit(async () => {
     await memoriesApi.remove(memory.spaceId, memory.id);
@@ -81,7 +81,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
           <VisibilityPicker memory={{ ...memory, visibility }} onChange={setVisibility} />
           {visibility !== 'private' && (
             <Link to={`/m/${memory.id}`} className="link-btn" onClick={() => onDone()}>
-              לדף החוויה ‹
+              לדף החוויה
             </Link>
           )}
         </div>

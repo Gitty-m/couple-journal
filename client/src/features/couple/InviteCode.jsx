@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 /** While a code is waiting to be used, check often so the page flips as soon as the partner joins. */
 const WAITING_REFRESH_MS = 5_000;
@@ -19,12 +20,12 @@ export default function InviteCode() {
 
   const send = async () => {
     const url = `${window.location.origin}/couple?code=${invite.code}`;
-    const text = `הצטרפו ליומן הזוגי שלנו 💕 הקוד: ${invite.code}`;
+    const text = `הצטרפו ליומן הזוגי שלנו. הקוד: ${invite.code}`;
     if (navigator.share) {
       await navigator.share({ title: 'היומן הזוגי שלנו', text, url }).catch(() => {});
     } else {
       await navigator.clipboard?.writeText(`${text}\n${url}`);
-      showToast('ההזמנה הועתקה 💌');
+      showToast('ההזמנה הועתקה');
     }
   };
 
@@ -47,7 +48,8 @@ export default function InviteCode() {
       </div>
       <p className="muted">הקוד בתוקף לשבוע. הדף יתעדכן לבד כשבן/בת הזוג יצטרפו.</p>
       <button type="button" className="btn block" onClick={send}>
-        💌 שליחת ההזמנה
+        <Icon name="send" size={17} />
+        שליחת ההזמנה
       </button>
     </div>
   );

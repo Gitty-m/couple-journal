@@ -3,6 +3,7 @@ import { socialApi } from '../../api/social.api.js';
 import { STORY_BACKGROUNDS } from '../../constants/stories.js';
 import { formatDate } from '../../utils/dates.js';
 import Avatar from '../social/Avatar.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 /**
  * What a story shows, by kind. Used by the viewer and, with a draft, as the composer's live preview
@@ -19,7 +20,9 @@ export default function StoryContent({ story, onNavigate, onReady, preview = fal
     body = photoSrc ? (
       <img className="story-photo" src={photoSrc} alt="" onLoad={onReady} onError={onReady} />
     ) : (
-      <div className="story-empty">📷</div>
+      <div className="story-empty">
+        <Icon name="camera" size={48} />
+      </div>
     );
   } else if (story.kind === 'text') {
     body = <p className="story-big-text">{story.text || 'כתבו משהו...'}</p>;
@@ -27,7 +30,7 @@ export default function StoryContent({ story, onNavigate, onReady, preview = fal
     const p = story.refProfile;
     body = p ? (
       <div className="story-card">
-        <span className="story-card-kicker">💌 ממליצים על</span>
+        <span className="story-card-kicker">ממליצים על</span>
         <Avatar profile={p} size="lg" />
         <b className="story-card-title">{p.displayName}</b>
         <span dir="ltr" className="story-card-sub">@{p.handle}</span>
@@ -37,7 +40,9 @@ export default function StoryContent({ story, onNavigate, onReady, preview = fal
         </LinkOrSpan>
       </div>
     ) : (
-      <div className="story-empty">💌</div>
+      <div className="story-empty">
+        <Icon name="user-plus" size={48} />
+      </div>
     );
   } else if (story.kind === 'memory') {
     const m = story.refMemory;
@@ -47,14 +52,16 @@ export default function StoryContent({ story, onNavigate, onReady, preview = fal
         <b className="story-card-title">{m.title}</b>
         <span className="story-card-sub">
           {formatDate(m.date)}
-          {m.place && ` · 📍 ${m.place}`}
+          {m.place && ` · ${m.place}`}
         </span>
         <LinkOrSpan className="btn light" {...linkProps(`/m/${m.id}`)}>
           לחוויה
         </LinkOrSpan>
       </div>
     ) : (
-      <div className="story-empty">📸</div>
+      <div className="story-empty">
+        <Icon name="image" size={48} />
+      </div>
     );
   }
 

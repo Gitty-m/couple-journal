@@ -1,4 +1,5 @@
 import { addDays, formatDate, isSameDay, startOfToday, startOfWeek, toIsoDate } from '../../utils/dates.js';
+import Icon from '../../components/common/Icon.jsx';
 import CalendarEventChip from './CalendarEventChip.jsx';
 
 /** Seven days side by side on wide screens, stacked on phones. */
@@ -26,7 +27,7 @@ export default function WeekView({ anchor, dayItems, onSelect, onOpen, onAdd }) 
             onClick={() => onAdd(day)}
             aria-label={`הוספת אירוע ב${formatDate(day, { weekday: 'long', day: 'numeric', month: 'long' })}`}
           >
-            +
+            <Icon name="plus" size={16} />
           </button>
         </section>
       ))}

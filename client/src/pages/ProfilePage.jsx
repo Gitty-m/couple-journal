@@ -6,6 +6,7 @@ import { useSocial } from '../context/SocialContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
+import Icon from '../components/common/Icon.jsx';
 import FollowButton from '../features/social/FollowButton.jsx';
 import MemoryTile from '../features/social/MemoryTile.jsx';
 import ProfileHeader from '../features/social/ProfileHeader.jsx';
@@ -71,13 +72,13 @@ export default function ProfilePage() {
     const question = `לחסום את @${profile.handle}? לא תראו אחד את השני, והמעקב ביניכם יבוטל. אפשר לבטל במרכז הפרטיות.`;
     if (!window.confirm(question)) return;
     await blocksApi.block(social.spaceId, profile.id);
-    showToast('נחסם 🚫');
+    showToast('נחסם');
     navigate('/feed');
   };
 
   if (error) {
     return (
-      <EmptyState emoji="🔒" card>
+      <EmptyState icon="lock" card>
         הפרופיל לא נמצא, או שהוא פרטי.
         <br />
         <Link to={social ? '/feed?tab=explore' : '/register'} className="btn small empty-cta">
@@ -94,10 +95,12 @@ export default function ProfilePage() {
         {profile.isMine ? (
           <>
             <button type="button" className="btn small" onClick={editOwn}>
-              ✏️ עריכת הפרופיל
+              <Icon name="pencil" size={15} />
+              עריכת הפרופיל
             </button>
             <Link to="/privacy" className="btn ghost small">
-              🛡️ פרטיות
+              <Icon name="shield" size={15} />
+              פרטיות
             </Link>
           </>
         ) : (
@@ -110,7 +113,8 @@ export default function ProfilePage() {
         )}
         {profile.visibility === 'public' && (
           <ShareButton path={`/u/${profile.handle}`} title={profile.displayName} className="btn ghost small">
-            🔗 שיתוף
+            <Icon name="send" size={15} />
+            שיתוף
           </ShareButton>
         )}
         {social && !profile.isMine && (
@@ -122,7 +126,7 @@ export default function ProfilePage() {
 
       {profile.isMine && profile.visibility === 'private' && (
         <div className="banner">
-          <span aria-hidden="true">🔒</span>
+          <Icon name="lock" size={18} />
           <div>
             הפרופיל פרטי: רק {profile.kind === 'couple' ? 'שניכם רואים' : 'את/ה רואה'} את הדף הזה. כשתשתפו חוויה עם כולם, נציע
             להפוך אותו לציבורי.
@@ -151,10 +155,10 @@ export default function ProfilePage() {
         ))}
       </div>
       {list.items?.length === 0 && (
-        <EmptyState emoji={tab === 'memories' ? '📸' : '🏷️'}>
+        <EmptyState icon={tab === 'memories' ? 'image' : 'tag'}>
           {tab === 'memories'
             ? profile.isMine
-              ? 'עוד לא פרסמתם חוויות. בחוויות שלכם, בחרו 🌍 ציבורי כדי שיופיעו כאן.'
+              ? 'עוד לא פרסמתם חוויות. בחוויות שלכם, בחרו "ציבורי" כדי שיופיעו כאן.'
               : 'עוד אין כאן חוויות ציבוריות.'
             : 'עוד אין תיוגים מאושרים.'}
         </EmptyState>

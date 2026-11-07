@@ -1,9 +1,10 @@
 import { MEMORY_VISIBILITY } from '../../constants/visibility.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { formatDate } from '../../utils/dates.js';
+import Icon from '../../components/common/Icon.jsx';
 import PhotoThumbs from '../photos/PhotoThumbs.jsx';
 
-/** A memory in the journal. Tapping the card opens it (`onClick`); tapping a photo shows the photos large. */
+/** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it; a photo shows large. */
 export default function MemoryCard({ memory, onClick }) {
   const label = useSpace().itemLabel(memory);
   const visibility = MEMORY_VISIBILITY[memory.visibility ?? 'private'];
@@ -11,23 +12,33 @@ export default function MemoryCard({ memory, onClick }) {
 
   return (
     <article className="card memory">
+      <PhotoThumbs photos={memory.photos} layout="mosaic" max={3} zoomable caption={memory.title} />
       <button type="button" className="memory-open" onClick={onClick}>
         <span className="date">
-          {memory.mood} {formatDate(memory.date)}
-          {memory.place && ` · 📍 ${memory.place}`}
-          {label && ` · ${label}`}
+          <span>{formatDate(memory.date)}</span>
+          {memory.place && (
+            <span>
+              <Icon name="map-pin" size={13} />
+              {memory.place}
+            </span>
+          )}
+          {label && <span>{label}</span>}
         </span>
-        <span className="title">{memory.title}</span>
+        <span className="title">
+          {memory.title}
+          {memory.mood && <span className="mood">{memory.mood}</span>}
+        </span>
         {memory.text && <span className="text">{memory.text}</span>}
       </button>
-      <PhotoThumbs photos={memory.photos} zoomable caption={memory.title} />
       <span className={`memory-social${shared ? ' shared' : ''}`}>
-        <span title={visibility.label}>
-          {visibility.emoji} {visibility.label}
+        <span className="vis" title={visibility.label}>
+          <Icon name={visibility.icon} size={14} />
+          {visibility.label}
         </span>
         {shared && (
           <span>
-            ❤️ {memory.likeCount ?? 0} · 💬 {memory.commentCount ?? 0}
+            <Icon name="heart" size={14} /> {memory.likeCount ?? 0}
+            <Icon name="message" size={14} /> {memory.commentCount ?? 0}
           </span>
         )}
       </span>

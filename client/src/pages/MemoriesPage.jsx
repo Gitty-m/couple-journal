@@ -7,6 +7,7 @@ import MemoryCard from '../features/memories/MemoryCard.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import Icon from '../components/common/Icon.jsx';
 
 export default function MemoriesPage() {
   const { openDialog, dataVersion } = useAppLayout();
@@ -15,14 +16,16 @@ export default function MemoriesPage() {
 
   return (
     <>
-      <PageHeader title={isPrivate ? 'החוויות שלי' : 'החוויות שלנו'} action="+ חוויה" onAction={() => openDialog('memory')} />
+      <PageHeader title={isPrivate ? 'החוויות שלי' : 'החוויות שלנו'} action="חוויה" onAction={() => openDialog('memory')} />
       <Link to="/memories/import" className="row import-cta">
-        <span className="badge">🖼️</span>
+        <span className="badge">
+          <Icon name="image-plus" size={21} />
+        </span>
         <span className="body">
           <span className="title">בניית היומן מהתמונות</span>
           <span className="sub">מסדרים את התמונות שלכם לחוויות לפי תאריך ומקום</span>
         </span>
-        <span className="chevron" aria-hidden="true">‹</span>
+        <Icon name="chevron-left" size={18} className="chevron" />
       </Link>
       <ErrorMessage error={error} />
 
@@ -34,7 +37,7 @@ export default function MemoriesPage() {
         </div>
       )}
       {memories?.length === 0 && (
-        <EmptyState emoji="📸" card>
+        <EmptyState icon="image" card>
           כאן יתועדו הרגעים המשותפים שלכם.
           <br />
           הוסיפו את החוויה הראשונה!

@@ -6,6 +6,7 @@ import { useSocial } from '../../context/SocialContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
 import CommentItem from './CommentItem.jsx';
 
@@ -51,7 +52,7 @@ function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSe
         </button>
         {onCancel && (
           <button type="button" className="icon-btn" aria-label="ביטול התשובה" onClick={onCancel}>
-            ✕
+            <Icon name="x" size={16} />
           </button>
         )}
       </form>

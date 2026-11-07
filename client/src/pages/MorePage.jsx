@@ -1,24 +1,25 @@
 import { Link } from 'react-router-dom';
 import { useSocial } from '../context/SocialContext.jsx';
+import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 
 const SECTIONS = [
   {
     title: 'רשת',
     items: [
-      { to: '/feed', emoji: '✨', title: 'פיד', sub: 'סטוריז, חוויות ופרופילים שכדאי להכיר' },
-      { to: '/profile', emoji: '👤', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
-      { to: '/notifications', emoji: '🔔', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
-      { to: '/privacy', emoji: '🛡️', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
+      { to: '/feed', icon: 'sparkles', title: 'פיד', sub: 'סטוריז, חוויות ופרופילים שכדאי להכיר' },
+      { to: '/profile', icon: 'user', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
+      { to: '/notifications', icon: 'bell', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
+      { to: '/privacy', icon: 'shield', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
     ],
   },
   {
     title: 'היומן',
     items: [
-      { to: '/events', emoji: '📅', title: 'אירועים', sub: 'תאריכים חשובים וספירה לאחור' },
-      { to: '/ideas', emoji: '💡', title: 'רעיונות', sub: 'דייטים, מתנות וברכות' },
-      { to: '/couple', emoji: '💑', title: 'בן/בת הזוג', sub: 'חיבור ליומן משותף' },
-      { to: '/settings', emoji: '⚙️', title: 'הגדרות', sub: 'פרופיל וחשבון' },
+      { to: '/events', icon: 'calendar', title: 'אירועים', sub: 'תאריכים חשובים וספירה לאחור' },
+      { to: '/ideas', icon: 'lightbulb', title: 'רעיונות', sub: 'דייטים, מתנות וברכות' },
+      { to: '/couple', icon: 'users', title: 'בן/בת הזוג', sub: 'חיבור ליומן משותף' },
+      { to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'פרופיל וחשבון' },
     ],
   },
 ];
@@ -34,13 +35,15 @@ export default function MorePage() {
           <div className="list list-grid menu-list">
             {section.items.map((item) => (
               <Link key={item.to} to={item.to} className="row">
-                <span className="badge">{item.emoji}</span>
+                <span className="badge">
+                  <Icon name={item.icon} size={21} />
+                </span>
                 <span className="body">
                   <span className="title">{item.title}</span>
                   <span className="sub">{item.sub}</span>
                 </span>
                 {item.badge && unread > 0 && <span className="count-badge">{unread}</span>}
-                <span className="chevron" aria-hidden="true">‹</span>
+                <Icon name="chevron-left" size={18} className="chevron" />
               </Link>
             ))}
           </div>

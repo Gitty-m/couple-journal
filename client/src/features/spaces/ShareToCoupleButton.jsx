@@ -10,7 +10,7 @@ export default function ShareToCoupleButton({ item, api, onDone }) {
   const { coupleSpace } = useSpace();
   const share = useSubmit(async () => {
     await api.move(item.spaceId, item.id, coupleSpace.id);
-    onDone('שותף ביומן הזוגי 💑');
+    onDone('שותף ביומן הזוגי');
   });
 
   if (!coupleSpace || !item.id || item.spaceId === coupleSpace.id) return null;
@@ -19,7 +19,7 @@ export default function ShareToCoupleButton({ item, api, onDone }) {
     <>
       <ErrorMessage error={share.error} />
       <button type="button" className="btn ghost block" disabled={share.pending} onClick={share.run}>
-        💑 שיתוף ביומן הזוגי
+        שיתוף ביומן הזוגי
       </button>
     </>
   );

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ideasApi } from '../../api/ideas.api.js';
 import { IDEA_CATEGORIES } from '../../constants/ideas.js';
+import Icon from '../../components/common/Icon.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
@@ -10,7 +11,12 @@ import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 
 const CATEGORY_OPTIONS = Object.entries(IDEA_CATEGORIES).map(([value, c]) => ({
   value,
-  label: `${c.emoji} ${c.title}`,
+  label: (
+    <>
+      <Icon name={c.icon} size={15} />
+      {c.title}
+    </>
+  ),
 }));
 
 export default function IdeaForm({ idea = {}, onDone }) {
@@ -21,7 +27,7 @@ export default function IdeaForm({ idea = {}, onDone }) {
 
   const save = useSubmit(async () => {
     await ideasApi.create(spaceIdForNew(shareWithCouple), { category, text });
-    onDone(shareWithCouple ? 'הרעיון נשמר ושותף ביומן הזוגי 💑' : 'הרעיון נשמר 💡');
+    onDone(shareWithCouple ? 'הרעיון נשמר ושותף ביומן הזוגי' : 'הרעיון נשמר');
   });
 
   return (

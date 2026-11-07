@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import Icon from '../common/Icon.jsx';
 import Logo from '../common/Logo.jsx';
 
 /** The journal's name and whose it is. On phones (`actions`) also the notifications bell. */
@@ -25,7 +26,7 @@ export default function TopBar({ actions = false }) {
         {hello && <div className="hello">{hello}</div>}
         {actions && (
           <Link to="/notifications" className="bell" aria-label={unread ? `התראות (${unread} חדשות)` : 'התראות'}>
-            🔔
+            <Icon name="bell" size={20} />
             {unread > 0 && <span className="count-badge">{unread > 9 ? '9+' : unread}</span>}
           </Link>
         )}

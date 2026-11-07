@@ -2,14 +2,15 @@ import { useRef, useState } from 'react';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 
 /** Matches the server's MAX_IMPORT_PHOTOS. */
 const MAX_PHOTOS = 1000;
 
 const MODE_OPTIONS = [
-  { value: 'auto', label: '✨ לבנות לבד' },
-  { value: 'review', label: '✏️ אני אבחר ואתקן' },
+  { value: 'auto', label: 'לבנות לבד' },
+  { value: 'review', label: 'אני אבחר ואתקן' },
 ];
 
 const isImage = (file) => file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
@@ -37,7 +38,9 @@ export default function PhotoPicker({ onPick, error }) {
 
   return (
     <div className="card import-pick">
-      <span className="em" aria-hidden="true">🖼️</span>
+      <span className="empty-icon import-icon">
+        <Icon name="image-plus" size={26} />
+      </span>
       <h2>{isPrivate ? 'היומן שלי' : 'היומן שלנו'} מתוך התמונות</h2>
       <p className="muted">
         בוחרים הרבה תמונות בבת אחת. אנחנו מזהים באילו מהן אתם מופיעים, ומסדרים אותן לפי תאריך ומקום לרגעים: ערב, יום כיף או

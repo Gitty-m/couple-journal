@@ -31,8 +31,8 @@ export default function HandleField({ spaceId, value, onChange, onAvailability }
 
   let hint = '3–30 אותיות באנגלית, ספרות, נקודה או קו תחתון';
   if (status && !status.valid) hint = 'רק אותיות באנגלית, ספרות, נקודה וקו תחתון (3–30)';
-  else if (status && !status.available) hint = '✗ השם הזה תפוס';
-  else if (status) hint = '✓ פנוי';
+  else if (status && !status.available) hint = 'השם הזה תפוס';
+  else if (status) hint = 'פנוי';
 
   return (
     <div className="field">

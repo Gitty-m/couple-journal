@@ -6,28 +6,31 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
+import Icon from '../components/common/Icon.jsx';
 
-function IdeaRow({ emoji, text, label, onCopy, onShare, onDelete }) {
+function IdeaRow({ icon, text, label, onCopy, onShare, onDelete }) {
   return (
     <div className="row">
-      <span className="badge">{emoji}</span>
+      <span className="badge">
+        <Icon name={icon} size={20} />
+      </span>
       <span className="body">
         <span className="title light">{text}</span>
         {label && <span className="sub">{label}</span>}
       </span>
       {onCopy && (
         <button type="button" className="icon-btn" onClick={onCopy} aria-label="העתקה">
-          📋
+          <Icon name="copy" size={18} />
         </button>
       )}
       {onShare && (
         <button type="button" className="icon-btn" onClick={onShare} aria-label="שיתוף ביומן הזוגי">
-          💑
+          <Icon name="users" size={18} />
         </button>
       )}
       {onDelete && (
         <button type="button" className="icon-btn" onClick={onDelete} aria-label="מחיקה">
-          🗑
+          <Icon name="trash" size={18} />
         </button>
       )}
     </div>
@@ -55,7 +58,7 @@ export default function IdeasPage() {
 
   const copy = async (text) => {
     await navigator.clipboard?.writeText(text);
-    showToast('הברכה הועתקה 💌');
+    showToast('הברכה הועתקה');
   };
 
   const remove = async (idea) => {
@@ -69,7 +72,7 @@ export default function IdeasPage() {
       ? async (idea) => {
           await ideasApi.move(idea.spaceId, idea.id, coupleSpace.id);
           refreshData();
-          showToast('שותף ביומן הזוגי 💑');
+          showToast('שותף ביומן הזוגי');
         }
       : null;
 
@@ -97,16 +100,20 @@ export default function IdeasPage() {
                 className={key === tab ? 'on' : undefined}
                 onClick={() => selectTab(key)}
               >
-                {c.emoji} {c.title}
+                <Icon name={c.icon} size={16} />
+                {c.title}
               </button>
             ))}
           </div>
 
           <div className="card idea-pick">
-            <div className="em" aria-hidden="true">{category.emoji}</div>
+            <span className="idea-pick-icon">
+              <Icon name={category.icon} size={24} />
+            </span>
             <h3 aria-live="polite">{picked ?? 'צריכים השראה?'}</h3>
             <button type="button" className="btn" onClick={shuffle}>
-              🎲 הגרילו לי רעיון
+              <Icon name="shuffle" size={17} />
+              הגרילו לי רעיון
             </button>
           </div>
         </div>
@@ -115,11 +122,11 @@ export default function IdeasPage() {
           {own.length > 0 && (
             <>
               <h2 className="section-title">{isPrivate ? 'שלי' : 'שלנו'}</h2>
-              <div className="list list-grid">
+              <div className="list grouped">
                 {own.map((idea) => (
                   <IdeaRow
                     key={idea.id}
-                    emoji={category.emoji}
+                    icon={category.icon}
                     text={idea.text}
                     label={itemLabel(idea)}
                     onCopy={onCopy && (() => onCopy(idea.text))}
@@ -137,9 +144,9 @@ export default function IdeasPage() {
               {isPrivate ? '+ רעיון משלי' : '+ רעיון משלנו'}
             </button>
           </div>
-          <div className="list list-grid">
+          <div className="list grouped">
             {builtIn.map((text) => (
-              <IdeaRow key={text} emoji={category.emoji} text={text} onCopy={onCopy && (() => onCopy(text))} />
+              <IdeaRow key={text} icon={category.icon} text={text} onCopy={onCopy && (() => onCopy(text))} />
             ))}
           </div>
         </div>

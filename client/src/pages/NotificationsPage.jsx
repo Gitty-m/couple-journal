@@ -41,7 +41,7 @@ export default function NotificationsPage() {
 
   const onAnswered = (tagId, approved) => {
     setRequests((list) => list.filter((r) => r.id !== tagId));
-    showToast(approved ? 'התיוג אושר ✓' : 'התיוג לא יופיע');
+    showToast(approved ? 'התיוג אושר' : 'התיוג לא יופיע');
   };
 
   return (
@@ -52,7 +52,7 @@ export default function NotificationsPage() {
       {requests?.length > 0 && (
         <section>
           <h2 className="section-title">בקשות תיוג ({requests.length})</h2>
-          <p className="muted section-note">🛡️ תיוג מופיע רק אחרי שאתם מאשרים אותו.</p>
+          <p className="muted section-note">תיוג מופיע רק אחרי שאתם מאשרים אותו.</p>
           <div className="stack">
             {requests.map((r) => (
               <TagRequestCard key={r.id} request={r} onAnswered={onAnswered} />
@@ -72,7 +72,7 @@ export default function NotificationsPage() {
         </section>
       )}
       {page.items?.length === 0 && !requests?.length && (
-        <EmptyState emoji="🔔" card>
+        <EmptyState icon="bell" card>
           אין התראות עדיין. כשמישהו יעקוב, יאהב, יגיב או יתייג — זה יופיע כאן.
         </EmptyState>
       )}

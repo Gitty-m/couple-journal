@@ -1,8 +1,9 @@
 import { useSpace } from '../../context/SpaceContext.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 const OPTIONS = [
-  { mode: 'couple', label: '💑 שלנו' },
-  { mode: 'personal', label: '🔒 שלי' },
+  { mode: 'couple', icon: 'users', label: 'שלנו' },
+  { mode: 'personal', icon: 'lock', label: 'שלי' },
 ];
 
 /** Switches between the shared couple journal and the private personal one. Shown only once paired. */
@@ -22,6 +23,7 @@ export default function SpaceSwitch() {
             className={on ? 'on' : undefined}
             onClick={() => setMode(o.mode)}
           >
+            <Icon name={o.icon} size={16} />
             {o.label}
           </button>
         );

@@ -8,6 +8,7 @@ import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import { preparePhoto } from '../photos/preparePhoto.js';
 import Avatar from '../social/Avatar.jsx';
@@ -15,7 +16,15 @@ import GoPublicForm from '../social/GoPublicForm.jsx';
 import ProfileSearch from '../social/ProfileSearch.jsx';
 import StoryContent from './StoryContent.jsx';
 
-const KIND_OPTIONS = STORY_KINDS.map((k) => ({ value: k.value, label: `${k.emoji} ${k.label}` }));
+const KIND_OPTIONS = STORY_KINDS.map((k) => ({
+  value: k.value,
+  label: (
+    <>
+      <Icon name={k.icon} size={15} />
+      {k.label}
+    </>
+  ),
+}));
 
 /**
  * A new story, with a live preview: a photo, text on a background, a recommendation of a profile, or one of
@@ -82,7 +91,7 @@ export default function StoryComposer({ onDone }) {
         },
         kind === 'photo' ? image : null,
       );
-      onDone(visibility === 'public' ? 'הסטורי עלה ✨' : `הסטורי עלה — ${isCouple ? 'רק לשניכם' : 'רק לך'} 🔒`);
+      onDone(visibility === 'public' ? 'הסטורי עלה' : `הסטורי עלה, ${isCouple ? 'רק לשניכם' : 'רק לך'}`);
     } catch (err) {
       if (err.details?.code === 'profile_private') {
         setGoPublic(true);
@@ -141,7 +150,8 @@ export default function StoryComposer({ onDone }) {
             <>
               <input ref={fileInput} type="file" accept="image/*" hidden onChange={pickImage} />
               <button type="button" className="btn ghost block" onClick={() => fileInput.current.click()}>
-                {image ? 'החלפת תמונה' : '📷 בחירת תמונה'}
+                <Icon name="camera" size={17} />
+                {image ? 'החלפת תמונה' : 'בחירת תמונה'}
               </button>
               <ErrorMessage error={imageError} />
             </>
@@ -209,8 +219,8 @@ export default function StoryComposer({ onDone }) {
             name="story-visibility"
             label="מי יראה"
             options={[
-              { value: 'private', label: isCouple ? '🔒 רק אנחנו' : '🔒 רק אני' },
-              { value: 'public', label: '🌍 עוקבים וכולם' },
+              { value: 'private', label: isCouple ? 'רק אנחנו' : 'רק אני' },
+              { value: 'public', label: 'עוקבים וכולם' },
             ]}
             value={visibility}
             onChange={setVisibility}
@@ -225,7 +235,7 @@ export default function StoryComposer({ onDone }) {
                     <li key={t.id} className="tag-chip">
                       <span dir="ltr">@{t.handle}</span>
                       <button type="button" className="icon-btn" aria-label="הסרה" onClick={() => setTags((l) => l.filter((x) => x.id !== t.id))}>
-                        ✕
+                        <Icon name="x" size={14} />
                       </button>
                     </li>
                   ))}
@@ -237,7 +247,7 @@ export default function StoryComposer({ onDone }) {
         </div>
       </div>
 
-      <p className="muted story-note">⏳ הסטורי נעלם אחרי 24 שעות.</p>
+      <p className="muted story-note">הסטורי נעלם אחרי 24 שעות.</p>
       <ErrorMessage error={submit.error} />
       <button className="btn block" disabled={!ready || submit.pending}>
         {submit.pending ? 'מעלה...' : 'שיתוף הסטורי'}

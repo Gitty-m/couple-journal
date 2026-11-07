@@ -11,24 +11,27 @@ const forLightbox = (photo) => ({
 });
 
 /**
- * A row of photo previews; when there are more than `max`, the last one shows "+N".
- * With `zoomable`, tapping one opens all of them large (PhotoLightbox), titled `caption`.
+ * Photo previews: a row (`layout="row"`), or a collage with the first photo large (`layout="mosaic"`).
+ * When there are more than `max`, the last one shows "+N". With `zoomable`, tapping one opens all of them large
+ * (PhotoLightbox), titled `caption`.
  */
-export default function PhotoThumbs({ photos, max = 4, zoomable = false, caption }) {
+export default function PhotoThumbs({ photos, max = 4, layout = 'row', zoomable = false, caption }) {
   const [open, setOpen] = useState(null);
   if (!photos?.length) return null;
   const shown = photos.slice(0, max);
   const extra = photos.length - shown.length;
+  // The collage shows a big photo when there's one, two halves for two, and big + two for three or more.
+  const className = layout === 'mosaic' ? `photo-thumbs photo-mosaic n${shown.length}` : 'photo-thumbs';
 
   const content = (photo, i) => (
     <>
-      <img src={photosApi.fileUrl(photo, 'thumb')} alt="" loading="lazy" />
+      <img src={photosApi.fileUrl(photo, layout === 'mosaic' && i === 0 ? 'full' : 'thumb')} alt="" loading="lazy" />
       {extra > 0 && i === shown.length - 1 && <span className="photo-more">+{extra}</span>}
     </>
   );
 
   return (
-    <span className="photo-thumbs">
+    <span className={className}>
       {shown.map((photo, i) =>
         zoomable ? (
           <button

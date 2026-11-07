@@ -3,6 +3,7 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 const DISCONNECT_CONFIRM =
   'לנתק את היומן הזוגי?\nהיומן המשותף יוסתר משניכם אבל יישמר — אם תתחברו שוב, הכל יחזור.';
@@ -20,7 +21,9 @@ export default function PartnerCard() {
   return (
     <div className="card stack">
       <div className="row plain">
-        <span className="badge">💑</span>
+        <span className="badge partner-badge">
+          <Icon name="heart" size={20} />
+        </span>
         <span className="body">
           <span className="title">מחוברים עם {partner?.name || 'בן/בת הזוג'}</span>
           <span className="sub">שניכם רואים ומעדכנים את אותו יומן. מה שב"שלי" נשאר רק אצלך.</span>

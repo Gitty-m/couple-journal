@@ -10,7 +10,7 @@ function eventsLabel(day, count) {
 
 /**
  * A month grid. Tapping a day selects it (its agenda shows below the grid). On wide screens
- * events show by name and open directly; on phones they show as emojis.
+ * events show by name and open directly; on phones they show as colored dots.
  */
 export default function MonthView({ anchor, dayItems, onSelect, onOpen }) {
   const today = startOfToday();
@@ -45,7 +45,7 @@ export default function MonthView({ anchor, dayItems, onSelect, onOpen }) {
                 aria-label={eventsLabel(day, items.length)}
                 onClick={() => onSelect(day)}
               >
-                {day.getDate()}
+                <span className="cal-num">{day.getDate()}</span>
               </button>
               <div className="cal-chips">
                 {items.slice(0, MAX_CHIPS).map((o) => (

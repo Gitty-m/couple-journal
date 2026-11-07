@@ -97,11 +97,11 @@ export function SpaceProvider({ children }) {
       spaceIdForNew: (shareWithCouple) => (shareWithCouple && coupleSpace ? coupleSpace : currentSpace).id,
       /**
        * A short note on whose item this is: the partner's name when they added it, and in the
-       * personal journal a 💑 on shared items so it's clear the partner sees them.
+       * personal journal "משותף" on shared items so it's clear the partner sees them.
        */
       itemLabel: (item) => {
         const author = authorOf(item);
-        if (isPrivate && isSharedItem(item)) return `💑 ${author ?? 'משותף'}`;
+        if (isPrivate && isSharedItem(item)) return author ? `משותף · ${author}` : 'משותף';
         return author;
       },
     };

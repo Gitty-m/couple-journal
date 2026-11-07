@@ -5,6 +5,7 @@ import { STORY_DURATION_MS } from '../../constants/stories.js';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { timeAgo } from '../../utils/dates.js';
+import Icon from '../../components/common/Icon.jsx';
 import Avatar from '../social/Avatar.jsx';
 import ProfileName from '../social/ProfileName.jsx';
 import StoryContent from './StoryContent.jsx';
@@ -111,24 +112,24 @@ export default function StoryViewer({ groups, startGroup = 0, onClose }) {
               <ProfileName profile={group.profile} onNavigate={onClose} />
               <span className="story-time">
                 {timeAgo(story.createdAt)}
-                {story.visibility === 'private' && ' · 🔒 רק אנחנו'}
+                {story.visibility === 'private' && ' · רק אנחנו'}
               </span>
             </div>
             {story.isMine && (
               <>
                 <span className="story-views" title="כמה ראו (בלי לדעת מי)">
-                  👁 {story.viewCount}
+                  <Icon name="eye" size={16} /> {story.viewCount}
                 </span>
                 <button type="button" className="story-icon" onClick={remove} aria-label="מחיקת הסטורי">
-                  🗑
+                  <Icon name="trash" size={16} />
                 </button>
               </>
             )}
             <button type="button" className="story-icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'המשך' : 'השהיה'}>
-              {paused ? '▶' : '❚❚'}
+              <Icon name={paused ? 'play' : 'pause'} size={15} filled />
             </button>
             <button type="button" className="story-icon" onClick={onClose} aria-label="סגירה">
-              ✕
+              <Icon name="x" size={17} />
             </button>
           </div>
         </div>

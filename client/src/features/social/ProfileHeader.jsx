@@ -1,3 +1,4 @@
+import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
 
 /** The top of a profile page: picture (with a story ring when there are stories), names, bio, numbers. */
@@ -23,7 +24,10 @@ export default function ProfileHeader({ profile, onOpenStories, children }) {
           <span className="pn-handle" dir="ltr">
             @{profile.handle}
           </span>
-          {profile.visibility === 'private' && <span className="pill">🔒 פרופיל פרטי</span>}
+          {profile.visibility === 'private' && <span className="pill">
+              <Icon name="lock" size={12} />
+              פרופיל פרטי
+            </span>}
         </div>
       </div>
       {profile.bio && <p className="profile-bio">{profile.bio}</p>}

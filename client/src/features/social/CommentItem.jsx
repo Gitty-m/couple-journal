@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { timeAgo } from '../../utils/dates.js';
+import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
 import ProfileName from './ProfileName.jsx';
 
@@ -50,7 +51,7 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
             aria-label={liked ? 'ביטול לייק לתגובה' : 'לייק לתגובה'}
             onClick={onLike}
           >
-            <span aria-hidden="true">{liked ? '❤️' : '🤍'}</span>
+            <Icon name="heart" size={14} filled={liked} />
             {comment.likeCount > 0 && <span className="like-count">{comment.likeCount}</span>}
           </button>
           {signedIn && (

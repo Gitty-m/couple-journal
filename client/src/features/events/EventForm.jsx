@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { eventsApi } from '../../api/events.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
+import Icon from '../../components/common/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
@@ -10,7 +11,15 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 
-const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({ value, label: `${t.emoji} ${t.label}` }));
+const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({
+  value,
+  label: (
+    <>
+      <Icon name={t.icon} size={15} />
+      {t.label}
+    </>
+  ),
+}));
 
 /** Create or edit an event. `event` may be an existing event or a preset like { type: 'date' }. */
 export default function EventForm({ event = {}, onDone }) {
@@ -36,7 +45,7 @@ export default function EventForm({ event = {}, onDone }) {
     } else {
       await eventsApi.create(spaceIdForNew(shareWithCouple), form);
     }
-    onDone(shareWithCouple ? 'נשמר ושותף ביומן הזוגי 💑' : 'נשמר 💕');
+    onDone(shareWithCouple ? 'נשמר ושותף ביומן הזוגי' : 'נשמר');
   });
   const remove = useSubmit(async () => {
     await eventsApi.remove(event.spaceId, event.id);

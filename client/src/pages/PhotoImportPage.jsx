@@ -8,12 +8,15 @@ import MomentDraft from '../features/photos/MomentDraft.jsx';
 import CouplePicker from '../features/photos/CouplePicker.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import Icon from '../components/common/Icon.jsx';
 
 /** A waiting card. With `max` it shows how far along; with `busy` an open-ended bar. */
-function Progress({ emoji, title, children, value, max, busy = false }) {
+function Progress({ icon, title, children, value, max, busy = false }) {
   return (
     <div className="card import-progress" role="status">
-      <span className="em" aria-hidden="true">{emoji}</span>
+      <span className="empty-icon import-icon">
+        <Icon name={icon} size={26} />
+      </span>
       <h2>{title}</h2>
       {max > 0 ? <progress value={value} max={max} /> : busy && <progress />}
       <p className="muted">{children}</p>
@@ -31,7 +34,7 @@ export default function PhotoImportPage() {
 
   const save = useSubmit(async () => {
     const { created } = await flow.save();
-    showToast(created === 1 ? 'נוספה חוויה אחת ליומן 📸' : `נוספו ${created} חוויות ליומן 📸`);
+    showToast(created === 1 ? 'נוספה חוויה אחת ליומן' : `נוספו ${created} חוויות ליומן`);
     navigate('/memories');
   });
 
@@ -42,20 +45,20 @@ export default function PhotoImportPage() {
       {flow.step === 'pick' && <PhotoPicker onPick={flow.start} error={flow.error} />}
 
       {flow.step === 'upload' && (
-        <Progress emoji="📤" title="מעלים את התמונות" value={flow.done} max={flow.total}>
+        <Progress icon="image-plus" title="מעלים את התמונות" value={flow.done} max={flow.total}>
           {flow.done} מתוך {flow.total}
           {flow.failed > 0 && ` · ${flow.failed} לא נפתחו`}
         </Progress>
       )}
 
       {flow.step === 'plan' && (
-        <Progress emoji="✨" title="מסדרים את התמונות לרגעים" busy>
+        <Progress icon="sparkles" title="מסדרים את התמונות לרגעים" busy>
           מזהים תאריכים ומקומות. זה יכול לקחת כדקה.
         </Progress>
       )}
 
       {flow.step === 'faces' && (
-        <Progress emoji="🔍" title="מחפשים אתכם בתמונות" value={flow.done} max={flow.total} busy>
+        <Progress icon="search" title="מחפשים אתכם בתמונות" value={flow.done} max={flow.total} busy>
           {flow.done === 0 ? 'מכינים את הזיהוי...' : `${flow.done} מתוך ${flow.total}.`} הזיהוי נעשה כאן בדפדפן,
           והתמונות לא נשלחות לשום מקום.
         </Progress>
@@ -63,7 +66,9 @@ export default function PhotoImportPage() {
 
       {flow.step === 'who' && (
         <div className="card import-progress">
-          <span className="em" aria-hidden="true">💑</span>
+          <span className="empty-icon import-icon">
+            <Icon name="users" size={26} />
+          </span>
           <h2>אלה אתם?</h2>
           <p className="muted">סימנו את מי שמופיע הכי הרבה. אפשר ללחוץ כדי לתקן.</p>
           <CouplePicker people={flow.people} couple={flow.couple} onChange={flow.setCouple} />
@@ -87,11 +92,13 @@ export default function PhotoImportPage() {
         </div>
       )}
 
-      {flow.step === 'saving' && <Progress emoji="📖" title="בונים את היומן" busy />}
+      {flow.step === 'saving' && <Progress icon="book" title="בונים את היומן" busy />}
 
       {flow.step === 'done' && (
         <div className="card import-progress" role="status">
-          <span className="em" aria-hidden="true">🎉</span>
+          <span className="empty-icon import-icon done">
+            <Icon name="check" size={26} />
+          </span>
           <h2>{flow.created === 1 ? 'נוספה חוויה אחת ליומן' : `נוספו ${flow.created} חוויות ליומן`}</h2>
           {flow.people.length > 0 && flow.couple.length > 0 && flow.created < flow.moments.length && (
             <p className="muted">{countLabel(flow.moments.length - flow.created, 'רגע אחד בלי אתכם לא נכנס', 'רגעים בלי אתכם לא נכנסו')}.</p>

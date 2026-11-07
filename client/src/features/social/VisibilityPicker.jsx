@@ -4,17 +4,18 @@ import { MEMORY_VISIBILITY, MEMORY_VISIBILITY_ORDER } from '../../constants/visi
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import Modal from '../../components/common/Modal.jsx';
 import GoPublicForm from './GoPublicForm.jsx';
 
 const DONE_MESSAGE = {
-  private: 'החוויה פרטית 🔒',
-  link: 'הקישור הועתק — שלחו אותו למי שתרצו 🔗',
-  public: 'פורסם בפרופיל ובפיד 🌍',
+  private: 'החוויה פרטית',
+  link: 'הקישור הועתק, אפשר לשלוח אותו למי שתרצו',
+  public: 'פורסם בפרופיל ובפיד',
 };
 
 /**
- * Who sees a memory besides us, YouTube style: 🔒 private (the default) · 🔗 link · 🌍 public.
+ * Who sees a memory besides us, YouTube style: private (the default) · link · public.
  * Choosing public while the profile is private first asks to make the profile public (GoPublicForm).
  */
 export default function VisibilityPicker({ memory, onChange, className = 'vis-chip' }) {
@@ -53,7 +54,8 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
   return (
     <>
       <button type="button" className={className} onClick={() => setOpen(true)} aria-label={`מי רואה: ${current.label}`}>
-        <span aria-hidden="true">{current.emoji}</span> {current.label}
+        <Icon name={current.icon} size={15} />
+        {current.label}
       </button>
 
       {open && (
@@ -75,17 +77,19 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
                     disabled={pending !== null}
                     onClick={() => (on ? close() : apply(key))}
                   >
-                    <span className="badge" aria-hidden="true">{option.emoji}</span>
+                    <span className="badge" aria-hidden="true">
+                      <Icon name={option.icon} size={20} />
+                    </span>
                     <span className="body">
                       <span className="title">{option.label}</span>
                       <span className="sub">{isCouple || key !== 'private' ? option.who : option.whoMe}</span>
                     </span>
-                    {pending === key ? <span className="muted">...</span> : on && <span className="vis-check">✓</span>}
+                    {pending === key ? <span className="muted">...</span> : on && <Icon name="check" size={20} className="vis-check" />}
                   </button>
                 );
               })}
               <ErrorMessage error={error} />
-              <p className="muted vis-note">🛡️ תמיד אפשר להחזיר לפרטי בלחיצה.</p>
+              <p className="muted vis-note">תמיד אפשר להחזיר לפרטי בלחיצה.</p>
             </div>
           )}
         </Modal>

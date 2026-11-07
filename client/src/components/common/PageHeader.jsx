@@ -1,18 +1,21 @@
 import { Link } from 'react-router-dom';
+import Icon from './Icon.jsx';
 
-/** Page title with an optional action button and/or back link. */
-export default function PageHeader({ title, action, onAction, backTo }) {
+/** Page title with an optional action button (adding, by default: `actionIcon`) and/or a back link. */
+export default function PageHeader({ title, action, actionIcon = 'plus', onAction, backTo }) {
   return (
-    <div className="section-title page-header">
+    <div className="page-header">
       <h1>{title}</h1>
       {action && (
-        <button type="button" className="link-btn" onClick={onAction}>
+        <button type="button" className="btn small ghost page-action" onClick={onAction}>
+          <Icon name={actionIcon} size={16} />
           {action}
         </button>
       )}
       {backTo && (
         <Link to={backTo} className="back-link">
           חזרה
+          <Icon name="chevron-left" size={16} />
         </Link>
       )}
     </div>

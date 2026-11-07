@@ -1,10 +1,11 @@
 import { useToast } from '../../context/ToastContext.jsx';
+import Icon from '../../components/common/Icon.jsx';
 
 /** Phones open their share sheet; computers copy the link. */
 const canUseShareSheet = () => Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
 
 /** Shares an in-app path (e.g. /m/<id>) as a full link. */
-export default function ShareButton({ path, title, className = 'icon-btn', children = '↗' }) {
+export default function ShareButton({ path, title, className = 'icon-btn', children = <Icon name="send" size={19} /> }) {
   const showToast = useToast();
 
   const share = async () => {
@@ -19,7 +20,7 @@ export default function ShareButton({ path, title, className = 'icon-btn', child
     }
     try {
       await navigator.clipboard.writeText(url);
-      showToast('הקישור הועתק 🔗');
+      showToast('הקישור הועתק');
     } catch {
       window.prompt('העתיקו את הקישור:', url);
     }

@@ -1,5 +1,6 @@
-import { getEventType } from '../../constants/eventTypes.js';
+import { getEventType, toneOf } from '../../constants/eventTypes.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import Icon from '../../components/common/Icon.jsx';
 import { occurrenceSuffix } from '../events/occurrenceSuffix.js';
 
 /** An event on a given day, in the day agenda. */
@@ -10,7 +11,9 @@ export default function CalendarEventRow({ occurrence, onOpen }) {
 
   return (
     <button type="button" className="row" onClick={() => onOpen(event)}>
-      <span className="badge">{type.emoji}</span>
+      <span className={`badge ${toneOf(event.type)}`}>
+        <Icon name={type.icon} size={20} />
+      </span>
       <span className="body">
         <span className="title">{event.title}</span>
         <span className="sub">

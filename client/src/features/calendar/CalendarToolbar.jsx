@@ -1,6 +1,7 @@
+import Icon from '../../components/common/Icon.jsx';
 import { CALENDAR_VIEWS } from './calendarViews.js';
 
-/** View picker (day / week / month / year) and previous / today / next. */
+/** View picker (day / week / month / year) and previous / today / next (RTL: next is on the left). */
 export default function CalendarToolbar({ view, title, onView, onStep, onToday }) {
   return (
     <div className="cal-toolbar">
@@ -20,15 +21,15 @@ export default function CalendarToolbar({ view, title, onView, onStep, onToday }
       </div>
       <div className="cal-nav">
         <button type="button" className="icon-btn" onClick={() => onStep(-1)} aria-label="הקודם">
-          ›
+          <Icon name="chevron-right" size={20} />
         </button>
         <h2 className="cal-title" aria-live="polite">
           {title}
         </h2>
         <button type="button" className="icon-btn" onClick={() => onStep(1)} aria-label="הבא">
-          ‹
+          <Icon name="chevron-left" size={20} />
         </button>
-        <button type="button" className="btn ghost cal-today" onClick={onToday}>
+        <button type="button" className="btn small ghost cal-today" onClick={onToday}>
           היום
         </button>
       </div>

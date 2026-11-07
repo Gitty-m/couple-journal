@@ -17,7 +17,7 @@ export default function EventsPage() {
 
   return (
     <>
-      <PageHeader title="אירועים ותאריכים" action="+ הוספה" onAction={() => openDialog('event')} />
+      <PageHeader title="אירועים ותאריכים" action="הוספה" onAction={() => openDialog('event')} />
       <ErrorMessage error={error} />
 
       <div className="list list-grid">
@@ -25,7 +25,7 @@ export default function EventsPage() {
           <EventRow key={e.id} event={e} onClick={() => openDialog('event', e)} />
         ))}
         {events && upcoming.length === 0 && (
-          <EmptyState emoji="📅">
+          <EmptyState icon="calendar">
             עוד לא הוספתם אירועים.
             <br />
             התחילו מיום הנישואין או יום ההולדת.

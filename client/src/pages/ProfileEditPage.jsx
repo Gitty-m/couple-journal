@@ -8,12 +8,21 @@ import { useSubmit } from '../hooks/useSubmit.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ChoiceChips from '../components/common/ChoiceChips.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import Icon from '../components/common/Icon.jsx';
 import FormField from '../components/common/FormField.jsx';
 import { preparePhoto } from '../features/photos/preparePhoto.js';
 import Avatar from '../features/social/Avatar.jsx';
 import HandleField from '../features/social/HandleField.jsx';
 
-const VISIBILITY_OPTIONS = Object.entries(PROFILE_VISIBILITY).map(([value, v]) => ({ value, label: `${v.emoji} ${v.label}` }));
+const VISIBILITY_OPTIONS = Object.entries(PROFILE_VISIBILITY).map(([value, v]) => ({
+  value,
+  label: (
+    <>
+      <Icon name={v.icon} size={15} />
+      {v.label}
+    </>
+  ),
+}));
 
 function ProfileEditor({ spaceId, profile, setProfile }) {
   const navigate = useNavigate();
@@ -63,7 +72,7 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
           />
           <div className="stack">
             <button type="button" className="btn ghost small" disabled={changeAvatar.pending} onClick={() => fileInput.current.click()}>
-              {changeAvatar.pending ? 'מעלה...' : '📷 החלפת תמונה'}
+              {changeAvatar.pending ? 'מעלה...' : 'החלפת תמונה'}
             </button>
             {profile.avatarPhotoId && (
               <button type="button" className="link-btn" onClick={removeAvatar.run}>
@@ -93,8 +102,8 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
           />
           <p className="muted hint">
             {form.visibility === 'public'
-              ? '🌍 כולם יכולים למצוא את הפרופיל ולראות רק את החוויות שסימנתם כציבוריות.'
-              : '🔒 אף אחד לא רואה את הפרופיל. חוויות ששיתפתם בקישור עדיין נפתחות למי שקיבל אותו.'}
+              ? 'כולם יכולים למצוא את הפרופיל ולראות רק את החוויות שסימנתם כציבוריות.'
+              : 'אף אחד לא רואה את הפרופיל. חוויות ששיתפתם בקישור עדיין נפתחות למי שקיבל אותו.'}
           </p>
           <ErrorMessage error={save.error} />
           <button className="btn block" disabled={save.pending || !handleOk || !form.displayName.trim()}>

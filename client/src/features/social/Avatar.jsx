@@ -1,15 +1,16 @@
 import { socialApi } from '../../api/social.api.js';
+import Icon from '../../components/common/Icon.jsx';
 
 const SIZES = { xs: 24, sm: 36, md: 56, lg: 96 };
 
-/** Warm gradients for profiles without a picture; the handle picks one, so a profile keeps its color. */
+/** Muted gradients for profiles without a picture; the handle picks one, so a profile keeps its color. */
 const FALLBACKS = [
-  'linear-gradient(135deg, #f59aa5, #e8657a)',
-  'linear-gradient(135deg, #ffcf6f, #f6866a)',
-  'linear-gradient(135deg, #7fd3e6, #5b4fc4)',
-  'linear-gradient(135deg, #b8f0cf, #2f8f7a)',
-  'linear-gradient(135deg, #e9c58a, #a8743a)',
-  'linear-gradient(135deg, #d6b8fb, #7a4fd6)',
+  'linear-gradient(135deg, #c98b98, #9e3247)',
+  'linear-gradient(135deg, #dcc193, #a8844f)',
+  'linear-gradient(135deg, #95b4c1, #3f6d86)',
+  'linear-gradient(135deg, #adc5b6, #4f7f6a)',
+  'linear-gradient(135deg, #bba8cf, #6f5a8f)',
+  'linear-gradient(135deg, #cbb4a5, #7d5f52)',
 ];
 
 function colorFor(text = '') {
@@ -35,7 +36,7 @@ export default function Avatar({ profile, size = 'sm', ring = 'none' }) {
       )}
       {size === 'lg' && profile?.kind === 'couple' && (
         <span className="avatar-badge" aria-label="פרופיל זוגי">
-          💑
+          <Icon name="heart" size={15} filled />
         </span>
       )}
     </span>

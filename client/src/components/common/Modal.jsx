@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import Icon from './Icon.jsx';
 
 /** Open layers (modals, the photo viewer), innermost last: Escape closes only the top one, and the page scrolls again when all are closed. */
 const stack = [];
@@ -32,7 +33,7 @@ export default function Modal({ title, onClose, children }) {
       <div className="modal-backdrop" onClick={onClose} />
       <div className="modal-card" role="dialog" aria-modal="true" aria-label={title}>
         <button type="button" className="icon-btn modal-x" onClick={onClose} aria-label="סגירה">
-          ✕
+          <Icon name="x" size={20} />
         </button>
         {title && <h2>{title}</h2>}
         {children}

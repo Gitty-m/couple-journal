@@ -10,14 +10,15 @@ import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
 import NextEventCard from '../features/events/NextEventCard.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
+import Icon from '../components/common/Icon.jsx';
 
 const REMINDER_DAYS = 7;
 
 const QUICK_ACTIONS = [
-  { kind: 'event', emoji: '📅', label: 'אירוע' },
-  { kind: 'date', emoji: '🍷', label: 'דייט' },
-  { kind: 'memory', emoji: '📸', label: 'חוויה' },
-  { kind: 'idea', emoji: '💡', label: 'רעיון' },
+  { kind: 'event', icon: 'calendar', label: 'אירוע' },
+  { kind: 'date', icon: 'wine', label: 'דייט' },
+  { kind: 'memory', icon: 'image', label: 'חוויה' },
+  { kind: 'idea', icon: 'lightbulb', label: 'רעיון' },
 ];
 
 export default function HomePage() {
@@ -48,7 +49,7 @@ export default function HomePage() {
 
         {soon.length > 0 && (
           <div className="banner" role="status">
-            <span aria-hidden="true">🔔</span>
+            <Icon name="bell" size={18} />
             <div>
               {soon.map((e, i) => (
                 <span key={e.id}>
@@ -68,7 +69,9 @@ export default function HomePage() {
         <div className="quick">
           {QUICK_ACTIONS.map((a) => (
             <button key={a.kind} type="button" onClick={() => openDialog(a.kind)}>
-              <span className="em" aria-hidden="true">{a.emoji}</span>
+              <span className="quick-icon">
+                <Icon name={a.icon} size={20} />
+              </span>
               {a.label}
             </button>
           ))}

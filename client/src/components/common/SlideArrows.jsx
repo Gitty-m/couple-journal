@@ -1,3 +1,5 @@
+import Icon from './Icon.jsx';
+
 // Clicking an arrow fast shouldn't reach what's under it (double-tapping a photo likes it).
 const stop = (e) => e.stopPropagation();
 
@@ -12,13 +14,13 @@ function Arrow({ dir, active, onClick }) {
       onClick={active ? onClick : undefined}
       onDoubleClick={stop}
     >
-      {dir === 'next' ? '‹' : '›'}
+      <Icon name={dir === 'next' ? 'chevron-left' : 'chevron-right'} size={20} />
     </button>
   );
 }
 
 /**
- * "Previous" and "next" over a row of slides (useSlides); in RTL the next one is on the left.
+ * "Previous" and "next" buttons over a row of slides (useSlides); in RTL the next one is on the left.
  * At either end its arrow fades out but stays in place, so a quick second click doesn't land on the photo.
  */
 export default function SlideArrows({ index, count, goTo }) {
