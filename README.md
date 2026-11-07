@@ -1,8 +1,20 @@
 # 💕 יומן זוגי
 
-מרכז ניהול הזוגיות: יומן זוגי משותף לשני בני הזוג, ויומן אישי לכל אחד. אירועים ותאריכים חשובים עם לוח שנה, תיעוד חוויות משותפות עם תמונות, ורעיונות לדייטים, מתנות וברכות.
+מרכז ניהול הזוגיות: יומן זוגי משותף לשני בני הזוג, ויומן אישי לכל אחד. אירועים ותאריכים חשובים עם לוח שנה, תיעוד חוויות משותפות עם תמונות, ורעיונות לדייטים, מתנות וברכות. ומעליהם רשת חברתית שבה הכול פרטי, עד שאתם בוחרים לשתף.
 
 ## מה יש באתר
+
+### רשת חברתית מבוססת פרטיות
+- **הכול פרטי כברירת מחדל.** כל חוויה מתחילה 🔒 פרטית. בלחיצה אפשר לשתף אותה 🔗 בקישור (רק מי שקיבל אותו, גם בלי חשבון) או 🌍 ציבורית (בפרופיל ובפיד), בדומה ליוטיוב.
+- **פרופילים.** לכל יומן יש פרופיל: "שלי" אישי ו"שלנו" זוגי. היומן שבו נמצאים הוא הפרופיל שפועל ברשת. פרופיל פרטי לא מופיע בשום מקום. לפני השיתוף הציבורי הראשון מציעים להפוך אותו לציבורי, ומסבירים בדיוק מה ייראה.
+- **פיד.** "עוקבים" ו"גילוי", עם לייקים (גם בהקשה כפולה על התמונה), תגובות ושיתוף קישור. יש גם דף "גילוי פרופילים" עם חיפוש.
+- **סטוריז ל־24 שעות.** תמונה, טקסט על רקע, המלצה על פרופיל אחר, או שיתוף חוויה, עם תצוגה מקדימה חיה. סטורי יכול להיות "רק אנחנו" או ציבורי. הבעלים רואים כמה צפו, אבל לא מי.
+- **תיוגים באישור.** תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו.
+- **התראות.** עוקבים, לייקים, תגובות, תיוגים והמלצות.
+- **חסימה.** הדדית: לא רואים אחד את השני, והמעקב מתבטל.
+- **מרכז הפרטיות.** כל מה שמשותף במקום אחד, מי עוקב (עם אפשרות הסרה), החסימות, וכפתור "להפוך הכול לפרטי".
+
+### היומן
 
 - **יומן זוגי ויומן אישי.** כל משתמש מקבל יומן אישי פרטי. אחרי חיבור לבן או בת הזוג (בקוד הזמנה) נפתח יומן זוגי משותף לשניהם. מה שנכנס ליומן הזוגי מופיע גם באישי של כל אחד. מה שאישי עובר לזוגי רק באישור (סימון "לשתף גם ביומן הזוגי" או כפתור שיתוף).
 - **סנכרון עם בן/בת הזוג.** אחרי החיבור, מה שאחד מוסיף מופיע אצל השני תוך כ־20 שניות.
@@ -80,8 +92,8 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 │       ├── api/                # קריאות לשרת (שכבת HTTP אחת + קובץ לכל משאב)
 │       ├── components/         # רכיבים כלליים: common · layout · auth
 │       ├── constants/          # טקסטים ואייקונים: סוגי אירועים, קטגוריות, לוח שנה
-│       ├── context/            # AuthContext, SpaceContext (היומן הנוכחי), ToastContext
-│       ├── features/           # רכיבים לפי תחום: events · memories · ideas · calendar · couple · spaces · photos · profile
+│       ├── context/            # AuthContext, SpaceContext (היומן הנוכחי), SocialContext (הפרופיל וההתראות), ToastContext
+│       ├── features/           # רכיבים לפי תחום: events · memories · ideas · calendar · couple · spaces · photos · social · stories · profile
 │       ├── hooks/              # useAsyncData, useSubmit, useAppLayout, useAutoRefresh
 │       ├── pages/              # דף לכל נתיב
 │       ├── router/             # הגדרת הנתיבים ושומרי גישה
@@ -92,8 +104,9 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
     └── src/
         ├── config/             # משתני סביבה וחיבור למסד הנתונים
         ├── db/                 # מיגרציות (migrations/) והרצתן
-        ├── models/             # User, Space, SpaceMember, CoupleInvite, Event, Memory, Idea, Photo
-        ├── services/           # לוגיקה עסקית וגישה לנתונים
+        ├── models/             # User, Space, SpaceMember, CoupleInvite, Event, Memory, Idea, Photo,
+        │                       # Profile, Follow, Block, MemoryLike, MemoryComment, Story, StoryView, Tag, Notification
+        ├── services/           # לוגיקה עסקית וגישה לנתונים (כללי "מי רואה מה" כולם ב־audience.service.js)
         ├── controllers/        # טיפול בבקשות HTTP — דקים, קוראים לשירותים
         ├── routes/             # הגדרת נתיבים + middlewares לכל נתיב
         ├── middlewares/        # אימות, חברות ביומן, ולידציה, העלאת תמונות, שגיאות, הגבלת קצב
@@ -133,6 +146,34 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 | POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
 | POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
 | GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
+
+### רשת (פעולות בשם הפרופיל של היומן `:spaceId`)
+
+| Method | נתיב | תיאור |
+|--------|------|-------|
+| GET / PATCH | `/spaces/:spaceId/profile` 🔒 | הפרופיל של היומן: שם, @שם משתמש, תיאור, פרטי/ציבורי |
+| GET | `/spaces/:spaceId/profile/handle-check?handle=` 🔒 | האם שם המשתמש תקין ופנוי |
+| PUT / DELETE | `/spaces/:spaceId/profile/avatar` 🔒 | תמונת פרופיל |
+| PATCH | `/spaces/:spaceId/memories/:id/visibility` 🔒 | מי רואה חוויה: `private` / `link` / `public` |
+| PUT | `/spaces/:spaceId/memories/:id/tags` 🔒 | מי מתויג בחוויה (ממתין לאישור) |
+| GET | `/spaces/:spaceId/feed?tab=following\|explore` 🔒 | הפיד |
+| GET / POST / DELETE | `/spaces/:spaceId/follows[/:profileId]` 🔒 | מעקב, וגם `/followers` (והסרת עוקב) |
+| POST / DELETE | `/spaces/:spaceId/likes/:memoryId` 🔒 | לייק |
+| POST / DELETE | `/spaces/:spaceId/comments[/:id]` 🔒 | תגובה |
+| GET / POST | `/spaces/:spaceId/tags/requests`, `/tags/:id/approve\|decline` 🔒 | בקשות תיוג |
+| GET / POST / DELETE | `/spaces/:spaceId/stories[/:id]` 🔒 | סטוריז (multipart לתמונה), וגם `/:id/views` |
+| GET / POST | `/spaces/:spaceId/notifications`, `/unread-count`, `/read` 🔒 | התראות |
+| GET / POST / DELETE | `/spaces/:spaceId/blocks[/:profileId]` 🔒 | חסימות |
+| GET / POST | `/spaces/:spaceId/privacy`, `/privacy/lockdown` 🔒 | מרכז הפרטיות, "להפוך הכול לפרטי" |
+
+### קריאה ציבורית (עובדת גם בלי חשבון; מחוברים מוסיפים `?as=<spaceId>`)
+
+| Method | נתיב | תיאור |
+|--------|------|-------|
+| GET | `/social/profiles?q=` | פרופילים ציבוריים לגילוי |
+| GET | `/social/profiles/:handle` (+ `/memories`, `/tagged`, `/stories`) | פרופיל, החוויות שלו, תיוגים מאושרים, סטוריז |
+| GET | `/social/memories/:id` (+ `/comments`) | חוויה משותפת ותגובותיה |
+| GET | `/social/photos/:id/file?size=thumb` | תמונה, רק אם מה שהיא שייכת אליו גלוי לצופה |
 
 ## בנייה לפרודקשן
 
