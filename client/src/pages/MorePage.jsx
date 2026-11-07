@@ -6,6 +6,7 @@ const SECTIONS = [
   {
     title: 'רשת',
     items: [
+      { to: '/feed', emoji: '✨', title: 'פיד', sub: 'סטוריז, חוויות ופרופילים שכדאי להכיר' },
       { to: '/profile', emoji: '👤', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
       { to: '/notifications', emoji: '🔔', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
       { to: '/privacy', emoji: '🛡️', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
