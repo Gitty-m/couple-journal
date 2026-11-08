@@ -1,12 +1,13 @@
 import { formatDate, timeSince } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 
-/** How long the couple has been together: a big count on soft, slowly moving light. */
-export default function TogetherHero({ name, partnerName, since }) {
+/** How long the couple has been together: a big count on their latest photo (`photo`, a URL), or on soft light. */
+export default function TogetherHero({ name, partnerName, since, photo }) {
   const { years, months, days, totalDays } = timeSince(since);
 
   return (
-    <section className="hero" aria-label="הזמן שלנו ביחד">
+    <section className={photo ? 'hero has-photo' : 'hero'} aria-label="הזמן שלנו ביחד">
+      {photo && <img className="hero-photo" src={photo} alt="" />}
       <div className="hero-content">
         <p className="hero-eyebrow">
           <Icon name="heart" size={14} filled />

@@ -363,7 +363,7 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: r
 .home-greeting .eyebrow { margin: 0 0 2px; }
 .home-greeting h1 { font-size: 2rem; font-weight: 800; line-height: 1.15; letter-spacing: -.02em; }
 
-/* The counter, on slowly moving light */
+/* The counter: on the couple's latest photo when there is one, else on slowly moving light */
 .hero {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end;
   min-height: 300px; padding: 24px 22px 22px; border-radius: var(--radius-lg); color: #fff;
@@ -376,6 +376,13 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: r
   background-size: 150% 150%;
   animation: aurora 16s ease-in-out infinite alternate;
   box-shadow: 0 30px 70px -30px rgb(224 72 208 / .55), var(--shadow-xs);
+}
+/* The photo fades in over the light, under a shade that keeps the words readable */
+.hero.has-photo { min-height: 340px; animation: none; }
+.hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; animation: fade .8s ease-out; }
+.hero.has-photo::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgb(13 10 18 / .05) 0%, rgb(13 10 18 / .25) 38%, rgb(13 10 18 / .9) 100%);
 }
 @keyframes aurora { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
 .hero-content { position: relative; width: 100%; }
@@ -404,6 +411,13 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: r
 .hero-cta .cta-title { margin: 12px 0 6px; font-size: 1.7rem; font-weight: 800; }
 .hero-cta .unit { color: rgb(255 255 255 / .82); font-size: .95rem; }
 .hero-cta .btn.light { margin-top: 18px; }
+
+/* Numbers at a glance */
+.stats { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; background: var(--glass); border: 1px solid var(--line); border-radius: var(--radius); }
+.stat-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; margin-bottom: 8px; }
+.stat b { font-size: 1.7rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
+.stat span:last-child { font-size: .78rem; color: var(--ink-3); }
 
 /* A date as a little calendar page: the month on a band in the type's gradient */
 .date-tile {
@@ -437,6 +451,22 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: r
 .quick button:hover { border-color: rgb(255 255 255 / .2); transform: translateY(-2px); background: var(--glass-hover); }
 .quick-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 15px; transition: transform .2s; }
 .quick button:hover .quick-icon { transform: scale(1.06); }
+
+/* Recent moments: their photos, side by side */
+.moments-strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 6px; }
+.moments-strip::-webkit-scrollbar { display: none; }
+.moment-card {
+  position: relative; flex: 0 0 168px; aspect-ratio: 3 / 4; overflow: hidden; scroll-snap-align: start;
+  padding: 0; border: 1px solid var(--line-2); border-radius: var(--radius); cursor: pointer; color: #fff; text-align: start;
+  background: var(--grad); box-shadow: 0 18px 40px -22px rgb(0 0 0 / .95);
+}
+.moment-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
+.moment-card:hover img { transform: scale(1.05); }
+.moment-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 40%, rgb(10 6 14 / .88)); }
+.moment-mood { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6rem; }
+.moment-info { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 11px; display: flex; flex-direction: column; }
+.moment-info b { font-size: .92rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.moment-info small { font-size: .74rem; color: rgb(255 255 255 / .75); }
 
 /* ---------- Events ---------- */
 .event-row .sub { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
@@ -990,6 +1020,7 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .story-preview { width: 190px; }
   .profile-names h1 { font-size: 1.9rem; }
   .profile-cover { height: 160px; }
+  .moment-card { flex-basis: 190px; }
 }
 
 @media (min-width: 1024px) {
@@ -1033,13 +1064,16 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .columns > section > .section-title { margin-top: 0; }
   .narrow { max-width: 560px; }
 
-  /* Home: the counter and the next event beside the actions and the calendar */
+  /* Home: the counter, numbers and moments beside the actions and the calendar */
   .home-greeting { margin: 0 2px 26px; }
   .home-greeting h1 { font-size: 2.6rem; }
   .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
   .home-grid > section > .section-title:first-child { margin-top: 0; }
   .hero { min-height: 360px; padding: 30px 30px 28px; }
+  .hero.has-photo { min-height: 400px; }
   .hero-count strong { font-size: 5.4rem; }
+  /* The recent moments: a grid of three under the next event, not a row to scroll */
+  .moments-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
 
   /* Ideas: categories and "inspire me" stay in view beside the lists */
   .ideas-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 36px; align-items: start; }
