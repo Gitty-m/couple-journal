@@ -15,10 +15,10 @@ import Icon from '../components/common/Icon.jsx';
 const REMINDER_DAYS = 7;
 
 const QUICK_ACTIONS = [
-  { kind: 'event', icon: 'calendar', label: 'אירוע' },
-  { kind: 'date', icon: 'wine', label: 'דייט' },
-  { kind: 'memory', icon: 'image', label: 'חוויה' },
-  { kind: 'idea', icon: 'lightbulb', label: 'רעיון' },
+  { kind: 'event', icon: 'calendar', label: 'אירוע', tone: 'g-amber' },
+  { kind: 'date', icon: 'wine', label: 'דייט', tone: 'g-rose' },
+  { kind: 'memory', icon: 'image', label: 'חוויה', tone: 'g-violet' },
+  { kind: 'idea', icon: 'lightbulb', label: 'רעיון', tone: 'g-mint' },
 ];
 
 /** "בוקר טוב" … "לילה טוב", by the hour. */
@@ -88,7 +88,7 @@ export default function HomePage() {
           <div className="quick">
             {QUICK_ACTIONS.map((a) => (
               <button key={a.kind} type="button" onClick={() => openDialog(a.kind)}>
-                <span className="quick-icon">
+                <span className={`quick-icon ${a.tone}`}>
                   <Icon name={a.icon} size={20} />
                 </span>
                 {a.label}

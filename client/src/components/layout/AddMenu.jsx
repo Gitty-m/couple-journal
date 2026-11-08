@@ -1,11 +1,11 @@
 import Icon from '../common/Icon.jsx';
 
 const OPTIONS = [
-  { kind: 'story', icon: 'sparkles', title: 'סטורי', sub: 'ל־24 שעות: תמונה, טקסט או המלצה' },
-  { kind: 'memory', icon: 'image', title: 'חוויה משותפת', sub: 'לתעד רגע שלא רוצים לשכוח' },
-  { kind: 'event', icon: 'calendar', title: 'אירוע / תאריך חשוב', sub: 'יום נישואין, יום הולדת...' },
-  { kind: 'date', icon: 'wine', title: 'דייט או יציאה', sub: 'נזכיר לכם כשזה מתקרב' },
-  { kind: 'idea', icon: 'lightbulb', title: 'רעיון', sub: 'לדייט, למתנה או לברכה' },
+  { kind: 'story', icon: 'sparkles', tone: 'g-sky', title: 'סטורי', sub: 'ל־24 שעות: תמונה, טקסט או המלצה' },
+  { kind: 'memory', icon: 'image', tone: 'g-violet', title: 'חוויה משותפת', sub: 'לתעד רגע שלא רוצים לשכוח' },
+  { kind: 'event', icon: 'calendar', tone: 'g-amber', title: 'אירוע / תאריך חשוב', sub: 'יום נישואין, יום הולדת...' },
+  { kind: 'date', icon: 'wine', tone: 'g-rose', title: 'דייט או יציאה', sub: 'נזכיר לכם כשזה מתקרב' },
+  { kind: 'idea', icon: 'lightbulb', tone: 'g-mint', title: 'רעיון', sub: 'לדייט, למתנה או לברכה' },
 ];
 
 export default function AddMenu({ onPick }) {
@@ -13,7 +13,7 @@ export default function AddMenu({ onPick }) {
     <div className="list menu-list">
       {OPTIONS.map((o) => (
         <button key={o.kind} type="button" className="row" onClick={() => onPick(o.kind)}>
-          <span className="badge">
+          <span className={`badge ${o.tone}`}>
             <Icon name={o.icon} size={21} />
           </span>
           <span className="body">

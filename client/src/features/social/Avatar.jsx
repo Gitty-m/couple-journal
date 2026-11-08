@@ -3,14 +3,14 @@ import Icon from '../../components/common/Icon.jsx';
 
 const SIZES = { xs: 24, sm: 36, md: 56, lg: 96 };
 
-/** Muted gradients for profiles without a picture; the handle picks one, so a profile keeps its color. */
+/** Glowing gradients for profiles without a picture; the handle picks one, so a profile keeps its color. */
 const FALLBACKS = [
-  'linear-gradient(135deg, #c98b98, #9e3247)',
-  'linear-gradient(135deg, #dcc193, #a8844f)',
-  'linear-gradient(135deg, #95b4c1, #3f6d86)',
-  'linear-gradient(135deg, #adc5b6, #4f7f6a)',
-  'linear-gradient(135deg, #bba8cf, #6f5a8f)',
-  'linear-gradient(135deg, #cbb4a5, #7d5f52)',
+  'linear-gradient(135deg, #ff7a9c, #e0479e)',
+  'linear-gradient(135deg, #ffc46b, #ff7f5c)',
+  'linear-gradient(135deg, #a78bfa, #6d4df2)',
+  'linear-gradient(135deg, #3ef0cf, #2b9dff)',
+  'linear-gradient(135deg, #ff7ab8, #c048e0)',
+  'linear-gradient(135deg, #6fb6ff, #6d4df2)',
 ];
 
 function colorFor(text = '') {
