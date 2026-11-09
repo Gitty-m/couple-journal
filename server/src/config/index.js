@@ -2,6 +2,8 @@ import 'dotenv/config';
 
 const env = process.env.NODE_ENV || 'development';
 const isProduction = env === 'production';
+// OpenStreetMap's services ask every app to identify itself.
+const osmUserAgent = process.env.GEOCODING_USER_AGENT || 'zugi-couple-journal/0.1';
 
 if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in production');
@@ -45,6 +47,15 @@ export const config = Object.freeze({
   // Place names for photo locations come from OpenStreetMap's Nominatim (free, max 1 request/second).
   geocoding: {
     enabled: process.env.GEOCODING !== 'off',
-    userAgent: process.env.GEOCODING_USER_AGENT || 'zugi-couple-journal/0.1',
+    userAgent: osmUserAgent,
+  },
+
+  // The photo map's background: map tiles (OpenStreetMap's by default) that the server fetches and keeps on disk,
+  // so visitors' browsers never contact a map service. MAP_TILES=off leaves the photos on a plain background.
+  map: {
+    enabled: process.env.MAP_TILES !== 'off',
+    tilesUrl: process.env.MAP_TILES_URL || 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    cacheDir: process.env.MAP_TILES_DIR || 'data/tiles',
+    userAgent: osmUserAgent,
   },
 });

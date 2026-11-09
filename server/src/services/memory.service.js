@@ -11,7 +11,14 @@ const crud = createSpaceScopedCrudService(Memory, {
     ['createdAt', 'DESC'],
     [{ model: Photo, as: 'photos' }, 'takenAt', 'ASC'],
   ],
-  include: [{ model: Photo, as: 'photos', attributes: ['id', 'spaceId', 'width', 'height', 'takenAt'] }],
+  include: [
+    {
+      model: Photo,
+      as: 'photos',
+      // Where each photo was taken puts the memory on the home page's photo map (only members list memories).
+      attributes: ['id', 'spaceId', 'width', 'height', 'takenAt', 'latitude', 'longitude'],
+    },
+  ],
   notFoundMessage: 'החוויה לא נמצאה',
 });
 

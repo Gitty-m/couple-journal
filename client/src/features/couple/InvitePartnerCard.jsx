@@ -4,7 +4,7 @@ import Icon from '../../components/common/Icon.jsx';
 /** Home-page prompt for users who haven't connected their partner yet. */
 export default function InvitePartnerCard() {
   return (
-    <Link to="/couple" className="row invite-partner">
+    <Link to="/couple" className="row prompt-row">
       <span className="badge">
         <Icon name="mail" size={20} />
       </span>

@@ -18,6 +18,15 @@ export const socialWriteLimiter = rateLimit({
   message: { error: { message: 'יותר מדי פעולות בזמן קצר, נסו שוב בעוד כמה דקות' } },
 });
 
+/** Map tiles: plenty for looking around the photo map, not enough to download the map through us. */
+export const mapTileLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 1500,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'יותר מדי בקשות למפה, נסו שוב בעוד כמה דקות' } },
+});
+
 /** Each photo import plan can call the AI model many times, so keep repeats in check. */
 export const photoImportLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

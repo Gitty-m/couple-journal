@@ -355,49 +355,93 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .community-nav .count-badge { margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: .66rem; }
 .community-nav a.on .count-badge { background: #fff; color: var(--violet); }
 
-/* ---------- Home ---------- */
-.home-greeting { margin: 4px 2px 18px; }
-.home-greeting .eyebrow { margin: 0 0 2px; }
-.home-greeting h1 { font-size: 1.9rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
-
-/* The counter: on the couple's latest photo when there is one, else on a soft rose-to-violet card */
-.hero {
-  position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: flex-end;
-  min-height: 280px; padding: 24px 22px 22px; border-radius: var(--radius-lg); color: #fff;
-  background: linear-gradient(135deg, #d4567f 0%, #a65bc9 62%, #7c5cd6 100%); box-shadow: var(--shadow-md);
+/* ---------- Our space (the home page): its name, the photo map, the calendar ---------- */
+.space-head h1 { display: flex; align-items: center; gap: 12px; }
+.space-since { margin: 4px 0 0; color: var(--ink-3); font-size: .92rem; }
+/* A heart at rest beside the name: two short beats and a pause, about once a second */
+.heartbeat { display: inline-grid; color: var(--rose); animation: heartbeat 1.05s ease-in-out infinite; }
+@keyframes heartbeat {
+  0% { transform: scale(1); }
+  12% { transform: scale(1.2); }
+  22% { transform: scale(1); }
+  32% { transform: scale(1.12); }
+  44%, 100% { transform: scale(1); }
 }
-/* The photo fades in under a shade that keeps the words readable */
-.hero.has-photo { min-height: 340px; }
-.hero-photo { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; object-position: center 35%; animation: fade .8s ease-out; }
-.hero.has-photo::before {
-  content: ""; position: absolute; inset: 0; z-index: -1;
-  background: linear-gradient(180deg, rgb(30 20 26 / 0) 30%, rgb(30 20 26 / .72) 100%);
-}
-.hero-content { position: relative; width: 100%; }
-.hero-eyebrow {
-  display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 5px 12px; border-radius: 999px;
-  background: rgb(255 255 255 / .2); font-size: .8rem; font-weight: 600;
-}
-.hero-names { margin-top: 12px; font-size: 1.3rem; font-weight: 700; }
-.hero-names .amp { margin: 0 6px; opacity: .85; }
-.hero-count { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
-.hero-count strong { font-size: 4rem; font-weight: 900; line-height: 1.05; letter-spacing: -.03em; }
-.hero-count small { font-size: 1.05rem; font-weight: 600; opacity: .9; }
-.hero-chips { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 14px 0 0; }
-.hero-chips li { padding: 5px 12px; border-radius: 999px; font-size: .82rem; background: rgb(255 255 255 / .2); }
-.hero-chips b { font-weight: 800; margin-inline-end: 4px; }
-.hero-cta { display: flex; text-decoration: none; }
-.hero-cta .cta-title { margin: 12px 0 6px; font-size: 1.6rem; font-weight: 800; }
-.hero-cta .unit { opacity: .9; font-size: .95rem; }
-.hero-cta .btn.light { margin-top: 18px; }
 
-/* Numbers at a glance */
-.stats { list-style: none; padding: 0; margin: 14px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.stat { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-xs); }
-.stat-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; margin-bottom: 8px; }
-.stat b { font-size: 1.6rem; font-weight: 800; line-height: 1.1; letter-spacing: -.02em; }
-.stat span:last-child { font-size: .78rem; color: var(--ink-3); }
+/* The photo map (Leaflet): our moments as photo pins, on map tiles softened to the page's warmth */
+.photo-map { position: relative; height: 380px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #ede6df; box-shadow: var(--shadow-sm); }
+.photo-map-canvas { position: absolute; inset: 0; z-index: 0; } /* a layer of its own: Leaflet's z-indexes stay inside */
+.photo-map .leaflet-container { background: #ede6df; font-family: var(--font-ui); }
+/* The tiles, warmed to the page. Leaflet blends them additively (plus-lighter), which draws white hairlines where
+   they meet on sharp screens; plain blending doesn't */
+.photo-map .map-tiles img.leaflet-tile { mix-blend-mode: normal; filter: saturate(.75) sepia(.08) brightness(1.02); }
+.photo-map .leaflet-bar { border: 0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-md); }
+.photo-map .leaflet-bar a { width: 34px; height: 34px; color: var(--ink); font: 600 20px/33px var(--font-ui); border-bottom-color: var(--line); }
+.photo-map .leaflet-bar a:hover { background: #faf6f3; }
+.photo-map .leaflet-control-attribution { padding: 1px 8px; border-radius: 8px 0 0; background: rgb(255 255 255 / .8); color: var(--ink-3); font-size: 10px; }
+.photo-map .leaflet-control-attribution a { color: var(--ink-2); }
+.map-chip {
+  position: absolute; z-index: 1; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .95); color: var(--ink);
+  font: inherit; font-size: .84rem; font-weight: 700; box-shadow: var(--shadow-md); cursor: pointer;
+}
+.map-chip:hover { background: #fff; }
+.map-chip .icon { color: var(--rose); }
+.photo-map-empty { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 20px; background: rgb(246 242 238 / .5); }
+.photo-map-empty .card { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 320px; text-align: center; box-shadow: var(--shadow-md); }
+.photo-map-empty p { margin: 0; color: var(--ink-2); font-size: .92rem; }
+/* Phones move the map with two fingers: a word on that when one finger tries */
+.map-hint {
+  position: absolute; inset: 0; z-index: 1; margin: 0; display: grid; place-items: center; padding: 20px;
+  background: rgb(30 20 26 / .42); color: #fff; font-weight: 700; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.map-hint.on { opacity: 1; }
 
+/* A pin: the memory's photo in a white frame, standing on its place. A group is a little stack with its count */
+.map-marker { background: none; border: 0; }
+.map-marker:focus { outline: none; }
+.map-pin { position: relative; display: block; width: 56px; height: 66px; }
+.map-pin-photo {
+  position: relative; z-index: 1; display: block; width: 56px; height: 56px; padding: 3px; border-radius: 16px;
+  background: #fff; box-shadow: 0 4px 14px -4px rgb(43 30 38 / .4); transition: transform .2s var(--ease);
+}
+/* Leaflet sizes marker images itself (width: auto): this wins it back for the photo */
+.photo-map .map-pin-photo img { display: block; width: 100%; height: 100%; border-radius: 13px; object-fit: cover; background: var(--rose-soft); }
+.map-pin::after { content: ""; position: absolute; left: 22px; top: 52px; width: 12px; height: 12px; border-radius: 2px; background: #fff; transform: rotate(45deg); box-shadow: 2px 2px 4px -1px rgb(43 30 38 / .3); }
+.map-pin.stack::before { content: ""; position: absolute; top: -3px; left: 6px; width: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px -2px rgb(43 30 38 / .35); transform: rotate(-8deg); }
+.map-pin-count {
+  position: absolute; z-index: 2; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 7px;
+  display: grid; place-items: center; border-radius: 999px; background: var(--rose); color: #fff;
+  font-size: .78rem; font-weight: 800; box-shadow: 0 0 0 2px #fff;
+}
+.map-marker:hover .map-pin-photo, .map-marker:focus-visible .map-pin-photo { transform: translateY(-3px); }
+.map-marker:focus-visible .map-pin-photo { box-shadow: 0 0 0 3px var(--rose), 0 4px 14px -4px rgb(43 30 38 / .4); }
+/* Hovering a pin names its memory; memories at one spot open as a list */
+.leaflet-tooltip.map-tip { padding: 8px 12px; border: 0; border-radius: 12px; color: var(--ink); background: #fff; box-shadow: var(--shadow-md); font-family: var(--font-ui); }
+.leaflet-tooltip-top.map-tip::before { border-top-color: #fff; }
+.map-tip-body { display: flex; flex-direction: column; text-align: right; }
+.map-tip-body b { font-size: .88rem; font-weight: 700; }
+.map-tip-body small { font-size: .76rem; color: var(--ink-3); }
+.map-popup .leaflet-popup-content-wrapper { padding: 4px; border-radius: 16px; box-shadow: var(--shadow-lg); }
+.map-popup .leaflet-popup-content { margin: 4px; min-width: 220px; font-family: var(--font-ui); font-size: .9rem; line-height: 1.4; }
+.map-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
+.map-list-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
+.map-list-item:hover { background: var(--bg-2); }
+.map-list-item img { flex: none; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
+.map-list-item span { display: flex; flex-direction: column; min-width: 0; }
+.map-list-item b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.map-list-item small { color: var(--ink-3); font-size: .76rem; }
+
+/* Prompts to finish setting up (names and date, the partner), under the map */
+.prompt-row { margin-top: 14px; border-color: #f1cfda; background: linear-gradient(135deg, var(--rose-soft), var(--violet-soft)); }
+.prompt-row .badge { color: #fff; background: var(--rose); }
+
+/* Our calendar: a wide block below the map */
+.calendar-block > .section-title { margin-top: 30px; }
+.section-links { display: inline-flex; align-items: baseline; gap: 18px; }
+.calendar-block .banner { margin: 0 0 14px; }
+
+/* ---------- Events ---------- */
 /* A date as a little calendar page: the month on a band in the type's tint */
 .date-tile {
   flex: none; width: 58px; overflow: hidden; text-align: center; line-height: 1.1;
@@ -407,47 +451,11 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .date-tile b { display: block; padding-top: 5px; font-size: 1.5rem; font-weight: 800; letter-spacing: -.02em; }
 .date-tile .dt-day { display: block; padding: 1px 0 6px; font-size: .64rem; color: var(--ink-3); }
 
-.next { display: flex; align-items: center; gap: 16px; margin-top: 14px; }
-.next .info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.next-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.next h3, .next .info .title { font-size: 1.15rem; font-weight: 700; line-height: 1.3; }
-.next-when { display: inline-flex; align-items: center; gap: 6px; font-size: .85rem; color: var(--ink-2); }
-.next-when .icon { color: var(--accent); }
-.next-empty-icon { width: 58px; height: 58px; display: grid; place-items: center; flex: none; border-radius: 16px; background: var(--rose-soft); color: var(--rose); }
-
 .days-pill {
   flex: none; display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px; white-space: nowrap;
   background: var(--rose-soft); color: var(--accent-ink); font-size: .76rem; font-weight: 700;
 }
 .days-pill.soon { background: var(--rose); color: #fff; }
-
-.quick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.quick button {
-  display: flex; flex-direction: column; align-items: center; gap: 9px; padding: 16px 4px 13px;
-  border: 1px solid var(--line); border-radius: var(--radius); color: var(--ink); cursor: pointer;
-  background: var(--surface); box-shadow: var(--shadow-xs); font-size: .84rem; font-weight: 600;
-  transition: border-color .2s, box-shadow .2s;
-}
-.quick button:hover { border-color: var(--line-2); box-shadow: var(--shadow-md); }
-.quick-icon { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; }
-
-/* Recent moments: their photos, side by side */
-.moments-strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; margin: 0 -16px; padding: 2px 16px 8px; }
-.moments-strip::-webkit-scrollbar { display: none; }
-.moment-card {
-  position: relative; flex: 0 0 168px; aspect-ratio: 3 / 4; overflow: hidden; scroll-snap-align: start;
-  padding: 0; border: 0; border-radius: var(--radius); cursor: pointer; color: #fff; text-align: start;
-  background: var(--grad); box-shadow: var(--shadow-sm);
-}
-.moment-card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .5s var(--ease); }
-.moment-card:hover img { transform: scale(1.04); }
-.moment-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgb(30 20 26 / .75)); }
-.moment-mood { position: absolute; inset: 0; display: grid; place-items: center; font-size: 2.6rem; }
-.moment-info { position: absolute; z-index: 1; left: 12px; right: 12px; bottom: 11px; display: flex; flex-direction: column; }
-.moment-info b { font-size: .92rem; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.moment-info small { font-size: .74rem; opacity: .85; }
-
-/* ---------- Events ---------- */
 .event-row .sub { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .event-row .sub .icon { color: var(--tone, var(--ink-3)); }
 
@@ -572,8 +580,7 @@ button.photo-thumb:focus-visible { outline: 2px solid var(--accent); outline-off
 .idea-actions { display: flex; gap: 2px; }
 
 /* ---------- Couple ---------- */
-.invite-partner { margin-top: 14px; border-color: #f1cfda; background: linear-gradient(135deg, var(--rose-soft), var(--violet-soft)); }
-.invite-partner .badge, .partner-badge { color: #fff; background: var(--rose); }
+.partner-badge { color: #fff; background: var(--rose); }
 .invite-code {
   padding: 18px 8px; border-radius: var(--radius); text-align: center; color: var(--ink);
   background: var(--surface); border: 1.5px dashed #e3a8bc;
@@ -988,7 +995,7 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .story-preview { width: 190px; }
   .profile-names h1 { font-size: 1.9rem; }
   .profile-cover { height: 160px; }
-  .moment-card { flex-basis: 190px; }
+  .photo-map { height: 440px; }
 }
 
 @media (min-width: 1024px) {
@@ -1037,16 +1044,9 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .columns > section > .section-title { margin-top: 0; }
   .narrow { max-width: 560px; }
 
-  /* Home: the counter, numbers and moments beside the actions and the calendar */
-  .home-greeting { margin: 0 2px 26px; }
-  .home-greeting h1 { font-size: 2.4rem; }
-  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: start; }
-  .home-grid > section > .section-title:first-child { margin-top: 0; }
-  .hero { min-height: 340px; padding: 30px 30px 28px; }
-  .hero.has-photo { min-height: 400px; }
-  .hero-count strong { font-size: 5rem; }
-  /* The recent moments: a grid of three under the next event, not a row to scroll */
-  .moments-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  /* Our space: the photo map across the page, and the calendar as wide below it */
+  .photo-map { height: 500px; }
+  .calendar-block > .section-title { margin-top: 36px; }
 
   /* Ideas: categories and "inspire me" stay in view beside the lists */
   .ideas-layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 36px; align-items: start; }
