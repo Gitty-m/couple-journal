@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import { SocialProvider } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -11,6 +11,8 @@ import TopBar from './TopBar.jsx';
 import BottomNav from './BottomNav.jsx';
 import Sidebar from './Sidebar.jsx';
 import AddMenu from './AddMenu.jsx';
+import CommunityNav from './CommunityNav.jsx';
+import { areaOf } from './navigation.js';
 import EventForm from '../../features/events/EventForm.jsx';
 import MemoryForm from '../../features/memories/MemoryForm.jsx';
 import IdeaForm from '../../features/ideas/IdeaForm.jsx';
@@ -33,6 +35,7 @@ const DIALOGS = {
 export default function AppLayout() {
   const showToast = useToast();
   const { currentSpace, coupleSpace, error: spacesError, reloadSpaces } = useSpace();
+  const inCommunity = areaOf(useLocation().pathname) === 'community';
   const [dialog, setDialog] = useState(null); // { kind, item }
   const [dataVersion, setDataVersion] = useState(0);
 
@@ -85,13 +88,15 @@ export default function AppLayout() {
   // The social identity (profile, notifications) follows the journal switch, like everything else here.
   return (
     <SocialProvider>
-      {/* Phones: top bar + bottom nav. Desktops: sidebar. CSS shows the right one for the screen. */}
+      {/* Phones: top bar + bottom nav, and the community's own links on its screens. Desktops: sidebar.
+          CSS shows the right one for the screen. */}
       <div className="app">
         <Sidebar onAdd={() => openDialog('add')} />
         <div className="shell fade-in">
           <div className="phone-only">
             <TopBar actions />
             <SpaceSwitch />
+            {inCommunity && <CommunityNav />}
           </div>
           <main>
             <Outlet context={outletContext} />

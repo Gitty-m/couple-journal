@@ -1,41 +1,49 @@
 import { Link } from 'react-router-dom';
 import { useSocial } from '../context/SocialContext.jsx';
+import { useSpace } from '../context/SpaceContext.jsx';
 import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
+import { spaceTitle } from '../components/layout/navigation.js';
 
-const SECTIONS = [
+/** Everything that isn't in the bottom bar, by area: the rest of our space, the community, and the account. */
+const sections = (isPrivate) => [
   {
-    title: 'רשת',
-    items: [
-      { to: '/feed', icon: 'sparkles', title: 'פיד', sub: 'סטוריז, חוויות ופרופילים שכדאי להכיר' },
-      { to: '/profile', icon: 'user', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
-      { to: '/notifications', icon: 'bell', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
-      { to: '/privacy', icon: 'shield', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
-    ],
-  },
-  {
-    title: 'היומן',
+    title: spaceTitle(isPrivate),
     items: [
       { to: '/events', icon: 'calendar', title: 'אירועים', sub: 'תאריכים חשובים וספירה לאחור' },
       { to: '/ideas', icon: 'lightbulb', title: 'רעיונות', sub: 'דייטים, מתנות וברכות' },
       { to: '/couple', icon: 'users', title: 'בן/בת הזוג', sub: 'חיבור ליומן משותף' },
-      { to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'פרופיל וחשבון' },
     ],
+  },
+  {
+    title: 'קהילה',
+    tone: 'g-violet',
+    items: [
+      { to: '/feed', icon: 'globe', title: 'קהילה', sub: 'הפיד, סטוריז ופרופילים שכדאי להכיר' },
+      { to: '/notifications', icon: 'bell', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
+      { to: '/profile', icon: 'user', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
+      { to: '/privacy', icon: 'shield', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
+    ],
+  },
+  {
+    title: 'חשבון',
+    items: [{ to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'פרופיל וחשבון' }],
   },
 ];
 
 export default function MorePage() {
   const unread = useSocial()?.unread ?? 0;
+  const { isPrivate } = useSpace();
   return (
     <>
       <PageHeader title="עוד" />
-      {SECTIONS.map((section) => (
+      {sections(isPrivate).map((section) => (
         <section key={section.title}>
           <h2 className="section-title">{section.title}</h2>
           <div className="list list-grid menu-list">
             {section.items.map((item) => (
               <Link key={item.to} to={item.to} className="row">
-                <span className="badge">
+                <span className={section.tone ? `badge ${section.tone}` : 'badge'}>
                   <Icon name={item.icon} size={21} />
                 </span>
                 <span className="body">

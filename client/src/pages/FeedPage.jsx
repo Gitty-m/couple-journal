@@ -21,8 +21,8 @@ const TABS = [
 ];
 
 /**
- * The social home: stories, then memories from who we follow (or everyone's, in "גילוי"), and profiles worth
- * knowing with a search (beside the feed on desktop, in "גילוי" on phones).
+ * The community's home, a full screen of its own: stories, then memories from who we follow (or everyone's, in
+ * "גילוי"), and profiles worth knowing with a search (beside the feed on desktop, in "גילוי" on phones).
  */
 export default function FeedPage() {
   const social = useSocial();
@@ -64,7 +64,7 @@ export default function FeedPage() {
   return (
     <div className="feed-layout">
       <div className="feed-main">
-        <PageHeader title="פיד" action="סטורי" onAction={() => openDialog('story')} />
+        <PageHeader title="קהילה" action="סטורי" onAction={() => openDialog('story')} />
         {me && <StoriesBar onAdd={() => openDialog('story')} version={dataVersion} />}
 
         <div className="tabs feed-tabs" role="tablist">

@@ -329,6 +329,7 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 }
 .nav a.on { color: var(--ink); }
 .nav a.on .icon { color: var(--rose); }
+.nav a[data-area='community'].on .icon { color: var(--violet); }
 .nav .fab {
   flex: none; display: grid; place-items: center; width: 50px; height: 50px; margin: 0 6px;
   border: 0; border-radius: 50%; background: var(--rose); color: #fff; cursor: pointer;
@@ -342,6 +343,17 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 
 /* ---------- Journal switch ---------- */
 .space-switch { margin-bottom: 18px; }
+
+/* ---------- The community's own links, on its screens (phones; computers have them in the sidebar) ---------- */
+.community-nav { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -6px -16px 16px; padding: 2px 16px 4px; }
+.community-nav::-webkit-scrollbar { display: none; }
+.community-nav a {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line); color: var(--ink-2); font-size: .86rem; font-weight: 600; text-decoration: none;
+}
+.community-nav a.on { background: var(--violet); border-color: var(--violet); color: #fff; }
+.community-nav .count-badge { margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: .66rem; }
+.community-nav a.on .count-badge { background: #fff; color: var(--violet); }
 
 /* ---------- Home ---------- */
 .home-greeting { margin: 4px 2px 18px; }
@@ -996,18 +1008,27 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .sidebar .brand { font-size: 1.3rem; }
   .sidebar .hello { padding-inline-start: 42px; }
   .sidebar .space-switch { margin: 0; }
-  .side-nav { display: flex; flex-direction: column; gap: 20px; }
-  .side-group { display: flex; flex-direction: column; gap: 4px; }
-  .side-title { padding: 0 12px 4px; font-size: .76rem; font-weight: 700; color: var(--ink-3); }
-  .side-links { display: flex; flex-direction: column; gap: 2px; }
-  .side-links a {
-    position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 12px;
-    color: var(--ink-2); text-decoration: none; font-size: .95rem; font-weight: 500;
-    transition: background .2s, color .2s;
+  /* Two areas, each led by its entry: our space in rose, the community in violet. The area the user is in is
+     tinted, and the page they're on is a white pill in it */
+  .side-nav { display: flex; flex-direction: column; gap: 8px; }
+  .side-area { --area: var(--rose); --area-soft: var(--rose-soft); display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 18px; transition: background .2s; }
+  .side-area.community { --area: var(--violet); --area-soft: var(--violet-soft); }
+  .side-area.here { background: var(--area-soft); }
+  .side-area-head, .side-links a {
+    position: relative; display: flex; align-items: center; gap: 12px; border-radius: 12px;
+    color: var(--ink-2); text-decoration: none; transition: background .2s, color .2s, box-shadow .2s;
   }
-  .side-links a:hover { background: var(--bg-2); color: var(--ink); }
-  .side-links a.on { color: var(--accent-ink); font-weight: 700; background: var(--rose-soft); }
-  .side-links a.on .icon { color: var(--rose); }
+  .side-area-head { padding: 7px 8px; color: var(--ink); font-size: 1.02rem; font-weight: 800; }
+  .area-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--area-soft); color: var(--area); transition: background .2s, color .2s; }
+  .side-area.here .area-icon { background: var(--area); color: #fff; }
+  .side-links { display: flex; flex-direction: column; gap: 2px; }
+  /* The pages' icons line up under their area's icon */
+  .side-links a { padding: 9px 12px; padding-inline-start: 15px; font-size: .95rem; font-weight: 500; }
+  .side-area-head:hover, .side-links a:hover { background: var(--bg-2); color: var(--ink); }
+  .side-area-head.on, .side-links a.on { background: var(--surface); color: var(--area); box-shadow: var(--shadow-xs); }
+  .side-links a.on { font-weight: 700; }
+  .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
+  .side-foot a.on { color: var(--accent-ink); background: var(--rose-soft); box-shadow: none; }
 
   /* Page chrome: the sidebar already links everywhere, so "back" links aren't needed */
   .back-link { display: none; }

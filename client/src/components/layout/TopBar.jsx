@@ -5,7 +5,10 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import Icon from '../common/Icon.jsx';
 import Logo from '../common/Logo.jsx';
 
-/** The journal's name and whose it is. On phones (`actions`) also the notifications bell. */
+/**
+ * The app's name and whose journal this is (the area names say which journal: "המרחב שלנו" or "המרחב שלי").
+ * On phones (`actions`) also the notifications bell.
+ */
 export default function TopBar({ actions = false }) {
   const { user } = useAuth();
   const { coupleSpace, partner, isPrivate } = useSpace();
@@ -20,7 +23,7 @@ export default function TopBar({ actions = false }) {
     <header className="topbar">
       <div className="brand">
         <Logo />
-        <span>{isPrivate ? 'היומן שלי' : 'היומן שלנו'}</span>
+        <span>יומן זוגי</span>
       </div>
       <div className="topbar-end">
         {hello && <div className="hello">{hello}</div>}
