@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-/** The mark: a heart in the bloom gradient (rose → fuchsia → violet), with a small highlight. */
+/** The mark: a heart in rose fading to violet, with a small highlight. */
 export default function Logo({ size = 34 }) {
   // Each logo needs its own gradient id: several can be on the page at once.
   const gradient = useId();
@@ -8,9 +8,9 @@ export default function Logo({ size = 34 }) {
     <svg className="logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
       <defs>
         <linearGradient id={gradient} x1="10" y1="12" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#ff7a9c" />
-          <stop offset=".52" stopColor="#e048d0" />
-          <stop offset="1" stopColor="#8b5cf6" />
+          <stop offset="0" stopColor="#ef7598" />
+          <stop offset=".52" stopColor="#c95fb8" />
+          <stop offset="1" stopColor="#8b62d8" />
         </linearGradient>
       </defs>
       <path

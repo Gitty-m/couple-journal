@@ -8,7 +8,7 @@ const HIGHLIGHTS = [
   { icon: 'shield', tone: 'g-mint', text: 'כל מה שתשתפו פרטי, עד שתבחרו אחרת' },
 ];
 
-/** Sign-in and welcome screens. On desktop big words on the night's light introduce the app next to the form. */
+/** Sign-in and welcome screens. On desktop big words introduce the app next to the form. */
 export default function AuthLayout({ title, subtitle, children, footer }) {
   return (
     <div className="auth fade-in">
