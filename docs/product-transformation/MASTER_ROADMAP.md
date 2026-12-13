@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `SEC-001` · Harden Google account linking; add session revocation |
-| **Why first** | The critical security flaw. The database is now copied aside before any migration (`OPS-002`), so its migration can reach the real journal safely. |
+| **Next task** | `PWA-001` · Installable app: manifest, icons, iOS meta |
+| **Why first** | First step of the fast track that the couple will see: the journal on the phone's home screen, like an app. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Whoever registered someone's email before them loses all access when the real owner signs in with Google |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-001](OPUS_EXECUTION_PLAN.md#sec-001) |
-| **Then** | `PWA-001`, and on by the fast track below |
+| **Expected impact** | Opens from an icon, full screen, with the journal's own name and color |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § PWA-001](OPUS_EXECUTION_PLAN.md#pwa-001) |
+| **Then** | `FND-001`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -81,7 +81,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | QA-003 | CI workflow | Infrastructure | High | READY | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | READY | — |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
-| SEC-001 | Harden Google account linking; add session revocation | Security | Critical | READY | QA-001 |
+| SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | READY | QA-001 |
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | READY | SEC-002 |
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | READY | QA-001 |
@@ -164,7 +164,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Playwright with Chromium, WebKit and Firefox projects at 390px and 1440px, and smoke flows for sign-up, pairing, events, memories, sharing, the home map and navigation.
 - **Spec:** [§ QA-002](OPUS_EXECUTION_PLAN.md#qa-002) · **Affected:** new `e2e/**`, root `package.json`, `.gitignore`
 - **Acceptance (summary):** `npm run e2e` passes on Chromium and WebKit; Firefox results are reported even if some fail.
-- **Verification:** `npm run e2e`; report attached. · **Notes:** First real cross-engine evidence for the project. · **Evidence:** — · **Blockers:** —
+- **Verification:** `npm run e2e`; report attached. · **Notes:** First real cross-engine evidence for the project. Include the notice after linking Google (`SEC-001`), checked by hand so far. · **Evidence:** — · **Blockers:** —
 
 #### QA-003 · CI workflow
 - **Objective:** GitHub Actions runs lint, format check, API tests, build and e2e smoke on every push and pull request.
@@ -189,7 +189,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Close the account pre-hijack: when Google links to an existing password account, drop the old password, end all earlier sessions (`token_version`), and show a one-time notice that exposes any existing pairing.
 - **Spec:** [§ SEC-001](OPUS_EXECUTION_PLAN.md#sec-001) · **Affected:** `auth.service.js`, `jwt.js`, `requireAuth.js`, `optionalAuth.js`, `User.js`, new migration, `AuthContext.jsx`, new notice component
 - **Acceptance (summary):** After linking, the old password and old cookies no longer work; the notice appears once.
-- **Verification:** New API tests; one e2e flow with a mocked Google verifier. · **Notes:** Finding S1. Adds the `token_version` base that `ACC-004` reuses. · **Evidence:** — · **Blockers:** —
+- **Verification:** New API tests; one e2e flow with a mocked Google verifier. · **Notes:** Finding S1. Adds the `token_version` base that `ACC-004` reuses. · **Evidence:** 8 tests, migration checked on a copy; [reports/SEC-001.md](reports/SEC-001.md) · **Blockers:** —
 
 #### SEC-002 · Server-side image pipeline (validate, strip, resize)
 - **Objective:** Every uploaded image is decoded, re-encoded without metadata, size-limited, and its thumbnail is produced on the server. Non-images are rejected.

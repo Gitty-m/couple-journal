@@ -8,8 +8,9 @@ export const TEST_JWT_SECRET = 'test-secret-not-used-anywhere-else';
  * Boots the real app on an empty database in a temporary directory, on a free port.
  * config/index.js reads the environment once, on import, so it is set first and src is imported after it:
  * test files must not import from src at the top. One app per test file (each file runs in its own process).
+ * `env` overrides settings, e.g. a Google client id for a test that mocks google-auth-library.
  */
-export async function startApp() {
+export async function startApp({ env = {} } = {}) {
   // No dot at the start of the name: res.sendFile refuses paths with hidden folders.
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'zugi-test-'));
   Object.assign(process.env, {
@@ -30,6 +31,7 @@ export async function startApp() {
     GEOCODING: 'off',
     ANTHROPIC_API_KEY: '',
     GOOGLE_CLIENT_ID: '',
+    ...env,
   });
 
   const { config } = await import('../../src/config/index.js');

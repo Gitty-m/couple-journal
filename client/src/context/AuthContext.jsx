@@ -8,6 +8,7 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isNewUser, setIsNewUser] = useState(false);
+  const [accountLinked, setAccountLinked] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(null);
   const [initializing, setInitializing] = useState(true);
 
@@ -20,12 +21,13 @@ export function AuthProvider({ children }) {
   }, []);
 
   /**
-   * Each sign-in method resolves to { user, isNewUser }. Setting the user makes the
+   * Each sign-in method resolves to { user, isNewUser, linked }. Setting the user makes the
    * <GuestOnly> guard redirect away from login/register (see router/guards.jsx).
    */
   const handleSignIn = useCallback(async (promise) => {
     const result = await promise;
     setIsNewUser(Boolean(result.isNewUser));
+    setAccountLinked(Boolean(result.linked));
     setUser(result.user);
     markSignedIn();
     return result;
@@ -35,9 +37,12 @@ export function AuthProvider({ children }) {
   const login = useCallback((credentials) => handleSignIn(authApi.login(credentials)), [handleSignIn]);
   const loginWithGoogle = useCallback((credential) => handleSignIn(authApi.loginWithGoogle(credential)), [handleSignIn]);
 
+  const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
+
   const logout = useCallback(async () => {
     await authApi.logout().catch(() => {});
     setUser(null);
+    setAccountLinked(false);
   }, []);
 
   const updateProfile = useCallback(async (profile) => {
@@ -57,6 +62,9 @@ export function AuthProvider({ children }) {
     () => ({
       user,
       isNewUser,
+      /** This sign-in linked Google to an account that had a password (see LinkedAccountNotice). */
+      accountLinked,
+      dismissAccountLinked,
       initializing,
       googleClientId,
       register,
@@ -66,7 +74,20 @@ export function AuthProvider({ children }) {
       updateProfile,
       refreshUser,
     }),
-    [user, isNewUser, initializing, googleClientId, register, login, loginWithGoogle, logout, updateProfile, refreshUser],
+    [
+      user,
+      isNewUser,
+      accountLinked,
+      dismissAccountLinked,
+      initializing,
+      googleClientId,
+      register,
+      login,
+      loginWithGoogle,
+      logout,
+      updateProfile,
+      refreshUser,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

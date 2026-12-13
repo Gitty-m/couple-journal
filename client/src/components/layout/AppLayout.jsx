@@ -13,6 +13,7 @@ import Sidebar from './Sidebar.jsx';
 import AddMenu from './AddMenu.jsx';
 import CommunityNav from './CommunityNav.jsx';
 import { areaOf } from './navigation.js';
+import LinkedAccountNotice from '../../features/auth/LinkedAccountNotice.jsx';
 import EventForm from '../../features/events/EventForm.jsx';
 import MemoryForm from '../../features/memories/MemoryForm.jsx';
 import IdeaForm from '../../features/ideas/IdeaForm.jsx';
@@ -115,6 +116,7 @@ export default function AppLayout() {
           )}
         </Modal>
       )}
+      <LinkedAccountNotice />
     </SocialProvider>
   );
 }

@@ -1,9 +1,9 @@
 import { authService } from '../services/auth.service.js';
 import { setAuthCookie, clearAuthCookie } from '../utils/authCookie.js';
 
-function signIn(res, user, { isNewUser = false } = {}) {
+function signIn(res, user, { isNewUser = false, linked = false } = {}) {
   setAuthCookie(res, authService.issueToken(user));
-  res.status(isNewUser ? 201 : 200).json({ user, isNewUser });
+  res.status(isNewUser ? 201 : 200).json({ user, isNewUser, linked });
 }
 
 export const authController = {
@@ -20,8 +20,8 @@ export const authController = {
   },
 
   async google(req, res) {
-    const { user, isNewUser } = await authService.loginWithGoogle(req.body.credential);
-    signIn(res, user, { isNewUser });
+    const { user, isNewUser, linked } = await authService.loginWithGoogle(req.body.credential);
+    signIn(res, user, { isNewUser, linked });
   },
 
   logout(_req, res) {

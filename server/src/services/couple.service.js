@@ -57,13 +57,18 @@ export const coupleService = {
   async createInvite(userId) {
     if (await spaceService.findActiveCouple(userId)) throw AppError.conflict(ALREADY_PAIRED);
 
-    await CoupleInvite.destroy({ where: { createdBy: userId } });
+    await this.cancelInvites(userId);
     const invite = await CoupleInvite.create({
       code: generateCode(),
       createdBy: userId,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     });
     return { code: invite.code, expiresAt: invite.expiresAt };
+  },
+
+  /** Makes every code this user has given out useless. */
+  async cancelInvites(userId) {
+    await CoupleInvite.destroy({ where: { createdBy: userId } });
   },
 
   /** Joins the inviter's couple space. Reactivates their old one if these two were paired before. */

@@ -2,7 +2,8 @@ import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/index.js';
 import { AppError } from '../utils/AppError.js';
-import { signToken } from '../utils/jwt.js';
+import { signToken, verifyToken } from '../utils/jwt.js';
+import { coupleService } from './couple.service.js';
 import { userService } from './user.service.js';
 
 const BCRYPT_ROUNDS = 12;
@@ -22,7 +23,14 @@ async function verifyGoogleCredential(credential) {
 
 export const authService = {
   issueToken(user) {
-    return signToken(user.id);
+    return signToken(user);
+  },
+
+  /** The user a session token belongs to, or null when it is invalid or the session was ended (`tokenVersion`). */
+  async findSessionUser(token) {
+    const session = verifyToken(token);
+    const user = session && (await userService.findById(session.userId));
+    return user && user.tokenVersion === session.version ? user : null;
   },
 
   getPublicConfig() {
@@ -46,24 +54,33 @@ export const authService = {
 
   /**
    * Signs in with Google, linking to an existing account with the same verified email.
-   * @returns {{ user: User, isNewUser: boolean }}
+   * Signing up with a password doesn't prove the email is yours, so someone else may have opened that account.
+   * Google does prove it: linking takes away the password, every open session and any invite code, and
+   * `linked` tells the client to explain. The content stays, since it may well be the same person's.
+   * @returns {{ user: User, isNewUser: boolean, linked: boolean }}
    */
   async loginWithGoogle(credential) {
     const { sub, email, email_verified: emailVerified, given_name: givenName, picture } =
       await verifyGoogleCredential(credential);
 
     const byGoogleId = await userService.findByGoogleId(sub);
-    if (byGoogleId) return { user: byGoogleId, isNewUser: false };
+    if (byGoogleId) return { user: byGoogleId, isNewUser: false, linked: false };
 
     if (!email || !emailVerified) throw AppError.unauthorized('חשבון Google ללא אימייל מאומת');
 
     const byEmail = await userService.findByEmail(email);
     if (byEmail) {
-      const user = await byEmail.update({ googleId: sub, avatarUrl: byEmail.avatarUrl || picture || null });
-      return { user, isNewUser: false };
+      const linked = Boolean(byEmail.passwordHash);
+      const user = await byEmail.update({
+        googleId: sub,
+        avatarUrl: byEmail.avatarUrl || picture || null,
+        ...(linked && { passwordHash: null, tokenVersion: byEmail.tokenVersion + 1 }),
+      });
+      if (linked) await coupleService.cancelInvites(user.id);
+      return { user, isNewUser: false, linked };
     }
 
     const user = await userService.create({ email, googleId: sub, name: givenName || null, avatarUrl: picture || null });
-    return { user, isNewUser: true };
+    return { user, isNewUser: true, linked: false };
   },
 };
