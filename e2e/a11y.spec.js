@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import { addMonths, parseIsoDate, toIsoDate } from '../client/src/utils/dates.js';
 import { day, expect, test } from './fixtures.js';
 
 const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -75,7 +76,9 @@ async function fillJournal(client, { noa, spaceId }) {
   for (const longitude of [35.5, 35.6])
     photos.push(await client.uploadPhoto(noa, spaceId, { latitude: 32.8, longitude }));
   const photoIds = photos.map((p) => p.id);
-  const memory = await client.createMemory(noa, spaceId, { title: 'טיול בצפון', photoIds });
+  // From exactly a month ago, so the home page shows it in its strip too
+  const date = toIsoDate(addMonths(parseIsoDate(day()), -1));
+  const memory = await client.createMemory(noa, spaceId, { title: 'טיול בצפון', date, photoIds });
   await send('POST', '/events', { title: 'דייט', type: 'date', date: day(), yearly: false });
   await send('POST', '/events', { title: 'קונצרט', type: 'trip', date: day(-40), yearly: false });
   // And in the trash, one of each
@@ -99,6 +102,7 @@ async function openScreen(page, path, memory) {
 for (const [name, path] of SCREENS) {
   test(`accessibility: ${name}`, async ({ page, couple, client }) => {
     await openScreen(page, path, await fillJournal(client, couple));
+    if (name === 'home') await expect(page.locator('.today-strip')).toBeVisible();
     await expectNoNewProblems(page);
   });
 }

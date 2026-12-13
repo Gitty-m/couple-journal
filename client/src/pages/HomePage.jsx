@@ -9,6 +9,7 @@ import { spaceTitle } from '../components/layout/navigation.js';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
 import PhotoMap from '../features/map/PhotoMap.jsx';
+import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
 import Icon from '../components/common/Icon.jsx';
 
@@ -16,7 +17,7 @@ const REMINDER_DAYS = 7;
 
 /**
  * Our space, where the app opens: private couple content only. Its name with a beating heart, the map of our
- * moments at the top, and our calendar as a wide block below it. The community has screens of its own.
+ * moments at the top, a memory from this day when there is one, and our calendar as a wide block below. The community has screens of its own.
  */
 export default function HomePage() {
   const navigate = useNavigate();
@@ -61,6 +62,7 @@ export default function HomePage() {
 
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}
+      <TodayStrip memories={memories} />
 
       <section className="calendar-block">
         <div className="section-title">

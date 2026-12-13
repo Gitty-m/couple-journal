@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `LOOP-001` · "היום לפני…" strip |
+| **Next task** | `LOOP-003` · "איך היה?" after an event |
 | **Why first** | First `READY` task left in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | The home page brings back a memory from the same day in other years |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-001](OPUS_EXECUTION_PLAN.md#loop-001) |
-| **Then** | The rest of line 12 of the execution order, from `LOOP-003` |
+| **Expected impact** | A date that has just passed becomes a memory in one tap |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-003](OPUS_EXECUTION_PLAN.md#loop-003) |
+| **Then** | The rest of line 12 of the execution order, from `LOOP-002` |
 
 ## Owner decisions
 
@@ -132,7 +132,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | A11Y-002 | Contrast tokens | Accessibility | High | DONE | — |
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
-| LOOP-001 | "היום לפני…" strip | Product | High | READY | MEM-002, DEC-002 |
+| LOOP-001 | "היום לפני…" strip | Product | High | DONE | MEM-002, DEC-002 |
 | LOOP-002 | Relationship milestones | Product | Medium | READY | UX-002, LOOP-001 |
 | LOOP-003 | "איך היה?" after an event | Product | High | READY | MEM-001, LOOP-001, DEC-002 |
 | LOOP-004 | Ideas become a wishlist: planned, done | Product | Medium | BACKLOG | LOOP-003 |
@@ -434,7 +434,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### LOOP-001 · "היום לפני…" strip
 - **Objective:** Surface memories from the same date in earlier years, in one slim strip. · **Spec:** [EXECUTION_PLAN § LOOP-001](OPUS_EXECUTION_PLAN.md#loop-001)
 - **Affected:** new `utils/onThisDay.js`, new `TodayStrip.jsx`, `HomePage.jsx` · **Acceptance (draft):** Nothing to show means no strip and no layout change.
-- **Verification:** Unit tests with fixed dates; e2e. · **Notes:** Computed in the browser, without the endpoint of the first outline (see the spec). · **Evidence:** — · **Blockers:** —
+- **Verification:** Unit tests with fixed dates; e2e. · **Notes:** Computed in the browser, without the endpoint of the first outline (see the spec). · **Evidence:** 5 unit tests and a browser test; [reports/LOOP-001.md](reports/LOOP-001.md) · **Blockers:** —
 
 #### LOOP-002 · Relationship milestones
 - **Objective:** Upcoming and past milestones (day counts, anniversaries, firsts) on "אנחנו" and in the strip. · **Spec:** [EXECUTION_PLAN § LOOP-002](OPUS_EXECUTION_PLAN.md#loop-002)

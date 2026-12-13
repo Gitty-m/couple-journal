@@ -477,6 +477,13 @@ dialog::backdrop { background: none; }
 .prompt-row { margin-top: 14px; border-color: #f1cfda; background: linear-gradient(135deg, var(--rose-soft), var(--violet-soft)); }
 .prompt-row .badge { color: #fff; background: var(--rose); }
 
+/* A memory from this day in other years, between the map and the calendar */
+.today-strip { margin-top: 14px; }
+.today-strip-picture { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
+.today-strip .badge { width: 60px; height: 60px; font-size: 1.7rem; }
+.today-strip .title, .today-strip .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.today-strip .sub { margin: 0 0 2px; }
+
 /* Our calendar: a wide block below the map */
 .calendar-block > .section-title { margin-top: 30px; }
 .section-links { display: inline-flex; align-items: baseline; gap: 18px; }
