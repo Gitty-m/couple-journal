@@ -532,7 +532,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### OPS-006 · Everyday use from the owner's computer
 - **Objective:** Both phones use the real journal at an HTTPS address, for free, from the owner's computer. · **Spec:** the owner's request (`DEC-004`).
 - **Affected:** `server/scripts/home.js`, `server/scripts/homeRelease.js`, `start-journal.cmd`, `config/index.js`, `server.js`, [HOME_SERVER.md](../HOME_SERVER.md) · **Acceptance:** A double click runs the last finished version; only this computer reaches it directly; a guide covers the rest.
-- **Verification:** `home.test.js`, and a full start on a separate copy. · **Notes:** — · **Evidence:** [reports/OPS-006.md](reports/OPS-006.md) · **Blockers:** The owner installs Tailscale on the computer and both phones.
+- **Verification:** `home.test.js`, and a full start on a separate copy. · **Notes:** — · **Evidence:** [reports/OPS-006.md](reports/OPS-006.md) · **Blockers:** The owner's first start of the real journal, and Tailscale on both phones.
 
 #### ARCH-002 · Detect concurrent edits
 - **Objective:** A `version` on memories and events; a stale save returns 409 and the client offers a choice. · **Spec:** outline in [TARGET_ARCHITECTURE.md § 8](TARGET_ARCHITECTURE.md).
