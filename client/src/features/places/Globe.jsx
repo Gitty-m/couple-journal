@@ -1,7 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
 import Icon from '../../components/common/Icon.jsx';
-import { createGlobe, MAX_ZOOM } from './globe.js';
+import { createGlobe } from './globe.js';
+import { MAX_ZOOM } from './globeCamera.js';
 
 const ZOOM_STEP = 2.2;
 

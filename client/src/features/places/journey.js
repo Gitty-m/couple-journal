@@ -35,7 +35,7 @@ export function placeOf(memory) {
   return { lat: nearest.latitude, lng: nearest.longitude };
 }
 
-export const kmBetween = (a, b) => geoDistance([a.lng, a.lat], [b.lng, b.lat]) * EARTH_RADIUS_KM;
+const kmBetween = (a, b) => geoDistance([a.lng, a.lat], [b.lng, b.lat]) * EARTH_RADIUS_KM;
 
 /** The name most of a place's memories give it, or the newest memory's title when none has a place written. */
 function nameOf(memories) {
