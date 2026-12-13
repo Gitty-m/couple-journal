@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sqlite3 from 'sqlite3';
 import { config } from '../config/index.js';
+import { PARTIAL_FILE } from './photoStorage.service.js';
 
 /** What a backup's folder holds. Restoring is putting these two back (see README). */
 export const BACKUP_DATABASE = 'zugi.sqlite';
@@ -32,7 +33,7 @@ async function copyDatabase(target) {
 async function copyUploads(target) {
   const source = path.resolve(config.uploads.dir);
   const exists = await fs.stat(source).then((s) => s.isDirectory(), () => false);
-  if (exists) await fs.cp(source, target, { recursive: true });
+  if (exists) await fs.cp(source, target, { recursive: true, filter: (file) => !file.endsWith(PARTIAL_FILE) });
 }
 
 async function removeOld(root) {

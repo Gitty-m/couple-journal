@@ -6,13 +6,7 @@ export const storyController = {
   },
 
   async create(req, res) {
-    const { width, height, ...data } = req.body;
-    const images = {
-      full: req.files?.photo?.[0]?.buffer,
-      thumb: req.files?.thumb?.[0]?.buffer,
-      meta: { width, height },
-    };
-    res.status(201).json(await storyService.create(req.viewer, req.space, req.user.id, data, images));
+    res.status(201).json(await storyService.create(req.viewer, req.space, req.user.id, req.body, req.image));
   },
 
   async view(req, res) {

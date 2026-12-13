@@ -79,7 +79,7 @@ describe('the API', () => {
     const url = `/api/spaces/${user.spaceId}/photos/${memory.photos[0].id}/file`;
     const { headers, body } = await get(url, { cookie: user.cookie });
     expect(headers['content-encoding']).toBeUndefined();
-    expect(body.equals(await fixture('with-gps.jpg'))).toBe(true);
+    expect(body.equals(await fs.readFile(path.join(app.config.uploads.dir, `${memory.photos[0].id}.jpg`)))).toBe(true);
     expect(headers['cache-control']).toBe('private, max-age=2592000, immutable');
     expect((await get('/assets/photo-d4e5f6.jpg')).headers['content-encoding']).toBeUndefined();
   });

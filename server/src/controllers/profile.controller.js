@@ -11,9 +11,7 @@ export const profileController = {
   },
 
   async setAvatar(req, res) {
-    const images = { full: req.files?.photo?.[0]?.buffer, thumb: req.files?.thumb?.[0]?.buffer };
-    const meta = { width: req.body.width, height: req.body.height };
-    res.json(await profileViewService.setOwnAvatar(req.viewer, req.space, req.user.id, images, meta));
+    res.json(await profileViewService.setOwnAvatar(req.viewer, req.space, req.user.id, req.image));
   },
 
   async removeAvatar(req, res) {

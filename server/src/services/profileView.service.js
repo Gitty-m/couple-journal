@@ -63,8 +63,8 @@ export const profileViewService = {
     return this.build({ ...viewer, profile: updated }, updated);
   },
 
-  async setOwnAvatar(viewer, space, userId, images, meta) {
-    const updated = await profileService.setAvatar(audienceService.actingProfile(viewer), space, userId, images, meta);
+  async setOwnAvatar(viewer, space, userId, image) {
+    const updated = await profileService.setAvatar(audienceService.actingProfile(viewer), space, userId, image);
     return this.build({ ...viewer, profile: updated }, updated);
   },
 

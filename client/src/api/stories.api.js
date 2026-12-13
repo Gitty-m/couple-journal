@@ -13,12 +13,7 @@ export const storiesApi = {
       if (value === undefined || value === null) continue;
       form.append(key, Array.isArray(value) ? value.join(',') : String(value));
     }
-    if (image) {
-      form.append('photo', image.photo, 'story.jpg');
-      form.append('thumb', image.thumb, 'story-thumb.jpg');
-      if (image.meta?.width) form.append('width', String(image.meta.width));
-      if (image.meta?.height) form.append('height', String(image.meta.height));
-    }
+    if (image) form.append('photo', image.photo, 'story.jpg');
     return http.post(base(spaceId), form);
   },
 

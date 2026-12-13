@@ -9,8 +9,8 @@ const SERVER_ROOT = fileURLToPath(new URL('../../', import.meta.url));
  * Runs one of the server's own files as a separate process, the way npm does. `env` goes over this process's
  * environment, which startApp() has already pointed at the temporary folder: call it first.
  */
-export const runScript = (file, env = {}) =>
-  promisify(execFile)(process.execPath, [file], { cwd: SERVER_ROOT, env: { ...process.env, ...env } });
+export const runScript = (file, env = {}, args = []) =>
+  promisify(execFile)(process.execPath, [file, ...args], { cwd: SERVER_ROOT, env: { ...process.env, ...env } });
 
 async function freePort() {
   const probe = createServer();

@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `SEC-002` · see its row below |
-| **Why first** | Photos uploaded by hand (`MEM-001`) need the server to check the files and drop the location first. |
+| **Next task** | `MEM-001` · Photos in the memory form |
+| **Why first** | A memory written by hand can't have a photo yet. It is the biggest thing missing from the journal itself. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Only real photos are kept, and none of them gives away a place inside the file |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-002](OPUS_EXECUTION_PLAN.md#sec-002) |
-| **Then** | `MEM-001`, and on by the fast track below |
+| **Expected impact** | Adding a memory starts with its photos |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § MEM-001](OPUS_EXECUTION_PLAN.md#mem-001) |
+| **Then** | The execution order below |
 
 ## Owner decisions
 
@@ -82,7 +82,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | READY | — |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
-| SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | READY | QA-001 |
+| SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | READY | SEC-002 |
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | READY | QA-001 |
 | SEC-005 | AI notice and per-import consent | Security | Medium | READY | QA-002 |
@@ -196,7 +196,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Every uploaded image is decoded, re-encoded without metadata, size-limited, and its thumbnail is produced on the server. Non-images are rejected.
 - **Spec:** [§ SEC-002](OPUS_EXECUTION_PLAN.md#sec-002) · **Affected:** new `image.service.js`, `photo.service.js`, `uploadPhoto.js`, `photos.api.js`, `preparePhoto.js`, story and avatar uploads, new reprocess script
 - **Acceptance (summary):** A JPEG with GPS EXIF is stored without it; text declared as JPEG returns 400; existing photos still display.
-- **Verification:** API tests with fixture files; e2e photo import still passes. · **Notes:** Finding S2. Adds the `sharp` dependency (ADR-3). · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests with fixture files; e2e photo import still passes. · **Notes:** Finding S2. Adds the `sharp` dependency (ADR-3). · **Evidence:** 8 API tests on the stored bytes; [reports/SEC-002.md](reports/SEC-002.md) · **Blockers:** —
 
 #### SEC-003 · Upload rate limit and storage quota
 - **Objective:** A limiter on photo uploads and a per-space storage quota with a clear message when it is reached.
@@ -554,6 +554,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
+| 2026-12-13 | `SEC-002` done. | Uploads were stored exactly as they came. |
 | 2026-12-13 | `MEM-002` done. Scrolling is remembered in the whole app. | Every page opened at the height the last one was left at. |
 | 2026-12-13 | `QA-002` done. It also found, and `005c688` fixed, an empty page in Safari over plain http. | First runs outside Chromium. |
 | 2026-12-13 | Added `FND-006` (done). | The first browser tests found a server error when two people save at the same moment. |

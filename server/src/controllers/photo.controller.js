@@ -6,8 +6,7 @@ const FILE_OPTIONS = { cacheControl: false, headers: { 'Cache-Control': 'private
 
 export const photoController = {
   async upload(req, res) {
-    const images = { full: req.files?.photo?.[0]?.buffer, thumb: req.files?.thumb?.[0]?.buffer };
-    res.status(201).json(await photoService.create(req.space, req.user.id, images, req.body));
+    res.status(201).json(await photoService.create(req.space, req.user.id, req.image, req.body));
   },
 
   async file(req, res) {

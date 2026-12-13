@@ -12,8 +12,6 @@ export const uploadPhotoSchema = z.object({
   takenOn: z.preprocess(blankToUndefined, isoDate.optional()),
   latitude: optionalNumber(-90, 90),
   longitude: optionalNumber(-180, 180),
-  width: optionalNumber(1, 20000),
-  height: optionalNumber(1, 20000),
 });
 
 export const MAX_IMPORT_PHOTOS = 1000;

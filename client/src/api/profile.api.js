@@ -8,12 +8,9 @@ export const profileApi = {
   update: (spaceId, data) => http.patch(base(spaceId), data),
   checkHandle: (spaceId, handle) => http.get(`${base(spaceId)}/handle-check?${new URLSearchParams({ handle })}`),
 
-  setAvatar(spaceId, { photo, thumb, meta }) {
+  setAvatar(spaceId, { photo }) {
     const form = new FormData();
     form.append('photo', photo, 'avatar.jpg');
-    form.append('thumb', thumb, 'avatar-thumb.jpg');
-    if (meta?.width) form.append('width', String(meta.width));
-    if (meta?.height) form.append('height', String(meta.height));
     return http.put(`${base(spaceId)}/avatar`, form);
   },
 

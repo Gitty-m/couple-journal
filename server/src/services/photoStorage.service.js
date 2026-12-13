@@ -7,6 +7,15 @@ const ROOT = path.resolve(config.uploads.dir);
 /** Each photo is stored as two JPEGs named by its id: the image itself and a small preview. */
 export const PHOTO_SIZES = Object.freeze({ full: '', thumb: '.thumb' });
 
+/** A file that is still being written. */
+export const PARTIAL_FILE = '.part';
+
+/** Writes next to the file and then swaps, so a stop in the middle never leaves half a photo in its place. */
+async function write(file, data) {
+  await fs.writeFile(file + PARTIAL_FILE, data);
+  await fs.rename(file + PARTIAL_FILE, file);
+}
+
 const fileName = (photoId, size) => `${photoId}${PHOTO_SIZES[size]}.jpg`;
 
 /** Files on disk for photos. Knows nothing about spaces; callers check access first. */
@@ -18,8 +27,8 @@ export const photoStorage = {
   async save(photoId, { full, thumb }) {
     await fs.mkdir(ROOT, { recursive: true });
     await Promise.all([
-      fs.writeFile(this.pathFor(photoId, 'full'), full),
-      fs.writeFile(this.pathFor(photoId, 'thumb'), thumb),
+      write(this.pathFor(photoId, 'full'), full),
+      write(this.pathFor(photoId, 'thumb'), thumb),
     ]);
   },
 

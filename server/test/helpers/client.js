@@ -54,18 +54,16 @@ export function createClient(baseUrl, { headers = {} } = {}) {
     return ok(joiner.cookie, 'POST', '/couple/join', { code });
   }
 
-  function photoForm(photo, thumb, meta = {}) {
+  function photoForm(photo, meta = {}, type = 'image/jpeg') {
     const form = new FormData();
-    if (photo) form.set('photo', new Blob([photo], { type: 'image/jpeg' }), 'photo.jpg');
-    if (thumb) form.set('thumb', new Blob([thumb], { type: 'image/jpeg' }), 'thumb.jpg');
+    if (photo) form.set('photo', new Blob([photo], { type }), 'photo');
     for (const [key, value] of Object.entries(meta)) form.set(key, String(value));
     return form;
   }
 
   /** Uploads a photo (staged: not in a memory yet) and returns its row. */
   async function uploadPhoto(user, spaceId, meta) {
-    const [photo, thumb] = await Promise.all([fixture('with-gps.jpg'), fixture('plain.jpg')]);
-    return ok(user.cookie, 'POST', `/spaces/${spaceId}/photos`, photoForm(photo, thumb, meta));
+    return ok(user.cookie, 'POST', `/spaces/${spaceId}/photos`, photoForm(await fixture('with-gps.jpg'), meta));
   }
 
   const createMemory = (user, spaceId, data = {}) =>

@@ -3,11 +3,10 @@ import { http } from './http.js';
 const base = (spaceId) => `/spaces/${spaceId}/photos`;
 
 export const photosApi = {
-  /** Uploads one photo: the image, its small preview, and the metadata read from it (all fields optional). */
-  upload(spaceId, { photo, thumb, meta }) {
+  /** Uploads one photo: the image, and when and where it was taken (all fields optional). */
+  upload(spaceId, { photo, meta }) {
     const form = new FormData();
     form.append('photo', photo, 'photo.jpg');
-    form.append('thumb', thumb, 'thumb.jpg');
     for (const [key, value] of Object.entries(meta)) {
       if (value != null) form.append(key, String(value));
     }

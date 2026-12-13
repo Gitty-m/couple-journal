@@ -10,6 +10,7 @@
     "db:migrate": "node src/db/migrate.js up",
     "db:rollback": "node src/db/migrate.js down",
     "backup": "node scripts/backup.js",
+    "photos:reprocess": "node scripts/reprocess-photos.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -27,6 +28,7 @@
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
     "sequelize": "^6.37.8",
+    "sharp": "^0.35.6",
     "sqlite3": "^6.0.1",
     "umzug": "^3.8.3",
     "zod": "^3.25.76"

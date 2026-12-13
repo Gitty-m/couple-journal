@@ -113,8 +113,8 @@ export const profileService = {
   },
 
   /** Replaces the profile picture with an uploaded one (the old picture is deleted). */
-  async setAvatar(profile, space, userId, images, meta) {
-    const photo = await photoService.create(space, userId, images, meta, { purpose: 'avatar' });
+  async setAvatar(profile, space, userId, image) {
+    const photo = await photoService.create(space, userId, image, {}, { purpose: 'avatar' });
     const previous = profile.avatarPhotoId;
     await profile.update({ avatarPhotoId: photo.id });
     if (previous) await photoService.removeByIds([previous]);

@@ -6,7 +6,7 @@ import { MAX_TAGS } from './social.validator.js';
 /** Multipart fields arrive as strings; empty means "not given". */
 const blankToUndefined = (value) => (value === '' ? undefined : value);
 
-/** Fields of a new story (multipart: a photo story also sends the image files). tagProfileIds is comma-separated. */
+/** Fields of a new story (multipart: a photo story also sends the image). tagProfileIds is comma-separated. */
 export const createStorySchema = z
   .object({
     kind: z.enum(STORY_KINDS, { message: 'סוג סטורי לא תקין' }),
@@ -19,9 +19,6 @@ export const createStorySchema = z
       (value) => (value ? String(value).split(',').filter(Boolean) : []),
       z.array(uuid).max(MAX_TAGS, `אפשר לתייג עד ${MAX_TAGS} פרופילים`),
     ),
-    // Size of the photo, for a photo story (the browser resized it already).
-    width: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(20000).optional()),
-    height: z.preprocess(blankToUndefined, z.coerce.number().int().min(1).max(20000).optional()),
   })
   .superRefine((story, ctx) => {
     if (story.kind === 'text' && !story.text) {

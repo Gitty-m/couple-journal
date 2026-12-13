@@ -51,12 +51,12 @@ async function destroyStories(stories) {
  * or one of our memories. Private stories are for the space's members ("just us"); public ones reach followers.
  */
 export const storyService = {
-  async create(viewer, space, userId, data, images) {
+  async create(viewer, space, userId, data, image) {
     const me = audienceService.actingProfile(viewer);
     if (data.visibility === 'public' && me.visibility !== 'public') {
       throw new AppError(409, 'כדי לשתף סטורי עם כולם, הפרופיל צריך להיות ציבורי', { code: 'profile_private' });
     }
-    if (data.kind === 'photo' && !images.full) throw AppError.badRequest('נא לבחור תמונה');
+    if (data.kind === 'photo' && !image) throw AppError.badRequest('נא לבחור תמונה');
     if (data.visibility === 'private' && data.tagProfileIds.length > 0) {
       throw AppError.badRequest('אפשר לתייג רק בסטורי שמשותף עם כולם');
     }
@@ -74,9 +74,7 @@ export const storyService = {
       expiresAt: new Date(Date.now() + STORY_LIFETIME_MS),
     });
     try {
-      if (images.full) {
-        await photoService.create(space, userId, images, images.meta, { purpose: 'story', storyId: story.id });
-      }
+      if (image) await photoService.create(space, userId, image, {}, { purpose: 'story', storyId: story.id });
     } catch (err) {
       await story.destroy();
       throw err;

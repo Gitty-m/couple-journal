@@ -20,8 +20,9 @@ const filesOf = async (id) => (await fs.readdir(app.config.uploads.dir)).filter(
 
 describe('uploading', () => {
   test('keeps the photo, its preview and where it was taken; it belongs to no memory yet', async () => {
-    const photo = await client.uploadPhoto(a, a.spaceId, { latitude: 32.08, longitude: 34.77, width: 64, height: 48 });
-    expect(photo).toMatchObject({ spaceId: a.spaceId, createdBy: a.id, latitude: 32.08, longitude: 34.77 });
+    const photo = await client.uploadPhoto(a, a.spaceId, { latitude: 32.08, longitude: 34.77, width: 9, height: 9 });
+    // Its size is the real one, not what the sender said.
+    expect(photo).toMatchObject({ spaceId: a.spaceId, createdBy: a.id, latitude: 32.08, longitude: 34.77, width: 64, height: 48 });
     expect(photo.memoryId ?? null).toBeNull();
     expect(await filesOf(photo.id)).toEqual([`${photo.id}.jpg`, `${photo.id}.thumb.jpg`]);
 
@@ -30,22 +31,18 @@ describe('uploading', () => {
     expect(full.headers.get('content-type')).toBe('image/jpeg');
     expect(full.headers.get('cache-control')).toBe('private, max-age=2592000, immutable');
     const thumb = await file(a, a.spaceId, photo.id, '?size=thumb');
-    expect(thumb.data.equals(await fixture('plain.jpg'))).toBe(true);
+    expect(thumb.headers.get('content-type')).toBe('image/jpeg');
     expect(thumb.data.equals(full.data)).toBe(false);
   });
 
-  test('needs both images, as JPEG, and a real location', async () => {
+  test('needs an image and a real location', async () => {
     const jpeg = await fixture('plain.jpg');
     const upload = (form) => client.api(a.cookie, 'POST', `/spaces/${a.spaceId}/photos`, form);
-    expect((await upload(client.photoForm(null, null, { width: 1 }))).status).toBe(400);
-    expect((await upload(client.photoForm(jpeg, null))).status).toBe(400);
-    expect((await upload(client.photoForm(jpeg, jpeg, { latitude: 91 }))).status).toBe(400);
-
-    const png = new FormData();
-    png.set('photo', new Blob([jpeg], { type: 'image/png' }), 'photo.png');
-    const refused = await upload(png);
+    expect((await upload(client.photoForm(null, { takenOn: '2025-05-01' }))).status).toBe(400);
+    expect((await upload(client.photoForm(jpeg, { latitude: 91 }))).status).toBe(400);
+    const refused = await upload(client.photoForm(jpeg, {}, 'image/gif'));
     expect(refused.status).toBe(400);
-    expect(refused.data.error.message).toBe('אפשר להעלות רק תמונות JPEG');
+    expect(refused.data.error.message).toBe('אפשר להעלות רק תמונות JPEG, PNG או WebP');
   });
 });
 
