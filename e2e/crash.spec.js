@@ -14,7 +14,7 @@ test('a page that fails says so, the navigation still works, and another page op
     const response = await route.fetch();
     await route.fulfill({ response, json: (await response.json()).map((m) => ({ ...m, visibility: 'no-such' })) });
   });
-  const nav = page.locator('nav:visible, .sidebar:visible').last();
+  const nav = page.getByRole('navigation', { name: 'ניווט ראשי' });
   await page.goto('/events');
   await nav.getByRole('link', { name: 'חוויות' }).click();
   await expect(notice(page)).toBeVisible();

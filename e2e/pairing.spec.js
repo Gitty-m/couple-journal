@@ -5,6 +5,7 @@ test('one invites, the other joins by the link, and both are in the same journal
   user,
   newUser,
   openAs,
+  onPhone,
 }) => {
   await page.goto('/couple');
   await page.getByRole('button', { name: 'יצירת קוד הזמנה' }).click();
@@ -16,7 +17,9 @@ test('one invites, the other joins by the link, and both are in the same journal
   await expect(partner.getByLabel('הקוד שקיבלת')).toHaveValue(code);
   await partner.getByRole('button', { name: 'הצטרפות' }).click();
   await expect(partner.getByRole('heading', { level: 1, name: 'המרחב שלנו' })).toBeVisible();
-  await expect(partner.locator('.hello:visible')).toHaveText('יואב & נועה');
+  const ours = partner.locator('.space-switch:visible').getByRole('button', { name: 'שלנו' });
+  await expect(ours).toHaveAttribute('aria-pressed', 'true');
+  if (!onPhone) await expect(partner.locator('.hello:visible')).toHaveText('יואב & נועה');
 
   // The inviter's page notices by itself.
   await expect(page.getByRole('heading', { level: 1, name: 'אנחנו' })).toBeVisible();

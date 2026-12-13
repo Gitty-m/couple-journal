@@ -77,17 +77,14 @@ export default function HomePage() {
         </div>
 
         {soon.length > 0 && (
-          <div className="banner" role="status">
-            <Icon name="bell" size={18} />
-            <div>
-              {soon.map((e, i) => (
-                <span key={e.id}>
-                  {i > 0 && ' · '}
-                  <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
-                </span>
-              ))}
-            </div>
-          </div>
+          <p className="calendar-soon" role="status">
+            {soon.map((e, i) => (
+              <span key={e.id}>
+                {i > 0 && ' · '}
+                <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
+              </span>
+            ))}
+          </p>
         )}
 
         <Calendar

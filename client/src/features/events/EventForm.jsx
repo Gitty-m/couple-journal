@@ -147,7 +147,7 @@ export default function EventForm({ event = {}, onDone }) {
       {isEdit && (
         <button
           type="button"
-          className="btn danger block"
+          className="btn danger quiet block"
           disabled={remove.pending}
           onClick={async () => (await confirm(deleteQuestion)) && remove.run()}
         >

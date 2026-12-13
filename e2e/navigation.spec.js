@@ -73,7 +73,7 @@ test('on a phone, holding "קהילה" lists its pages above the bar', async ({ 
 
   await community.click({ delay: 700 });
   await menu.getByRole('link', { name: 'הפרופיל' }).click();
-  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page).toHaveURL(/\/(profile|u\/\w+)$/); // It leads on to the profile's own address
   await expect(menu).toHaveCount(0);
 });
 

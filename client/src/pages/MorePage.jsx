@@ -34,7 +34,7 @@ export default function MorePage() {
       {sections(isPrivate, Boolean(coupleSpace)).map((section) => (
         <section key={section.title}>
           <h2 className="section-title">{section.title}</h2>
-          <div className="list list-grid menu-list">
+          <div className="list grouped menu-list narrow">
             {section.items.map((item) => (
               <Link key={item.to} to={item.to} className="row">
                 <span className="badge">

@@ -57,11 +57,15 @@ function Us() {
   return (
     <>
       <PageHeader title="אנחנו" backTo="/more" />
-      <div className="narrow">
-        <CoupleCard />
-        <Milestones start={relationshipStart} memories={memories} />
-        {memories && <CoupleNumbers memories={memories} />}
-        <p className="muted small-note">שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.</p>
+      <div className="couple-layout">
+        <div>
+          <CoupleCard />
+          {memories && <CoupleNumbers memories={memories} />}
+        </div>
+        <div>
+          <Milestones start={relationshipStart} memories={memories} />
+          <p className="muted small-note">שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.</p>
+        </div>
       </div>
     </>
   );

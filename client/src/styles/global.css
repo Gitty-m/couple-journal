@@ -78,9 +78,12 @@ body {
 }
 ::selection { background: #f6cfdb; }
 button, input, select, textarea { font: inherit; color: inherit; }
+html { scrollbar-color: #d5cac0 transparent; }
 a { color: var(--link); text-underline-offset: 3px; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-h1, h2, h3 { margin: 0; font-weight: 700; }
+h1, h2, h3 { margin: 0; font-weight: 700; text-wrap: balance; }
+p { text-wrap: pretty; }
+input, textarea { caret-color: var(--rose); }
 dl, dd { margin: 0; }
 .icon { flex: none; display: inline-block; vertical-align: middle; }
 .muted { color: var(--ink-3); font-size: .9rem; }
@@ -92,8 +95,6 @@ main:focus { outline: none; }
 .skip-link:not(:focus) { transform: translateY(-80px); }
 .stack { display: flex; flex-direction: column; gap: 14px; }
 .stack > p.muted { margin: 0; }
-.eyebrow { display: block; font-size: .76rem; font-weight: 600; color: var(--ink-3); }
-.grad-text { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 
 .fade-in { animation: fade-in .4s var(--ease); }
 @keyframes fade-in { from { opacity: 0; transform: translateY(6px); } }
@@ -149,6 +150,9 @@ html { scroll-padding-bottom: 96px; }
 .btn.ghost:hover { border-color: #c9bdb3; background: #fbf8f6; }
 .btn.danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #f4cad0; box-shadow: none; font-weight: 600; }
 .btn.danger:hover { background: #fbdfe3; }
+/* Deleting, under "שמירה": there when needed, without competing with it */
+.btn.danger.quiet { background: none; border-color: transparent; }
+.btn.danger.quiet:hover { background: var(--danger-soft); }
 .btn.small { min-height: 36px; padding: 6px 15px; font-size: .86rem; }
 .btn.light { background: #fff; color: var(--ink); box-shadow: 0 6px 18px -8px rgb(0 0 0 / .4); }
 .btn.light:hover { background: #fdf8fa; }
@@ -378,6 +382,8 @@ dialog::backdrop { background: none; }
 
 /* ---------- Journal switch ---------- */
 .space-switch { margin-bottom: 18px; }
+.topbar > .space-switch { flex: none; margin: 0; }
+.topbar > .space-switch button { padding-inline: 14px; }
 
 /* The community's pages, above the bar after holding "קהילה" */
 .community-menu {
@@ -446,8 +452,8 @@ dialog::backdrop { background: none; }
 .globe-tools { position: absolute; bottom: 12px; left: 12px; display: grid; gap: 8px; }
 .globe-tools .icon-btn { background: var(--surface); box-shadow: var(--shadow-sm); }
 .journey-rank { display: grid; margin: 18px 2px 14px; line-height: 1.25; }
+.journey-rank b { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; }
 .journey-rank span { color: var(--ink-3); font-size: .88rem; }
-.journey-rank b { justify-self: start; font-size: 1.9rem; font-weight: 900; }
 .stamps { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 0; padding: 4px 2px; list-style: none; }
 .stamp { --ink-color: var(--rose); display: grid; justify-items: center; min-width: 104px; max-width: 170px; padding: 10px 16px; border: 2px solid var(--ink-color); outline: 1px dashed var(--ink-color); outline-offset: -7px; border-radius: 14px; background: var(--surface); color: var(--ink-color); line-height: 1.35; cursor: pointer; transform: rotate(-2.5deg); transition: transform .2s var(--ease), background .2s, color .2s; }
 li:nth-child(3n + 2) > .stamp { border-radius: 999px; padding-inline: 24px; transform: rotate(2deg); }
@@ -473,8 +479,8 @@ li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
 
 /* A memory from this day in other years, between the mosaic and the calendar */
 .today-strip { margin-top: 14px; }
-.today-strip-picture { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
-.today-strip .badge { width: 60px; height: 60px; font-size: 1.7rem; }
+.today-strip-picture { flex: none; width: 48px; height: 48px; border-radius: 12px; object-fit: cover; }
+.today-strip .badge { width: 48px; height: 48px; font-size: 1.5rem; }
 .today-strip .title, .today-strip .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-strip .sub { margin: 0 0 2px; }
 
@@ -512,7 +518,8 @@ li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
 /* Our calendar: a wide block below the map */
 .calendar-block > .section-title { margin-top: 30px; }
 .section-links { display: inline-flex; align-items: baseline; gap: 18px; }
-.calendar-block .banner { margin: 0 0 14px; }
+.calendar-soon { margin: -8px 2px 14px; color: var(--ink-2); font-size: .92rem; }
+.calendar-soon b { color: var(--ink); }
 
 /* ---------- Events ---------- */
 /* A date as a little calendar page: the month on a band in the type's tint */
@@ -526,9 +533,9 @@ li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
 
 .days-pill {
   flex: none; display: inline-flex; align-items: center; padding: 3px 11px; border-radius: 999px; white-space: nowrap;
-  background: var(--rose-soft); color: var(--accent-ink); font-size: .76rem; font-weight: 700;
+  background: var(--bg-2); color: var(--ink-2); font-size: .76rem; font-weight: 600;
 }
-.days-pill.soon { background: var(--rose); color: #fff; }
+.days-pill.soon { background: var(--rose); color: #fff; font-weight: 700; }
 /* Phones: the date tile, the words beside it, and the days left under them */
 .event-row { display: grid; grid-template: "tile body" auto "tile pill" auto / auto minmax(0, 1fr); gap: 6px 14px; align-items: start; }
 .event-row .date-tile { grid-area: tile; }
@@ -557,7 +564,7 @@ li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
   margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); font-size: .8rem; color: var(--ink-3);
 }
 .memory-social > span { display: inline-flex; align-items: center; gap: 6px; }
-.memory-social.shared .vis { color: var(--link); }
+.memory-social .vis { color: var(--link); }
 /* The card opens the memory: the link's layer covers it, and the photos sit above that layer */
 .memory-open { display: block; color: inherit; text-decoration: none; }
 .memory-open::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); }
@@ -566,7 +573,7 @@ li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
 .memory .photo-thumbs { position: relative; z-index: 1; pointer-events: none; }
 .memory .photo-thumb { pointer-events: auto; }
 .memory .photo-mosaic { margin: -18px -18px 16px; border-radius: var(--radius) var(--radius) 0 0; }
-.memories-tools { display: flex; justify-content: flex-end; margin-bottom: 14px; }
+.memories-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
 .import-cta { margin-bottom: 18px; border-color: #f1cfda; background: linear-gradient(135deg, var(--rose-soft), var(--violet-soft)); }
 .import-cta .badge { color: #fff; background: var(--rose); }
 
@@ -1000,14 +1007,16 @@ a.profile-name:hover .pn-name { color: var(--link); }
 .privacy-status.is-private .privacy-status-icon { background: var(--rose-soft); color: var(--rose); }
 .privacy-state { font-size: 1.25rem; font-weight: 800; margin-top: 2px; }
 .privacy-status p { margin: 0; }
-.privacy-numbers, .couple-numbers { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 16px; }
-.couple-numbers { grid-template-columns: repeat(3, 1fr); margin: 0; }
-.privacy-numbers > *, .couple-numbers > * { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: center; padding: 14px 10px; text-align: center; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-xs); color: inherit; text-decoration: none; }
-.privacy-numbers dd, .couple-numbers dd { font-size: 1.75rem; font-weight: 800; line-height: 1.2; }
+/* Numbers side by side in one card, divided by hairlines */
+.privacy-numbers, .couple-numbers { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.privacy-numbers { margin-top: 16px; }
+.privacy-numbers > * + *, .couple-numbers > * + * { border-inline-start: 1px solid var(--line); }
+.privacy-numbers > *, .couple-numbers > * { position: relative; display: flex; flex-direction: column-reverse; justify-content: flex-end; align-items: center; padding: 14px 6px; text-align: center; color: inherit; text-decoration: none; }
+.privacy-numbers dd, .couple-numbers dd { font-size: 1.6rem; font-weight: 800; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .privacy-numbers dt, .couple-numbers dt { font-size: .8rem; color: var(--ink-3); }
 .privacy-number-link a { color: inherit; text-decoration: none; }
 .privacy-number-link a::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius); } /* the whole tile is the link */
-.privacy-number-link:hover { border-color: var(--line-2); box-shadow: var(--shadow-md); }
+.privacy-number-link:hover dt { color: var(--link); }
 .privacy-empty { margin: 0; text-align: center; color: var(--ink-3); }
 .shared-row .body { color: inherit; text-decoration: none; }
 .danger-zone { margin-top: 30px; display: flex; flex-direction: column; gap: 10px; border-color: #f4cad0; background: #fffafa; }
@@ -1144,7 +1153,6 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 28px; align-items: start; }
   .memory-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .memory-tile { border-radius: 16px; }
-  .privacy-numbers { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .story-composer-body { grid-template-columns: 190px minmax(0, 1fr); align-items: start; }
   .story-preview { width: 190px; }
   .profile-names h1 { font-size: 1.9rem; }
@@ -1209,6 +1217,8 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .page-header h1 { font-size: 2.4rem; }
   .columns > section > .section-title:first-child { margin-top: 0; }
   .narrow { max-width: 560px; }
+  .couple-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
+  .couple-layout > div > section:first-child > .section-title { margin-top: 0; }
 
   /* Places: the globe stays in view beside the passport */
   .journey { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 40px; align-items: start; }
@@ -1244,8 +1254,8 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .auth-aside .logo { width: 64px; height: 64px; }
   .auth-aside h2 { font-size: 3.5rem; font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
   .auth-aside > p { margin: -6px 0 0; font-size: 1.1rem; color: var(--ink-2); max-width: 460px; }
-  .auth-aside ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .auth-aside li { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: var(--radius); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow-xs); font-size: .92rem; font-weight: 500; }
+  .auth-aside ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
+  .auth-aside li { display: flex; align-items: center; gap: 12px; font-size: .95rem; font-weight: 500; }
   .auth-aside li .icon-wrap { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; }
 }
 

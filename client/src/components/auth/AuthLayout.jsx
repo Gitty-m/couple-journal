@@ -17,7 +17,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         <h2>
           הסיפור שלכם,
           <br />
-          <span className="grad-text">בעמוד אחד.</span>
+          בעמוד אחד.
         </h2>
         <p>יומן זוגי משותף לרגעים, לתאריכים ולרעיונות שלכם, ורשת שבה שום דבר לא יוצא בלי שתבחרו.</p>
         <ul>

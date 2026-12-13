@@ -120,8 +120,8 @@ export default function AppLayout() {
           <div className="shell fade-in">
             <OfflineBar />
             <header className="phone-only">
-              <TopBar />
-              <SpaceSwitch />
+              {/* One line, so that the page itself begins high */}
+              <TopBar>{coupleSpace && <SpaceSwitch />}</TopBar>
             </header>
             {inCommunity && <CommunityNav />}
             <main {...skipTarget}>

@@ -39,7 +39,7 @@ test('memories are read one after the other, and going back returns to the same 
   couple,
   client,
 }) => {
-  for (let i = 1; i <= 12; i++) {
+  for (let i = 1; i <= 18; i++) {
     const date = `2025-01-${String(i).padStart(2, '0')}`;
     await client.createMemory(couple.noa, couple.spaceId, { title: `יום ${i}`, date, text: 'היה טוב. '.repeat(30) });
   }
@@ -59,7 +59,7 @@ test('memories are read one after the other, and going back returns to the same 
   await expect(title('יום 2')).toBeVisible();
 
   await page.goBack();
-  await expect(card(page, 'יום 12')).toBeAttached();
+  await expect(card(page, 'יום 18')).toBeAttached();
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
 });
 

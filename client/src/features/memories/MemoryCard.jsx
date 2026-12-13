@@ -5,7 +5,8 @@ import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import PhotoThumbs from '../photos/PhotoThumbs.jsx';
 
-/** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it to read; a photo shows large. */
+/** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it to read; a photo shows large.
+ * Memories are private unless it says otherwise. */
 export default function MemoryCard({ memory }) {
   const label = useSpace().itemLabel(memory);
   const visibility = MEMORY_VISIBILITY[memory.visibility ?? 'private'];
@@ -31,18 +32,18 @@ export default function MemoryCard({ memory }) {
         </span>
         {memory.text && <span className="text">{memory.text}</span>}
       </Link>
-      <span className={`memory-social${shared ? ' shared' : ''}`}>
-        <span className="vis" title={visibility.label}>
-          <Icon name={visibility.icon} size={14} />
-          {visibility.label}
-        </span>
-        {shared && (
+      {shared && (
+        <span className="memory-social">
+          <span className="vis" title={visibility.label}>
+            <Icon name={visibility.icon} size={14} />
+            {visibility.label}
+          </span>
           <span>
             <Icon name="heart" size={14} /> {memory.likeCount ?? 0}
             <Icon name="message" size={14} /> {memory.commentCount ?? 0}
           </span>
-        )}
-      </span>
+        </span>
+      )}
     </article>
   );
 }

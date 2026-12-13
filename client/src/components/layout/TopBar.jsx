@@ -4,8 +4,9 @@ import Logo from '../common/Logo.jsx';
 
 /**
  * The app's name and whose journal this is (the area names say which journal: "המרחב שלנו" or "המרחב שלי").
+ * `children` take the place of the names.
  */
-export default function TopBar() {
+export default function TopBar({ children }) {
   const { user } = useAuth();
   const { coupleSpace, partner, isPrivate } = useSpace();
   // Pairing may have filled in the name on the server before the local user was reloaded.
@@ -20,7 +21,7 @@ export default function TopBar() {
         <Logo />
         <span>יומן זוגי</span>
       </div>
-      {hello && <div className="hello">{hello}</div>}
+      {children ?? (hello && <div className="hello">{hello}</div>)}
     </div>
   );
 }

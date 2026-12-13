@@ -6,7 +6,7 @@ export default function RegisterPage() {
   return (
     <AuthLayout
       title="היומן הזוגי שלכם"
-      subtitle="הרשמה בשניות — את השאר ממלאים אחר כך"
+      subtitle="הרשמה בשניות, ואת השאר ממלאים אחר כך"
       footer={
         <>
           כבר רשומים? <Link to="/login">התחברות</Link>

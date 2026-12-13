@@ -8,12 +8,9 @@ import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import Icon from '../components/common/Icon.jsx';
 
-function IdeaRow({ icon, text, label, onCopy, onShare, onDelete }) {
+function IdeaRow({ text, label, onCopy, onShare, onDelete }) {
   return (
     <div className="row">
-      <span className="badge">
-        <Icon name={icon} size={20} />
-      </span>
       <span className="body">
         <span className="title light">{text}</span>
         {label && <span className="sub">{label}</span>}
@@ -127,7 +124,6 @@ export default function IdeasPage() {
                 {own.map((idea) => (
                   <IdeaRow
                     key={idea.id}
-                    icon={category.icon}
                     text={idea.text}
                     label={itemLabel(idea)}
                     onCopy={onCopy && (() => onCopy(idea.text))}
@@ -147,7 +143,7 @@ export default function IdeasPage() {
           </div>
           <div className="list grouped">
             {builtIn.map((text) => (
-              <IdeaRow key={text} icon={category.icon} text={text} onCopy={onCopy && (() => onCopy(text))} />
+              <IdeaRow key={text} text={text} onCopy={onCopy && (() => onCopy(text))} />
             ))}
           </div>
         </div>

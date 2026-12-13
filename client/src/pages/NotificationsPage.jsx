@@ -78,7 +78,7 @@ export default function NotificationsPage() {
       )}
       {page.items?.length === 0 && !requests?.length && (
         <EmptyState icon="bell" card>
-          אין התראות עדיין. כשמישהו {features.tags ? 'יעקוב, יאהב, יגיב או יתייג' : 'יעקוב, יאהב או יגיב'} — זה יופיע
+          אין התראות עדיין. כשמישהו {features.tags ? 'יעקוב, יאהב, יגיב או יתייג' : 'יעקוב, יאהב או יגיב'}, זה יופיע
           כאן.
         </EmptyState>
       )}

@@ -9,6 +9,9 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import Icon from '../components/common/Icon.jsx';
 
+/** Until there are this many, building the journal from photos is what the page offers first. */
+const FEW = 4;
+
 export default function MemoriesPage() {
   const navigate = useNavigate();
   const { openDialog, dataVersion } = useAppLayout();
@@ -29,16 +32,18 @@ export default function MemoriesPage() {
         action="חוויה"
         onAction={() => openDialog('memory')}
       />
-      <Link to="/memories/import" className="row import-cta">
-        <span className="badge">
-          <Icon name="image-plus" size={21} />
-        </span>
-        <span className="body">
-          <span className="title">בניית היומן מהתמונות</span>
-          <span className="sub">מסדרים את התמונות שלכם לחוויות לפי תאריך ומקום</span>
-        </span>
-        <Icon name="chevron-left" size={18} className="chevron" />
-      </Link>
+      {memories?.length < FEW && (
+        <Link to="/memories/import" className="row import-cta">
+          <span className="badge">
+            <Icon name="image-plus" size={21} />
+          </span>
+          <span className="body">
+            <span className="title">בניית היומן מהתמונות</span>
+            <span className="sub">מסדרים את התמונות שלכם לחוויות לפי תאריך ומקום</span>
+          </span>
+          <Icon name="chevron-left" size={18} className="chevron" />
+        </Link>
+      )}
       <ErrorMessage error={error} />
 
       {memories?.length > 1 && (
@@ -47,6 +52,12 @@ export default function MemoriesPage() {
             <Icon name="shuffle" size={16} />
             הפתיעו אותי
           </button>
+          {memories.length >= FEW && (
+            <Link to="/memories/import" className="btn small ghost">
+              <Icon name="image-plus" size={16} />
+              בנייה מתמונות
+            </Link>
+          )}
         </div>
       )}
       {memories?.length > 0 && (

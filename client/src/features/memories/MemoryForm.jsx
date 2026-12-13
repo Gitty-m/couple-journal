@@ -133,7 +133,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
       {isEdit && (
         <button
           type="button"
-          className="btn danger block"
+          className="btn danger quiet block"
           disabled={remove.pending}
           onClick={async () => (await confirm(deleteQuestion)) && remove.run()}
         >

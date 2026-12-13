@@ -60,8 +60,8 @@ export default function Journey({ memories }) {
       </div>
       <div className="journey-side">
         <p className="journey-rank">
+          <b>{journey.rank}</b>
           <span>הדרגה שלכם</span>
-          <b className="grad-text">{journey.rank}</b>
         </p>
         <dl className="couple-numbers">
           {numbers.map(([label, value]) => (
