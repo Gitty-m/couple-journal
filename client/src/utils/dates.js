@@ -1,3 +1,5 @@
+import { hebrewReturn, toHebrew } from './hebrewDate.js';
+
 const DAY_MS = 86_400_000;
 
 /** Parses YYYY-MM-DD as a local date (avoids the UTC shift of `new Date(iso)`). */
@@ -55,12 +57,38 @@ export function timeSince(startIso) {
   return { years: Math.floor(months / 12), months: months % 12, days, totalDays: daysBetween(start, today) };
 }
 
+/** The Hebrew date an event happened on. After sunset it was already the next one. */
+const hebrewDateOf = (event) => toHebrew(addDays(parseIsoDate(event.date), event.afterSunset ? 1 : 0));
+
+/**
+ * The dates between `start` and `end` on which an event returns by its Hebrew date, from the first time on (that one
+ * on the date it was given, even after sunset). One for each Hebrew year, so a Gregorian year can have two, or none.
+ */
+function hebrewOccurrences(event, start, end) {
+  const first = hebrewDateOf(event);
+  const lastYear = toHebrew(addDays(end, 1)).year; // Its first evening may already belong to the next year
+  const dates = [];
+  for (let year = Math.max(first.year, toHebrew(start).year); year <= lastYear; year++)
+    dates.push(year === first.year ? parseIsoDate(event.date) : hebrewReturn(first, year));
+  return dates.filter((date) => date >= start && date <= end);
+}
+
+/** How many years after the first time a yearly event falls on `date`, by its own calendar. */
+export function yearsSince(event, date) {
+  if (event.calendar === 'hebrew') return toHebrew(date).year - hebrewDateOf(event).year;
+  return date.getFullYear() - parseIsoDate(event.date).getFullYear();
+}
+
 /** The next date an event happens on; yearly events roll over to next year. */
 export function nextOccurrence(event) {
   const base = parseIsoDate(event.date);
   if (!event.yearly) return base;
 
   const today = startOfToday();
+  if (event.calendar === 'hebrew') {
+    const from = base > today ? base : today;
+    return hebrewOccurrences(event, from, addMonths(from, 14))[0]; // A leap year is nearly 13 months
+  }
   const thisYear = dateInYear(base, today.getFullYear());
   return thisYear >= today ? thisYear : dateInYear(base, today.getFullYear() + 1);
 }
@@ -125,7 +153,7 @@ function dateInYear(base, year) {
 
 /**
  * Every date an event happens on between `start` and `end` (inclusive), soonest first, as
- * { event, date }. Yearly events repeat every year from their original date onwards.
+ * { event, date }. Yearly events repeat every year from their original date onwards, each by its own calendar.
  */
 export function occurrencesBetween(events, start, end) {
   const occurrences = [];
@@ -133,6 +161,10 @@ export function occurrencesBetween(events, start, end) {
     const base = parseIsoDate(event.date);
     if (!event.yearly) {
       if (base >= start && base <= end) occurrences.push({ event, date: base });
+      continue;
+    }
+    if (event.calendar === 'hebrew') {
+      occurrences.push(...hebrewOccurrences(event, start, end).map((date) => ({ event, date })));
       continue;
     }
     for (let year = Math.max(start.getFullYear(), base.getFullYear()); year <= end.getFullYear(); year++) {

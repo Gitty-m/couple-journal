@@ -1,6 +1,7 @@
 import { getEventType, toneOf } from '../../constants/eventTypes.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { formatDate, formatWeekdayDate, relativeDayLabel } from '../../utils/dates.js';
+import { formatHebrewDay } from '../../utils/hebrewDate.js';
 import Icon from '../../components/common/Icon.jsx';
 import DateTile from './DateTile.jsx';
 import { occurrenceSuffix } from './occurrenceSuffix.js';
@@ -9,6 +10,11 @@ import { occurrenceSuffix } from './occurrenceSuffix.js';
 export default function EventRow({ event, past = false, onClick }) {
   const type = getEventType(event.type);
   const label = useSpace().itemLabel(event);
+  const when = past
+    ? formatDate(event.date)
+    : [formatWeekdayDate(event.next), event.yearly && event.calendar === 'hebrew' && formatHebrewDay(event.next)]
+        .filter(Boolean)
+        .join(' · ') + occurrenceSuffix(event, event.next);
   return (
     <button type="button" className={`row event-row ${toneOf(event.type)}`} onClick={onClick}>
       <DateTile date={past ? event.date : event.next} type={event.type} />
@@ -17,7 +23,7 @@ export default function EventRow({ event, past = false, onClick }) {
         <span className="sub">
           <Icon name={type.icon} size={14} />
           <span className="sub-text">
-            {past ? formatDate(event.date) : formatWeekdayDate(event.next) + occurrenceSuffix(event, event.next)}
+            {when}
             {label && ` · ${label}`}
           </span>
         </span>

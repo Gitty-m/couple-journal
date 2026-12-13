@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   addMonths,
+  daysBetween,
   daysUntil,
   groupByDay,
   monthGridDays,
@@ -13,7 +14,9 @@ import {
   timeSince,
   toIsoDate,
   upcomingEvents,
+  yearsSince,
 } from './dates.js';
+import { formatHebrewDay } from './hebrewDate.js';
 
 /** Sets "now" to a local time in Israel (the time zone is set in vitest.config.js). */
 const setNow = (...local) => vi.setSystemTime(new Date(...local));
@@ -147,5 +150,62 @@ describe('calendar', () => {
   test('a month later never skips a short month', () => {
     expect(toIsoDate(addMonths(parseIsoDate('2026-01-31'), 1))).toBe('2026-02-28');
     expect(toIsoDate(addMonths(parseIsoDate('2026-12-31'), 2))).toBe('2027-02-28');
+  });
+});
+
+describe('yearly by the Hebrew date', () => {
+  const event = (date, more) => ({ id: date, date, yearly: true, calendar: 'hebrew', afterSunset: false, ...more });
+  /** The dates it falls on in a range, whole years by default. */
+  const on = (e, from, to = from) =>
+    occurrencesBetween([e], parseIsoDate(`${from}-01-01`), parseIsoDate(`${to}-12-31`)).map(({ date }) =>
+      toIsoDate(date),
+    );
+
+  test('it returns on its Hebrew date, from its first year on', () => {
+    const purim = event('2026-03-03'); // 14 Adar 5786
+    expect(on(purim, 2025, 2028)).toEqual(['2026-03-03', '2027-03-23', '2028-03-12']);
+    expect(on({ ...purim, calendar: 'gregorian' }, 2026, 2027)).toEqual(['2026-03-03', '2027-03-03']);
+  });
+
+  test('a Gregorian year can have it twice, or not at all', () => {
+    const fast = event('2025-12-30'); // 10 Tevet 5786
+    expect(on(fast, 2027)).toEqual([]);
+    expect(on(fast, 2028)).toHaveLength(2);
+  });
+
+  test('both Adars: each in its own in a leap year, and together in an ordinary one', () => {
+    const [first, second] = [event('2027-02-21'), event('2027-03-23')]; // 14 Adar I and 14 Adar II 5787
+    expect(on(first, 2028)).toEqual(on(second, 2028));
+    const [inFirst] = on(first, 2030); // 5790 is a leap year
+    const [inSecond] = on(second, 2030);
+    expect(daysBetween(parseIsoDate(inFirst), parseIsoDate(inSecond))).toBe(30);
+  });
+
+  test('the 30th, in a year whose month has 29 days, is the 1st of the next', () => {
+    const last = event('2026-12-10'); // 30 Kislev 5787
+    const days = on(last, 2027, 2036).map((day) => formatHebrewDay(parseIsoDate(day)));
+    expect(new Set(days)).toEqual(new Set(['ל׳ בכסלו', 'א׳ בטבת']));
+  });
+
+  test('after sunset it was already the next Hebrew day; the first time stays on its own date', () => {
+    const wedding = event('2026-03-02', { afterSunset: true }); // The evening that began 14 Adar
+    expect(on(wedding, 2026, 2027)).toEqual(['2026-03-02', '2027-03-23']);
+    // The evening of Rosh Hashanah belongs to the new year
+    const eve = event('2026-09-11', { afterSunset: true });
+    expect(on(eve, 2026, 2027)).toEqual(['2026-09-11', '2027-10-02']);
+    expect(yearsSince(eve, parseIsoDate('2027-10-02'))).toBe(1);
+    const day = parseIsoDate(eve.date); // The day view of that evening, still in the old year
+    expect(occurrencesBetween([eve], day, day)).toHaveLength(1);
+  });
+
+  test('what is next, and how many years it has been, go by the Hebrew calendar', () => {
+    const next = (e) => toIsoDate(nextOccurrence(e));
+    expect(next(event('2026-03-03'))).toBe('2027-03-23');
+    expect(next(event('2020-12-19'))).toBe('2026-12-14'); // 4 Tevet, tomorrow
+    expect(next(event('2025-12-23'))).toBe('2026-12-13'); // 3 Tevet, today
+    expect(next(event('2025-12-22'))).toBe('2028-01-01'); // 2 Tevet was yesterday: more than 12 months from now
+    expect(next(event('2028-05-01'))).toBe('2028-05-01'); // It hasn't happened yet
+    expect(yearsSince(event('2025-12-23'), parseIsoDate('2026-12-13'))).toBe(1);
+    expect(upcomingEvents([event('2020-12-19')])[0].daysLeft).toBe(1);
   });
 });

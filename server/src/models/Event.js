@@ -3,6 +3,9 @@ import { sequelize } from '../config/database.js';
 
 export const EVENT_TYPES = Object.freeze(['anniversary', 'birthday', 'met', 'date', 'trip', 'other']);
 
+/** Which calendar a yearly event returns by. */
+export const EVENT_CALENDARS = Object.freeze(['gregorian', 'hebrew']);
+
 /** Deleting one moves it to the trash: the row stays, with `deletedAt`, and queries skip it (`paranoid`). */
 export class Event extends Model {}
 
@@ -20,6 +23,14 @@ Event.init(
     title: { type: DataTypes.STRING(100), allowNull: false },
     date: { type: DataTypes.DATEONLY, allowNull: false },
     yearly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    calendar: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: 'gregorian',
+      validate: { isIn: [EVENT_CALENDARS] },
+    },
+    // It happened in the evening, so its Hebrew date is the next day's. `date` stays the Gregorian one.
+    afterSunset: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
     // When a partner answered "לא הפעם" to "איך היה?": neither is asked about it again.
     recapDismissedAt: { type: DataTypes.DATE, allowNull: true },

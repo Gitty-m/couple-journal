@@ -194,3 +194,45 @@ test('ideas are listed by category', async () => {
   const gifts = await client.ok(a.cookie, 'GET', `/spaces/${a.spaceId}/ideas?category=gifts`);
   expect(gifts.map((idea) => idea.text)).toEqual(['ספר']);
 });
+
+describe('yearly events by the Hebrew date', () => {
+  const path = (id = '') => `/spaces/${a.spaceId}/events${id && `/${id}`}`;
+  const create = (data) =>
+    client.ok(a.cookie, 'POST', path(), { type: 'anniversary', title: 'חתונה', date: '2026-03-02', ...data });
+  const change = (id, data) => client.ok(a.cookie, 'PATCH', path(id), data);
+  const regular = { calendar: 'gregorian', afterSunset: false };
+  const hebrew = { yearly: true, calendar: 'hebrew', afterSunset: true };
+
+  test('an event is a regular one unless it says otherwise', async () => {
+    expect(await create({ yearly: true })).toMatchObject(regular);
+    expect(await create(hebrew)).toMatchObject(hebrew);
+    const { status } = await client.api(a.cookie, 'POST', path(), { title: 'א', type: 'other', calendar: 'lunar' });
+    expect(status).toBe(400);
+  });
+
+  test("the Hebrew date is kept only for an event that returns by it, whatever else isn't sent", async () => {
+    expect(await create({ ...hebrew, yearly: false })).toMatchObject({ yearly: false, ...regular });
+    expect(await create({ ...hebrew, calendar: 'gregorian' })).toMatchObject({ yearly: true, ...regular });
+    const { id } = await create(hebrew);
+    expect(await change(id, { title: 'החתונה שלנו' })).toMatchObject({ title: 'החתונה שלנו', ...hebrew });
+    expect(await change(id, { yearly: false })).toMatchObject({ yearly: false, ...regular });
+  });
+
+  test('the migration leaves every event from before as a regular one', async () => {
+    const { sequelize } = app.models;
+    const { up, down } = await import('../src/db/migrations/0015-event-calendar.js');
+    const context = { queryInterface: sequelize.getQueryInterface(), Sequelize: (await import('sequelize')).Sequelize };
+    const rows = async () => (await sequelize.query('SELECT * FROM events ORDER BY id'))[0];
+    const schema = async () =>
+      (await sequelize.query("SELECT name FROM sqlite_master WHERE tbl_name = 'events' ORDER BY name"))[0];
+    const [before, names] = [await rows(), await schema()];
+    expect(before.length).toBeGreaterThan(0);
+
+    await down(context);
+    const reverted = await rows();
+    expect(reverted).toEqual(before.map(({ calendar: _c, after_sunset: _a, ...row }) => row));
+    await up(context);
+    expect(await rows()).toEqual(reverted.map((row) => ({ ...row, calendar: 'gregorian', after_sunset: 0 })));
+    expect(await schema()).toEqual(names);
+  });
+});

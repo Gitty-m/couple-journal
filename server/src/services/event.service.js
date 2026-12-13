@@ -11,8 +11,23 @@ const crud = createSpaceScopedCrudService(Event, {
   notFoundMessage: NOT_FOUND,
 });
 
+/** The Hebrew date matters only to an event that returns every year by it: any other is kept as a regular one. */
+const calendarOf = ({ yearly, calendar, afterSunset }) =>
+  yearly && calendar === 'hebrew' ? { calendar, afterSunset } : { calendar: 'gregorian', afterSunset: false };
+
 export const eventService = {
   ...crud,
+
+  create(space, userId, data) {
+    return crud.create(space, userId, { ...data, ...calendarOf(data) });
+  },
+
+  async update(space, id, data) {
+    const event = await crud.find(space, id);
+    event.set(data);
+    event.set(calendarOf(event));
+    return event.save();
+  },
 
   /**
    * Checks that a memory may point at this event: one in any of the user's journals. It may have just gone to the

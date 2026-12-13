@@ -9,13 +9,18 @@ import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
-import { parseIsoDate } from '../../utils/dates.js';
+import { addDays, parseIsoDate } from '../../utils/dates.js';
 import { formatHebrew } from '../../utils/hebrewDate.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
+
+const CALENDAR_OPTIONS = [
+  { value: 'gregorian', label: 'לפי התאריך הלועזי' },
+  { value: 'hebrew', label: 'לפי התאריך העברי' },
+];
 
 const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({
   value,
@@ -43,10 +48,17 @@ export default function EventForm({ event = {}, onDone }) {
     title: event.title ?? '',
     date: event.date ?? '',
     yearly: event.yearly ?? EVENT_TYPES[initialType].yearly,
+    calendar: event.calendar ?? 'gregorian',
+    afterSunset: event.afterSunset ?? false,
     notes: event.notes ?? '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   useDirtyGuard(useChanged(form));
+  // An event that already returns by its Hebrew date says so even where Hebrew dates are switched off.
+  const offersHebrew = showHebrew || event.calendar === 'hebrew';
+  const byHebrew = form.yearly && form.calendar === 'hebrew';
+  const hebrewDate =
+    offersHebrew && form.date && formatHebrew(addDays(parseIsoDate(form.date), byHebrew && form.afterSunset ? 1 : 0));
 
   const save = useSubmit(async () => {
     if (isEdit) {
@@ -92,11 +104,26 @@ export default function EventForm({ event = {}, onDone }) {
         placeholder={partnerName ? `למשל: יום ההולדת של ${partnerName}` : 'למשל: יום הנישואין שלנו'}
       />
       <FormField label="תאריך" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
-      {showHebrew && form.date && <p className="muted hint">{formatHebrew(parseIsoDate(form.date))}</p>}
+      {hebrewDate && <p className="muted hint">{hebrewDate}</p>}
       <label className="check">
         <input type="checkbox" checked={form.yearly} onChange={(e) => set({ yearly: e.target.checked })} />
         חוזר כל שנה
       </label>
+      {form.yearly && offersHebrew && (
+        <ChoiceChips
+          name="calendar"
+          label="לפי איזה תאריך הוא חוזר?"
+          options={CALENDAR_OPTIONS}
+          value={form.calendar}
+          onChange={(calendar) => set({ calendar })}
+        />
+      )}
+      {byHebrew && (
+        <label className="check">
+          <input type="checkbox" checked={form.afterSunset} onChange={(e) => set({ afterSunset: e.target.checked })} />
+          היה אחרי השקיעה
+        </label>
+      )}
       <FormField
         label="הערות (לא חובה)"
         as="textarea"

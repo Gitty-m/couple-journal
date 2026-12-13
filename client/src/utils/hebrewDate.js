@@ -103,6 +103,16 @@ export function fromHebrew({ year, month, day }) {
   throw new Error(`The Hebrew year ${year} has no month ${month}`);
 }
 
+/**
+ * When a Hebrew date returns in another year. Adar of an ordinary year is Adar II in a leap one, and both Adars are
+ * Adar in an ordinary one. The 30th of a month that is short that year is the 1st of the next.
+ */
+export function hebrewReturn({ year: first, month, day }, year) {
+  const isAdar = month === ADAR_II || (month === ADAR && !isLeapYear(first));
+  if (isAdar) return fromHebrew({ year, month: isLeapYear(year) ? ADAR_II : ADAR, day });
+  return fromHebrew({ year, month, day });
+}
+
 const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
 const TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
 const HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];

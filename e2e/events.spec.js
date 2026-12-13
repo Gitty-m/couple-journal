@@ -9,7 +9,7 @@ test('an event added from the calendar shows on the events page, and can be chan
   await page.locator('.calendar-block').getByRole('button', { name: '+ אירוע', exact: true }).first().click();
   let dialog = page.getByRole('dialog', { name: 'אירוע חדש' });
   await dialog.getByLabel('שם האירוע').fill('ארוחת ערב');
-  await dialog.getByLabel('תאריך').fill(day(3));
+  await dialog.getByLabel('תאריך', { exact: true }).fill(day(3));
   await dialog.getByRole('button', { name: 'שמירה' }).click();
   await expect(dialog).toBeHidden();
 

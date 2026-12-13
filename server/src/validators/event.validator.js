@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENT_TYPES } from '../models/Event.js';
+import { EVENT_CALENDARS, EVENT_TYPES } from '../models/Event.js';
 import { isoDate, requiredText } from './common.js';
 
 export const createEventSchema = z.object({
@@ -7,6 +7,8 @@ export const createEventSchema = z.object({
   title: requiredText(100, 'נא לתת שם לאירוע'),
   date: isoDate,
   yearly: z.boolean().default(false),
+  calendar: z.enum(EVENT_CALENDARS, { errorMap: () => ({ message: 'לוח שנה לא תקין' }) }).default('gregorian'),
+  afterSunset: z.boolean().default(false),
   notes: z.string().trim().max(1000).default(''),
 });
 
