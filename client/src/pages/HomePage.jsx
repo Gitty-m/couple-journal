@@ -1,4 +1,4 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { eventsApi } from '../api/events.api.js';
 import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
@@ -8,7 +8,7 @@ import { formatDate, relativeDayLabel, timeSince, toIsoDate, upcomingEvents } fr
 import { spaceTitle } from '../components/layout/navigation.js';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
-import PhotoMap from '../features/map/PhotoMap.jsx';
+import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
 import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
 import Icon from '../components/common/Icon.jsx';
@@ -16,11 +16,10 @@ import Icon from '../components/common/Icon.jsx';
 const REMINDER_DAYS = 7;
 
 /**
- * Our space, where the app opens: private couple content only. Its name with a beating heart, the map of our
- * moments at the top, one strip about today when there's something to say, and our calendar as a wide block below. The community has screens of its own.
+ * Our space, where the app opens: private couple content only. Its name with a beating heart, all our memories at a
+ * glance, and our calendar, which is the main part of the page. The community has screens of its own.
  */
 export default function HomePage() {
-  const navigate = useNavigate();
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, coupleSpace, isPrivate, relationshipStart } = useSpace();
   const { data: events } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], {
@@ -58,7 +57,7 @@ export default function HomePage() {
         </button>
       </div>
 
-      <PhotoMap memories={memories} onOpen={(memory) => navigate(`/memories/${memory.id}`)} />
+      <MemoryMosaic memories={memories} />
 
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}
