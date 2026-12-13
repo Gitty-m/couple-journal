@@ -1,7 +1,8 @@
 import { createApp } from './app.js';
 import { config } from './config/index.js';
+import { prepareDatabase } from './config/database.js';
 import { sequelize } from './models/index.js';
-import { migrator } from './db/migrator.js';
+import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
 import { storyService } from './services/story.service.js';
 
@@ -14,8 +15,8 @@ async function cleanUp() {
 }
 
 async function start() {
-  await sequelize.authenticate();
-  await migrator.up();
+  await prepareDatabase();
+  await runMigrations();
   await cleanUp();
 
   const server = createApp().listen(config.port, () => {

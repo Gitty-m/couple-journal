@@ -1,0 +1,155 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { Sequelize } from 'sequelize';
+import { afterAll, beforeAll, expect, test } from 'vitest';
+import { startApp } from './helpers/app.js';
+import { createClient } from './helpers/client.js';
+import { runScript, startServerProcess } from './helpers/process.js';
+
+let app, client, backupService, runMigrations;
+let noa, yoav, couple, memory;
+
+beforeAll(async () => {
+  app = await startApp();
+  client = createClient(app.baseUrl);
+  ({ backupService } = await import('../src/services/backup.service.js'));
+  ({ runMigrations } = await import('../src/db/runMigrations.js'));
+
+  noa = await client.register('noa', { name: 'נועה' });
+  yoav = await client.register('yoav', { name: 'יואב' });
+  couple = await client.pair(noa, yoav);
+  memory = await client.createMemoryWithPhoto(noa, couple.id, { title: 'טיול בצפון' });
+  await client.createMemory(yoav, yoav.spaceId, { title: 'רק שלי' });
+});
+afterAll(() => app.close());
+
+const backups = async (dir = app.config.backup.dir) =>
+  (await fs.readdir(dir).catch(() => [])).filter((name) => name !== 'before-migrations').sort();
+
+async function withDatabase(storage, read) {
+  const db = new Sequelize({ dialect: 'sqlite', storage, logging: false });
+  try {
+    return await read((sql) => db.query(sql, { type: 'SELECT' }));
+  } finally {
+    await db.close();
+  }
+}
+
+/** { table: number of rows } for the whole database. */
+async function rowCounts(query) {
+  const tables = await query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'");
+  const counts = await Promise.all(tables.map(({ name }) => query(`SELECT COUNT(*) AS n FROM "${name}"`)));
+  return Object.fromEntries(tables.map(({ name }, i) => [name, counts[i][0].n]));
+}
+const liveQuery = (sql) => app.models.sequelize.query(sql, { type: 'SELECT' });
+
+/** The one backup that `npm run backup` adds now. */
+async function runBackup() {
+  const before = await backups();
+  const { stdout } = await runScript('scripts/backup.js');
+  const added = (await backups()).filter((name) => !before.includes(name));
+  expect(added).toHaveLength(1);
+  return { dir: path.join(app.config.backup.dir, added[0]), stdout };
+}
+
+test('the database is in WAL mode, and transactions wait for each other too', async () => {
+  expect(await liveQuery('PRAGMA journal_mode')).toEqual([{ journal_mode: 'wal' }]);
+  const settings = await app.models.sequelize.transaction(async (transaction) => [
+    await app.models.sequelize.query('PRAGMA busy_timeout', { type: 'SELECT', transaction }),
+    await app.models.sequelize.query('PRAGMA synchronous', { type: 'SELECT', transaction }),
+    await app.models.sequelize.query('PRAGMA foreign_keys', { type: 'SELECT', transaction }),
+  ]);
+  expect(settings).toEqual([[{ timeout: 5000 }], [{ synchronous: 1 }], [{ foreign_keys: 1 }]]);
+});
+
+test('a new database is not backed up before its first migrations', async () => {
+  expect(await backups(path.join(app.config.backup.dir, 'before-migrations'))).toEqual([]);
+});
+
+test('a backup made while the server runs has every row and every photo', async () => {
+  const { dir, stdout } = await runBackup();
+  expect(stdout).toContain(dir);
+
+  const counts = await withDatabase(path.join(dir, 'zugi.sqlite'), async (query) => {
+    expect(await query('PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }]);
+    return rowCounts(query);
+  });
+  expect(counts).toEqual(await rowCounts(liveQuery));
+  expect(counts).toMatchObject({ users: 2, memories: 2, photos: 1 });
+
+  const files = (await fs.readdir(app.config.uploads.dir)).sort();
+  expect(files).toHaveLength(2);
+  expect((await fs.readdir(path.join(dir, 'uploads'))).sort()).toEqual(files);
+});
+
+test('a restored backup is a working journal, with the same people, memories and photos', async () => {
+  const { dir } = await runBackup();
+  const restored = path.join(app.dir, 'יומן משוחזר');
+  await fs.mkdir(restored);
+  await fs.copyFile(path.join(dir, 'zugi.sqlite'), path.join(restored, 'zugi.sqlite'));
+  await fs.cp(path.join(dir, 'uploads'), path.join(restored, 'uploads'), { recursive: true });
+
+  const server = await startServerProcess({
+    SQLITE_STORAGE: path.join(restored, 'zugi.sqlite'),
+    UPLOADS_DIR: path.join(restored, 'uploads'),
+    BACKUP_DIR: path.join(restored, 'backups'),
+  });
+  try {
+    const there = createClient(server.baseUrl);
+    // Both are still signed in: the session is signed with the same secret.
+    const list = `/spaces/${couple.id}/memories`;
+    expect(await there.ok(yoav.cookie, 'GET', list)).toEqual(await client.ok(yoav.cookie, 'GET', list));
+
+    const photo = `/spaces/${couple.id}/photos/${memory.photos[0].id}/file`;
+    const [copy, original] = [await there.api(noa.cookie, 'GET', photo), await client.api(noa.cookie, 'GET', photo)];
+    expect(copy.status).toBe(200);
+    expect(copy.data.equals(original.data)).toBe(true);
+
+    // It can be written to, and what is added there does not reach the original.
+    await there.createMemory(noa, couple.id, { title: 'אחרי השחזור' });
+    expect(await there.ok(noa.cookie, 'GET', list)).toHaveLength(2);
+    expect(await client.ok(noa.cookie, 'GET', list)).toHaveLength(1);
+  } finally {
+    await server.stop();
+  }
+});
+
+test('only the newest 7 backups are kept', async () => {
+  const made = [];
+  for (let i = 0; i < 9; i += 1) made.push(path.basename(await backupService.create()));
+  expect(await backups()).toEqual(made.slice(-7));
+});
+
+test('a backup that fails says so, leaves nothing behind and deletes no older backup', async () => {
+  const before = await backups();
+  const missing = path.join(app.dir, 'no-such-journal.sqlite');
+  await expect(runScript('scripts/backup.js', { SQLITE_STORAGE: missing })).rejects.toMatchObject({ code: 1 });
+  expect(await backups()).toEqual(before);
+  await expect(fs.stat(missing)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+test('another database (DATABASE_URL) is refused with an explanation', async () => {
+  const failure = await runScript('scripts/backup.js', { DATABASE_URL: 'sqlite::memory:' }).catch((err) => err);
+  expect(failure.code).toBe(1);
+  expect(failure.stderr).toContain('Only SQLite is supported');
+});
+
+// Last: it takes the shared database one migration back and forward again.
+test('the database is copied aside before migrations change it', async () => {
+  const dir = path.join(app.config.backup.dir, 'before-migrations');
+  const counts = await rowCounts(liveQuery);
+
+  const [reverted] = await runMigrations('down');
+  const copies = await backups(dir);
+  expect(copies).toHaveLength(1);
+  // The copy is from before the change, and holds the database alone.
+  expect(await fs.readdir(path.join(dir, copies[0]))).toEqual(['zugi.sqlite']);
+  expect(await withDatabase(path.join(dir, copies[0], 'zugi.sqlite'), rowCounts)).toEqual(counts);
+
+  expect((await runMigrations('up')).map((m) => m.name)).toEqual([reverted.name]);
+  expect(await backups(dir)).toHaveLength(2);
+
+  // Nothing is pending now, so starting the server again copies nothing.
+  expect(await runMigrations('up')).toEqual([]);
+  expect(await backups(dir)).toHaveLength(2);
+});

@@ -91,6 +91,8 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 | `GEOCODING` | `off` מכבה את שמות המקומות (OpenStreetMap) |
 | `MAP_TILES` | `off` מכבה את אריחי המפה בעמוד הבית (התמונות נשארות על רקע פשוט). `MAP_TILES_URL` לשרת אריחים אחר, `MAP_TILES_DIR` לתיקייה שבה הם נשמרים (ברירת מחדל: `data/tiles`) |
 | `UPLOADS_DIR` | תיקיית התמונות שהועלו (ברירת מחדל: `data/uploads`) |
+| `BACKUP_DIR` | התיקייה שבה נשמרים הגיבויים (ברירת מחדל: `data/backups`, בתוך `server`) |
+| `BACKUP_KEEP` | כמה גיבויים לשמור. הישנים יותר נמחקים (ברירת מחדל: 7) |
 | `DATABASE_URL` | מסד נתונים חיצוני במקום SQLite |
 
 ### הפעלת התחברות עם Google
@@ -98,6 +100,30 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 1. ב־[Google Cloud Console](https://console.cloud.google.com/apis/credentials) יוצרים **OAuth client ID** מסוג **Web application**.
 2. תחת **Authorized JavaScript origins** מוסיפים את `http://localhost:5173` (ובהמשך גם את כתובת האתר האמיתית).
 3. מעתיקים את ה־Client ID לקובץ `server/.env` בשדה `GOOGLE_CLIENT_ID`, ומפעילים את השרת מחדש.
+
+## גיבוי ושחזור
+
+### גיבוי
+
+```bash
+npm run backup -w server
+```
+
+שומר עותק של היומן ושל כל התמונות בתיקייה חדשה, ששמה הוא התאריך והשעה (לפי שעון UTC). אפשר להריץ גם כשהאתר פועל. נשמרים 7 הגיבויים האחרונים.
+
+- **כדאי לשמור גיבויים מחוץ למחשב.** ברירת המחדל היא תיקייה באותו דיסק, והיא לא תעזור אם הדיסק יתקלקל. אפשר להגדיר ב־`BACKUP_DIR` תיקייה בכונן חיצוני. בגיבוי יש את כל היומן והתמונות, אז שמרו אותו במקום פרטי.
+- **גיבוי יומי לבד (Windows).** ב־Task Scheduler יוצרים משימה יומית: התוכנית היא `npm.cmd`, הארגומנטים `run backup -w server`, ו־Start in היא תיקיית הפרויקט.
+- **לפני עדכון של מבנה הנתונים** השרת שומר לבד עותק של היומן (בלי התמונות, שהעדכון לא נוגע בהן) ב־`before-migrations`, בתוך תיקיית הגיבויים. אם ההעתקה נכשלת, העדכון לא מתבצע.
+- קובץ ההגדרות `server/.env` לא נכלל בגיבוי. שמרו עותק שלו בנפרד.
+
+### שחזור
+
+1. עוצרים את השרת.
+2. מעבירים הצידה, ולא מוחקים, את מה שיש ב־`server/data`: הקובץ `zugi.sqlite`, הקבצים `zugi.sqlite-wal` ו־`zugi.sqlite-shm` אם הם קיימים, והתיקייה `uploads`. **חשוב שלא יישארו קובצי `-wal` ו־`-shm` ישנים ליד הקובץ המשוחזר.**
+3. מעתיקים מתיקיית הגיבוי ל־`server/data` את `zugi.sqlite` ואת `uploads`. בגיבוי מ־`before-migrations` יש רק את `zugi.sqlite`, ואז משאירים את `uploads` במקום.
+4. מפעילים את השרת, ובודקים שהחוויות והתמונות במקום.
+
+אם הוגדרו `SQLITE_STORAGE` או `UPLOADS_DIR`, הקבצים נמצאים במקומות שהוגדרו שם.
 
 ## מבנה הפרויקט
 

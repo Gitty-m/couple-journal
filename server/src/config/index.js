@@ -38,6 +38,13 @@ export const config = Object.freeze({
     dir: process.env.UPLOADS_DIR || 'data/uploads',
   },
 
+  // Copies of the database and the photos (`npm run backup`), and of the database before every migration.
+  backup: {
+    dir: process.env.BACKUP_DIR || 'data/backups',
+    // How many are kept; older ones are deleted.
+    keep: Math.max(1, Number(process.env.BACKUP_KEEP) || 7),
+  },
+
   // Optional: with an API key the photo import asks Claude to title and describe each moment.
   ai: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',

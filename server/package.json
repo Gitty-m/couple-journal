@@ -9,6 +9,7 @@
     "start": "node src/server.js",
     "db:migrate": "node src/db/migrate.js up",
     "db:rollback": "node src/db/migrate.js down",
+    "backup": "node scripts/backup.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

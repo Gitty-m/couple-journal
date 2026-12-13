@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `OPS-002` · SQLite durability and backups |
-| **Why first** | `SEC-001`, the critical security fix, changes the database of a real journal. A backup has to exist before that (VERIFICATION_PLAN § 3, step 6). |
+| **Next task** | `SEC-001` · Harden Google account linking; add session revocation |
+| **Why first** | The critical security flaw. The database is now copied aside before any migration (`OPS-002`), so its migration can reach the real journal safely. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | The journal can be copied and restored, and reads no longer wait for writes |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § OPS-002](OPUS_EXECUTION_PLAN.md#ops-002) |
-| **Then** | `SEC-001` (critical), then the fast track below |
+| **Expected impact** | Whoever registered someone's email before them loses all access when the real owner signs in with Google |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-001](OPUS_EXECUTION_PLAN.md#sec-001) |
+| **Then** | `PWA-001`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -98,7 +98,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | PERF-002 | Route-level code splitting | Performance | Medium | BACKLOG | QA-002 |
 | PERF-003 | Responsive images (sizes, WebP, placeholders) | Performance | Medium | BACKLOG | SEC-002 |
 | PERF-004 | Lightweight map places endpoint | Performance | Medium | BACKLOG | MEM-003 |
-| OPS-002 | SQLite durability and backups | Infrastructure | High | READY | — |
+| OPS-002 | SQLite durability and backups | Infrastructure | High | DONE | — |
 | OPS-003 | Container image, deploy guide, env validation | Infrastructure | Medium | BACKLOG | DEC-004 |
 | OPS-004 | Structured logs and error reporting hook | Infrastructure | Medium | BACKLOG | — |
 | OPS-005 | PostgreSQL: support properly or drop the claim | Infrastructure | Low | BACKLOG | DEC-004 |
@@ -260,7 +260,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** WAL mode and a busy timeout on startup; a backup script for the database and uploads; a written, tested restore procedure.
 - **Spec:** [§ OPS-002](OPUS_EXECUTION_PLAN.md#ops-002) · **Affected:** `config/database.js`, new `server/scripts/backup.js`, `README.md`
 - **Acceptance (summary):** `PRAGMA journal_mode` returns `wal`; a backup restores into a working copy.
-- **Verification:** Run backup and restore against a scratch database. · **Notes:** Finding S10, ADR-1. · **Evidence:** — · **Blockers:** —
+- **Verification:** Run backup and restore against a scratch database. · **Notes:** Finding S10, ADR-1. · **Evidence:** 8 tests, restore included; [reports/OPS-002.md](reports/OPS-002.md) · **Blockers:** —
 
 ### Stage 2 · Account lifecycle and trust
 

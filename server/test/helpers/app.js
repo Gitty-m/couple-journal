@@ -23,6 +23,8 @@ export async function startApp() {
     SQLITE_STORAGE: path.join(dir, 'test.sqlite'),
     UPLOADS_DIR: path.join(dir, 'uploads'),
     MAP_TILES_DIR: path.join(dir, 'tiles'),
+    BACKUP_DIR: path.join(dir, 'backups'),
+    BACKUP_KEEP: '',
     // No test talks to the network.
     MAP_TILES: 'off',
     GEOCODING: 'off',
@@ -32,10 +34,12 @@ export async function startApp() {
 
   const { config } = await import('../../src/config/index.js');
   const models = await import('../../src/models/index.js');
-  const { migrator } = await import('../../src/db/migrator.js');
+  const { prepareDatabase } = await import('../../src/config/database.js');
+  const { runMigrations } = await import('../../src/db/runMigrations.js');
   const { createApp } = await import('../../src/app.js');
 
-  await migrator.up();
+  await prepareDatabase();
+  await runMigrations();
   const server = await new Promise((resolve, reject) => {
     const listening = createApp().listen(0, '127.0.0.1', (err) => (err ? reject(err) : resolve(listening)));
   });

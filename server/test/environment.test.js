@@ -15,9 +15,10 @@ test('uses the test settings, never server/.env', () => {
   expect(app.config.jwt.secret).toBe(TEST_JWT_SECRET);
 });
 
-test('keeps the database, photos and map tiles in the temporary folder', () => {
+test('keeps the database, photos, map tiles and backups in the temporary folder', () => {
   expect(app.config.db.url).toBe('');
-  for (const file of [app.config.db.sqliteStorage, app.config.uploads.dir, app.config.map.cacheDir]) {
+  const { db, uploads, map, backup } = app.config;
+  for (const file of [db.sqliteStorage, uploads.dir, map.cacheDir, backup.dir]) {
     expect(path.dirname(file)).toBe(app.dir);
   }
   expect(app.models.sequelize.options.storage).toBe(path.join(app.dir, 'test.sqlite'));
