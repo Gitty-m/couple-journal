@@ -10,6 +10,7 @@ The owner wants every change to keep a professional, consistent, layered structu
 - `npm run build` — builds the client into `client/dist`
 - `npm start` — production server (serves `client/dist` when `NODE_ENV=production`)
 - `npm test` — server API tests, then client unit tests (Vitest). `npm run test:watch -w server` (or `-w client`) reruns on change
+- `npm run e2e` — browser tests of the built app in Chromium, WebKit (Safari) and Firefox, phone and desktop (about 3 minutes). Once per machine first: `npx playwright install`. `npm run e2e -- memories --project=webkit-phone` runs part of them
 - `npm run db:migrate -w server` / `npm run db:rollback -w server` — apply pending migrations / revert the last one
 - `npm run backup -w server` — copy the database and the photos to `BACKUP_DIR` (also while the server runs)
 
@@ -60,6 +61,7 @@ The owner wants every change to keep a professional, consistent, layered structu
 
 - **Server** (`server/test/*.test.js`, one file per area): API tests over HTTP against the real app. `startApp()` (`test/helpers/app.js`) boots it on an empty database in a temporary folder, with map tiles, geocoding, AI and Google off, and never reads `server/.env`. It sets the environment before importing `src`, so test files never import from `src` at the top; models are at `app.models`. `createClient()` (`test/helpers/client.js`) has `register`, `pair`, `createMemoryWithPhoto` and the rest. Keep each file under 30 sign-ups, logins and joins together (`authLimiter`). Don't mock the database.
 - **Client** (`client/src/**/*.test.js`, next to the file they test): unit tests for pure functions, in Israel's time zone.
+- **Browser** (`e2e/*.spec.js`, one file per flow, Playwright): `e2e/server.js` runs the real app on an empty temporary database at port 4599. The fixtures in `e2e/fixtures.js` (`user`, `couple`, `openAs`) start signed in, and `client` prepares content through the API. Find things by role and visible text, and wait for what shows, never for a time. `a11y.spec.js` fails on any accessibility problem that isn't in its short list of known ones.
 - Every change in behavior comes with a test. Anything about who sees what goes in `visibility.test.js`.
 
 ### Adding a resource (server)

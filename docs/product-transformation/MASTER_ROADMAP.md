@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `QA-002` · End-to-end harness (Playwright) and smoke flows |
-| **Why first** | The next tasks change screens the couple uses every day, and nothing checks the screens by itself yet. |
+| **Next task** | `MEM-002` · Memory reading view |
+| **Why first** | Opening a memory shows a form today. It is the first thing a couple would expect to simply look at. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Sign-up, pairing, memories and the map are tried in real browsers on every change, Safari's engine included |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-002](OPUS_EXECUTION_PLAN.md#qa-002) |
-| **Then** | `MEM-002`, and on by the fast track below |
+| **Expected impact** | Cards and map pins open a page with the photos and the story, and lead on to the next memory |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § MEM-002](OPUS_EXECUTION_PLAN.md#mem-002) |
+| **Then** | `SEC-002`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -77,7 +77,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ID | Title | Category | Priority | Status | Depends on |
 |---|---|---|---|---|---|
 | QA-001 | API test harness and baseline API tests | Testing | Critical | DONE | — |
-| QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | IN_PROGRESS | QA-001 |
+| QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | DONE | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | READY | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | READY | — |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
@@ -165,7 +165,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Playwright with Chromium, WebKit and Firefox projects at 390px and 1440px, and smoke flows for sign-up, pairing, events, memories, sharing, the home map and navigation.
 - **Spec:** [§ QA-002](OPUS_EXECUTION_PLAN.md#qa-002) · **Affected:** new `e2e/**`, root `package.json`, `.gitignore`
 - **Acceptance (summary):** `npm run e2e` passes on Chromium and WebKit; Firefox results are reported even if some fail.
-- **Verification:** `npm run e2e`; report attached. · **Notes:** First real cross-engine evidence for the project. Include the notice after linking Google (`SEC-001`) and the offline flow (`FND-001`), checked by hand so far. · **Evidence:** — · **Blockers:** —
+- **Verification:** `npm run e2e`; report attached. · **Notes:** First real cross-engine evidence for the project. Include the notice after linking Google (`SEC-001`) and the offline flow (`FND-001`), checked by hand so far. · **Evidence:** 68 of 68 in four browsers, twice; [reports/QA-002.md](reports/QA-002.md) · **Blockers:** —
 
 #### QA-003 · CI workflow
 - **Objective:** GitHub Actions runs lint, format check, API tests, build and e2e smoke on every push and pull request.
@@ -554,6 +554,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
+| 2026-12-13 | `QA-002` done. It also found, and `005c688` fixed, an empty page in Safari over plain http. | First runs outside Chromium. |
 | 2026-12-13 | Added `FND-006` (done). | The first browser tests found a server error when two people save at the same moment. |
 | 2026-12-13 | Added `SEC-007` (done) and `SEC-008` (backlog). | `npm audit` lists 7 vulnerable packages. 3 are fixed without a breaking change; tar, zod, and sequelize with its uuid need major versions. |
 | 2026-11-17 | Initial registry: 67 tasks (27 `READY`, 40 `BACKLOG`), 1 cancelled ID, 7 open owner decisions. | Planning cycle 1 |

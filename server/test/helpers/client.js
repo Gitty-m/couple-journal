@@ -7,14 +7,17 @@ export const isoDay = (days = 0) => new Date(Date.now() + days * 86_400_000).toI
 
 export const fixture = (name) => fs.readFile(new URL(`../fixtures/${name}`, import.meta.url));
 
-/** Everything a test does to the API of the app at `baseUrl`, the way a browser would: over HTTP, with a cookie. */
-export function createClient(baseUrl) {
+/**
+ * Everything a test does to the API of the app at `baseUrl`, the way a browser would: over HTTP, with a cookie.
+ * `headers` go with every request (the browser tests, e2e/, use this client too).
+ */
+export function createClient(baseUrl, { headers = {} } = {}) {
   /** Calls the API. `cookie` is null when signed out; JSON is parsed, a file comes back as a Buffer. */
   async function api(cookie, method, path, body) {
     const isForm = body instanceof FormData;
     const response = await fetch(`${baseUrl}${path}`, {
       method,
-      headers: { ...(cookie && { cookie }), ...(body && !isForm && { 'Content-Type': 'application/json' }) },
+      headers: { ...headers, ...(cookie && { cookie }), ...(body && !isForm && { 'Content-Type': 'application/json' }) },
       body: body && !isForm ? JSON.stringify(body) : body,
     });
     const isJson = response.headers.get('content-type')?.includes('application/json');

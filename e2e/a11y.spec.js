@@ -1,0 +1,46 @@
+import AxeBuilder from '@axe-core/playwright';
+import { day, expect, test } from './fixtures.js';
+
+const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+/**
+ * Problems we already know, by axe rule: the findings (N…) in docs/product-transformation/COMPATIBILITY_QUALITY.md § 5.
+ * Anything else fails. Only remove from this list: each rule goes once the task that fixes it is done.
+ */
+const KNOWN = {
+  'color-contrast': 'N2, N3, N4',
+  'label-content-name-mismatch': 'N5',
+  'target-size': 'N7',
+};
+
+const SCREENS = [['home', '/'], ['memories', '/memories'], ['events', '/events'], ['feed', '/feed'], ['settings', '/settings']];
+
+async function expectNoNewProblems(page) {
+  // Let entrance animations end: half-transparent text has no real contrast to measure.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
+  const { violations } = await new AxeBuilder({ page }).withTags(STANDARD).analyze();
+  const fresh = violations
+    .filter(({ id }) => !(id in KNOWN))
+    .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target.join(' ')).join(' | ')}`);
+  expect(fresh).toEqual([]);
+}
+
+test('accessibility: login', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page.getByLabel('אימייל')).toBeVisible();
+  await expectNoNewProblems(page);
+});
+
+for (const [name, path] of SCREENS) {
+  test(`accessibility: ${name}`, async ({ page, couple, client }) => {
+    await client.createMemoryWithPhoto(couple.noa, couple.spaceId, { title: 'טיול בצפון', latitude: 32.8, longitude: 35.5 });
+    await client.ok(couple.noa.cookie, 'POST', `/spaces/${couple.spaceId}/events`, {
+      title: 'דייט', type: 'date', date: day(), yearly: false,
+    });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await page.waitForLoadState('networkidle');
+    await expectNoNewProblems(page);
+  });
+}
