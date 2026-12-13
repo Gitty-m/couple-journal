@@ -75,9 +75,9 @@ test("a photo opens large; a deleted memory leads to the list, and one from my j
   await expect(page.getByRole('dialog', { name: 'טיול' })).toBeVisible();
   await page.keyboard.press('Escape');
 
-  page.on('dialog', (question) => question.accept());
   await page.getByRole('button', { name: 'עריכה' }).click();
   await page.getByRole('dialog', { name: 'עריכת חוויה' }).getByRole('button', { name: 'מחיקה' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'מחיקה' }).click();
   await expect(page).toHaveURL(/\/memories$/);
 
   const journal = (name) => page.locator('.space-switch:visible').getByRole('button', { name });
@@ -150,6 +150,7 @@ test('photos that fail can be tried again, a chosen date stays, and closing with
 
   const removed = page.waitForResponse((r) => r.url().endsWith(`/photos/${id}`) && r.request().method() === 'DELETE');
   await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'לצאת בלי לשמור' }).click();
   expect((await removed).status()).toBe(204);
   expect((await page.request.get(`/api/spaces/${spaceId}/photos/${id}/file`)).status()).toBe(404);
 });

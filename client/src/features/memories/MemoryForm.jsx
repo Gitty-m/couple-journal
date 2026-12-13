@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
 import { MOODS } from '../../constants/ideas.js';
+import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { toIsoDate } from '../../utils/dates.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
@@ -20,6 +22,7 @@ const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 export default function MemoryForm({ memory = {}, onDone }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const confirm = useConfirm();
   const { currentSpace, isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
   // Where its photos wait until it's saved. The server moves them along if it's shared on the way.
@@ -37,6 +40,8 @@ export default function MemoryForm({ memory = {}, onDone }) {
     place: memory.place ?? '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const formChanged = useChanged(form);
+  useDirtyGuard(formChanged || photoField.changed);
   // Until a date is chosen: the day the first photo was taken, or today.
   const date = form.date ?? photoField.photos.find((p) => p.takenOn)?.takenOn ?? toIsoDate();
 
@@ -58,8 +63,12 @@ export default function MemoryForm({ memory = {}, onDone }) {
   });
 
   // From the personal journal it's easy to miss that a shared item is the partner's too.
-  const deleteQuestion =
-    isPrivate && isSharedItem(memory) ? 'למחוק את החוויה? היא תימחק גם מהיומן הזוגי' : 'למחוק את החוויה?';
+  const deleteQuestion = {
+    title: 'למחוק את החוויה?',
+    body: isPrivate && isSharedItem(memory) ? 'היא תימחק גם מהיומן הזוגי.' : undefined,
+    confirmLabel: 'מחיקה',
+    tone: 'danger',
+  };
 
   return (
     <form
@@ -124,7 +133,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
           type="button"
           className="btn danger block"
           disabled={remove.pending}
-          onClick={() => window.confirm(deleteQuestion) && remove.run()}
+          onClick={async () => (await confirm(deleteQuestion)) && remove.run()}
         >
           מחיקה
         </button>

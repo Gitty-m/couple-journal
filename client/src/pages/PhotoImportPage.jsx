@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useSubmit } from '../hooks/useSubmit.js';
 import { countLabel } from '../utils/text.js';
@@ -28,6 +29,7 @@ function Progress({ icon, title, children, value, max, busy = false }) {
 export default function PhotoImportPage() {
   const navigate = useNavigate();
   const showToast = useToast();
+  const confirm = useConfirm();
   const flow = usePhotoImport();
   const chosen = flow.moments.filter((m) => m.include);
   const missingTitle = chosen.some((m) => !m.title.trim());
@@ -37,6 +39,17 @@ export default function PhotoImportPage() {
     showToast(created === 1 ? 'נוספה חוויה אחת ליומן' : `נוספו ${created} חוויות ליומן`);
     navigate('/memories');
   });
+
+  const cancel = async () => {
+    const yes = await confirm({
+      title: 'לבטל את הייבוא?',
+      body: 'התמונות שהועלו יימחקו.',
+      confirmLabel: 'לבטל את הייבוא',
+      cancelLabel: 'להמשיך בייבוא',
+      tone: 'danger',
+    });
+    if (yes) flow.cancel();
+  };
 
   return (
     <div className="narrow">
@@ -97,11 +110,7 @@ export default function PhotoImportPage() {
           <button type="button" className="btn block" onClick={flow.build}>
             כן, לבנות את היומן
           </button>
-          <button
-            type="button"
-            className="btn danger block"
-            onClick={() => window.confirm('לבטל את הייבוא? התמונות שהועלו יימחקו') && flow.cancel()}
-          >
+          <button type="button" className="btn danger block" onClick={cancel}>
             ביטול
           </button>
         </div>
@@ -167,12 +176,7 @@ export default function PhotoImportPage() {
             >
               {save.pending ? 'שומר...' : `שמירת ${countLabel(chosen.length, 'חוויה אחת', 'חוויות')} ביומן`}
             </button>
-            <button
-              type="button"
-              className="btn danger block"
-              disabled={save.pending}
-              onClick={() => window.confirm('לבטל את הייבוא? התמונות שהועלו יימחקו') && flow.cancel()}
-            >
+            <button type="button" className="btn danger block" disabled={save.pending} onClick={cancel}>
               ביטול
             </button>
           </div>

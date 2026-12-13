@@ -296,8 +296,13 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line-2); }
 
 /* ---------- Modal (a sheet on phones), toast, loading ---------- */
-.modal { position: fixed; inset: 0; z-index: 50; display: grid; align-items: end; justify-items: center; }
-.modal[hidden] { display: none; }
+/* Everything that covers the page is a <dialog> (useDialog): the whole screen, without the browser's own box */
+.modal, .lightbox, .story-viewer {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden;
+}
+dialog::backdrop { background: none; }
+.modal { display: grid; align-items: end; justify-items: center; }
 .modal-backdrop { position: absolute; inset: 0; background: rgb(43 30 38 / .42); animation: fade .25s ease-out; }
 .modal-card {
   position: relative; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto;
@@ -311,11 +316,21 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 }
 .modal-x { position: absolute; top: 16px; left: 14px; }
 .modal h2 { margin: 2px 0 20px; padding-inline-end: 40px; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
+.modal h2:focus { outline: none; } /* the focus starts here, and it isn't a control */
+/* A question (useConfirm): a small card in the middle, on phones too */
+.confirm { align-items: center; padding: 20px; }
+.confirm .modal-card { max-width: 400px; padding: 26px 22px 22px; border-radius: var(--radius-lg); }
+.confirm .modal-card::before { display: none; }
+.confirm h2 { margin: 0; padding: 0; font-size: 1.2rem; }
+.confirm-body { margin: 8px 0 0; color: var(--ink-2); line-height: 1.5; }
+.confirm-actions { display: flex; gap: 10px; margin-top: 22px; }
+.confirm-actions .btn { flex: 1; padding-inline: 12px; }
 @keyframes sheet-up { from { transform: translateY(60px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
 
 .toast {
-  position: fixed; bottom: calc(84px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 60;
+  position: fixed; inset: auto auto calc(84px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); z-index: 60;
+  margin: 0; border: 0; overflow: visible; /* it's a popover, and browsers give those a box of their own */
   display: inline-flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px);
   padding: 12px 22px; border-radius: 999px; background: #2b2329; color: #fff;
   font-size: .9rem; font-weight: 500; box-shadow: var(--shadow-lg); animation: toast-in .35s var(--ease);
@@ -560,7 +575,7 @@ span.photo-cover { background: var(--rose); }
 .photo-mosaic.n3 > :first-child { grid-row: 1 / 3; }
 
 /* Photos shown large (PhotoLightbox): on a dark backdrop, like any photo viewer */
-.lightbox { position: fixed; inset: 0; z-index: 90; background: rgb(18 12 16 / .96); color: #fff; animation: fade .2s ease-out; }
+.lightbox { background: rgb(18 12 16 / .96); color: #fff; animation: fade .2s ease-out; }
 .lightbox-track { position: absolute; inset: 0; display: flex; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .lightbox-track::-webkit-scrollbar { display: none; }
 .lightbox-slide { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; padding: 68px 16px 24px; scroll-snap-align: center; scroll-snap-stop: always; }
@@ -806,7 +821,7 @@ a.profile-name:hover .pn-name { color: var(--accent); }
 .stories-hint { align-self: center; margin: 0; font-size: .82rem; max-width: 240px; }
 
 /* Story viewer: full screen on phones, a 9:16 frame on computers. Dark, like any story viewer */
-.story-viewer { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; }
+.story-viewer { display: grid; place-items: center; }
 .story-backdrop { position: absolute; inset: 0; background: rgb(18 12 16 / .96); }
 .story-frame { position: relative; overflow: hidden; width: 100vw; height: 100dvh; background: #111; color: #fff; }
 .story-top { position: absolute; top: 0; left: 0; right: 0; z-index: 4; padding: 10px 12px 20px; background: linear-gradient(rgb(0 0 0 / .5), transparent); }

@@ -5,6 +5,7 @@ import { STORY_BACKGROUNDS, STORY_KINDS } from '../../constants/stories.js';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -45,6 +46,8 @@ export default function StoryComposer({ onDone }) {
   const [tags, setTags] = useState([]);
   const [goPublic, setGoPublic] = useState(false);
   const fileInput = useRef(null);
+  // Looking through the kinds of stories loses nothing; only what was put in one does.
+  useDirtyGuard(Boolean(image || text.trim() || refProfile || refMemoryId || tags.length));
 
   const { data: memories } = useAsyncData(
     () => (kind === 'memory' ? memoriesApi.list(currentSpace.id) : Promise.resolve(null)),

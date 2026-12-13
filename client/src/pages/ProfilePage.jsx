@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { blocksApi } from '../api/blocks.api.js';
 import { socialApi } from '../api/social.api.js';
+import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -25,6 +26,7 @@ export default function ProfilePage() {
   const { setMode } = useSpace();
   const navigate = useNavigate();
   const showToast = useToast();
+  const confirm = useConfirm();
   const as = social?.spaceId;
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState(null);
@@ -72,8 +74,13 @@ export default function ProfilePage() {
   };
 
   const block = async () => {
-    const question = `לחסום את @${profile.handle}? לא תראו אחד את השני, והמעקב ביניכם יבוטל. אפשר לבטל במרכז הפרטיות.`;
-    if (!window.confirm(question)) return;
+    const yes = await confirm({
+      title: `לחסום את ${profile.displayName}?`,
+      body: 'לא תראו אחד את השני, והמעקב ביניכם יבוטל. אפשר לבטל במרכז הפרטיות.',
+      confirmLabel: 'חסימה',
+      tone: 'danger',
+    });
+    if (!yes) return;
     await blocksApi.block(social.spaceId, profile.id);
     showToast('נחסם');
     navigate('/feed');

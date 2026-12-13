@@ -5,6 +5,7 @@ import { followsApi } from '../api/follows.api.js';
 import { privacyApi } from '../api/privacy.api.js';
 import { profileApi } from '../api/profile.api.js';
 import { socialApi } from '../api/social.api.js';
+import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useSubmit } from '../hooks/useSubmit.js';
@@ -18,10 +19,17 @@ import GoPublicForm from '../features/social/GoPublicForm.jsx';
 import ProfileName from '../features/social/ProfileName.jsx';
 import VisibilityPicker from '../features/social/VisibilityPicker.jsx';
 
+const LOCKDOWN = {
+  title: 'להפוך הכול לפרטי?',
+  body: 'הפרופיל, כל החוויות והסטוריז הפעילים יהיו גלויים רק לכם. אפשר לשתף שוב בכל רגע.',
+  confirmLabel: 'להפוך לפרטי',
+};
+
 /** Everything this journal's profile shares, in one place, with a way to take any of it — or all of it — back. */
 export default function PrivacyPage() {
   const social = useSocial();
   const showToast = useToast();
+  const confirm = useConfirm();
   const { spaceId } = social;
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState(null);
@@ -40,16 +48,14 @@ export default function PrivacyPage() {
   });
 
   const lockdown = useSubmit(async () => {
-    const question =
-      'להפוך הכול לפרטי? הפרופיל, כל החוויות והסטוריז הפעילים יהיו גלויים רק לכם. אפשר לשתף שוב בכל רגע.';
-    if (!window.confirm(question)) return;
     setSummary(await privacyApi.lockdown(spaceId));
     await social.reloadProfile();
     showToast('הכול פרטי עכשיו');
   });
 
   const removeFollower = async (profile) => {
-    if (!window.confirm(`להסיר את ${profile.displayName} מהעוקבים?`)) return;
+    const title = `להסיר את ${profile.displayName} מהעוקבים?`;
+    if (!(await confirm({ title, confirmLabel: 'הסרה', tone: 'danger' }))) return;
     await followsApi.removeFollower(spaceId, profile.id);
     load();
   };
@@ -191,7 +197,12 @@ export default function PrivacyPage() {
           והתגובות נשמרים, ואפשר לשתף שוב מתי ש{we ? 'תרצו' : 'תרצה/י'}.
         </p>
         <ErrorMessage error={lockdown.error} />
-        <button type="button" className="btn danger block" disabled={lockdown.pending} onClick={lockdown.run}>
+        <button
+          type="button"
+          className="btn danger block"
+          disabled={lockdown.pending}
+          onClick={async () => (await confirm(LOCKDOWN)) && lockdown.run()}
+        >
           {lockdown.pending ? 'רגע...' : 'להפוך הכול לפרטי'}
         </button>
       </section>

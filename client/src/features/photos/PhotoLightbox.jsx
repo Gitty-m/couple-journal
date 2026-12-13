@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useLayoutEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Icon from '../../components/common/Icon.jsx';
-import { useModalLayer } from '../../components/common/Modal.jsx';
 import SlideArrows from '../../components/common/SlideArrows.jsx';
+import { useDialog } from '../../hooks/useDialog.js';
 import { useSlides } from '../../hooks/useSlides.js';
 
 /**
@@ -12,23 +12,19 @@ import { useSlides } from '../../hooks/useSlides.js';
  */
 export default function PhotoLightbox({ photos, start = 0, caption, onClose }) {
   const { ref, index, onScroll, goTo } = useSlides(photos.length, start);
-  useModalLayer(onClose);
+  const dialog = useDialog(onClose, {
+    onKeyDown: (e) => {
+      if (e.key === 'ArrowLeft') goTo(index + 1);
+      else if (e.key === 'ArrowRight') goTo(index - 1);
+    },
+  });
 
   // Opens on the photo that was tapped. Once: later the user is the one who moves.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => goTo(start, 'auto'), []);
 
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.key === 'ArrowLeft') goTo(index + 1);
-      else if (e.key === 'ArrowRight') goTo(index - 1);
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  });
-
   return createPortal(
-    <div className="lightbox" role="dialog" aria-modal="true" aria-label={caption || 'תמונות'}>
+    <dialog ref={dialog} className="lightbox" aria-label={caption || 'תמונות'}>
       <div className="lightbox-track" ref={ref} onScroll={onScroll}>
         {photos.map((photo) => {
           const ratio = photo.width && photo.height ? photo.width / photo.height : null;
@@ -52,12 +48,12 @@ export default function PhotoLightbox({ photos, start = 0, caption, onClose }) {
           </span>
         )}
         <span className="lightbox-caption">{caption}</span>
-        <button type="button" className="lightbox-close" onClick={onClose} aria-label="סגירה">
+        <button type="button" className="lightbox-close" onClick={onClose} aria-label="סגירה" data-autofocus="">
           <Icon name="x" size={20} />
         </button>
       </div>
       {photos.length > 1 && <SlideArrows index={index} count={photos.length} goTo={goTo} />}
-    </div>,
+    </dialog>,
     document.body,
   );
 }

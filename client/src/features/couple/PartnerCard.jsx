@@ -1,15 +1,22 @@
 import { coupleApi } from '../../api/couple.api.js';
+import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 
-const DISCONNECT_CONFIRM = 'לנתק את היומן הזוגי?\nהיומן המשותף יוסתר משניכם אבל יישמר — אם תתחברו שוב, הכל יחזור.';
+const DISCONNECT = {
+  title: 'לנתק את היומן הזוגי?',
+  body: 'היומן המשותף יוסתר משניכם אבל יישמר. אם תתחברו שוב, הכול יחזור.',
+  confirmLabel: 'ניתוק',
+  tone: 'danger',
+};
 
 export default function PartnerCard() {
   const { partner, reloadSpaces } = useSpace();
   const showToast = useToast();
+  const confirm = useConfirm();
 
   const disconnect = useSubmit(async () => {
     await coupleApi.disconnect();
@@ -33,7 +40,7 @@ export default function PartnerCard() {
         type="button"
         className="btn danger block"
         disabled={disconnect.pending}
-        onClick={() => window.confirm(DISCONNECT_CONFIRM) && disconnect.run()}
+        onClick={async () => (await confirm(DISCONNECT)) && disconnect.run()}
       >
         ניתוק היומן הזוגי
       </button>

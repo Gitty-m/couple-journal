@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import { ConfirmProvider } from '../../context/ConfirmContext.jsx';
 import { SocialProvider } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -99,39 +100,41 @@ export default function AppLayout() {
   // The social identity (profile, notifications) follows the journal switch, like everything else here.
   return (
     <SocialProvider>
-      {/* Phones: top bar + bottom nav, and the community's own links on its screens. Desktops: sidebar.
+      <ConfirmProvider>
+        {/* Phones: top bar + bottom nav, and the community's own links on its screens. Desktops: sidebar.
           CSS shows the right one for the screen. */}
-      <div className="app">
-        <Sidebar onAdd={() => openDialog('add')} />
-        <div className="shell fade-in">
-          <OfflineBar />
-          <div className="phone-only">
-            <TopBar actions />
-            <SpaceSwitch />
-            {inCommunity && <CommunityNav />}
+        <div className="app">
+          <Sidebar onAdd={() => openDialog('add')} />
+          <div className="shell fade-in">
+            <OfflineBar />
+            <div className="phone-only">
+              <TopBar actions />
+              <SpaceSwitch />
+              {inCommunity && <CommunityNav />}
+            </div>
+            <main>
+              <ErrorBoundary resetKey={pathname}>
+                <Outlet context={outletContext} />
+              </ErrorBoundary>
+            </main>
           </div>
-          <main>
-            <ErrorBoundary resetKey={pathname}>
-              <Outlet context={outletContext} />
-            </ErrorBoundary>
-          </main>
         </div>
-      </div>
 
-      <BottomNav onAdd={() => openDialog('add')} />
+        <BottomNav onAdd={() => openDialog('add')} />
 
-      {config && (
-        <Modal title={config.title(dialog.item)} onClose={closeDialog}>
-          <ErrorBoundary resetKey={dialog}>
-            {config.Form ? (
-              <config.Form {...{ [config.prop]: { ...config.preset, ...dialog.item } }} onDone={handleSaved} />
-            ) : (
-              <AddMenu onPick={(kind) => openDialog(kind)} />
-            )}
-          </ErrorBoundary>
-        </Modal>
-      )}
-      <LinkedAccountNotice />
+        {config && (
+          <Modal title={config.title(dialog.item)} onClose={closeDialog}>
+            <ErrorBoundary resetKey={dialog}>
+              {config.Form ? (
+                <config.Form {...{ [config.prop]: { ...config.preset, ...dialog.item } }} onDone={handleSaved} />
+              ) : (
+                <AddMenu onPick={(kind) => openDialog(kind)} />
+              )}
+            </ErrorBoundary>
+          </Modal>
+        )}
+        <LinkedAccountNotice />
+      </ConfirmProvider>
     </SocialProvider>
   );
 }

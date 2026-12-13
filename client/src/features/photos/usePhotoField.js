@@ -163,6 +163,8 @@ export function usePhotoField(initial, spaceId) {
 
   return {
     photos,
+    /** Photos were added, removed or reordered since the form opened. */
+    changed,
     /** What to save, or undefined when the photos weren't touched (so a partner's change meanwhile isn't undone). */
     photoIds: changed ? photos.filter((p) => p.status === 'ready').map((p) => p.id) : undefined,
     uploading: photos.some((p) => p.status === 'uploading'),

@@ -22,7 +22,8 @@ const SCREENS = [
 ];
 const MEMORY = 'a memory'; // Its address is known only once it's made
 
-async function expectNoNewProblems(page) {
+/** `known`: the rules that may still fail. */
+async function expectNoNewProblems(page, known = KNOWN) {
   // Let entrance animations end: half-transparent text has no real contrast to measure.
   await page.evaluate(() =>
     Promise.all(
@@ -34,7 +35,7 @@ async function expectNoNewProblems(page) {
   );
   const { violations } = await new AxeBuilder({ page }).withTags(STANDARD).analyze();
   const fresh = violations
-    .filter(({ id }) => !(id in KNOWN))
+    .filter(({ id }) => !(id in known))
     .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target.join(' ')).join(' | ')}`);
   expect(fresh).toEqual([]);
 }
@@ -64,3 +65,15 @@ for (const [name, path] of [...SCREENS, [MEMORY]]) {
     await expectNoNewProblems(page);
   });
 }
+
+test('accessibility: a form in a dialog, and a question above it', async ({ page, user }) => {
+  expect(user.spaceId).toBeTruthy();
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await dialog.getByLabel('מה עשיתם?').fill('שקיעה');
+  await expectNoNewProblems(page, {});
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expectNoNewProblems(page, {});
+});

@@ -3,7 +3,9 @@ import { eventsApi } from '../../api/events.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import Icon from '../../components/common/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
@@ -24,6 +26,7 @@ const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({
 /** Create or edit an event. `event` may be an existing event or a preset like { type: 'date' }. */
 export default function EventForm({ event = {}, onDone }) {
   const { user } = useAuth();
+  const confirm = useConfirm();
   const { partner, isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const partnerName = partner?.name ?? user?.partnerName;
   const isEdit = Boolean(event.id);
@@ -38,6 +41,7 @@ export default function EventForm({ event = {}, onDone }) {
     notes: event.notes ?? '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  useDirtyGuard(useChanged(form));
 
   const save = useSubmit(async () => {
     if (isEdit) {
@@ -53,8 +57,12 @@ export default function EventForm({ event = {}, onDone }) {
   });
 
   // From the personal journal it's easy to miss that a shared item is the partner's too.
-  const deleteQuestion =
-    isPrivate && isSharedItem(event) ? 'למחוק את האירוע? הוא יימחק גם מהיומן הזוגי' : 'למחוק את האירוע?';
+  const deleteQuestion = {
+    title: 'למחוק את האירוע?',
+    body: isPrivate && isSharedItem(event) ? 'הוא יימחק גם מהיומן הזוגי.' : undefined,
+    confirmLabel: 'מחיקה',
+    tone: 'danger',
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -108,7 +116,7 @@ export default function EventForm({ event = {}, onDone }) {
           type="button"
           className="btn danger block"
           disabled={remove.pending}
-          onClick={() => window.confirm(deleteQuestion) && remove.run()}
+          onClick={async () => (await confirm(deleteQuestion)) && remove.run()}
         >
           מחיקת האירוע
         </button>

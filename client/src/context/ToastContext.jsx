@@ -2,22 +2,27 @@ import { createContext, useCallback, useContext, useRef, useState } from 'react'
 
 const ToastContext = createContext(null);
 
+/** Over everything, an open dialog included. Browsers without popovers (Safari before 17) show it as usual. */
+const showOnTop = (element) => {
+  element?.showPopover?.();
+};
+
 export function ToastProvider({ children }) {
-  const [message, setMessage] = useState(null);
+  const [toast, setToast] = useState(null); // { text, key }
   const timer = useRef();
 
   const showToast = useCallback((text) => {
-    setMessage(text);
+    setToast({ text, key: Date.now() });
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setMessage(null), 2200);
+    timer.current = setTimeout(() => setToast(null), 2200);
   }, []);
 
   return (
     <ToastContext.Provider value={showToast}>
       {children}
-      {message && (
-        <div className="toast" role="status">
-          {message}
+      {toast && (
+        <div key={toast.key} ref={showOnTop} popover="manual" className="toast" role="status">
+          {toast.text}
         </div>
       )}
     </ToastContext.Provider>

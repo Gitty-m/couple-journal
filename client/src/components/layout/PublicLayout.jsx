@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { ConfirmProvider } from '../../context/ConfirmContext.jsx';
 import ErrorBoundary from '../common/ErrorBoundary.jsx';
 import Logo from '../common/Logo.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
@@ -39,7 +40,9 @@ export default function PublicLayout() {
       <main className="shell public-main fade-in">
         <OfflineBar />
         <ErrorBoundary resetKey={location.pathname}>
-          <Outlet context={outletContext} />
+          <ConfirmProvider>
+            <Outlet context={outletContext} />
+          </ConfirmProvider>
         </ErrorBoundary>
       </main>
     </div>

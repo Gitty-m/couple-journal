@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `UX-003` · One accessible dialog system |
-| **Why first** | First `READY` task left in the execution order, and `A11Y-003` and `UX-002` wait for it. |
+| **Next task** | `A11Y-003` · Touch targets, accessible names, landmarks |
+| **Why first** | First `READY` task left in the execution order, and it was waiting for `UX-003`. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Every dialog works the same with a keyboard and a screen reader |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § UX-003](OPUS_EXECUTION_PLAN.md#ux-003) |
-| **Then** | `A11Y-003`, `A11Y-002`, `UX-001`, and on by the execution order |
+| **Expected impact** | Buttons that are easy to press on a phone, and screens a screen reader can read |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § A11Y-003](OPUS_EXECUTION_PLAN.md#a11y-003) |
+| **Then** | `A11Y-002`, `UX-001`, and on by the execution order |
 
 ## Owner decisions
 
@@ -119,13 +119,14 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | MEM-005 | Two voices: each partner's words and a heart | Product | High | BACKLOG | MEM-002 |
 | UX-001 | Event rows on phones | UI | Medium | READY | — |
 | UX-002 | "אנחנו" page replaces the partner page | UX | High | READY | UX-003 |
-| UX-003 | One accessible dialog system | Accessibility | High | READY | QA-002 |
+| UX-003 | One accessible dialog system | Accessibility | High | DONE | QA-002 |
 | UX-004 | Onboarding in three steps | UX | Medium | BACKLOG | UX-005 |
 | UX-005 | One-tap partner invitation | UX | Medium | BACKLOG | — |
 | UX-006 | Small polish: active community link in view, tablet feed width | UI | Low | READY | — |
 | UX-007 | Loading, empty and error states | UX | Medium | BACKLOG | FND-001 |
 | UX-008 | Full-screen map on phones | UX | Low | BACKLOG | — |
 | UX-009 | Motion polish | UI | Low | BACKLOG | MEM-002 |
+| UX-010 | Sharing from an edit form keeps what was typed | UX | Medium | BACKLOG | UX-003 |
 | A11Y-001 | Dialog focus management | Accessibility | — | CANCELLED | — |
 | A11Y-002 | Contrast tokens | Accessibility | High | READY | — |
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | READY | UX-003 |
@@ -368,7 +369,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** `Modal` built on `<dialog>` with focus in, trap and restore; a `ConfirmDialog` replaces every `window.confirm`; closing a changed form asks first.
 - **Spec:** [§ UX-003](OPUS_EXECUTION_PLAN.md#ux-003) · **Affected:** `Modal.jsx`, new `ConfirmDialog.jsx`, `AppLayout.jsx`, the 10 `window.confirm` call sites, forms
 - **Acceptance (summary):** Tab stays inside an open dialog, focus returns on close, no `window.confirm` remains, unsaved text is protected.
-- **Verification:** e2e keyboard test; axe on open dialogs. · **Notes:** Confirmed defect A4, ADR-5. Replaces `A11Y-001`. · **Evidence:** — · **Blockers:** —
+- **Verification:** e2e keyboard test; axe on open dialogs. · **Notes:** Confirmed defect A4, ADR-5. Replaces `A11Y-001`. · **Evidence:** 8 new browser tests in four projects; [reports/UX-003.md](reports/UX-003.md) · **Blockers:** —
 
 #### UX-004 · Onboarding in three steps
 - **Objective:** Names and date, invite the partner, fill the journal; then a "מתחילים" checklist on home. · **Spec:** outline in [UX_UI_TRANSFORMATION.md § 11](UX_UI_TRANSFORMATION.md).
@@ -400,6 +401,11 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** A soft transition from a memory card to the reading view and a saved state on buttons, all disabled under reduced motion. · **Spec:** not written.
 - **Affected (expected):** `MemoryCard.jsx`, `MemoryViewPage.jsx`, `global.css` · **Acceptance (draft):** No motion when `prefers-reduced-motion: reduce`.
 - **Verification (draft):** Manual review. · **Notes:** — · **Evidence:** — · **Blockers:** —
+
+#### UX-010 · Sharing from an edit form keeps what was typed
+- **Objective:** "שיתוף ביומן הזוגי" inside an edit form moves the item as it was saved, and closes the form without what was typed since. Save it first, or ask. · **Spec:** not written.
+- **Affected (expected):** `ShareToCoupleButton.jsx`, `EventForm.jsx`, `MemoryForm.jsx` · **Acceptance (draft):** Typing and then sharing loses nothing silently.
+- **Verification (draft):** e2e. · **Notes:** Found in `UX-003`. The same goes for "לדף החוויה" in the memory form. · **Evidence:** — · **Blockers:** —
 
 #### A11Y-001 · Dialog focus management
 - **Status note:** `CANCELLED` on 2026-11-17 before any work started: merged into `UX-003`, which changes the same component. The ID is retired.
@@ -560,6 +566,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | Added `UX-010` (backlog). | `UX-003` protects unsaved text when a form is closed, but not when the item is shared from inside it. |
 | 2026-12-13 | `QA-004` done, without `eslint-plugin-react`. | It does not support ESLint 10, which no longer needs it. |
 | 2026-12-13 | `SEC-003` done. | Nothing limited what one account could store. |
 | 2026-12-13 | Added `OPS-006` (in review). `OPS-003`, `OPS-005` and `ARCH-003` stay in the backlog although `DEC-004` is decided. | The owner chose to start from their own computer, where a container, PostgreSQL and object storage aren't needed. |

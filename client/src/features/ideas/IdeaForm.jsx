@@ -3,6 +3,7 @@ import { ideasApi } from '../../api/ideas.api.js';
 import { IDEA_CATEGORIES } from '../../constants/ideas.js';
 import Icon from '../../components/common/Icon.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
@@ -24,6 +25,7 @@ export default function IdeaForm({ idea = {}, onDone }) {
   const [category, setCategory] = useState(idea.category ?? 'dates');
   const [text, setText] = useState('');
   const [shareWithCouple, setShareWithCouple] = useState(false);
+  useDirtyGuard(useChanged({ category, text }));
 
   const save = useSubmit(async () => {
     await ideasApi.create(spaceIdForNew(shareWithCouple), { category, text });

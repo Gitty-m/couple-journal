@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { engagementApi } from '../../api/engagement.api.js';
 import { socialApi } from '../../api/social.api.js';
+import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { countLabel } from '../../utils/text.js';
@@ -110,6 +111,7 @@ function CommentThread({ thread, replyingTo, signedIn, onLike, onDelete, onReply
 /** A memory's comments, oldest first, with their replies under them. Signed in, you comment, reply and like. */
 export default function CommentsSection({ memoryId }) {
   const social = useSocial();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
   const [threads, setThreads] = useState(null);
@@ -136,8 +138,13 @@ export default function CommentsSection({ memoryId }) {
   };
 
   const remove = async (comment) => {
-    const question = comment.replies?.length ? 'למחוק את התגובה ואת התשובות אליה?' : 'למחוק את התגובה?';
-    if (!window.confirm(question)) return;
+    const yes = await confirm({
+      title: 'למחוק את התגובה?',
+      body: comment.replies?.length ? 'גם התשובות אליה יימחקו.' : undefined,
+      confirmLabel: 'מחיקה',
+      tone: 'danger',
+    });
+    if (!yes) return;
     await engagementApi.deleteComment(social.spaceId, comment.id);
     setThreads((list) =>
       list

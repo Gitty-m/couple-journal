@@ -1,44 +1,52 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useConfirm } from '../../context/ConfirmContext.jsx';
+import { useDialog } from '../../hooks/useDialog.js';
+import { DirtyContext } from '../../hooks/useDirtyGuard.js';
 import Icon from './Icon.jsx';
 
-/** Open layers (modals, the photo viewer), innermost last: Escape closes only the top one, and the page scrolls again when all are closed. */
-const stack = [];
+const UNSAVED = {
+  title: 'לצאת בלי לשמור?',
+  body: 'השינויים שעשית לא יישמרו.',
+  confirmLabel: 'לצאת בלי לשמור',
+  cancelLabel: 'להמשיך לערוך',
+  tone: 'danger',
+};
 
-/** Makes the calling component a layer over the page: the page behind stops scrolling, and Escape closes the top layer. */
-export function useModalLayer(onClose) {
-  const token = useRef({});
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  useEffect(() => {
-    const me = token.current;
-    stack.push(me);
-    document.body.style.overflow = 'hidden';
-    const onKey = (e) => e.key === 'Escape' && stack.at(-1) === me && onCloseRef.current();
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      stack.splice(stack.indexOf(me), 1);
-      if (stack.length === 0) document.body.style.overflow = '';
-    };
-  }, []);
-}
-
+/** A dialog with a title. Closing it asks first while a form inside has something unsaved (`useDirtyGuard`). */
 export default function Modal({ title, onClose, children }) {
-  useModalLayer(onClose);
+  const confirm = useConfirm();
+  const titleId = useId();
+  const heading = useRef(null);
+  const dirty = useRef(false);
+  const reportDirty = useCallback((value) => {
+    dirty.current = value;
+  }, []);
+
+  const close = async () => {
+    if (dirty.current && !(await confirm(UNSAVED))) return;
+    onClose();
+  };
+  const ref = useDialog(close);
+
+  // On the title and not on the first field, so phones don't open the keyboard. A new title is a new dialog in the
+  // same place (what to add, and then its form).
+  useLayoutEffect(() => heading.current.focus(), [title]);
 
   return createPortal(
-    <div className="modal">
-      <div className="modal-backdrop" onClick={onClose} />
-      <div className="modal-card" role="dialog" aria-modal="true" aria-label={title}>
-        <button type="button" className="icon-btn modal-x" onClick={onClose} aria-label="סגירה">
+    <dialog ref={ref} className="modal" aria-labelledby={titleId}>
+      {/* An element and not ::backdrop: a click that started inside the card and ended out here doesn't count */}
+      <div className="modal-backdrop" onClick={close} />
+      <div className="modal-card">
+        <button type="button" className="icon-btn modal-x" onClick={close} aria-label="סגירה">
           <Icon name="x" size={20} />
         </button>
-        {title && <h2>{title}</h2>}
-        {children}
+        <h2 ref={heading} id={titleId} tabIndex={-1}>
+          {title}
+        </h2>
+        <DirtyContext.Provider value={reportDirty}>{children}</DirtyContext.Provider>
       </div>
-    </div>,
+    </dialog>,
     document.body,
   );
 }
