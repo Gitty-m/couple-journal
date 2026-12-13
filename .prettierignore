@@ -7,6 +7,6 @@ playwright-report/
 test-results/
 
 # Written by hand: one rule per line, which Prettier would spread over four times as many
-client/src/styles/global.css
+client/src/styles/
 # Text, with Hebrew tables that can't be aligned
 *.md

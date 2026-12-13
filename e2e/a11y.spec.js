@@ -12,7 +12,7 @@ const ALSO = [
   'region',
   'scrollable-region-focusable',
 ];
-/** What a finger needs, in pixels (`--hit` in global.css). */
+/** What a finger needs, in pixels (`--hit` in styles/tokens.css). */
 const HIT = 44;
 
 /**

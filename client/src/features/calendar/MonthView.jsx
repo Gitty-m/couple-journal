@@ -7,7 +7,7 @@ import { countLabel } from '../../utils/text.js';
 import CalendarEventChip from './CalendarEventChip.jsx';
 
 const MAX_CHIPS = 3;
-/** Narrower than this there's no room for names. The same width as the calendar's container queries in global.css. */
+/** Narrower than this there's no room for names. The same width as the calendar's container queries in styles/calendar.css. */
 const NAMES_FROM_PX = 480;
 
 /** "8 בדצמבר 2026, כ״ח בכסלו תשפ״ז, חנוכה, 2 אירועים" */

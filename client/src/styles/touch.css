@@ -1,0 +1,29 @@
+/* ---------- Touch: whatever is pressed is at least a finger wide. Computers keep the smaller sizes ---------- */
+@media (pointer: coarse) {
+  .btn.small, .tabs button, .post-action, .vis-chip, .community-nav a, .cal-chip, .mini-title { min-height: var(--hit); }
+  .toast-action { min-width: var(--hit); min-height: var(--hit); margin-block: -12px; }
+  .icon-btn, .story-icon, .lightbox-close, .cal-add, .bg-swatches button { width: var(--hit); height: var(--hit); }
+  .slide-arrow, .lightbox .slide-arrow { top: calc(50% - var(--hit) / 2); width: var(--hit); height: var(--hit); }
+  .chips label, .photo-cover, .chat-button { min-height: var(--hit); }
+
+  /* Text that is pressed grows around itself, and its margins give the room back */
+  .link-btn, .section-title a, .back-link, .skip, .profile-name, .post-title, .comment-actions button, .replies-toggle, .notification-text a {
+    display: inline-flex; align-items: center; min-width: var(--hit); min-height: var(--hit);
+  }
+  .section-title .link-btn, .section-title a { justify-content: center; margin-block: -13px; }
+  p .link-btn { min-height: 0; } /* in the middle of a sentence */
+  .back-link { justify-content: flex-end; margin-block: -10px; }
+  .profile-name { align-content: center; margin-block: -10px; }
+  .post-title { margin-block: -9px; }
+  .comment-actions { margin-block: -4px -8px; }
+  .post-head > a { padding: 4px; margin: -4px; }
+  .privacy-number-link a { display: grid; place-items: center; min-width: var(--hit); min-height: var(--hit); margin-block: -6px; }
+  .tag-chip { padding-block: 0; }
+  .tag-chip .icon-btn { width: var(--hit); height: var(--hit); margin-inline-end: -4px; }
+  /* Too small a corner of our story's bubble to press; "סטורי" at the top of the page does the same */
+  .story-add-mini { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

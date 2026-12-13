@@ -1,0 +1,71 @@
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; background: var(--bg); }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: #f6cfdb; }
+button, input, select, textarea { font: inherit; color: inherit; }
+html { scrollbar-color: #d5cac0 transparent; }
+a { color: var(--link); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 700; text-wrap: balance; }
+p { text-wrap: pretty; }
+input, textarea { caret-color: var(--rose); }
+dl, dd { margin: 0; }
+.icon { flex: none; display: inline-block; vertical-align: middle; }
+.muted { color: var(--ink-3); font-size: .9rem; }
+/* Only for screen readers */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Where "skip to the content" leads isn't a control, and the link itself shows only with the keyboard */
+main:focus { outline: none; }
+.btn.skip-link { position: fixed; top: 10px; inset-inline-start: 10px; z-index: 70; }
+.skip-link:not(:focus) { transform: translateY(-80px); }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.stack > p.muted { margin: 0; }
+
+.fade-in { animation: fade-in .4s var(--ease); }
+@keyframes fade-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes beat {
+  0%, 100% { transform: scale(1); }
+  15% { transform: scale(1.2); }
+  30% { transform: scale(1); }
+  45% { transform: scale(1.1); }
+}
+
+/* ---------- Layout ---------- */
+.shell { max-width: 600px; margin: 0 auto; padding: 14px 16px 110px; }
+/* Scrolling to something (a field that gets focus, a reply box) keeps it clear of the phone's bottom bar */
+html { scroll-padding-bottom: 96px; }
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 16px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 1.2rem; font-weight: 800; letter-spacing: -.01em; color: var(--ink); }
+.brand .logo { width: 32px; height: 32px; flex: none; }
+.hello { color: var(--ink-3); font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- Titles ---------- */
+.page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 2px 22px; }
+.page-header h1 { font-size: 1.9rem; font-weight: 800; line-height: 1.2; letter-spacing: -.02em; }
+.page-action { flex: none; }
+.back-link { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-2); font-size: .9rem; text-decoration: none; }
+.back-link:hover { color: var(--ink); }
+
+.section-title {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin: 32px 2px 14px; font-size: 1.2rem; font-weight: 700; letter-spacing: -.01em; line-height: 1.3;
+}
+.section-title h2 { font: inherit; }
+.section-title a, .link-btn {
+  font-size: .88rem; font-weight: 600; color: var(--link); text-decoration: none;
+  background: none; border: 0; cursor: pointer; padding: 0; font-family: inherit;
+}
+.section-title a:hover, .link-btn:hover { text-decoration: underline; }
+.section-note { margin: -6px 2px 14px; font-size: .86rem; }

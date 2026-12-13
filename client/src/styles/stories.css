@@ -1,0 +1,72 @@
+/* Stories bar */
+.stories-bar { display: flex; gap: 14px; overflow-x: auto; scrollbar-width: none; margin: 4px -16px 8px; padding: 6px 16px 4px; }
+.stories-bar::-webkit-scrollbar { display: none; }
+.story-bubble { position: relative; flex: none; width: 72px; }
+.story-bubble-btn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 100%; padding: 0; border: 0; border-radius: 14px; background: none; cursor: pointer; }
+.story-bubble .avatar { transition: transform .25s var(--ease); }
+.story-bubble-btn:hover .avatar { transform: scale(1.04); }
+.story-plus, .story-add-mini { position: absolute; bottom: 20px; inset-inline-start: 2px; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--solid); background: var(--rose); color: #fff; }
+.story-plus { pointer-events: none; }
+.story-add-mini { cursor: pointer; padding: 0; }
+.story-label { max-width: 100%; font-size: .72rem; color: var(--ink-2); text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stories-hint { align-self: center; margin: 0; font-size: .82rem; max-width: 240px; }
+
+/* Story viewer: full screen on phones, a 9:16 frame on computers. Dark, like any story viewer */
+.story-viewer { display: grid; place-items: center; }
+.story-backdrop { position: absolute; inset: 0; background: rgb(18 12 16 / .96); }
+.story-frame { position: relative; overflow: hidden; width: 100vw; height: 100dvh; background: #111; color: #fff; }
+.story-top { position: absolute; top: 0; left: 0; right: 0; z-index: 4; padding: 10px 12px 20px; background: linear-gradient(rgb(0 0 0 / .5), transparent); }
+.story-progress { display: flex; gap: 4px; }
+.story-seg { flex: 1; height: 2.5px; border-radius: 3px; background: rgb(255 255 255 / .35); overflow: hidden; }
+.story-seg-fill { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: right; }
+.story-seg-fill.done { transform: scaleX(1); }
+.story-seg-fill.run { animation: story-fill linear forwards; }
+@keyframes story-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.story-head { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.story-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.story-who .profile-name, .story-who .pn-handle { color: #fff; }
+.story-who .pn-handle { opacity: .75; }
+.story-time { font-size: .75rem; opacity: .8; }
+.story-views { display: inline-flex; align-items: center; gap: 5px; font-size: .85rem; opacity: .9; }
+.story-icon { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: rgb(255 255 255 / .14); color: #fff; cursor: pointer; }
+.story-icon:hover { background: rgb(255 255 255 / .26); }
+.story-stage { position: absolute; inset: 0; isolation: isolate; }
+.story-tap { position: absolute; top: 0; bottom: 0; z-index: 2; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.story-tap-prev { right: 0; width: 30%; }
+.story-tap-next { left: 0; width: 70%; }
+.story-content { position: absolute; inset: 0; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 80px 24px 56px; color: #fff; background-color: #111; }
+.story-content a, .story-content .btn { pointer-events: auto; position: relative; z-index: 3; }
+.story-content.kind-photo { padding: 0; background: #000 !important; }
+.story-photo { width: 100%; height: 100%; object-fit: contain; }
+.story-big-text { margin: 0; text-align: center; font-size: clamp(1.6rem, 6vw, 2.4rem); font-weight: 800; line-height: 1.3; letter-spacing: -.01em; white-space: pre-wrap; overflow-wrap: anywhere; text-shadow: 0 4px 24px rgb(0 0 0 / .25); }
+.story-card { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; width: min(100%, 320px); padding: 22px 18px; border-radius: 24px; background: rgb(255 255 255 / .16); border: 1px solid rgb(255 255 255 / .22); box-shadow: 0 20px 50px -20px rgb(0 0 0 / .5); }
+.story-card-kicker { font-size: .9rem; opacity: .95; }
+.story-card-title { font-size: 1.3rem; font-weight: 800; }
+.story-card-sub { font-size: .85rem; opacity: .9; }
+.story-card .btn.light { margin-top: 8px; }
+.story-memory { padding: 0 0 18px; overflow: hidden; }
+.story-memory img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; margin-bottom: 6px; }
+.story-empty { font-size: 4rem; opacity: .7; }
+.story-caption { position: absolute; bottom: 0; left: 0; right: 0; margin: 0; padding: 40px 20px 22px; text-align: center; font-size: 1rem; white-space: pre-wrap; background: linear-gradient(transparent, rgb(0 0 0 / .6)); }
+.story-tags { position: absolute; top: 76px; left: 0; right: 0; margin: 0; text-align: center; font-size: .85rem; }
+.story-tags a, .story-tags span { color: #fff; margin: 0 4px; text-decoration: none; font-weight: 700; }
+
+/* Story composer, with a live 9:16 preview */
+.story-composer-body { display: grid; gap: 18px; }
+.story-preview { position: relative; width: 150px; aspect-ratio: 9 / 16; justify-self: center; border-radius: 20px; overflow: hidden; box-shadow: var(--shadow-md); }
+.story-preview .story-content { padding: 30px 10px 20px; }
+.story-preview .story-big-text { font-size: 1.05rem; }
+.story-preview .story-card { padding: 12px 8px; gap: 4px; border-radius: 16px; }
+.story-preview .story-card-title { font-size: .9rem; }
+.story-preview .story-card-sub, .story-preview .story-card-kicker { font-size: .65rem; }
+.story-preview .btn { min-height: 0; padding: 4px 10px; font-size: .7rem; }
+.story-preview .avatar { --size: 44px !important; }
+.story-preview .story-caption { font-size: .7rem; padding: 18px 8px 10px; }
+.story-preview .story-tags { top: 14px; font-size: .62rem; }
+.story-preview .story-empty { font-size: 2.4rem; }
+.bg-swatches { display: flex; flex-wrap: wrap; gap: 10px; }
+.bg-swatches button { width: 38px; height: 38px; border-radius: 50%; border: 3px solid var(--solid); cursor: pointer; box-shadow: 0 0 0 1px var(--line-2); }
+.bg-swatches button.on { box-shadow: 0 0 0 2px var(--ink); }
+.picked { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: var(--radius-md); background: var(--bg-2); border: 1px solid var(--line); }
+.picked span { flex: 1; }
+.story-note { margin: 0; text-align: center; font-size: .82rem; }

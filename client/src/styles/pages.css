@@ -1,0 +1,39 @@
+/* ---------- Trash ---------- */
+.trash-row { flex-wrap: wrap; }
+.trash-row .body { flex: 1 1 200px; } /* on phones the buttons go below the words */
+.trash-actions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
+
+/* ---------- Ideas ---------- */
+.idea-pick {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 28px 20px; text-align: center;
+  background: linear-gradient(160deg, var(--rose-soft), var(--violet-soft)); border-color: #efd5df;
+}
+.idea-pick-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: 18px; background: var(--rose); color: #fff; }
+.idea-pick h2 { min-height: 1.5em; font-size: 1.3rem; font-weight: 700; line-height: 1.4; }
+
+/* ---------- Couple ---------- */
+.couple-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 20px 22px; text-align: center; }
+.couple-card p { margin: 0; }
+.couple-names { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 14px; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.couple-time { display: flex; justify-content: center; gap: 34px; margin: 18px 0 8px; }
+.couple-time > div { display: flex; flex-direction: column-reverse; min-width: 56px; }
+.couple-time dd { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.15; color: var(--link); }
+.couple-time dt { font-size: .86rem; color: var(--ink-3); }
+.couple-card .link-btn { margin-top: 12px; }
+.invite-code {
+  padding: 18px 8px; border-radius: var(--radius); text-align: center; color: var(--ink);
+  background: var(--surface); border: 1.5px dashed #e3a8bc;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 2rem; font-weight: 700; letter-spacing: .25em;
+}
+
+/* ---------- Sign in ---------- */
+.auth { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
+.auth .card { width: 100%; max-width: 420px; padding: 34px 26px 28px; border-radius: var(--radius-lg); box-shadow: var(--shadow-md); }
+.auth .head { text-align: center; margin-bottom: 26px; }
+.auth .head .logo { width: 56px; height: 56px; }
+.auth .head h1 { margin-top: 12px; font-size: 1.9rem; font-weight: 800; letter-spacing: -.02em; }
+.auth .head p { margin: 6px 0 0; color: var(--ink-3); }
+.auth .switch { margin-top: 18px; text-align: center; font-size: .9rem; color: var(--ink-3); }
+.auth .switch a { color: var(--link); font-weight: 700; text-decoration: none; }
+.google-slot { display: flex; justify-content: center; min-height: 44px; width: 100%; }
+.skip { display: block; text-align: center; padding: 4px; }

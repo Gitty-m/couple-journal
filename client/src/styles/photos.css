@@ -1,0 +1,104 @@
+/* ---------- Photos ---------- */
+.photo-thumbs { display: flex; gap: 6px; margin-top: 12px; }
+.photo-thumb { position: relative; flex: 0 1 76px; aspect-ratio: 1; min-width: 0; overflow: hidden; border-radius: 12px; background: var(--bg-2); }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+button.photo-thumb { border: 0; padding: 0; font: inherit; color: inherit; cursor: zoom-in; }
+button.photo-thumb img { transition: transform .5s var(--ease); }
+button.photo-thumb:hover img { transform: scale(1.04); }
+button.photo-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.photo-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(30 20 26 / .45); color: #fff; font-weight: 800; font-size: 1.1rem; }
+/* A memory's photos in its form: add, remove, choose the cover */
+.photo-field { display: flex; flex-direction: column; gap: 12px; }
+.photo-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 96px;
+  border: 1.5px dashed #dfaebf; border-radius: var(--radius); background: var(--rose-soft); color: var(--accent-ink);
+  font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.photo-drop:hover { border-color: var(--rose); background: #fbe2ea; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.photo-item { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--bg-2); }
+.photo-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-item.is-uploading img, .photo-item.is-failed img { opacity: .45; }
+.photo-busy { position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; border: 3px solid var(--line-2); border-top-color: var(--rose); border-radius: 50%; animation: photo-busy .8s linear infinite; }
+@keyframes photo-busy { to { transform: rotate(1turn); } }
+.photo-cover {
+  position: absolute; inset: auto 0 0; display: grid; place-items: center; min-height: 30px; padding: 2px 4px; border: 0;
+  background: rgb(30 20 26 / .62); color: #fff; font-size: .74rem; font-weight: 600; line-height: 1.2;
+}
+button.photo-cover { cursor: pointer; }
+button.photo-cover:hover { background: rgb(30 20 26 / .8); }
+span.photo-cover { background: var(--rose); }
+.photo-retry { position: absolute; inset: 0; padding: 30px 8px 8px; border: 0; background: rgb(255 255 255 / .6); color: var(--danger); font-size: .8rem; font-weight: 700; cursor: pointer; }
+/* The button is easy to hit, and the circle in it small */
+.photo-remove { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.photo-remove .icon { box-sizing: content-box; padding: 5px; border-radius: 50%; background: rgb(30 20 26 / .62); }
+.photo-remove:hover .icon { background: rgb(30 20 26 / .85); }
+.photo-item button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+/* A collage: one photo large, the next two beside it */
+.photo-mosaic { display: grid; gap: 3px; margin-top: 0; aspect-ratio: 16 / 10; overflow: hidden; }
+.photo-mosaic .photo-thumb { flex: none; aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; }
+.photo-mosaic.n2 { grid-template-columns: 1fr 1fr; }
+.photo-mosaic.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.photo-mosaic.n3 > :first-child { grid-row: 1 / 3; }
+
+/* Photos shown large (PhotoLightbox): on a dark backdrop, like any photo viewer */
+.lightbox { background: rgb(18 12 16 / .96); color: #fff; animation: fade .2s ease-out; }
+.lightbox-track { position: absolute; inset: 0; display: flex; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.lightbox-track::-webkit-scrollbar { display: none; }
+.lightbox-slide { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; padding: 68px 16px 24px; scroll-snap-align: center; scroll-snap-stop: always; }
+.lightbox-slide img { display: block; max-width: 100%; max-height: 100%; border-radius: 10px; background: center / cover no-repeat; box-shadow: 0 30px 80px rgb(0 0 0 / .5); user-select: none; }
+/* With the photo's size known, its box is the size it will show at, before it loads (the preview fills it) */
+.lightbox-slide img.sized {
+  max-height: none; height: auto; aspect-ratio: var(--ratio);
+  width: min(100%, calc((100vh - 92px) * var(--ratio)));
+  width: min(100%, calc((100dvh - 92px) * var(--ratio)));
+}
+.lightbox-bar {
+  position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; align-items: center; gap: 12px;
+  padding: 12px 16px; background: linear-gradient(rgb(0 0 0 / .55), transparent); pointer-events: none;
+}
+.lightbox-bar > * { pointer-events: auto; }
+.lightbox-count { font-size: .85rem; opacity: .8; direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+.lightbox-caption { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lightbox-close { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / .16); color: #fff; cursor: pointer; }
+.lightbox-close:hover { background: rgb(255 255 255 / .28); }
+
+/* Previous / next over a row of photos (SlideArrows): the page is RTL, so "next" is on the left */
+.slide-arrow {
+  position: absolute; top: calc(50% - 18px); z-index: 2; display: grid; place-items: center;
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; cursor: pointer;
+  background: rgb(255 255 255 / .92); color: var(--ink); box-shadow: 0 2px 10px rgb(0 0 0 / .18);
+  transition: transform .2s, background .2s, opacity .2s;
+}
+.slide-arrow:hover { background: #fff; transform: scale(1.06); }
+.slide-arrow.at-end { opacity: 0; cursor: default; }
+.slide-arrow-prev { right: 10px; }
+.slide-arrow-next { left: 10px; }
+.lightbox .slide-arrow { top: calc(50% - 22px); width: 44px; height: 44px; }
+
+/* ---------- Photo import ---------- */
+.import-pick, .import-progress { display: flex; flex-direction: column; gap: 14px; text-align: center; }
+.import-icon { align-self: center; }
+.import-icon.done { background: #e0f3ec; color: var(--success); }
+.import-pick .em, .import-progress .em { font-size: 2.2rem; }
+.import-pick h2, .import-progress h2 { margin: 0; font-size: 1.35rem; font-weight: 800; }
+.import-pick p, .import-progress p { margin: 0; }
+.import-pick .check { justify-content: center; }
+.import-ai .muted { max-width: 44ch; margin: 6px auto 0; font-size: .84rem; }
+.import-progress progress { width: 100%; height: 6px; accent-color: var(--rose); }
+.import-summary { margin: 0 0 16px; }
+.moment-draft { display: flex; flex-direction: column; gap: 12px; }
+.moment-draft .photo-thumbs { margin-top: 0; }
+.moment-draft .field { margin: 0; }
+.moment-draft.excluded { opacity: .5; }
+/* Stays in view above the bottom bar while scrolling through the moments */
+.import-actions { position: sticky; bottom: 68px; display: flex; flex-direction: column; gap: 8px; padding: 14px 0; margin-top: 8px; background: linear-gradient(to top, var(--bg) 70%, transparent); }
+/* Faces found in an import: tap to choose who the couple is */
+.couple-picker { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+.couple-picker .face { display: flex; flex-direction: column; align-items: center; gap: 5px; border: 0; background: none; cursor: pointer; font: inherit; font-size: .72rem; color: var(--ink-3); }
+.couple-picker .face img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid transparent; opacity: .45; transition: opacity .2s, border-color .2s, box-shadow .2s; }
+.couple-picker .face.on img { border-color: var(--rose); opacity: 1; box-shadow: 0 0 0 4px var(--rose-soft); }
+.couple-picker .face.on { color: var(--link); }
+.couple-filter { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; text-align: center; }
+/* Folder picking needs a computer: hidden on touch devices (phones and tablets can't choose a folder) */
+@media (pointer: coarse) { .computer-only { display: none; } }

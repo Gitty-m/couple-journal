@@ -1,0 +1,18 @@
+/* The design system, in the order the rules win: what comes later is stronger. A new file goes above tints.css. */
+@import './tokens.css';      /* colors, shadows, sizes */
+@import './base.css';        /* the page, the layout, titles */
+@import './controls.css';    /* buttons, cards and lists, tabs, forms */
+@import './dialogs.css';
+@import './navigation.css';  /* bottom bar, journal switch, the community's links (the sidebar is in wide.css) */
+@import './home.css';        /* the mosaic, the strip, the chat */
+@import './places.css';
+@import './events.css';
+@import './memories.css';
+@import './photos.css';      /* in a form, shown large, and the import */
+@import './pages.css';       /* small screens: trash, ideas, "אנחנו", sign in */
+@import './social.css';
+@import './stories.css';
+@import './calendar.css';
+@import './tints.css';       /* icon tiles, after the components */
+@import './wide.css';        /* tablets and computers */
+@import './touch.css';       /* fingers, and reduced motion */

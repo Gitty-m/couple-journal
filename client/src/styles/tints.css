@@ -1,0 +1,6 @@
+/* ---------- Tinted icon tiles (after the components, so they win over a row's plain badge) ---------- */
+.g-rose { background: var(--rose-soft); color: var(--rose); }
+.g-amber { background: #fdf0dc; color: #ad5f0b; }
+.g-violet { background: var(--violet-soft); color: var(--violet); }
+.g-mint { background: #e0f3ec; color: #17806f; }
+.g-sky { background: #e3eefa; color: #2f68ad; }

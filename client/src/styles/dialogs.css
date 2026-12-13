@@ -1,0 +1,49 @@
+/* ---------- Modal (a sheet on phones), toast, loading ---------- */
+/* Everything that covers the page is a <dialog> (useDialog): the whole screen, without the browser's own box */
+.modal, .lightbox, .story-viewer {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden;
+}
+dialog::backdrop { background: none; }
+.modal { display: grid; align-items: end; justify-items: center; }
+.modal-backdrop { position: absolute; inset: 0; background: rgb(43 30 38 / .42); animation: fade .25s ease-out; }
+.modal-card {
+  position: relative; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto;
+  padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
+  background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lg);
+  animation: sheet-up .35s var(--ease);
+}
+.modal-card::before {
+  content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 4px; border-radius: 4px;
+  background: var(--line-2); transform: translateX(-50%);
+}
+.modal-x { position: absolute; top: 16px; left: 14px; }
+.modal h2 { margin: 2px 0 20px; padding-inline-end: 40px; font-size: 1.4rem; font-weight: 800; letter-spacing: -.01em; }
+.modal h2:focus { outline: none; } /* the focus starts here, and it isn't a control */
+/* A question (useConfirm): a small card in the middle, on phones too */
+.confirm { align-items: center; padding: 20px; }
+.confirm .modal-card { max-width: 400px; padding: 26px 22px 22px; border-radius: var(--radius-lg); }
+.confirm .modal-card::before { display: none; }
+.confirm h2 { margin: 0; padding: 0; font-size: 1.2rem; }
+.confirm-body { margin: 8px 0 0; color: var(--ink-2); line-height: 1.5; }
+.confirm-actions { display: flex; gap: 10px; margin-top: 22px; }
+.confirm-actions .btn { flex: 1; padding-inline: 12px; }
+@keyframes sheet-up { from { transform: translateY(60px); opacity: 0; } }
+@keyframes fade { from { opacity: 0; } }
+
+.toast {
+  position: fixed; inset: auto auto calc(84px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); z-index: 60;
+  margin: 0; border: 0; overflow: visible; /* it's a popover, and browsers give those a box of their own */
+  display: inline-flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px);
+  padding: 12px 22px; border-radius: 999px; background: #2b2329; color: #fff;
+  font-size: .9rem; font-weight: 500; box-shadow: var(--shadow-lg); animation: toast-in .35s var(--ease);
+}
+.toast-action {
+  margin-block: -4px; margin-inline-end: -10px; padding: 4px 10px; border: 0; border-radius: 999px;
+  background: none; color: #ffc2d4; font: inherit; font-weight: 700; cursor: pointer;
+}
+.toast-action:hover { background: rgb(255 255 255 / .12); }
+@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
+
+.loading-screen { min-height: 100vh; display: grid; place-items: center; }
+.loading-screen .pulse { animation: beat 1.8s ease-in-out infinite; }

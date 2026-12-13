@@ -1,0 +1,60 @@
+/* =====================================================================
+ * יומן זוגי: the design system, "Warm Morning"
+ * A light, calm social-network look: a warm cream page, white cards with soft shadows, photos front and center,
+ * and gentle rose and violet for what matters. Heebo throughout, heavy for titles and numbers.
+ * One light theme for everyone. Phone styles are the default; tablet (768px+) and desktop (1024px+) at the bottom.
+ * ===================================================================== */
+
+:root {
+  color-scheme: light;
+  --font-ui: 'Heebo Variable', 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* The page and its cards */
+  --bg: #f6f2ee;                        /* warm cream */
+  --surface: #fff;                      /* cards, bars, sheets */
+  --bg-2: rgb(60 38 50 / .05);          /* a quiet fill on any surface: hovers, tracks, placeholders */
+  --raised: #fff;                       /* a control lifted from its track (the active tab) */
+  --solid: #fff;                        /* rings around avatars and badges */
+  --ink: #2b2329;
+  --ink-2: #5c5259;
+  --ink-3: #766b73;
+  --line: #ebe4dd;
+  --line-2: #ddd3ca;
+
+  /* Accents: rose, and violet beside it */
+  --rose: #c8406c;
+  --rose-strong: #ad3059;
+  --rose-soft: #fcebf0;
+  --violet: #7153c4;
+  --violet-soft: #f0ebfb;
+  --grad: linear-gradient(135deg, #e0628c, #9a64d6);   /* small marks only: the logo, story rings, a memory without photos */
+  --accent: var(--rose);
+  --accent-ink: #a8335a;
+  --link: var(--accent-ink); /* text in the accent's color; --accent itself is for icons and fills */
+  --gold: #ad5f0b;
+  --gold-soft: #fdf1df;
+
+  --success: #1d8463;
+  --danger: #c13a4c;
+  --danger-soft: #fdecee;
+
+  /* Each event type has a tone: its color (dots, icons, text) and a tint of it (tiles, badges) */
+  --tone-anniversary: #c4386a;
+  --tone-birthday: #ad5f0b;
+  --tone-met: #7153c4;
+  --tone-date: #b23e8e;
+  --tone-trip: #17806f;
+  --tone-other: #646a80;
+
+  --radius-md: 12px;
+  --radius: 18px;
+  --radius-lg: 24px;
+
+  --shadow-xs: 0 1px 2px rgb(60 38 50 / .05);
+  --shadow-sm: 0 1px 2px rgb(60 38 50 / .04), 0 4px 16px -8px rgb(60 38 50 / .1);
+  --shadow-md: 0 2px 6px rgb(60 38 50 / .05), 0 14px 30px -14px rgb(60 38 50 / .18);
+  --shadow-lg: 0 24px 60px -18px rgb(60 38 50 / .3);
+  --ring: 0 0 0 4px rgb(200 64 108 / .15);
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --hit: 44px; /* the least a finger needs (see "Touch" at the end) */
+}
