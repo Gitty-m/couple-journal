@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { addDays, parseIsoDate, toIsoDate } from './dates.js';
-import { milestoneLabel, milestonesFor } from './milestones.js';
+import { closeMilestone, memoryMilestones, milestoneLabel, milestonesFor, wayBehind } from './milestones.js';
 
 const TODAY = parseIsoDate('2026-12-13');
 const ago = (days) => toIsoDate(addDays(TODAY, -days));
@@ -55,5 +55,61 @@ describe('milestones', () => {
       { kind: 'years', value: 7 },
     ].map(milestoneLabel);
     expect(labels).toEqual(['1,000 ימים ביחד', 'שנה ביחד', 'שנתיים ביחד', '7 שנים ביחד']);
+  });
+});
+
+describe('on the home page', () => {
+  const announced = (start, today = TODAY) => closeMilestone(start, today)?.value ?? null;
+
+  test('from two weeks before to the day itself', () => {
+    expect(announced(ago(990))).toBe(1000);
+    expect(announced(ago(986))).toBe(1000);
+    expect(announced(ago(985))).toBe(null);
+    expect(announced(ago(1000))).toBe(1000);
+    expect(announced(ago(1001))).toBe(null);
+    expect(announced('2021-12-20')).toBe(5); // An anniversary
+  });
+
+  test('nothing before a couple got together', () => {
+    expect(announced('2027-01-10')).toBe(null);
+  });
+});
+
+describe("the journal's own milestones", () => {
+  /** As the server lists them: newest first. One a day, the last on `last`. */
+  const memories = (count, last = '2026-12-01') =>
+    Array.from({ length: count }, (_, i) => {
+      const date = toIsoDate(addDays(parseIsoDate(last), -i));
+      return { id: `m${count - i}`, date };
+    });
+  const found = (list) => memoryMilestones(list).map((m) => [milestoneLabel(m), m.memory.id]);
+
+  test('the first memory, and every hundredth', () => {
+    expect(found([])).toEqual([]);
+    expect(found(memories(1))).toEqual([['החוויה הראשונה ביומן', 'm1']]);
+    expect(found(memories(99))).toHaveLength(1);
+    expect(found(memories(230))).toEqual([
+      ['החוויה הראשונה ביומן', 'm1'],
+      ['החוויה ה־100', 'm100'],
+      ['החוויה ה־200', 'm200'],
+    ]);
+    expect(milestoneLabel({ kind: 'memories', value: 1000 })).toBe('החוויה ה־1,000');
+  });
+
+  test('of several on the same day, the first is the one added first', () => {
+    const sameDay = ['b', 'a'].map((id) => ({ id, date: '2026-12-01' }));
+    expect(found(sameDay)).toEqual([['החוויה הראשונה ביומן', 'a']]);
+  });
+
+  test('both kinds together, newest first, and the first memory even when others push it out', () => {
+    const way = (start, list) => wayBehind(start, list, { count: 4, today: TODAY }).map(milestoneLabel);
+    const years = ['7 שנים ביחד', '2,500 ימים ביחד', '6 שנים ביחד', '2,000 ימים ביחד'];
+    expect(way('2019-06-14', [])).toEqual(years);
+    expect(way('2019-06-14', memories(1, '2019-07-01'))).toEqual([...years, 'החוויה הראשונה ביומן']);
+    expect(way('2019-06-14', memories(1))).toEqual(['החוויה הראשונה ביומן', ...years.slice(0, 3)]);
+    // From before they were together, or with no date at all
+    expect(way('2026-12-01', memories(1, '2020-01-01'))).toEqual(['החוויה הראשונה ביומן']);
+    expect(way(null, memories(1))).toEqual(['החוויה הראשונה ביומן']);
+    expect(way(null, [])).toEqual([]);
   });
 });

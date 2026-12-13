@@ -3,6 +3,9 @@ import { addDays, addMonths, daysBetween, parseIsoDate, startOfToday } from './d
 /** Days together worth marking: these, then every 500. */
 const FIRST_DAY_COUNTS = [100, 200, 300, 500];
 const DAYS_STEP = 500;
+/** How many days ahead the home page starts talking about a milestone. */
+const ANNOUNCED_DAYS = 14;
+const MEMORIES_STEP = 100;
 
 /** Every milestone up to the first one after `totalDays`. */
 function dayCounts(totalDays) {
@@ -39,8 +42,37 @@ export function milestonesFor(startIso, today = startOfToday()) {
   };
 }
 
-/** "1,000 ימים ביחד", "שנה ביחד", "שנתיים ביחד", "5 שנים ביחד" */
+/** The next milestone, when it's close enough to announce: from two weeks before it to the day itself. */
+export function closeMilestone(startIso, today = startOfToday()) {
+  const { next } = milestonesFor(startIso, today);
+  return next && next.daysLeft <= ANNOUNCED_DAYS ? next : null;
+}
+
+/**
+ * The journal's own milestones: its first memory by date, and every hundredth. Each is
+ * { kind: 'memories', value, date, memory }, oldest first. `memories`: in the journal's order, newest first.
+ */
+export function memoryMilestones(memories) {
+  const oldestFirst = [...memories].reverse().sort((a, b) => a.date.localeCompare(b.date));
+  return oldestFirst
+    .map((memory, i) => ({ kind: 'memories', value: i + 1, date: parseIsoDate(memory.date), memory }))
+    .filter(({ value }) => value === 1 || value % MEMORIES_STEP === 0);
+}
+
+/**
+ * The last `count` milestones of both kinds, newest first. The first memory is always among them, as one more
+ * when newer ones pushed it out.
+ */
+export function wayBehind(startIso, memories, { count, today = startOfToday() }) {
+  const past = startIso ? milestonesFor(startIso, today).past : [];
+  const all = [...past, ...memoryMilestones(memories)].sort((a, b) => b.date - a.date);
+  const isFirstMemory = ({ kind, value }) => kind === 'memories' && value === 1;
+  return all.filter((milestone, i) => i < count || isFirstMemory(milestone));
+}
+
+/** "1,000 ימים ביחד", "שנה ביחד", "שנתיים ביחד", "5 שנים ביחד", "החוויה הראשונה ביומן", "החוויה ה־100" */
 export function milestoneLabel({ kind, value }) {
+  if (kind === 'memories') return value === 1 ? 'החוויה הראשונה ביומן' : `החוויה ה־${value.toLocaleString('he-IL')}`;
   if (kind === 'days') return `${value.toLocaleString('he-IL')} ימים ביחד`;
   if (value === 1) return 'שנה ביחד';
   if (value === 2) return 'שנתיים ביחד';

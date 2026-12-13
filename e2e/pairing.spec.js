@@ -50,7 +50,7 @@ test('"us": the time together, what is next and the numbers; disconnecting is on
 }) => {
   const { noa, yoav, spaceId } = couple;
   await client.createMemoryWithPhoto(noa, spaceId, { title: 'טיול', latitude: 32.8, longitude: 35.5 });
-  await client.createMemory(yoav, spaceId, { title: 'ערב' });
+  await client.createMemory(yoav, spaceId, { title: 'ערב', date: day(-989) });
   await client.createMemory(noa, noa.spaceId, { title: 'רק שלי' });
   await client.ok(noa.cookie, 'PATCH', '/couple', { relationshipStart: day(-990) });
 
@@ -60,7 +60,8 @@ test('"us": the time together, what is next and the numbers; disconnecting is on
   await expect(page.locator('.couple-time dd')).toHaveText(['2', /^\d+$/, /^\d+$/]);
   await expect(page.getByText('990 ימים בסך הכול')).toBeVisible();
   await expect(page.locator('.row', { hasText: '1,000 ימים ביחד' })).toContainText('בעוד 10 ימים');
-  await expect(page.locator('.list .row')).toHaveText([/^שנתיים ביחד/, /^500 ימים/, /^שנה ביחד/, /^300 ימים/]);
+  const way = [/^שנתיים ביחד/, /^500 ימים/, /^שנה ביחד/, /^300 ימים/, /^החוויה הראשונה ביומן/];
+  await expect(page.locator('.list .row')).toHaveText(way);
   await expect(page.locator('.couple-numbers dd')).toHaveText(['2', '1', '1']);
   await expect(page.getByText('ניתוק')).toHaveCount(0);
 

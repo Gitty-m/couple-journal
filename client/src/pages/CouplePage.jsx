@@ -1,5 +1,8 @@
 import { useSearchParams } from 'react-router-dom';
+import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
+import { useAppLayout } from '../hooks/useAppLayout.js';
+import { useAsyncData } from '../hooks/useAsyncData.js';
 import CoupleCard from '../features/couple/CoupleCard.jsx';
 import CoupleNumbers from '../features/couple/CoupleNumbers.jsx';
 import InviteCode from '../features/couple/InviteCode.jsx';
@@ -12,23 +15,11 @@ import PageHeader from '../components/common/PageHeader.jsx';
  * invite code, or join with one (also reached via /couple?code=...).
  */
 export default function CouplePage() {
-  const { coupleSpace, relationshipStart } = useSpace();
+  const { coupleSpace } = useSpace();
   const [params] = useSearchParams();
   const code = params.get('code') ?? '';
 
-  if (coupleSpace) {
-    return (
-      <>
-        <PageHeader title="אנחנו" backTo="/more" />
-        <div className="narrow">
-          <CoupleCard />
-          {relationshipStart && <Milestones start={relationshipStart} />}
-          <CoupleNumbers />
-          <p className="muted small-note">שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.</p>
-        </div>
-      </>
-    );
-  }
+  if (coupleSpace) return <Us />;
 
   const invite = (
     <section key="invite">
@@ -51,6 +42,27 @@ export default function CouplePage() {
     <>
       <PageHeader title="בן/בת הזוג" backTo="/more" />
       <div className="columns">{code ? [join, invite] : [invite, join]}</div>
+    </>
+  );
+}
+
+/** From the personal journal too, everything here is of both: the memories are the couple journal's. */
+function Us() {
+  const { dataVersion } = useAppLayout();
+  const { coupleSpace, relationshipStart } = useSpace();
+  const { data: memories } = useAsyncData(() => memoriesApi.list(coupleSpace.id), [coupleSpace.id], {
+    version: dataVersion,
+  });
+
+  return (
+    <>
+      <PageHeader title="אנחנו" backTo="/more" />
+      <div className="narrow">
+        <CoupleCard />
+        <Milestones start={relationshipStart} memories={memories} />
+        {memories && <CoupleNumbers memories={memories} />}
+        <p className="muted small-note">שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.</p>
+      </div>
     </>
   );
 }

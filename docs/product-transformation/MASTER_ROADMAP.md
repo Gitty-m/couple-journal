@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `LOOP-002` · Relationship milestones |
+| **Next task** | `LOOP-007` · Hebrew calendar |
 | **Why first** | First `READY` task left in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A milestone that is close is announced on the home page |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-002](OPUS_EXECUTION_PLAN.md#loop-002) |
-| **Then** | The rest of line 12 of the execution order, from `LOOP-007` |
+| **Expected impact** | Hebrew dates, holidays, and events that return on their Hebrew date |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-007](OPUS_EXECUTION_PLAN.md#loop-007) |
+| **Then** | The rest of line 12 of the execution order, from `COM-001` |
 
 ## Owner decisions
 
@@ -133,7 +133,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
 | LOOP-001 | "היום לפני…" strip | Product | High | DONE | MEM-002, DEC-002 |
-| LOOP-002 | Relationship milestones | Product | Medium | READY | UX-002, LOOP-001 |
+| LOOP-002 | Relationship milestones | Product | Medium | DONE | UX-002, LOOP-001 |
 | LOOP-003 | "איך היה?" after an event | Product | High | DONE | MEM-001, LOOP-001, DEC-002 |
 | LOOP-004 | Ideas become a wishlist: planned, done | Product | Medium | BACKLOG | LOOP-003 |
 | LOOP-005 | Email reminders for events | Backend | High | BACKLOG | ACC-001 |
@@ -439,7 +439,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### LOOP-002 · Relationship milestones
 - **Objective:** Upcoming and past milestones (day counts, anniversaries, firsts) on "אנחנו" and in the strip. · **Spec:** [EXECUTION_PLAN § LOOP-002](OPUS_EXECUTION_PLAN.md#loop-002)
 - **Affected (expected):** `utils/milestones.js` from `UX-002` · **Acceptance (draft):** Pure functions with unit tests; no stored data.
-- **Verification (draft):** Unit tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification (draft):** Unit tests. · **Notes:** — · **Evidence:** 5 unit tests and a browser test; [reports/LOOP-002.md](reports/LOOP-002.md) · **Blockers:** —
 
 #### LOOP-003 · "איך היה?" after an event
 - **Objective:** A past date or trip without a memory offers to capture one, prefilled, and links the two. · **Spec:** [EXECUTION_PLAN § LOOP-003](OPUS_EXECUTION_PLAN.md#loop-003)

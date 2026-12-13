@@ -113,3 +113,30 @@ test('a date that has just passed asks how it was, and becomes a memory; "not th
     await expect(person.locator('.today-strip')).toHaveCount(0);
   }
 });
+
+test('a milestone that is close is announced, and "us" remembers the first memory', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const memory = await client.createMemory(couple.yoav, couple.spaceId, { title: 'הפיקניק הראשון' }); // 1 May 2025
+  const strip = page.locator('.today-strip');
+
+  // Together since 14 June 2019: 2,500 days on 18 April 2026
+  await page.clock.setFixedTime('2026-04-08T09:00:00Z');
+  await page.goto('/');
+  await expect(strip).toContainText('2,500 ימים ביחד');
+  await expect(strip).toContainText('בעוד 10 ימים');
+  await page.clock.setFixedTime('2026-05-01T09:00:00Z');
+  await page.reload();
+  await expect(strip).toContainText('היום לפני שנה');
+
+  await page.clock.setFixedTime('2026-04-18T09:00:00Z');
+  await page.reload();
+  await expect(strip).toContainText('היום!');
+  await strip.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'אנחנו' })).toBeVisible();
+  await page.getByRole('link', { name: /החוויה הראשונה ביומן/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/memories/${memory.id}$`));
+  await expect(page.getByRole('heading', { level: 1, name: 'הפיקניק הראשון' })).toBeVisible();
+});

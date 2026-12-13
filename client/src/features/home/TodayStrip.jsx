@@ -5,20 +5,30 @@ import { getEventType, toneOf } from '../../constants/eventTypes.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAppLayout } from '../../hooks/useAppLayout.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
+import { closeMilestone } from '../../utils/milestones.js';
 import { agoLabel, eventToRecap, memoryOfTheDay } from '../../utils/onThisDay.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
+import NextMilestone from '../couple/NextMilestone.jsx';
 
 /**
  * One slim row on the home page, with the first of these that there is: "איך היה?" about a date that has just passed,
- * or a memory from this day in the past. Nothing on a day without either.
+ * a memory from this day in the past, or in the couple's journal a milestone that is close. Nothing on other days.
  */
 export default function TodayStrip({ events, memories }) {
+  const { isShared, relationshipStart } = useSpace();
   if (!events || !memories) return null; // Until both are here, what comes first isn't known
   const event = eventToRecap(events, memories);
   if (event) return <EventRecap key={event.id} event={event} />;
   const found = memoryOfTheDay(memories);
-  return found && <MemoryOfTheDay {...found} />;
+  if (found) return <MemoryOfTheDay {...found} />;
+  const milestone = isShared && relationshipStart && closeMilestone(relationshipStart);
+  if (!milestone) return null;
+  return (
+    <Link to="/couple" className="row today-strip">
+      <NextMilestone milestone={milestone} />
+    </Link>
+  );
 }
 
 function EventRecap({ event }) {
