@@ -1,0 +1,44 @@
+# Every push and pull request is checked the way it is before a commit: see "בדיקות" in README.md.
+# The owner's real journal runs the last commit on main, so a red run means: don't restart it yet.
+name: CI
+
+on:
+  push:
+    # Text alone can't break the app, and a private repository has a monthly allowance of minutes.
+    paths-ignore: ['docs/**', '**.md']
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces a run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
+          retention-days: 7

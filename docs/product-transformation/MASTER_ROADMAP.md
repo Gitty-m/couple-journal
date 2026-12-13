@@ -78,7 +78,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 |---|---|---|---|---|---|
 | QA-001 | API test harness and baseline API tests | Testing | Critical | DONE | — |
 | QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | DONE | QA-001 |
-| QA-003 | CI workflow | Infrastructure | High | READY | QA-001, QA-002, QA-004 |
+| QA-003 | CI workflow | Infrastructure | High | IN_REVIEW | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | DONE | — |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
@@ -172,7 +172,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** GitHub Actions runs lint, format check, API tests, build and e2e smoke on every push and pull request.
 - **Spec:** [§ QA-003](OPUS_EXECUTION_PLAN.md#qa-003) · **Affected:** new `.github/workflows/ci.yml`
 - **Acceptance (summary):** A green run on `main`; a deliberately failing test turns it red.
-- **Verification:** Link to the workflow run. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification:** Link to the workflow run. · **Notes:** — · **Evidence:** [reports/QA-003.md](reports/QA-003.md) · **Blockers:** Someone signed in to GitHub looks at the first run.
 
 #### QA-004 · ESLint and Prettier tooling
 - **Objective:** Install and configure ESLint (flat config) and Prettier so the existing `.prettierrc` and `eslint-disable` comments mean something; add `lint` and `format:check` scripts.
