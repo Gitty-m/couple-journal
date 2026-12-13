@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `FND-005` · Accept the user's local "today" in past-date validation |
+| **Next task** | `LOOP-001` · "היום לפני…" strip |
 | **Why first** | First `READY` task left in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Today's date is accepted right after midnight too |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-005](OPUS_EXECUTION_PLAN.md#fnd-005) |
-| **Then** | Line 12 of the execution order, from `LOOP-001` |
+| **Expected impact** | The home page brings back a memory from the same day in other years |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-001](OPUS_EXECUTION_PLAN.md#loop-001) |
+| **Then** | The rest of line 12 of the execution order, from `LOOP-003` |
 
 ## Owner decisions
 
@@ -94,7 +94,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | FND-002 | Session-expired flow | Frontend | High | DONE | QA-002 |
 | FND-003 | App error boundary | Frontend | High | DONE | — |
 | FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | DONE | QA-002, MEM-002 |
-| FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | READY | QA-001 |
+| FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | DONE | QA-001 |
 | FND-006 | Saves at the same moment wait for each other instead of failing | Backend | Critical | DONE | OPS-002 |
 | PERF-001 | Compress responses, cache hashed assets, add Permissions-Policy | Performance | High | DONE | QA-001 |
 | PERF-002 | Route-level code splitting | Performance | Medium | BACKLOG | QA-002 |
@@ -253,7 +253,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** `pastIsoDate` allows a date up to one day ahead of the server's UTC date.
 - **Spec:** [§ FND-005](OPUS_EXECUTION_PLAN.md#fnd-005) · **Affected:** `validators/common.js`
 - **Acceptance (summary):** With the clock at 23:30 UTC, tomorrow's UTC date is accepted and the day after is rejected.
-- **Verification:** Unit test with a fake clock. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification:** Unit test with a fake clock. · **Notes:** — · **Evidence:** 3 unit tests; [reports/FND-005.md](reports/FND-005.md) · **Blockers:** —
 
 #### FND-006 · Saves at the same moment wait for each other instead of failing
 - **Objective:** Two people saving at once never get a server error. Found by the first run of `QA-002`: pairing answered 500 (`SQLITE_BUSY`) while someone else signed up.

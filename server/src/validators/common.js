@@ -20,9 +20,14 @@ export const optionalText = (max) =>
     .nullable()
     .optional();
 
-/** A date that isn't in the future (YYYY-MM-DD). */
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * A date that isn't in the future (YYYY-MM-DD). One day of grace: after midnight in Israel it's already tomorrow,
+ * while the server's clock, in UTC, still says today.
+ */
 export const pastIsoDate = isoDate.refine(
-  (v) => v <= new Date().toISOString().slice(0, 10),
+  (v) => v <= new Date(Date.now() + DAY_MS).toISOString().slice(0, 10),
   'התאריך לא יכול להיות בעתיד',
 );
 
