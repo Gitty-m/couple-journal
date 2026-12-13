@@ -38,6 +38,22 @@ async function destroyAll(photos) {
   await photoStorage.removeAll(ids);
 }
 
+/** Checks one stored photo, and (with `write`) stores it clean and fills in the room it takes. */
+async function cleanOne(photo, write) {
+  const wasMeasured = photo.bytes !== null;
+  const [full, thumb] = await Promise.all(['full', 'thumb'].map((size) => photoStorage.read(photo.id, size)));
+  if (await imageService.isClean({ full, thumb })) {
+    if (write && !wasMeasured) await photo.update({ bytes: full.length + thumb.length });
+    return { wasClean: true, wasMeasured };
+  }
+  const image = await imageService.process(full);
+  if (write) {
+    await photoStorage.save(photo.id, image);
+    await photo.update({ width: image.width, height: image.height, bytes: image.full.length + image.thumb.length });
+  }
+  return { wasClean: false, wasMeasured };
+}
+
 export const photoService = {
   /**
    * Stores an uploaded image in the space, cleaned (imageService). `meta` says when and where it was taken.
@@ -172,25 +188,9 @@ export const photoService = {
     const result = { cleaned: 0, unchanged: 0, unmeasured: 0, failed: [] };
     for (const photo of await Photo.findAll({ attributes: ['id', 'bytes'] })) {
       try {
-        const [full, thumb] = await Promise.all(['full', 'thumb'].map((size) => photoStorage.read(photo.id, size)));
-        if (await imageService.isClean({ full, thumb })) {
-          if (photo.bytes === null) {
-            if (write) await photo.update({ bytes: full.length + thumb.length });
-            result.unmeasured += 1;
-          }
-          result.unchanged += 1;
-          continue;
-        }
-        const image = await imageService.process(full);
-        if (write) {
-          await photoStorage.save(photo.id, image);
-          await photo.update({
-            width: image.width,
-            height: image.height,
-            bytes: image.full.length + image.thumb.length,
-          });
-        }
-        result.cleaned += 1;
+        const { wasClean, wasMeasured } = await cleanOne(photo, write);
+        result[wasClean ? 'unchanged' : 'cleaned'] += 1;
+        if (wasClean && !wasMeasured) result.unmeasured += 1;
       } catch {
         result.failed.push(photo.id);
       }

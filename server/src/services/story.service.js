@@ -54,6 +54,17 @@ async function destroyStories(stories) {
   await Story.destroy({ where: { id: { [Op.in]: ids } } });
 }
 
+/** What the form can't know by itself: whether this profile may share it, and that nothing is missing. */
+function checkNew(me, data, image) {
+  if (data.visibility === 'public' && me.visibility !== 'public') {
+    throw new AppError(409, 'כדי לשתף סטורי עם כולם, הפרופיל צריך להיות ציבורי', { code: 'profile_private' });
+  }
+  if (data.kind === 'photo' && !image) throw AppError.badRequest('נא לבחור תמונה');
+  if (data.visibility === 'private' && data.tagProfileIds.length > 0) {
+    throw AppError.badRequest('אפשר לתייג רק בסטורי שמשותף עם כולם');
+  }
+}
+
 /**
  * Stories: 24 hours, then gone. Kinds: a photo, text on a background, a recommendation of another profile,
  * or one of our memories. Private stories are for the space's members ("just us"); public ones reach followers.
@@ -61,13 +72,7 @@ async function destroyStories(stories) {
 export const storyService = {
   async create(viewer, space, userId, data, image) {
     const me = audienceService.actingProfile(viewer);
-    if (data.visibility === 'public' && me.visibility !== 'public') {
-      throw new AppError(409, 'כדי לשתף סטורי עם כולם, הפרופיל צריך להיות ציבורי', { code: 'profile_private' });
-    }
-    if (data.kind === 'photo' && !image) throw AppError.badRequest('נא לבחור תמונה');
-    if (data.visibility === 'private' && data.tagProfileIds.length > 0) {
-      throw AppError.badRequest('אפשר לתייג רק בסטורי שמשותף עם כולם');
-    }
+    checkNew(me, data, image);
     const { refProfile, refMemory } = await findRefs(viewer, data, space);
 
     const story = await Story.create({
@@ -142,7 +147,10 @@ export const storyService = {
       }
       groups.get(story.profileId).stories.push(dtos[i]);
     });
-    const rank = (g) => (g.profile.id === me.id ? 0 : g.isMine ? 1 : 2);
+    const rank = (g) => {
+      if (g.profile.id === me.id) return 0;
+      return g.isMine ? 1 : 2;
+    };
     return [...groups.values()]
       .map((g) => ({ ...g, hasUnseen: g.stories.some((s) => !s.seen) }))
       .sort(
