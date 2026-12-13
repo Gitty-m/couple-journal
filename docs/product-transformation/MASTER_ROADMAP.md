@@ -2,7 +2,7 @@
 
 **This file is the single source of truth** for the product transformation of יומן זוגי: which tasks exist, their priority, dependencies, order and status. Every other document in this folder supplies detail. If another document disagrees with this file about a task's status, priority or order, this file wins. If this file disagrees with the repository or test results, investigate and correct this file.
 
-- **Last updated:** 2026-11-17 (planning cycle 1, baseline commit `85d1c8e`)
+- **Last updated:** 2026-12-13 (fast-track order, see the Change log; planning cycle 1 baseline was commit `85d1c8e`)
 - **Detailed specs:** [OPUS_EXECUTION_PLAN.md](OPUS_EXECUTION_PLAN.md)
 - **How the coding agent works with this file:** [OPUS_INSTRUCTIONS.md](OPUS_INSTRUCTIONS.md)
 
@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `QA-001` · API test harness and baseline API tests |
-| **Why first** | The repository has no tests. Every later task, including the critical security fix `SEC-001`, needs a way to prove it works and that privacy rules still hold. |
+| **Next task** | `OPS-002` · SQLite durability and backups |
+| **Why first** | `SEC-001`, the critical security fix, changes the database of a real journal. A backup has to exist before that (VERIFICATION_PLAN § 3, step 6). |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A permanent safety net: about 60 API assertions that replace the ad-hoc scripts used so far |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-001](OPUS_EXECUTION_PLAN.md#qa-001) |
-| **Then** | `SEC-001` (critical), in parallel with `QA-004` and `OPS-001` |
+| **Expected impact** | The journal can be copied and restored, and reads no longer wait for writes |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § OPS-002](OPUS_EXECUTION_PLAN.md#ops-002) |
+| **Then** | `SEC-001` (critical), then the fast track below |
 
 ## Owner decisions
 
@@ -52,6 +52,8 @@ Stages overlap. A stage does not have to finish before the next one starts; depe
 
 ## Execution order for READY tasks
 
+**Fast track (since 2026-12-13).** The owner's goal is a really working, comfortable app as fast as possible, so these come first, one after the other: `OPS-002` → `SEC-001` → `PWA-001` → `FND-001` → `PERF-001` → `QA-002` → `MEM-002` → `SEC-002` → `MEM-001`. Everything else keeps the order below and waits until after them.
+
 Work top to bottom. Tasks on the same line have no dependency on each other and may run in parallel sessions.
 
 1. `QA-001`
@@ -74,7 +76,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 
 | ID | Title | Category | Priority | Status | Depends on |
 |---|---|---|---|---|---|
-| QA-001 | API test harness and baseline API tests | Testing | Critical | READY | — |
+| QA-001 | API test harness and baseline API tests | Testing | Critical | DONE | — |
 | QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | READY | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | READY | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | READY | — |
@@ -85,6 +87,8 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | READY | QA-001 |
 | SEC-005 | AI notice and per-import consent | Security | Medium | READY | QA-002 |
 | SEC-006 | Privacy policy and terms pages | Product | Medium | BACKLOG | — |
+| SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
+| SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
 | FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | READY | QA-001 |
 | FND-002 | Session-expired flow | Frontend | High | READY | QA-002 |
 | FND-003 | App error boundary | Frontend | High | READY | — |
@@ -154,7 +158,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Spec:** [§ QA-001](OPUS_EXECUTION_PLAN.md#qa-001) · **Affected:** `server/package.json`, new `server/test/**`, root `package.json` scripts
 - **Acceptance (summary):** `npm test` passes locally with at least 60 assertions; tests never touch `server/.env`, `server/data` or the network.
 - **Verification:** `npm test`; run twice in a row; run with the dev server up.
-- **Notes:** Source of cases: [reference/BEHAVIOR_INVENTORY.md](reference/BEHAVIOR_INVENTORY.md). The development checks it was recovered from sat in a temp folder; the system's temp cleanup has already deleted 7 of the 14 suites (found 2026-11-17), so nothing durable protects these behaviors today. · **Evidence:** — · **Blockers:** —
+- **Notes:** Source of cases: [reference/BEHAVIOR_INVENTORY.md](reference/BEHAVIOR_INVENTORY.md). The development checks it was recovered from sat in a temp folder; the system's temp cleanup has already deleted 7 of the 14 suites (found 2026-11-17), so nothing durable protects these behaviors today. · **Evidence:** `b8dc36b`, 81 API tests and 20 unit tests pass; [reports/QA-001.md](reports/QA-001.md) · **Blockers:** —
 
 #### QA-002 · End-to-end harness (Playwright) and smoke flows
 - **Objective:** Playwright with Chromium, WebKit and Firefox projects at 390px and 1440px, and smoke flows for sign-up, pairing, events, memories, sharing, the home map and navigation.
@@ -204,6 +208,17 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Spec:** [§ SEC-004](OPUS_EXECUTION_PLAN.md#sec-004) · **Affected:** `auth.validator.js`, `auth.service.js`, sign-up form hint
 - **Acceptance (summary):** 7 characters rejected on sign-up; existing 6-character passwords still log in.
 - **Verification:** API tests. · **Notes:** Finding S12. · **Evidence:** — · **Blockers:** —
+
+#### SEC-007 · Non-breaking security updates of dependencies
+- **Objective:** Install the fixes `npm audit` offers within the current version ranges: body-parser, react-router, react-router-dom.
+- **Spec:** none needed · **Affected:** `package-lock.json`
+- **Acceptance (summary):** `npm audit` no longer lists them; tests and build pass.
+- **Verification:** `npm test`, `npm run build`, `npm audit`. · **Notes:** Added 2026-12-13. · **Evidence:** [reports/SEC-007.md](reports/SEC-007.md) · **Blockers:** —
+
+#### SEC-008 · Major dependency updates that fix known vulnerabilities
+- **Objective:** Move zod to 4.6.6 or later and tar to 8.0.2 or later (it comes with sqlite3), and get rid of the old uuid that sequelize 6 brings. · **Spec:** not written.
+- **Affected (expected):** every validator, `server/package.json` · **Acceptance (draft):** `npm audit` is clean; validation messages stay in Hebrew.
+- **Verification (draft):** The API suite. · **Notes:** Added 2026-12-13. The zod advisory is about memory use on oversized limited collections; the 100 kB JSON body limit reduces it. tar only unpacks the sqlite3 binary during `npm install`, never while the app runs. The uuid one needs a `buf` argument that the app never passes. · **Evidence:** — · **Blockers:** —
 
 #### FND-001 · Keep the last good data when a refresh fails
 - **Objective:** A failed background reload keeps what is on screen and shows a slim "no connection" bar.
@@ -531,4 +546,6 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
+| 2026-12-13 | Added `SEC-007` (done) and `SEC-008` (backlog). | `npm audit` lists 7 vulnerable packages. 3 are fixed without a breaking change; tar, zod, and sequelize with its uuid need major versions. |
 | 2026-11-17 | Initial registry: 67 tasks (27 `READY`, 40 `BACKLOG`), 1 cancelled ID, 7 open owner decisions. | Planning cycle 1 |
