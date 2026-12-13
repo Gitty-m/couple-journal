@@ -109,7 +109,7 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 | `JWT_SECRET` | מחרוזת סודית לחתימת ההתחברות. חובה בפרודקשן (`npm run home` יוצר אחת אם חסרה) |
 | `HOST` | מי יכול לפנות לשרת ישירות. ברירת המחדל `127.0.0.1`: רק המחשב הזה |
 | `GOOGLE_CLIENT_ID` | מפעיל התחברות עם Google. ריק = אין כפתור Google |
-| `ANTHROPIC_API_KEY` | אופציונלי: Claude נותן שם ותיאור לכל רגע בייבוא תמונות. ריק = שמות לפי מקום ותאריך |
+| `ANTHROPIC_API_KEY` | אופציונלי: Claude נותן שם ותיאור לכל רגע בייבוא תמונות, רק אם מסמנים זאת בייבוא עצמו. ריק = שמות לפי מקום ותאריך |
 | `AI_MODEL` | המודל של Claude (ברירת מחדל: `claude-opus-5-5`) |
 | `GEOCODING` | `off` מכבה את שמות המקומות (OpenStreetMap) |
 | `MAP_TILES` | `off` מכבה את אריחי המפה בעמוד הבית (התמונות נשארות על רקע פשוט). `MAP_TILES_URL` לשרת אריחים אחר, `MAP_TILES_DIR` לתיקייה שבה הם נשמרים (ברירת מחדל: `data/tiles`) |

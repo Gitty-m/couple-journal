@@ -49,3 +49,37 @@ test('when there is no room left, the import says so and goes on with what was u
   const [memory] = await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`);
   expect(memory.photos).toHaveLength(2);
 });
+
+test('AI is offered only when there is one, starts off, and the choice is remembered and sent', async ({
+  page,
+  couple,
+}) => {
+  expect(couple.spaceId).toBeTruthy();
+  const choice = page.getByRole('checkbox', { name: 'לתת ל־AI לכתוב כותרת ותיאור לכל רגע' });
+  await page.goto('/memories/import');
+  await expect(page.getByRole('button', { name: 'בחירת תמונות' })).toBeVisible();
+  await expect(choice).toHaveCount(0); // The tests' server has no AI key
+
+  // From here on it says it has one. Nothing is really sent: without a key the server doesn't ask.
+  await page.route('**/api/auth/config', (route) =>
+    route.fulfill({ json: { googleClientId: null, aiAvailable: true } }),
+  );
+  await page.route('**/models/face-api/**', (route) => route.abort());
+  await page.reload();
+  await expect(choice).not.toBeChecked();
+  await expect(page.getByText('יישלחו לשירות Claude של Anthropic')).toBeVisible();
+
+  const importPhotos = async () => {
+    const plan = page.waitForRequest('**/photo-import/plan');
+    await page.locator('input[type=file]').first().setInputFiles(PHOTOS.slice(0, 1));
+    return (await plan).postDataJSON().useAi;
+  };
+  expect(await importPhotos()).toBe(false);
+  await expect(page.getByRole('heading', { name: 'נוספה חוויה אחת ליומן' })).toBeVisible({ timeout: 30_000 });
+
+  await page.reload();
+  await choice.check();
+  await page.reload();
+  await expect(choice).toBeChecked();
+  expect(await importPhotos()).toBe(true);
+});

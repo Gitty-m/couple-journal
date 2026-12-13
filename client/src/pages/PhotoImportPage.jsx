@@ -87,8 +87,8 @@ export default function PhotoImportPage() {
 
       {flow.step === 'faces' && (
         <Progress icon="search" title="מחפשים אתכם בתמונות" value={flow.done} max={flow.total} busy>
-          {flow.done === 0 ? 'מכינים את הזיהוי...' : `${flow.done} מתוך ${flow.total}.`} הזיהוי נעשה כאן בדפדפן,
-          והתמונות לא נשלחות לשום מקום.
+          {flow.done === 0 ? 'מכינים את הזיהוי...' : `${flow.done} מתוך ${flow.total}.`} הזיהוי נעשה רק כאן בדפדפן, ולא
+          נשלח לשום מקום.
         </Progress>
       )}
 

@@ -1,9 +1,11 @@
 import { useRef, useState } from 'react';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
+import { lastAiChoice, saveAiChoice } from './aiChoice.js';
 
 /** Matches the server's MAX_IMPORT_PHOTOS. */
 const MAX_PHOTOS = 1000;
@@ -17,9 +19,11 @@ const isImage = (file) => file.type.startsWith('image/') || /\.(heic|heif)$/i.te
 
 /** First step of the import: explains it, and lets the user choose photos on this device (or a whole folder on a computer). */
 export default function PhotoPicker({ onPick, error }) {
+  const { aiAvailable } = useAuth();
   const { isPrivate, spaceIdForNew } = useSpace();
   const [shareWithCouple, setShareWithCouple] = useState(false);
   const [mode, setMode] = useState('auto');
+  const [useAi, setUseAi] = useState(lastAiChoice);
   const [tooMany, setTooMany] = useState(null);
   const filesInput = useRef(null);
   const folderInput = useRef(null);
@@ -33,7 +37,7 @@ export default function PhotoPicker({ onPick, error }) {
       return;
     }
     setTooMany(null);
-    onPick(files, spaceIdForNew(shareWithCouple), mode);
+    onPick(files, { spaceId: spaceIdForNew(shareWithCouple), mode, useAi: aiAvailable && useAi });
   };
 
   return (
@@ -48,6 +52,26 @@ export default function PhotoPicker({ onPick, error }) {
       </p>
 
       <ChoiceChips name="import-mode" label="איך לבנות?" options={MODE_OPTIONS} value={mode} onChange={setMode} />
+
+      {aiAvailable && (
+        <div className="import-ai">
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={useAi}
+              aria-describedby="import-ai-note"
+              onChange={(e) => {
+                setUseAi(e.target.checked);
+                saveAiChoice(e.target.checked);
+              }}
+            />
+            לתת ל־AI לכתוב כותרת ותיאור לכל רגע
+          </label>
+          <p id="import-ai-note" className="muted">
+            עד 3 תמונות מוקטנות מכל רגע יישלחו לשירות Claude של Anthropic. בלי זה, הכותרות נבנות מהמקום ומהתאריך.
+          </p>
+        </div>
+      )}
 
       <input ref={filesInput} type="file" accept="image/*" multiple hidden onChange={handleFiles} />
       <input ref={folderInput} type="file" webkitdirectory="" multiple hidden onChange={handleFiles} />

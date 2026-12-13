@@ -11,6 +11,7 @@ const UPLOAD_CONCURRENCY = 3;
 const INITIAL = {
   step: 'pick',
   mode: 'auto',
+  useAi: false,
   done: 0,
   total: 0,
   failed: 0,
@@ -82,7 +83,7 @@ export function usePhotoImport() {
     }
   };
 
-  const planImport = async (run, spaceId, photoIds, mode) => {
+  const planImport = async (run, photoIds, { spaceId, mode, useAi }) => {
     if (!isCurrent(run)) return;
     if (photoIds.length === 0) {
       patch({ step: 'pick', error: new Error('לא הצלחנו להעלות אף תמונה') });
@@ -91,7 +92,7 @@ export function usePhotoImport() {
     patch({ step: 'plan' });
     let plan;
     try {
-      plan = await photoImportApi.plan(spaceId, photoIds);
+      plan = await photoImportApi.plan(spaceId, { photoIds, useAi });
     } catch (error) {
       // The photos stay staged and the server deletes them after a day.
       if (isCurrent(run)) patch({ step: 'pick', error });
@@ -125,9 +126,11 @@ export function usePhotoImport() {
     else await autoSave(run, spaceId, moments, plan.undatedPhotoIds);
   };
 
-  const start = useCallback(async (files, spaceId, mode) => {
+  /** `choices`: { spaceId, mode, useAi }, as picked on the first step. */
+  const start = useCallback(async (files, choices) => {
+    const { spaceId } = choices;
     const run = newRun();
-    setState({ ...INITIAL, step: 'upload', mode, total: files.length, spaceId });
+    setState({ ...INITIAL, ...choices, step: 'upload', total: files.length });
     prepareFaceRecognition().catch(() => {});
 
     const photoIds = [];
@@ -151,7 +154,7 @@ export function usePhotoImport() {
     };
     await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, files.length) }, worker));
     if (!isCurrent(run)) return;
-    if (!refusal) await planImport(run, spaceId, photoIds, mode);
+    if (!refusal) await planImport(run, photoIds, choices);
     else if (photoIds.length === 0) patch({ step: 'pick', error: refusal });
     else patch({ step: 'stopped', error: refusal, uploadedIds: photoIds });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -160,7 +163,7 @@ export function usePhotoImport() {
   /** After the server stopped taking photos: goes on with the ones it has. */
   const goOn = useCallback(async () => {
     patch({ error: null });
-    await planImport(runRef.current, state.spaceId, state.uploadedIds, state.mode);
+    await planImport(runRef.current, state.uploadedIds, state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 

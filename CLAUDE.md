@@ -60,7 +60,7 @@ The owner wants every change to keep a professional, consistent, layered structu
   - **Privacy center** (`privacy.service.js`): a summary, plus `lockdown`, which makes the profile, every memory of the space and its active stories private.
   - Social writes use `socialWriteLimiter`.
   - Photos have a `purpose`: `memory`, `story` (`storyId`) or `avatar`. Only staged memory photos expire.
-- **AI** (`aiDescriber.service.js`): optional. It is active only when `ANTHROPIC_API_KEY` is set (`AI_MODEL` picks the model). Each moment sends up to 3 thumbnails to Claude with a JSON-schema output (title, text, mood). On any failure or refusal it returns null, and the import falls back to a place-based title. The import must keep working without AI.
+- **AI** (`aiDescriber.service.js`): optional. It is active only when `ANTHROPIC_API_KEY` is set (`AI_MODEL` picks the model), and only for an import whose user chose it (`useAi`, off by default, offered in `PhotoPicker` when `/auth/config` says `aiAvailable`). `describeWithAi` in `photoImport.service.js` is the only way photos reach it: add no other without asking the user first. Each moment sends up to 3 thumbnails to Claude with a JSON-schema output (title, text, mood). On any failure or refusal it returns null, and the import falls back to a place-based title. The import must keep working without AI.
 
 ### Tests
 

@@ -21,6 +21,8 @@ const photoIds = (min) => z.array(uuid).min(min).max(MAX_IMPORT_PHOTOS);
 
 export const planPhotoImportSchema = z.object({
   photoIds: photoIds(1),
+  // The user agreed to send a few small photos of each moment to the AI service.
+  useAi: z.boolean().default(false),
 });
 
 export const savePhotoImportSchema = z.object({

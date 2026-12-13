@@ -3,6 +3,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/index.js';
 import { AppError } from '../utils/AppError.js';
 import { signToken, verifyToken } from '../utils/jwt.js';
+import { aiDescriber } from './aiDescriber.service.js';
 import { coupleService } from './couple.service.js';
 import { userService } from './user.service.js';
 
@@ -34,7 +35,7 @@ export const authService = {
   },
 
   getPublicConfig() {
-    return { googleClientId: config.google.clientId || null };
+    return { googleClientId: config.google.clientId || null, aiAvailable: aiDescriber.isEnabled() };
   },
 
   async register({ email, password }) {

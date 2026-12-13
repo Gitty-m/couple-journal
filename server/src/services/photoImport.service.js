@@ -19,7 +19,8 @@ function fallbackDescription({ place, date, endDate }) {
   return { title, text: '', mood: DEFAULT_MOOD };
 }
 
-async function describe(moment) {
+/** The only way photos reach the AI service: called only when the user chose it for this import. */
+async function describeWithAi(moment) {
   const previews = await Promise.all(
     samplePhotos(moment.photos, AI_PHOTOS_PER_MOMENT).map((photo) => photoStorage.read(photo.id, 'thumb')),
   );
@@ -32,7 +33,8 @@ async function describe(moment) {
  * names the places, and suggests a memory for each moment. Nothing is saved until the user approves (save).
  */
 export const photoImportService = {
-  async plan(space, photoIds) {
+  /** `useAi`: the user's choice. Without it nothing leaves the server, and titles come from the place. */
+  async plan(space, { photoIds, useAi }) {
     const photos = await photoService.findStaged(space, photoIds);
     const dated = photos.filter((p) => p.takenAt && p.takenOn);
     const undatedPhotoIds = photos.filter((p) => !dated.includes(p)).map((p) => p.id);
@@ -51,10 +53,13 @@ export const photoImportService = {
       date: m.photos[0].takenOn,
       endDate: m.photos.at(-1).takenOn,
     }));
-    const descriptions = await mapWithConcurrency(moments, AI_CONCURRENCY, describe);
+    const aiEnabled = useAi && aiDescriber.isEnabled();
+    const descriptions = aiEnabled
+      ? await mapWithConcurrency(moments, AI_CONCURRENCY, describeWithAi)
+      : moments.map(fallbackDescription);
 
     return {
-      aiEnabled: aiDescriber.isEnabled(),
+      aiEnabled,
       undatedPhotoIds,
       moments: moments.map((m, i) => ({
         date: m.date,

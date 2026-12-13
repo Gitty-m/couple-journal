@@ -12,6 +12,7 @@ export function AuthProvider({ children }) {
   const [isNewUser, setIsNewUser] = useState(false);
   const [accountLinked, setAccountLinked] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(null);
+  const [aiAvailable, setAiAvailable] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const showToast = useToast();
   const signedIn = useRef(false);
@@ -37,7 +38,10 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     Promise.allSettled([usersApi.getMe(), authApi.getConfig()]).then(([me, cfg]) => {
       if (me.status === 'fulfilled') setUser(me.value.user);
-      if (cfg.status === 'fulfilled') setGoogleClientId(cfg.value.googleClientId);
+      if (cfg.status === 'fulfilled') {
+        setGoogleClientId(cfg.value.googleClientId);
+        setAiAvailable(cfg.value.aiAvailable);
+      }
       setInitializing(false);
     });
   }, []);
@@ -93,6 +97,8 @@ export function AuthProvider({ children }) {
       dismissAccountLinked,
       initializing,
       googleClientId,
+      /** The server can ask AI for the import's titles (only when the user chooses it, see PhotoPicker). */
+      aiAvailable,
       register,
       login,
       loginWithGoogle,
@@ -107,6 +113,7 @@ export function AuthProvider({ children }) {
       dismissAccountLinked,
       initializing,
       googleClientId,
+      aiAvailable,
       register,
       login,
       loginWithGoogle,

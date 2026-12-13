@@ -2,7 +2,7 @@ import { photoImportService } from '../services/photoImport.service.js';
 
 export const photoImportController = {
   async plan(req, res) {
-    res.json(await photoImportService.plan(req.space, req.body.photoIds));
+    res.json(await photoImportService.plan(req.space, req.body));
   },
 
   async save(req, res) {

@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `SEC-005` · AI notice and per-import consent |
-| **Why first** | First `READY` task left in the execution order: with an AI key, photos are sent out without the user being told. |
-| **Prerequisites** | None (`QA-002` is done) |
+| **Next task** | `SEC-004` · Password minimum 8 and constant-time login |
+| **Why first** | First `READY` task left in the execution order. |
+| **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | No photo leaves the server for AI before the user agrees |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-005](OPUS_EXECUTION_PLAN.md#sec-005) |
-| **Then** | `SEC-004`, `FND-005`, and then the `READY` list is empty |
+| **Expected impact** | Stronger new passwords, and a login that doesn't reveal who has an account |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-004](OPUS_EXECUTION_PLAN.md#sec-004) |
+| **Then** | `FND-005`, and then the `READY` list is empty |
 
 ## Owner decisions
 
@@ -85,7 +85,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | DONE | SEC-002 |
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | READY | QA-001 |
-| SEC-005 | AI notice and per-import consent | Security | Medium | READY | QA-002 |
+| SEC-005 | AI notice and per-import consent | Security | Medium | DONE | QA-002 |
 | SEC-006 | Privacy policy and terms pages | Product | Medium | BACKLOG | — |
 | SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
 | SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
@@ -278,7 +278,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** When the server has AI enabled, the import asks before sending photos to it, explains what is sent, and defaults to off.
 - **Spec:** [§ SEC-005](OPUS_EXECUTION_PLAN.md#sec-005) · **Affected:** `PhotoPicker.jsx`, `usePhotoImport.js`, `photoImport.service.js`, plan validator, new config endpoint field
 - **Acceptance (summary):** Without consent no request reaches the AI service; with consent the behavior is unchanged.
-- **Verification:** API test with a stub describer; e2e toggle. · **Notes:** Finding S7. The wider AI policy is DEC-006. · **Evidence:** — · **Blockers:** —
+- **Verification:** API test with a stub describer; e2e toggle. · **Notes:** Finding S7. The wider AI policy is DEC-006. · **Evidence:** 6 API tests and a browser test; [reports/SEC-005.md](reports/SEC-005.md) · **Blockers:** —
 
 #### SEC-006 · Privacy policy and terms pages
 - **Objective:** Two public pages and a consent line on sign-up. · **Spec:** not written; needs the owner's legal text.
