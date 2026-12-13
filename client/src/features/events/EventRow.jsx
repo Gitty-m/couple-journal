@@ -16,8 +16,10 @@ export default function EventRow({ event, past = false, onClick }) {
         <span className="title">{event.title}</span>
         <span className="sub">
           <Icon name={type.icon} size={14} />
-          {past ? formatDate(event.date) : formatWeekdayDate(event.next) + occurrenceSuffix(event, event.next)}
-          {label && ` · ${label}`}
+          <span className="sub-text">
+            {past ? formatDate(event.date) : formatWeekdayDate(event.next) + occurrenceSuffix(event, event.next)}
+            {label && ` · ${label}`}
+          </span>
         </span>
       </span>
       {!past && (
