@@ -18,6 +18,7 @@ import storyRoutes from './story.routes.js';
 import notificationRoutes from './notification.routes.js';
 import blockRoutes from './block.routes.js';
 import privacyRoutes from './privacy.routes.js';
+import reportRoutes from './report.routes.js';
 
 const router = Router();
 
@@ -43,5 +44,6 @@ router.use('/:spaceId/stories', storyRoutes);
 router.use('/:spaceId/notifications', notificationRoutes);
 router.use('/:spaceId/blocks', blockRoutes);
 router.use('/:spaceId/privacy', privacyRoutes);
+router.use('/:spaceId/reports', reportRoutes);
 
 export default router;

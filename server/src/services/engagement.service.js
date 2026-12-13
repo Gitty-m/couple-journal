@@ -17,10 +17,20 @@ async function visibleMemory(viewer, memoryId) {
   return { memory, owner };
 }
 
-/** A comment the viewer may see: on a memory they may see, and not by a profile blocked either way. */
-async function visibleComment(viewer, commentId) {
-  const comment = await MemoryComment.findByPk(commentId);
-  if (!comment || audienceService.isBlocked(viewer, comment.profileId)) throw AppError.notFound('התגובה לא נמצאה');
+/** Comments the viewer may see: not by a profile blocked either way, and not hidden. */
+const shownComments = (viewer) => ({
+  id: audienceService.notHidden(viewer, 'memory_comments'),
+  profileId: audienceService.notBlocked(viewer),
+});
+const AUTHOR_INCLUDE = { model: Profile, as: 'author', include: PROFILE_INCLUDE };
+
+/** One of them, on a memory the viewer may see. */
+async function visibleComment(viewer, commentId, where = {}) {
+  const comment = await MemoryComment.findOne({
+    where: { [Op.and]: [{ id: commentId }, where, shownComments(viewer)] },
+    include: AUTHOR_INCLUDE,
+  });
+  if (!comment) throw AppError.notFound('התגובה לא נמצאה');
   await visibleMemory(viewer, comment.memoryId);
   return comment;
 }
@@ -50,11 +60,17 @@ function toCommentDto(comment, viewer, memory, likes) {
     likeCount: likes.counts.get(comment.id) ?? 0,
     likedByMe: likes.mine.has(comment.id),
     canDelete: canDelete(viewer, memory, comment.author),
+    isMine: audienceService.isMember(viewer, comment.author.spaceId),
+    // Hidden after a report: only its author's members still get it.
+    hidden: Boolean(comment.hiddenAt),
   };
 }
 
 /** Likes and comments on memories, and on comments, made by the acting profile. */
 export const engagementService = {
+  visibleMemory,
+  visibleComment,
+
   async like(viewer, memoryId) {
     const me = audienceService.actingProfile(viewer);
     const { memory, owner } = await visibleMemory(viewer, memoryId);
@@ -78,8 +94,8 @@ export const engagementService = {
   async comments(viewer, memoryId) {
     const { memory } = await visibleMemory(viewer, memoryId);
     const rows = await MemoryComment.findAll({
-      where: { memoryId: memory.id, profileId: audienceService.notBlocked(viewer) },
-      include: { model: Profile, as: 'author', include: PROFILE_INCLUDE },
+      where: { memoryId: memory.id, ...shownComments(viewer) },
+      include: AUTHOR_INCLUDE,
       order: [['createdAt', 'ASC']],
       limit: COMMENTS_LIMIT,
     });
@@ -101,10 +117,7 @@ export const engagementService = {
   async addComment(viewer, { memoryId, text, parentId }) {
     const me = audienceService.actingProfile(viewer);
     const { memory, owner } = await visibleMemory(viewer, memoryId);
-    const repliedTo = parentId ? await MemoryComment.findOne({ where: { id: parentId, memoryId: memory.id } }) : null;
-    if (parentId && (!repliedTo || audienceService.isBlocked(viewer, repliedTo.profileId))) {
-      throw AppError.notFound('התגובה לא נמצאה');
-    }
+    const repliedTo = parentId ? await visibleComment(viewer, parentId, { memoryId: memory.id }) : null;
     const comment = await MemoryComment.create({
       memoryId: memory.id,
       profileId: me.id,
@@ -128,10 +141,7 @@ export const engagementService = {
   /** Deletes a comment; its replies, likes and notifications go with it (the database cascades). */
   async deleteComment(viewer, commentId) {
     const comment = await MemoryComment.findByPk(commentId, {
-      include: [
-        { model: Profile, as: 'author', include: PROFILE_INCLUDE },
-        { model: Memory, attributes: ['id', 'spaceId'] },
-      ],
+      include: [AUTHOR_INCLUDE, { model: Memory, attributes: ['id', 'spaceId'] }],
     });
     // No Memory: it's in the trash.
     if (!comment?.Memory || !canDelete(viewer, comment.Memory, comment.author))
@@ -160,11 +170,15 @@ export const engagementService = {
     await CommentLike.destroy({ where: { profileId: me.id, commentId } });
   },
 
-  /** Like and comment counts for memories (replies count as comments), and which ones the profile liked. */
-  async countsFor(memoryIds, profileId) {
+  /**
+   * Like and comment counts for memories (replies count as comments, hidden ones don't), and which ones the viewer's
+   * profile liked.
+   */
+  async countsFor(memoryIds, viewer) {
+    const profileId = viewer.profile?.id;
     const [likes, comments, mine] = await Promise.all([
       countBy(MemoryLike, 'memoryId', memoryIds),
-      countBy(MemoryComment, 'memoryId', memoryIds),
+      countBy(MemoryComment, 'memoryId', memoryIds, { id: audienceService.notHidden(viewer, 'memory_comments') }),
       profileId && memoryIds.length
         ? MemoryLike.findAll({ where: { profileId, memoryId: { [Op.in]: memoryIds } }, attributes: ['memoryId'] })
         : [],

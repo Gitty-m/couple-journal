@@ -9,9 +9,8 @@ async function canSee(viewer, photo) {
   if (audienceService.isMember(viewer, photo.spaceId)) return true;
 
   if (photo.purpose === 'avatar') {
-    // A profile picture shows wherever the profile appears (comments, tags, notifications).
     const owner = await Profile.findOne({ where: { avatarPhotoId: photo.id }, include: PROFILE_INCLUDE });
-    return Boolean(owner) && audienceService.isActive(owner) && !audienceService.isBlocked(viewer, owner.id);
+    return Boolean(owner) && audienceService.canSeeAvatar(viewer, owner);
   }
   if (photo.purpose === 'story' && photo.storyId) {
     const story = await Story.findByPk(photo.storyId, {

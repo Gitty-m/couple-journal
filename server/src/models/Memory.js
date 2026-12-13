@@ -31,6 +31,8 @@ Memory.init(
     // The event it tells about, when it was written from one ("איך היה?"). For members only, and never a permission.
     eventId: { type: DataTypes.UUID, allowNull: true },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
+    // Hidden after a report, from everyone but its space's members (audience.service.js).
+    hiddenAt: { type: DataTypes.DATE, allowNull: true },
   },
   {
     sequelize,

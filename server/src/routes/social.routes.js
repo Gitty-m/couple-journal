@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { socialController } from '../controllers/social.controller.js';
 import { optionalAuth } from '../middlewares/optionalAuth.js';
+import { socialReadLimiter } from '../middlewares/rateLimiters.js';
 import { uuidParam } from '../middlewares/uuidParam.js';
 import { validateQuery } from '../middlewares/validate.js';
 import { resolveViewer } from '../middlewares/viewer.js';
@@ -10,6 +11,7 @@ import { directoryQuerySchema, pageQuerySchema, viewerQuerySchema } from '../val
 // who's looking (audience.service.js). Signed-in users pass ?as=<spaceId> to look as one of their profiles.
 const router = Router();
 
+router.use(socialReadLimiter);
 router.use(optionalAuth, validateQuery(viewerQuerySchema), resolveViewer);
 router.param('id', uuidParam);
 

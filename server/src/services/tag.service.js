@@ -61,6 +61,20 @@ async function tagsBySubject(subjectType, subjectIds, statuses) {
   return map;
 }
 
+/** Tags of the acting profile that wait for its approval, on things it may still see (a subject is a memory or a story). */
+const pendingFor = (viewer) => ({
+  profileId: audienceService.actingProfile(viewer).id,
+  status: 'pending',
+  taggedByProfileId: audienceService.notBlocked(viewer),
+  subjectId: {
+    [Op.and]: [
+      audienceService.notInTrash(),
+      audienceService.notHidden(viewer, 'memories'),
+      audienceService.notHidden(viewer, 'stories'),
+    ],
+  },
+});
+
 export const tagService = {
   async setMemoryTags(viewer, space, memoryId, profileIds) {
     const memory = await Memory.findOne({ where: { id: memoryId, spaceId: space.id } });
@@ -89,7 +103,7 @@ export const tagService = {
       const isOwner = audienceService.isMember(viewer, ownerOf.get(subjectId));
       const shown = list.filter((t) =>
         isOwner
-          ? audienceService.isActive(t.profile)
+          ? audienceService.isActive(t.profile) && !audienceService.isHidden(viewer, t.profile, t.profile.spaceId)
           : t.status === 'approved' && audienceService.canSeeProfile(viewer, t.profile),
       );
       result.set(
@@ -100,16 +114,15 @@ export const tagService = {
     return result;
   },
 
+  /** How many tags wait for the acting profile's approval. */
+  countRequests(viewer) {
+    return Tag.count({ where: pendingFor(viewer) });
+  },
+
   /** Tags waiting for the acting profile's approval, with what they're on. */
   async requests(viewer) {
-    const me = audienceService.actingProfile(viewer);
     const tags = await Tag.findAll({
-      where: {
-        profileId: me.id,
-        status: 'pending',
-        taggedByProfileId: audienceService.notBlocked(viewer),
-        subjectId: audienceService.notInTrash(),
-      },
+      where: pendingFor(viewer),
       include: { model: Profile, as: 'taggedBy', include: PROFILE_INCLUDE },
       order: [['createdAt', 'DESC']],
     });

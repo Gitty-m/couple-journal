@@ -6,8 +6,10 @@ import { useSocial } from '../../context/SocialContext.jsx';
 import { formatDate, timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
+import HiddenNote from './HiddenNote.jsx';
 import PhotoCarousel from './PhotoCarousel.jsx';
 import ProfileName from './ProfileName.jsx';
+import ReportButton from './ReportButton.jsx';
 import ShareButton from './ShareButton.jsx';
 
 /**
@@ -63,6 +65,7 @@ export default function FeedMemoryCard({ memory, asPage = false, children }) {
           {memory.visibility !== 'private' && <ShareButton path={`/m/${memory.id}`} title={memory.title} />}
         </header>
       )}
+      {memory.hidden && <HiddenNote />}
 
       {memory.photos.length > 0 && (
         <div className="post-media">
@@ -113,6 +116,14 @@ export default function FeedMemoryCard({ memory, asPage = false, children }) {
         <Link to={`/m/${memory.id}`} className="post-action">
           <Icon name="message" size={20} /> {memory.commentCount} <span className="sr-only">תגובות</span>
         </Link>
+        {!memory.isMine && memory.profile && (
+          <ReportButton
+            targetType="memory"
+            targetId={memory.id}
+            profile={memory.profile}
+            className="icon-btn post-report"
+          />
+        )}
       </footer>
       {children}
     </article>

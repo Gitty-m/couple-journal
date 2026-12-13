@@ -9,6 +9,15 @@ const EXCERPT_LENGTH = 120;
 /** Repeating these (unlike and like again, unfollow and follow again) shouldn't notify twice. */
 const ONCE_TYPES = new Set(['follow', 'like', 'comment_like']);
 
+/** The profile's notifications that it may still see: nothing from blocked profiles, in the trash or hidden. */
+const shownTo = (viewer, me) => ({
+  recipientProfileId: me.id,
+  actorProfileId: audienceService.notBlocked(viewer),
+  memoryId: { [Op.and]: [audienceService.notInTrash(), audienceService.notHidden(viewer, 'memories')] },
+  storyId: audienceService.notHidden(viewer, 'stories'),
+  commentId: audienceService.notHidden(viewer, 'memory_comments'),
+});
+
 export const notificationService = {
   /** Tells `recipientProfileId` that `actorProfileId` did something. Never notifies a profile about itself. */
   async notify({
@@ -40,14 +49,12 @@ export const notificationService = {
     });
   },
 
-  /** The acting profile's notifications, newest first; nothing from blocked profiles or about memories in the trash. */
+  /** The acting profile's notifications, newest first. */
   async list(viewer, { before } = {}) {
     const me = audienceService.actingProfile(viewer);
     const rows = await Notification.findAll({
       where: {
-        recipientProfileId: me.id,
-        actorProfileId: audienceService.notBlocked(viewer),
-        memoryId: audienceService.notInTrash(),
+        ...shownTo(viewer, me),
         ...(before && { createdAt: { [Op.lt]: new Date(before) } }),
       },
       include: [
@@ -84,12 +91,7 @@ export const notificationService = {
   async unreadCount(viewer) {
     const me = audienceService.actingProfile(viewer);
     const count = await Notification.count({
-      where: {
-        recipientProfileId: me.id,
-        readAt: null,
-        actorProfileId: audienceService.notBlocked(viewer),
-        memoryId: audienceService.notInTrash(),
-      },
+      where: { ...shownTo(viewer, me), readAt: null },
     });
     return { count };
   },

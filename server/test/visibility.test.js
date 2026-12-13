@@ -121,6 +121,24 @@ describe('private by default', () => {
 });
 
 // These change what the tests above look at, so they come last, in this order.
+test.each(['link', 'public'])(
+  'a %s memory that was hidden after a report is for its members only',
+  async (visibility) => {
+    const { id, photos } = memories[visibility];
+    const answers = async (name) =>
+      Promise.all(
+        [`/memories/${id}`, `/photos/${photos[0].id}/file`, `/memories/${id}/comments`].map(
+          async (path) => (await look(viewers[name], path)).status,
+        ),
+      );
+    const hide = (hiddenAt) => app.models.Memory.update({ hiddenAt }, { where: { id } });
+    await hide(new Date());
+    for (const name of VIEWERS) expect(await answers(name), name).toEqual(Array(3).fill(name === 'member' ? 200 : 404));
+    await hide(null);
+    for (const name of VIEWERS) expect(await answers(name), name).toEqual([200, 200, 200]);
+  },
+);
+
 describe('taking it back', () => {
   test('blocking hides both ways and drops the follow; unblocking shows again', async () => {
     const theirs = await updateProfile(follower, follower.spaceId, { handle: 'follower', visibility: 'public' });

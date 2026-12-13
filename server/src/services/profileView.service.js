@@ -11,17 +11,18 @@ import { storyService } from './story.service.js';
 const DIRECTORY_PAGE = 24;
 
 /** Public memories, followers and following, per profile. */
-async function statsFor(profiles) {
+async function statsFor(viewer, profiles) {
   const ids = profiles.map((p) => p.id);
+  const notHidden = audienceService.notHidden(viewer, 'profiles');
   const [memories, followers, following] = await Promise.all([
     countBy(
       Memory,
       'spaceId',
       profiles.map((p) => p.spaceId),
-      { visibility: 'public' },
+      { visibility: 'public', id: audienceService.notHidden(viewer, 'memories') },
     ),
-    countBy(Follow, 'followeeProfileId', ids),
-    countBy(Follow, 'followerProfileId', ids),
+    countBy(Follow, 'followeeProfileId', ids, { followerProfileId: notHidden }),
+    countBy(Follow, 'followerProfileId', ids, { followeeProfileId: notHidden }),
   ]);
   return new Map(
     profiles.map((p) => [
@@ -39,7 +40,7 @@ async function statsFor(profiles) {
 export const profileViewService = {
   async build(viewer, profile) {
     const [stats, isFollowing, stories] = await Promise.all([
-      statsFor([profile]),
+      statsFor(viewer, [profile]),
       followService.isFollowing(viewer.profile?.id, profile.id),
       storyService.summaryFor(viewer, [profile]),
     ]);
@@ -51,6 +52,8 @@ export const profileViewService = {
       isMine,
       // Members edit it through its space.
       spaceId: isMine ? profile.spaceId : null,
+      // Hidden after a report: only its members still get it.
+      hidden: Boolean(profile.hiddenAt),
       isFollowing,
       stories: stories.get(profile.id) ?? { count: 0, unseen: false },
     };
@@ -106,7 +109,7 @@ export const profileViewService = {
       offset,
     });
     const [stats, followed, stories] = await Promise.all([
-      statsFor(profiles),
+      statsFor(viewer, profiles),
       viewer.profile ? followService.followedIds(viewer.profile.id) : [],
       storyService.summaryFor(viewer, profiles),
     ]);

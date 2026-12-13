@@ -11,6 +11,7 @@ import Icon from '../components/common/Icon.jsx';
 import FollowButton from '../features/social/FollowButton.jsx';
 import MemoryTile from '../features/social/MemoryTile.jsx';
 import ProfileHeader from '../features/social/ProfileHeader.jsx';
+import ReportButton from '../features/social/ReportButton.jsx';
 import ShareButton from '../features/social/ShareButton.jsx';
 import StoryViewer from '../features/stories/StoryViewer.jsx';
 
@@ -132,11 +133,26 @@ export default function ProfilePage() {
           </ShareButton>
         )}
         {social && !profile.isMine && (
-          <button type="button" className="btn danger small" onClick={block}>
-            חסימה
-          </button>
+          <>
+            <button type="button" className="btn danger small" onClick={block}>
+              חסימה
+            </button>
+            <ReportButton targetType="profile" targetId={profile.id} profile={profile} className="btn ghost small">
+              <Icon name="flag" size={15} />
+              דיווח
+            </ReportButton>
+          </>
         )}
       </ProfileHeader>
+
+      {profile.hidden && (
+        <div className="banner">
+          <Icon name="ban" size={18} />
+          <div>
+            הפרופיל הוסתר מהקהילה בעקבות דיווח. רק {profile.kind === 'couple' ? 'שניכם רואים' : 'את/ה רואה'} אותו.
+          </div>
+        </div>
+      )}
 
       {profile.isMine && profile.visibility === 'private' && (
         <div className="banner">

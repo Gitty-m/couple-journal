@@ -17,6 +17,7 @@ import { Story } from './Story.js';
 import { StoryView } from './StoryView.js';
 import { Tag } from './Tag.js';
 import { Notification } from './Notification.js';
+import { Report } from './Report.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -86,6 +87,9 @@ Notification.belongsTo(Story, { foreignKey: 'storyId', onDelete: 'CASCADE' });
 Notification.belongsTo(Tag, { foreignKey: 'tagId', onDelete: 'CASCADE' });
 Notification.belongsTo(MemoryComment, { foreignKey: 'commentId', onDelete: 'CASCADE' });
 
+// Reports point at four kinds of content, so the target isn't tied to it in the database
+Report.belongsTo(Profile, { foreignKey: 'reporterProfileId', as: 'reporter', onDelete: 'CASCADE' });
+
 export {
   sequelize,
   User,
@@ -106,4 +110,5 @@ export {
   StoryView,
   Tag,
   Notification,
+  Report,
 };

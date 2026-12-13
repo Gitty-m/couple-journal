@@ -49,7 +49,7 @@ export const followService = {
   async followers(viewer) {
     const me = audienceService.actingProfile(viewer);
     const rows = await Follow.findAll({
-      where: { followeeProfileId: me.id },
+      where: { followeeProfileId: me.id, followerProfileId: audienceService.notHidden(viewer, 'profiles') },
       include: { model: Profile, as: 'follower', include: PROFILE_INCLUDE },
       order: [['createdAt', 'DESC']],
     });

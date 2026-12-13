@@ -33,6 +33,8 @@ Story.init(
       validate: { isIn: [STORY_VISIBILITIES] },
     },
     expiresAt: { type: DataTypes.DATE, allowNull: false },
+    // Hidden after a report, from everyone but its space's members (audience.service.js).
+    hiddenAt: { type: DataTypes.DATE, allowNull: true },
   },
   { sequelize, modelName: 'Story', tableName: 'stories', indexes: [{ fields: ['profile_id', 'expires_at'] }] },
 );

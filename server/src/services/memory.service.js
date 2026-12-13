@@ -1,5 +1,6 @@
 import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
+import { audienceService } from './audience.service.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
 import { eventService } from './event.service.js';
@@ -36,7 +37,7 @@ const crud = createSpaceScopedCrudService(Memory, {
 async function withCounts(memories) {
   const { likes, comments } = await engagementService.countsFor(
     memories.map((m) => m.id),
-    null,
+    audienceService.anonymous(), // As others see them
   );
   return memories.map((m) => ({
     ...m.toJSON(),

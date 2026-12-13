@@ -25,6 +25,8 @@ Profile.init(
       defaultValue: 'private',
       validate: { isIn: [PROFILE_VISIBILITIES] },
     },
+    // Hidden after a report, from everyone but its space's members (audience.service.js).
+    hiddenAt: { type: DataTypes.DATE, allowNull: true },
   },
   { sequelize, modelName: 'Profile', tableName: 'profiles' },
 );

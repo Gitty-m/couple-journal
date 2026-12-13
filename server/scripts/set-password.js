@@ -1,34 +1,18 @@
 // CLI: a double click on reset-password.cmd. Gives an account a new password, on the computer the journal runs from.
 // For when the password is forgotten, until the app can send a reset email. Works while the journal is running.
-import readline from 'node:readline';
-import { Writable } from 'node:stream';
 import { sequelize } from '../src/config/database.js';
 import { User } from '../src/models/index.js';
 import { authService } from '../src/services/auth.service.js';
 import { userService } from '../src/services/user.service.js';
 import { MIN_PASSWORD_LENGTH, registerSchema } from '../src/validators/auth.validator.js';
+import { createPrompt } from './prompt.js';
 
-let hidden = false;
-const screen = new Writable({
-  write(chunk, _encoding, done) {
-    if (!hidden) process.stdout.write(chunk);
-    done();
-  },
-});
-const typing = Boolean(process.stdin.isTTY);
-const input = readline.createInterface({ input: process.stdin, output: screen, terminal: typing });
-const lines = input[Symbol.asyncIterator]();
+const prompt = createPrompt();
 
-async function ask(question, { secret = false } = {}) {
-  input.setPrompt(question);
-  if (typing) input.prompt();
-  else process.stdout.write(question);
-  hidden = secret;
-  const { value, done } = await lines.next();
-  hidden = false;
-  if (secret) console.log();
-  if (done) throw new Error('Stopped. Nothing was changed.');
-  return value;
+async function ask(question, options) {
+  const answer = await prompt.ask(question, options);
+  if (answer === null) throw new Error('Stopped. Nothing was changed.');
+  return answer;
 }
 
 /** Enough to recognize an address of your own, not enough to learn someone else's. */
@@ -67,6 +51,6 @@ try {
   console.error(`\n${error.message}`);
   process.exitCode = 1;
 } finally {
-  input.close();
+  prompt.close();
   await sequelize.close();
 }

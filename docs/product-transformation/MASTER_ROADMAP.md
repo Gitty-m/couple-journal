@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `COM-001` · Report content and remove it |
-| **Why first** | First `READY` task left in the execution order. |
+| **Next task** | `COM-002` · Community feature flags |
+| **Why first** | The last `READY` task in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Harmful content in the community can be reported, and hidden from the owner's computer |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § COM-001](OPUS_EXECUTION_PLAN.md#com-001) |
-| **Then** | `COM-002`, the last `READY` task |
+| **Expected impact** | Stories, tags or explore can be switched off without deleting anything |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § COM-002](OPUS_EXECUTION_PLAN.md#com-002) |
+| **Then** | Nothing is `READY`: the owner's open decisions below choose what comes next |
 
 ## Owner decisions
 
@@ -111,7 +111,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ACC-004 | Change password and sign out everywhere | Security | High | BACKLOG | SEC-001 |
 | ACC-005 | Export all my data | Backend | High | BACKLOG | QA-001 |
 | ACC-006 | Account deletion and safer disconnect | Product | High | BACKLOG | ACC-005, DEC-005 |
-| COM-001 | Report content and remove it | Security | High | READY | DEC-001 |
+| COM-001 | Report content and remove it | Security | High | DONE | DEC-001 |
 | COM-002 | Community feature flags | Architecture | Medium | READY | DEC-001, COM-001 |
 | MEM-001 | Photos in the memory form | Frontend | High | DONE | SEC-002, QA-002 |
 | MEM-002 | Memory reading view | UX | High | DONE | QA-002 |
@@ -319,7 +319,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### COM-001 · Report content and remove it
 - **Objective:** Report a memory, comment, story or profile; whoever runs the server can hide reported content. · **Spec:** [EXECUTION_PLAN § COM-001](OPUS_EXECUTION_PLAN.md#com-001)
 - **Affected (expected):** `reports` table, social routes, report button · **Acceptance (draft):** Hidden content disappears from every public read.
-- **Verification:** API tests through `audience.service.js`; e2e. · **Notes:** Findings S6, S13. No `ADMIN_EMAILS`: addresses aren't verified (see the spec). · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests through `audience.service.js`; e2e. · **Notes:** Findings S6, S13. No `ADMIN_EMAILS`: addresses aren't verified (see the spec). · **Evidence:** 13 API tests, 2 in `visibility.test.js` and 4 browser tests; [reports/COM-001.md](reports/COM-001.md) · **Blockers:** —
 
 #### COM-002 · Community feature flags
 - **Objective:** Environment flags switch stories, tags and explore on or off without deleting code. · **Spec:** [EXECUTION_PLAN § COM-002](OPUS_EXECUTION_PLAN.md#com-002)

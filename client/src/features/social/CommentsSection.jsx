@@ -65,13 +65,24 @@ function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSe
 }
 
 /** A comment with its replies under it (folded when there are many) and, while answering in it, the reply box. */
-function CommentThread({ thread, replyingTo, signedIn, onLike, onDelete, onReply, onSendReply, onCancelReply }) {
+function CommentThread({
+  thread,
+  replyingTo,
+  signedIn,
+  onLike,
+  onDelete,
+  onReply,
+  onBlocked,
+  onSendReply,
+  onCancelReply,
+}) {
   const [open, setOpen] = useState(thread.replies.length <= REPLIES_SHOWN);
   const props = (comment) => ({
     comment,
     signedIn,
     onLike: () => onLike(comment),
     onDelete: () => onDelete(comment),
+    onBlocked: () => onBlocked(comment.author),
     onReply: () => {
       setOpen(true);
       onReply(comment);
@@ -153,6 +164,12 @@ export default function CommentsSection({ memoryId }) {
     );
   };
 
+  /** A profile that was blocked leaves the page with all it wrote. */
+  const removeAllOf = (author) => {
+    const byOthers = (c) => c.author.id !== author.id;
+    setThreads((list) => list.filter(byOthers).map((t) => ({ ...t, replies: t.replies.filter(byOthers) })));
+  };
+
   const addComment = async (text) => {
     const comment = await engagementApi.comment(social.spaceId, memoryId, text);
     setThreads((list) => [...list, comment]);
@@ -180,6 +197,7 @@ export default function CommentsSection({ memoryId }) {
             signedIn={Boolean(social)}
             onLike={like}
             onDelete={remove}
+            onBlocked={removeAllOf}
             onReply={(to) => setReplying({ threadId: thread.id, to })}
             onSendReply={(to, text) => sendReply(thread.id, to, text)}
             onCancelReply={() => setReplying(null)}

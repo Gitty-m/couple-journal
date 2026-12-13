@@ -134,6 +134,29 @@ test('on a phone, everything to press is as big as a finger', async ({ page, cou
   expect(small).toEqual([]);
 });
 
+test("accessibility: someone else's memory, and reporting it", async ({ page, user, newUser, client, onPhone }) => {
+  expect(user.spaceId).toBeTruthy();
+  const other = await newUser('רוני');
+  const memory = await client.createMemory(other, other.spaceId, { title: 'ערב בעיר' });
+  const send = (method, path, body) => client.ok(other.cookie, method, `/spaces/${other.spaceId}${path}`, body);
+  await send('PATCH', `/memories/${memory.id}/visibility`, { visibility: 'link' });
+  await send('POST', '/comments', { memoryId: memory.id, text: 'היה כיף' });
+  await openScreen(page, '/m/', memory);
+  await expect(page.getByText('היה כיף')).toBeVisible();
+  await expectNoNewProblems(page);
+  const buttons = page.getByRole('button', { name: 'דיווח' });
+  await expect(buttons).toHaveCount(2); // The memory and the comment
+  if (onPhone) {
+    for (const button of await buttons.all()) {
+      const { width, height } = await button.boundingBox();
+      expect(Math.round(Math.min(width, height))).toBeGreaterThanOrEqual(HIT);
+    }
+  }
+  await buttons.first().click();
+  await page.getByRole('dialog', { name: 'דיווח על חוויה' }).getByText('ספאם או הונאה').click();
+  await expectNoNewProblems(page);
+});
+
 test('the keyboard can skip the navigation, and move through photos', async ({ page, couple, client, browserName }) => {
   const memory = await fillJournal(client, couple);
   await openScreen(page, '/m/', memory);

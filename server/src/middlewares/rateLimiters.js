@@ -18,6 +18,16 @@ export const socialWriteLimiter = rateLimit({
   message: { error: { message: 'יותר מדי פעולות בזמן קצר, נסו שוב בעוד כמה דקות' } },
 });
 
+/** Public reads of the community: plenty for a person scrolling, a wall for collecting it all. Photos aren't counted. */
+export const socialReadLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 300,
+  skip: (req) => req.path.startsWith('/photos/'),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'יותר מדי בקשות בזמן קצר, נסו שוב בעוד דקה' } },
+});
+
 /** Map tiles: plenty for looking around the photo map, not enough to download the map through us. */
 export const mapTileLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

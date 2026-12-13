@@ -16,7 +16,13 @@ const STORY_INCLUDE = [
   { model: Profile, as: 'profile', include: PROFILE_INCLUDE },
 ];
 
-const active = () => ({ [Op.gt]: new Date() });
+/** Stories of the last day that aren't hidden, and don't recommend a hidden profile or share a hidden memory. */
+const shown = (viewer) => ({
+  expiresAt: { [Op.gt]: new Date() },
+  id: audienceService.notHidden(viewer, 'stories'),
+  refProfileId: audienceService.notHidden(viewer, 'profiles'),
+  refMemoryId: audienceService.notHidden(viewer, 'memories'),
+});
 
 async function findRefs(viewer, { kind, refProfileId, refMemoryId, visibility }, space) {
   if (kind === 'profile') {
@@ -114,7 +120,7 @@ export const storyService = {
     });
     const stories = await Story.findAll({
       where: {
-        expiresAt: active(),
+        ...shown(viewer),
         [Op.or]: [
           { profileId: { [Op.in]: own.map((p) => p.id) } },
           { profileId: { [Op.in]: followed.map((p) => p.id) }, visibility: 'public' },
@@ -152,7 +158,7 @@ export const storyService = {
     const profile = await profileService.findByHandle(handle);
     if (!profile || !audienceService.canSeeProfile(viewer, profile)) throw AppError.notFound('הפרופיל לא נמצא');
     const stories = await Story.findAll({
-      where: { profileId: profile.id, expiresAt: active() },
+      where: { ...shown(viewer), profileId: profile.id },
       include: STORY_INCLUDE,
       order: [['createdAt', 'ASC']],
     });
@@ -168,9 +174,9 @@ export const storyService = {
     const summary = new Map();
     if (ids.length === 0) return summary;
     const stories = await Story.findAll({
-      where: { profileId: { [Op.in]: ids }, expiresAt: active() },
+      where: { ...shown(viewer), profileId: { [Op.in]: ids } },
       include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE },
-      attributes: ['id', 'profileId', 'visibility', 'expiresAt'],
+      attributes: ['id', 'profileId', 'visibility', 'expiresAt', 'hiddenAt'],
     });
     const visible = stories.filter((s) => audienceService.canSeeStory(viewer, s, s.profile));
     const seen = await this.seenBy(
@@ -195,13 +201,20 @@ export const storyService = {
     return new Set(views.map((v) => v.storyId));
   },
 
-  /** Records that the acting profile saw a story. The owners' own views don't count. */
-  async markViewed(viewer, storyId) {
-    const me = audienceService.actingProfile(viewer);
-    const story = await Story.findByPk(storyId, {
+  /** One story, if the viewer may see it, with its profile. */
+  async visible(viewer, storyId) {
+    const story = await Story.findOne({
+      where: { [Op.and]: [{ id: storyId }, shown(viewer)] },
       include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE },
     });
     if (!story || !audienceService.canSeeStory(viewer, story, story.profile)) throw AppError.notFound(NOT_FOUND);
+    return story;
+  },
+
+  /** Records that the acting profile saw a story. The owners' own views don't count. */
+  async markViewed(viewer, storyId) {
+    const me = audienceService.actingProfile(viewer);
+    const story = await this.visible(viewer, storyId);
     if (!audienceService.isMember(viewer, story.profile.spaceId)) {
       await StoryView.findOrCreate({ where: { storyId: story.id, profileId: me.id } });
     }
@@ -271,6 +284,8 @@ export const storyService = {
         isMine,
         // Owners delete it through the space it belongs to.
         spaceId: isMine ? s.profile.spaceId : null,
+        // Hidden after a report: only its members still get it.
+        hidden: Boolean(s.hiddenAt),
         // Only the owners see how many saw it (never who).
         viewCount: isMine ? (views.get(s.id) ?? 0) : null,
       };

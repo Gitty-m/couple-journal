@@ -1,5 +1,5 @@
 import { literal, Op } from 'sequelize';
-import { Block, Space, SpaceMember } from '../models/index.js';
+import { Block, sequelize, Space, SpaceMember } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 
 /**
@@ -9,6 +9,8 @@ import { AppError } from '../utils/AppError.js';
  * a signed-in user with no acting profile, or an anonymous visitor following a shared link.
  * - spaceIds: the user's active spaces. Members always see everything in their own spaces.
  * - A memory in the trash is seen by no one; its space's members find it on the trash page only.
+ * - Content hidden after a report (`hiddenAt`, report.service.js) is seen by its space's members only, and a hidden
+ *   profile hides everything it has. Making it public again doesn't bring it back.
  * - blocked: profiles that blocked the acting profile or that it blocked. Blocking hides both ways.
  */
 
@@ -22,6 +24,11 @@ function isBlocked(viewer, profileId) {
   return viewer.blocked.has(profileId);
 }
 
+/** Hidden after a report, unless the viewer is one of its members. */
+function isHidden(viewer, { hiddenAt }, spaceId) {
+  return Boolean(hiddenAt) && !isMember(viewer, spaceId);
+}
+
 /** A profile whose space still exists for its members (a disconnected couple's profile disappears). */
 function isActive(profile) {
   return Boolean(profile?.Space && !profile.Space.endedAt);
@@ -30,26 +37,54 @@ function isActive(profile) {
 function canSeeProfile(viewer, profile) {
   if (!isActive(profile)) return false;
   if (isMember(viewer, profile.spaceId)) return true;
-  return profile.visibility === 'public' && !isBlocked(viewer, profile.id);
+  return profile.visibility === 'public' && !profile.hiddenAt && !isBlocked(viewer, profile.id);
+}
+
+/** A profile picture shows wherever the profile appears: in comments, tags and notifications, even of a private one. */
+function canSeeAvatar(viewer, profile) {
+  return isActive(profile) && !isHidden(viewer, profile, profile.spaceId) && !isBlocked(viewer, profile.id);
 }
 
 /** owner: the profile of the memory's space. link and public memories open for anyone with the link. */
 function canSeeMemory(viewer, memory, owner) {
   if (memory.deletedAt) return false;
   if (isMember(viewer, memory.spaceId)) return true;
-  if (memory.visibility === 'private' || !isActive(owner)) return false;
+  if (memory.visibility === 'private' || !isActive(owner) || memory.hiddenAt || owner.hiddenAt) return false;
   return !isBlocked(viewer, owner.id);
 }
 
 /** Shown on the profile and in feeds: public, from a public profile. (Link-only memories are never listed.) */
 function isListed(memory, owner) {
+  if (memory.hiddenAt || owner?.hiddenAt) return false;
   return memory.visibility === 'public' && owner?.visibility === 'public' && isActive(owner);
 }
 
 function canSeeStory(viewer, story, owner) {
   if (new Date(story.expiresAt) <= new Date() || !isActive(owner)) return false;
   if (isMember(viewer, owner.spaceId)) return true;
+  if (story.hiddenAt || owner.hiddenAt) return false;
   return story.visibility === 'public' && owner.visibility === 'public' && !isBlocked(viewer, owner.id);
+}
+
+/**
+ * A subquery of the ids in one table that are hidden from this viewer: hidden themselves, or with the profile they
+ * belong to, or (a reply) with the comment they answer. What the viewer's own spaces have isn't hidden from them.
+ */
+function hiddenIds(viewer, table, blocked = []) {
+  const list = (ids) => [...ids].map((id) => sequelize.escape(id)).join(', ');
+  const own = list(viewer.spaceIds);
+  const notOwn = own ? `space_id NOT IN (${own})` : 'TRUE';
+  const notOurs = own ? `profile_id NOT IN (SELECT id FROM profiles WHERE space_id IN (${own}))` : 'TRUE';
+  const profiles = (column) => `SELECT ${column} FROM profiles WHERE hidden_at IS NOT NULL AND ${notOwn}`;
+  const ofProfiles = `(hidden_at IS NOT NULL AND ${notOurs}) OR profile_id IN (${profiles('id')})`;
+  const queries = {
+    profiles: profiles('id') + (blocked.length ? ` UNION SELECT id FROM profiles WHERE id IN (${list(blocked)})` : ''),
+    memories: `SELECT id FROM memories WHERE (hidden_at IS NOT NULL AND ${notOwn}) OR space_id IN (${profiles('space_id')})`,
+    stories: `SELECT id FROM stories WHERE ${ofProfiles}`,
+    memory_comments: `SELECT id FROM memory_comments WHERE ${ofProfiles}
+      OR parent_id IN (SELECT id FROM memory_comments WHERE ${ofProfiles})`,
+  };
+  return literal(`(${queries[table]})`);
 }
 
 export const audienceService = {
@@ -78,9 +113,21 @@ export const audienceService = {
     return viewer.profile;
   },
 
-  /** A where-condition leaving out blocked profiles' ids (an empty NOT IN would match nothing). */
+  /**
+   * A where-condition leaving out the ids of blocked and hidden profiles. A single NOT IN, so it can be joined with
+   * another operator on the same column: beside an `Op.and` or an `Op.or`, Sequelize silently drops the others.
+   */
   notBlocked(viewer) {
-    return viewer.blocked.size > 0 ? { [Op.notIn]: [...viewer.blocked] } : { [Op.ne]: null };
+    return { [Op.notIn]: hiddenIds(viewer, 'profiles', [...viewer.blocked]) };
+  },
+
+  /**
+   * A where-condition for a column holding an id of `table` (profiles, memories, stories or memory_comments), or
+   * nothing: not something hidden from this viewer. Every list of social content made in SQL needs it. With another
+   * condition on the same column, put both in an `Op.and`.
+   */
+  notHidden(viewer, table) {
+    return { [Op.or]: [{ [Op.is]: null }, { [Op.notIn]: hiddenIds(viewer, table) }] };
   },
 
   /**
@@ -94,8 +141,10 @@ export const audienceService = {
 
   isMember,
   isBlocked,
+  isHidden,
   isActive,
   canSeeProfile,
+  canSeeAvatar,
   canSeeMemory,
   isListed,
   canSeeStory,

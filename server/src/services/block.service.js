@@ -40,7 +40,7 @@ export const blockService = {
   async list(viewer) {
     const me = audienceService.actingProfile(viewer);
     const rows = await Block.findAll({
-      where: { blockerProfileId: me.id },
+      where: { blockerProfileId: me.id, blockedProfileId: audienceService.notHidden(viewer, 'profiles') },
       include: { model: Profile, as: 'blocked', include: PROFILE_INCLUDE },
       order: [['createdAt', 'DESC']],
     });

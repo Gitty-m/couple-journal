@@ -2,7 +2,9 @@ import { Link } from 'react-router-dom';
 import { timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
+import HiddenNote from './HiddenNote.jsx';
 import ProfileName from './ProfileName.jsx';
+import ReportButton from './ReportButton.jsx';
 
 // An @handle at the start or after a space (so an email address isn't one).
 const MENTION = /(^|\s)@([a-z0-9._]{3,30})/gi;
@@ -27,10 +29,10 @@ function withMentions(text) {
 }
 
 /**
- * One comment: who wrote it and when, its likes, and like / reply / delete for the signed in.
+ * One comment: who wrote it and when, its likes, and like / reply / delete / report for the signed in.
  * Its replies and the reply box come in as children, under it.
  */
-export default function CommentItem({ comment, signedIn, onLike, onReply, onDelete, children }) {
+export default function CommentItem({ comment, signedIn, onLike, onReply, onDelete, onBlocked, children }) {
   const liked = comment.likedByMe;
   return (
     <li className="comment">
@@ -42,6 +44,7 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
             <span className="post-meta">{timeAgo(comment.createdAt)}</span>
           </div>
           <p>{withMentions(comment.text)}</p>
+          {comment.hidden && <HiddenNote />}
         </div>
         <div className="comment-actions">
           <button type="button" className={liked ? 'liked' : undefined} aria-pressed={liked} onClick={onLike}>
@@ -58,6 +61,17 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
             <button type="button" onClick={onDelete}>
               מחיקה
             </button>
+          )}
+          {!comment.isMine && (
+            <ReportButton
+              targetType="comment"
+              targetId={comment.id}
+              profile={comment.author}
+              className=""
+              onBlocked={onBlocked}
+            >
+              דיווח
+            </ReportButton>
           )}
         </div>
         {children}

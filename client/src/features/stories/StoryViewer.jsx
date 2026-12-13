@@ -10,6 +10,7 @@ import { timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import Avatar from '../social/Avatar.jsx';
 import ProfileName from '../social/ProfileName.jsx';
+import ReportButton from '../social/ReportButton.jsx';
 import StoryContent from './StoryContent.jsx';
 
 /** A press shorter than this is a tap (next / previous); holding longer pauses. */
@@ -111,8 +112,19 @@ export default function StoryViewer({ groups, startGroup = 0, onClose }) {
               <span className="story-time">
                 {timeAgo(story.createdAt)}
                 {story.visibility === 'private' && ' · רק אנחנו'}
+                {story.hidden && ' · הוסתר מהקהילה בעקבות דיווח'}
               </span>
             </div>
+            {!story.isMine && (
+              <ReportButton
+                targetType="story"
+                targetId={story.id}
+                profile={group.profile}
+                className="story-icon"
+                onOpenChange={setPaused}
+                onBlocked={onClose}
+              />
+            )}
             {story.isMine && (
               <>
                 <span className="story-views" title="כמה ראו (בלי לדעת מי)">

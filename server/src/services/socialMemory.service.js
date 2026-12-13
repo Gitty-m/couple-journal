@@ -32,7 +32,12 @@ async function photosFor(memoryIds) {
 /** A page of public memories from these profiles (Map spaceId → profile), newest published first. */
 async function pageFrom(viewer, owners, before) {
   const memories = await Memory.findAll({
-    where: { spaceId: { [Op.in]: [...owners.keys()] }, visibility: 'public', publishedAt: publishedBefore(before) },
+    where: {
+      id: audienceService.notHidden(viewer, 'memories'),
+      spaceId: { [Op.in]: [...owners.keys()] },
+      visibility: 'public',
+      publishedAt: publishedBefore(before),
+    },
     order: [['publishedAt', 'DESC']],
     limit: PAGE_SIZE,
   });
@@ -50,7 +55,7 @@ export const socialMemoryService = {
     owners ??= await profileService.forSpaces([...new Set(memories.map((m) => m.spaceId))]);
     const [photos, counts, tags] = await Promise.all([
       photosFor(ids),
-      engagementService.countsFor(ids, viewer.profile?.id),
+      engagementService.countsFor(ids, viewer),
       tagService.forViewer(viewer, 'memory', ids, { spaceIds: memories.map((m) => m.spaceId) }),
     ]);
 
@@ -75,6 +80,8 @@ export const socialMemoryService = {
         isMine,
         // Members can edit it, which goes through the space it lives in.
         spaceId: isMine ? m.spaceId : null,
+        // Hidden after a report: only its members still get it.
+        hidden: Boolean(m.hiddenAt),
       };
     });
   },

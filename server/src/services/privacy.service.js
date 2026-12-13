@@ -1,10 +1,11 @@
 import { Op } from 'sequelize';
-import { Follow, Memory, Story, Tag, sequelize } from '../models/index.js';
+import { Follow, Memory, Story, sequelize } from '../models/index.js';
 import { audienceService } from './audience.service.js';
 import { blockService } from './block.service.js';
 import { followService } from './follow.service.js';
 import { photoService } from './photo.service.js';
 import { profileService } from './profile.service.js';
+import { tagService } from './tag.service.js';
 
 /** The privacy center: everything the acting profile shares, in one place, and a way to take it all back. */
 export const privacyService = {
@@ -18,8 +19,10 @@ export const privacyService = {
     const [covers, publicStories, pendingTags, following, followers, blocked] = await Promise.all([
       photoService.coversFor(shared.map((m) => m.id)),
       Story.count({ where: { profileId: me.id, visibility: 'public', expiresAt: { [Op.gt]: new Date() } } }),
-      Tag.count({ where: { profileId: me.id, status: 'pending', subjectId: audienceService.notInTrash() } }),
-      Follow.count({ where: { followerProfileId: me.id } }),
+      tagService.countRequests(viewer),
+      Follow.count({
+        where: { followerProfileId: me.id, followeeProfileId: audienceService.notHidden(viewer, 'profiles') },
+      }),
       followService.followers(viewer),
       blockService.list(viewer),
     ]);
