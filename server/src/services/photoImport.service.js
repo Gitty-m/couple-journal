@@ -1,4 +1,4 @@
-import { Memory, Photo, sequelize } from '../models/index.js';
+import { Memory, sequelize } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { mapWithConcurrency } from '../utils/concurrency.js';
 import { aiDescriber } from './aiDescriber.service.js';

@@ -11,6 +11,7 @@ The owner wants every change to keep a professional, consistent, layered structu
 - `npm start` — production server (serves `client/dist` when `NODE_ENV=production`)
 - `npm run home` (or a double click on `start-journal.cmd`) — the owner's everyday journal on their own computer, on the real data: never run it yourself
 - `npm test` — server API tests, then client unit tests (Vitest). `npm run test:watch -w server` (or `-w client`) reruns on change
+- `npm run lint` — finds mistakes (ESLint; warnings fail too). `npm run format` puts the code in its one style (Prettier), and `npm run format:check` only checks. Run both before a commit
 - `npm run e2e` — browser tests of the built app in Chromium, WebKit (Safari) and Firefox, phone and desktop (about 3 minutes). Once per machine first: `npx playwright install`. `npm run e2e -- memories --project=webkit-phone` runs part of them
 - `npm run db:migrate -w server` / `npm run db:rollback -w server` — apply pending migrations / revert the last one
 - `npm run photos:reprocess -w server` — which stored photos still carry hidden details or have no size recorded (`-- --yes` fixes them; back up first)

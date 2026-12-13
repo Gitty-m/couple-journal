@@ -78,6 +78,11 @@ npm test
 מריץ את בדיקות ה־API של השרת ואת בדיקות היחידה של הלקוח (Vitest). הבדיקות רצות על מסד נתונים זמני, בלי רשת, ולא נוגעות ביומן האמיתי או ב־`server/.env`.
 
 ```bash
+npm run lint           # טעויות נפוצות בקוד
+npm run format:check   # סגנון אחיד (npm run format מסדר)
+```
+
+```bash
 npx playwright install   # פעם אחת בכל מחשב: מוריד את דפדפני הבדיקה
 npm run e2e
 ```

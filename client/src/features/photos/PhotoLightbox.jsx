@@ -14,7 +14,8 @@ export default function PhotoLightbox({ photos, start = 0, caption, onClose }) {
   const { ref, index, onScroll, goTo } = useSlides(photos.length, start);
   useModalLayer(onClose);
 
-  // Opens on the photo that was tapped.
+  // Opens on the photo that was tapped. Once: later the user is the one who moves.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => goTo(start, 'auto'), []);
 
   useEffect(() => {

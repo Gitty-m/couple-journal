@@ -54,6 +54,8 @@ export function usePhotoImport() {
   const newRun = () => ++runRef.current;
   const isCurrent = (run) => runRef.current === run;
 
+  // These three use nothing that changes between renders (the run number and setState), so the callbacks below may keep
+  // the first ones they got.
   const saveMoments = async (spaceId, moments, undatedPhotoIds) => {
     const chosen = moments.filter((m) => m.include);
     const discardPhotoIds = [...moments.filter((m) => !m.include).flatMap((m) => m.photoIds), ...undatedPhotoIds];
@@ -139,12 +141,14 @@ export function usePhotoImport() {
     if (!refusal) await planImport(run, spaceId, photoIds, mode);
     else if (photoIds.length === 0) patch({ step: 'pick', error: refusal });
     else patch({ step: 'stopped', error: refusal, uploadedIds: photoIds });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   /** After the server stopped taking photos: goes on with the ones it has. */
   const goOn = useCallback(async () => {
     patch({ error: null });
     await planImport(runRef.current, state.spaceId, state.uploadedIds, state.mode);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   /** Changes who the couple is; moments are re-chosen by who appears in them. */
@@ -159,6 +163,7 @@ export function usePhotoImport() {
   /** Auto mode, after confirming who the couple is: saves their moments. */
   const build = useCallback(async () => {
     await autoSave(runRef.current, state.spaceId, state.moments, state.undatedPhotoIds);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   /** Review mode: saves the included moments; everything else (unchecked moments, undated photos) is deleted. */

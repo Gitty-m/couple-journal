@@ -7,7 +7,6 @@ export function notFound(_req, _res, next) {
   next(AppError.notFound('הכתובת המבוקשת לא קיימת'));
 }
 
-// eslint-disable-next-line no-unused-vars
 export function errorHandler(err, _req, res, _next) {
   let error = err;
 

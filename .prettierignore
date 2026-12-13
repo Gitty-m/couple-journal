@@ -1,0 +1,12 @@
+package-lock.json
+dist/
+coverage/
+home-build/
+server/data/
+playwright-report/
+test-results/
+
+# Written by hand: one rule per line, which Prettier would spread over four times as many
+client/src/styles/global.css
+# Text, with Hebrew tables that can't be aligned
+*.md
