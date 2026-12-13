@@ -400,14 +400,11 @@ dialog::backdrop { background: none; }
 /* ---------- Our space (the home page): its name, the photo map, the calendar ---------- */
 .space-head h1 { display: flex; align-items: center; gap: 12px; }
 .space-since { margin: 4px 0 0; color: var(--ink-3); font-size: .92rem; }
-/* A heart at rest beside the name: two short beats and a pause, about once a second */
-.heartbeat { display: inline-grid; color: var(--rose); animation: heartbeat 1.05s ease-in-out infinite; }
+/* A calm heart beside the name: one soft swell that glides up and settles back, with no pause or sharp turn */
+.heartbeat { display: inline-grid; color: var(--rose); animation: heartbeat 1s cubic-bezier(.37, 0, .63, 1) infinite alternate; will-change: transform; }
 @keyframes heartbeat {
-  0% { transform: scale(1); }
-  12% { transform: scale(1.2); }
-  22% { transform: scale(1); }
-  32% { transform: scale(1.12); }
-  44%, 100% { transform: scale(1); }
+  from { transform: scale(1); }
+  to { transform: scale(1.16); }
 }
 
 /* The photo map (Leaflet): our moments as photo pins, on map tiles softened to the page's warmth */

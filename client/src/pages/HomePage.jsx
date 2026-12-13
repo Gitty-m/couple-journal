@@ -39,7 +39,7 @@ export default function HomePage() {
         <div>
           <h1>
             {spaceTitle(isPrivate)}
-            {/* A heart at rest: two short beats and a pause, about once a second (still when motion is reduced) */}
+            {/* A calm heart that swells and settles without a pause (still when motion is reduced) */}
             {!isPrivate && (
               <span className="heartbeat" aria-hidden="true">
                 <Icon name="heart" size={24} filled />
