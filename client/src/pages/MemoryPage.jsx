@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { socialApi } from '../api/social.api.js';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
+import { useAsyncData } from '../hooks/useAsyncData.js';
 import EmptyState from '../components/common/EmptyState.jsx';
+import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
 import CommentsSection from '../features/social/CommentsSection.jsx';
@@ -22,22 +24,15 @@ export default function MemoryPage() {
   const { id } = useParams();
   const social = useSocial();
   const { openDialog, dataVersion } = useAppLayout();
-  const [memory, setMemory] = useState(null);
-  const [error, setError] = useState(null);
   const [tagging, setTagging] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    setError(null);
-    socialApi.memory(id, social?.spaceId).then(
-      (m) => active && setMemory(m),
-      (err) => active && setError(err),
-    );
-    return () => {
-      active = false;
-    };
-  }, [id, social?.spaceId, dataVersion]);
+  const {
+    data: memory,
+    error,
+    setData: setMemory,
+  } = useAsyncData(() => socialApi.memory(id, social?.spaceId), [id, social?.spaceId], { version: dataVersion });
 
+  if (error && error.status !== 404) return <ErrorMessage error={error} />;
   if (error) {
     return (
       <EmptyState icon="lock" card>

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Logo from '../common/Logo.jsx';
+import OfflineBar from '../common/OfflineBar.jsx';
 
 /**
  * The frame of shared pages (a profile or a memory) opened signed out. Pages inside get the same outlet
@@ -35,6 +36,7 @@ export default function PublicLayout() {
         </div>
       </header>
       <main className="shell public-main fade-in">
+        <OfflineBar />
         <Outlet context={outletContext} />
       </main>
     </div>

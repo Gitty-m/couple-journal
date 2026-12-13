@@ -21,8 +21,12 @@ const REMINDER_DAYS = 7;
 export default function HomePage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, coupleSpace, isPrivate, relationshipStart } = useSpace();
-  const { data: events } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id, dataVersion]);
-  const { data: memories } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id, dataVersion]);
+  const { data: events } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], {
+    version: dataVersion,
+  });
+  const { data: memories } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
+    version: dataVersion,
+  });
 
   const soon = upcomingEvents(events ?? []).filter((e) => e.daysLeft <= REMINDER_DAYS);
   const daysTogether = relationshipStart && timeSince(relationshipStart).totalDays;

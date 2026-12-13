@@ -45,7 +45,9 @@ export default function IdeasPage() {
   const [picked, setPicked] = useState(null);
 
   const { data: suggestions } = useAsyncData(() => ideasApi.getSuggestions(), []);
-  const { data: mine } = useAsyncData(() => ideasApi.list(currentSpace.id, tab), [currentSpace.id, tab, dataVersion]);
+  const { data: mine } = useAsyncData(() => ideasApi.list(currentSpace.id, tab), [currentSpace.id, tab], {
+    version: dataVersion,
+  });
 
   const category = IDEA_CATEGORIES[tab];
   const builtIn = suggestions?.[tab] ?? [];

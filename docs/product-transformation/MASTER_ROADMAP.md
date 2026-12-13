@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `FND-001` · Keep the last good data when a refresh fails |
-| **Why first** | One dropped request empties the screen today. On a phone, on the move, that happens all the time. |
+| **Next task** | `PERF-001` · Compress responses, cache hashed assets, add Permissions-Policy |
+| **Why first** | The first load on a slow phone connection takes 9 seconds, mostly because nothing is compressed. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | What was loaded stays on screen, with a slim "no connection" bar |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-001](OPUS_EXECUTION_PLAN.md#fnd-001) |
-| **Then** | `PERF-001`, and on by the fast track below |
+| **Expected impact** | About a third of the data on the first load, and almost none on the next ones |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § PERF-001](OPUS_EXECUTION_PLAN.md#perf-001) |
+| **Then** | `QA-002`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -89,7 +89,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-006 | Privacy policy and terms pages | Product | Medium | BACKLOG | — |
 | SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
 | SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
-| FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | READY | QA-001 |
+| FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | DONE | QA-001 |
 | FND-002 | Session-expired flow | Frontend | High | READY | QA-002 |
 | FND-003 | App error boundary | Frontend | High | READY | — |
 | FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | READY | QA-002, MEM-002 |
@@ -164,7 +164,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Playwright with Chromium, WebKit and Firefox projects at 390px and 1440px, and smoke flows for sign-up, pairing, events, memories, sharing, the home map and navigation.
 - **Spec:** [§ QA-002](OPUS_EXECUTION_PLAN.md#qa-002) · **Affected:** new `e2e/**`, root `package.json`, `.gitignore`
 - **Acceptance (summary):** `npm run e2e` passes on Chromium and WebKit; Firefox results are reported even if some fail.
-- **Verification:** `npm run e2e`; report attached. · **Notes:** First real cross-engine evidence for the project. Include the notice after linking Google (`SEC-001`), checked by hand so far. · **Evidence:** — · **Blockers:** —
+- **Verification:** `npm run e2e`; report attached. · **Notes:** First real cross-engine evidence for the project. Include the notice after linking Google (`SEC-001`) and the offline flow (`FND-001`), checked by hand so far. · **Evidence:** — · **Blockers:** —
 
 #### QA-003 · CI workflow
 - **Objective:** GitHub Actions runs lint, format check, API tests, build and e2e smoke on every push and pull request.
@@ -224,13 +224,13 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** A failed background reload keeps what is on screen and shows a slim "no connection" bar.
 - **Spec:** [§ FND-001](OPUS_EXECUTION_PLAN.md#fnd-001) · **Affected:** `useAsyncData.js`, `AppLayout.jsx`, `SocialContext.jsx`, `global.css`
 - **Acceptance (summary):** Going offline on `/memories` and on home keeps the cards, pins and calendar; the bar appears and disappears on reconnect.
-- **Verification:** Unit test for the hook; e2e offline case once `QA-002` exists. · **Notes:** Confirmed defect A1. · **Evidence:** — · **Blockers:** —
+- **Verification:** Unit test for the hook; e2e offline case once `QA-002` exists. · **Notes:** Confirmed defect A1. · **Evidence:** 16 unit tests and a check in Chrome; [reports/FND-001.md](reports/FND-001.md) · **Blockers:** —
 
 #### FND-002 · Session-expired flow
 - **Objective:** A 401 on any API call signs the user out locally and sends them to login, returning to the same page afterwards.
 - **Spec:** [§ FND-002](OPUS_EXECUTION_PLAN.md#fnd-002) · **Affected:** `http.js`, `AuthContext.jsx`, `guards.jsx`
 - **Acceptance (summary):** Clearing the cookie and navigating lands on `/login`; after login the user is back where they were.
-- **Verification:** e2e case. · **Notes:** Confirmed defect A2. · **Evidence:** — · **Blockers:** —
+- **Verification:** e2e case. · **Notes:** Confirmed defect A2. Also cover a failed first `GET /users/me` with no connection: today it looks like being signed out (found in `FND-001`). · **Evidence:** — · **Blockers:** —
 
 #### FND-003 · App error boundary
 - **Objective:** A render error shows a recovery screen instead of a blank page.

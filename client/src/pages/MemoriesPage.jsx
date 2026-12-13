@@ -12,7 +12,9 @@ import Icon from '../components/common/Icon.jsx';
 export default function MemoriesPage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, isPrivate } = useSpace();
-  const { data: memories, error } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id, dataVersion]);
+  const { data: memories, error } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
+    version: dataVersion,
+  });
 
   return (
     <>

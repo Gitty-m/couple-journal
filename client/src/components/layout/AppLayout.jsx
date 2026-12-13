@@ -1,12 +1,14 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { SocialProvider } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
+import { useConnection } from '../../hooks/useConnection.js';
 import LoadingScreen from '../common/LoadingScreen.jsx';
 import ErrorMessage from '../common/ErrorMessage.jsx';
 import Modal from '../common/Modal.jsx';
+import OfflineBar from '../common/OfflineBar.jsx';
 import TopBar from './TopBar.jsx';
 import BottomNav from './BottomNav.jsx';
 import Sidebar from './Sidebar.jsx';
@@ -50,13 +52,19 @@ export default function AppLayout() {
 
   // Pick up the partner's changes (and pairing changes) when returning to the tab, and periodically once
   // paired: both journals show shared items (the personal one lists them too), so both need refreshing.
-  useAutoRefresh(
-    () => {
-      reloadSpaces();
-      refreshData();
-    },
-    { intervalMs: coupleSpace ? SHARED_REFRESH_MS : null },
-  );
+  const refreshAll = useCallback(() => {
+    reloadSpaces();
+    refreshData();
+  }, [reloadSpaces, refreshData]);
+  useAutoRefresh(refreshAll, { intervalMs: coupleSpace ? SHARED_REFRESH_MS : null });
+
+  // Back online: catch up at once.
+  const online = useConnection();
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) refreshAll();
+    wasOnline.current = online;
+  }, [online, refreshAll]);
 
   const handleSaved = useCallback(
     (message) => {
@@ -94,6 +102,7 @@ export default function AppLayout() {
       <div className="app">
         <Sidebar onAdd={() => openDialog('add')} />
         <div className="shell fade-in">
+          <OfflineBar />
           <div className="phone-only">
             <TopBar actions />
             <SpaceSwitch />

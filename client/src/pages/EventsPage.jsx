@@ -10,7 +10,9 @@ import ErrorMessage from '../components/common/ErrorMessage.jsx';
 export default function EventsPage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace } = useSpace();
-  const { data: events, error } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id, dataVersion]);
+  const { data: events, error } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], {
+    version: dataVersion,
+  });
 
   const upcoming = upcomingEvents(events ?? []);
   const past = pastEvents(events ?? []);

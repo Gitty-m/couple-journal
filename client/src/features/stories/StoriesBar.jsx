@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useState } from 'react';
 import { storiesApi } from '../../api/stories.api.js';
 import { useSocial } from '../../context/SocialContext.jsx';
+import { useAsyncData } from '../../hooks/useAsyncData.js';
 import Avatar from '../social/Avatar.jsx';
 import StoryViewer from './StoryViewer.jsx';
 
@@ -10,14 +11,11 @@ import StoryViewer from './StoryViewer.jsx';
  */
 export default function StoriesBar({ onAdd, version = 0 }) {
   const social = useSocial();
-  const [groups, setGroups] = useState(null);
   const [openAt, setOpenAt] = useState(null);
-
-  const load = useCallback(() => {
-    storiesApi.feed(social.spaceId).then(setGroups, () => setGroups([]));
-  }, [social.spaceId]);
-
-  useEffect(load, [load, version]);
+  const [timesWatched, setTimesWatched] = useState(0);
+  const { data: groups } = useAsyncData(() => storiesApi.feed(social.spaceId), [social.spaceId], {
+    version: `${version}-${timesWatched}`,
+  });
 
   const mine = groups?.find((g) => g.profile.id === social.profile?.id);
   const others = groups?.filter((g) => g !== mine) ?? [];
@@ -68,7 +66,7 @@ export default function StoriesBar({ onAdd, version = 0 }) {
           startGroup={openAt}
           onClose={() => {
             setOpenAt(null);
-            load();
+            setTimesWatched((n) => n + 1); // What was watched is no longer new
           }}
         />
       )}

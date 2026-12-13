@@ -1,23 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { changed, failed, started, stateFor, succeeded } from './asyncState.js';
 
 /**
- * Loads data with `loader` and reloads whenever a value in `deps` changes.
- * Ignores responses that arrive after the component re-rendered with new deps.
+ * Loads data with `loader`, and again whenever `key` or `version` changes.
+ * - `key` (an array) says what the data is of, e.g. [currentSpace.id]. When it changes, the old data goes at once.
+ * - `version` asks for fresh data of the same thing (`dataVersion`). What is shown stays until it arrives, and
+ *   stays if it can't be reached (`stale`), so a dropped connection never empties the screen.
+ * - `merge(shown, fresh)` combines a reload with what is shown, for lists that grow with "load more".
+ * `error` is set only when there is nothing to show. `setData(update)` changes the shown data on the spot.
  */
-export function useAsyncData(loader, deps = []) {
-  const [state, setState] = useState({ data: null, loading: true, error: null });
+export function useAsyncData(loader, key = [], { version = 0, merge } = {}) {
+  const [state, setState] = useState(null);
 
   useEffect(() => {
     let active = true;
-    setState((s) => ({ ...s, loading: true, error: null }));
-    loader()
-      .then((data) => active && setState({ data, loading: false, error: null }))
-      .catch((error) => active && setState({ data: null, loading: false, error }));
+    setState((s) => started(s, key));
+    loader().then(
+      (data) => active && setState((s) => succeeded(s, key, data, merge)),
+      (error) => active && setState((s) => failed(s, key, error)),
+    );
     return () => {
       active = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, [...key, version]);
 
-  return state;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const setData = useCallback((update) => setState((s) => changed(s, key, update)), key);
+
+  const { data, loading, error, stale } = stateFor(state, key);
+  return { data, loading, error, stale, setData };
 }

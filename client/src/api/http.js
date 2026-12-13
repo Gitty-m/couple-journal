@@ -1,3 +1,5 @@
+import { connection } from './connection.js';
+
 export class ApiError extends Error {
   constructor(message, status, details) {
     super(message);
@@ -19,8 +21,11 @@ async function request(method, path, body) {
       body: body && !isForm ? JSON.stringify(body) : body,
     });
   } catch {
+    connection.report(false);
     throw new ApiError('אין חיבור לשרת, בדקו את החיבור ונסו שוב', 0);
   }
+
+  connection.report(true);
 
   if (response.status === 204) return null;
 
@@ -35,5 +40,6 @@ export const http = {
   get: (path) => request('GET', path),
   post: (path, body) => request('POST', path, body),
   patch: (path, body) => request('PATCH', path, body),
-  put: (path, body) => request('PUT', path, body),  delete: (path) => request('DELETE', path),
+  put: (path, body) => request('PUT', path, body),
+  delete: (path) => request('DELETE', path),
 };

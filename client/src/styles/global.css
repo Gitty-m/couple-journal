@@ -226,6 +226,12 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 }
 .banner > .icon { color: var(--gold); }
 
+.offline-bar {
+  position: sticky; top: calc(8px + env(safe-area-inset-top)); z-index: 20; margin: 0 0 12px; padding: 8px 14px;
+  border: 1px solid #f2dcb6; border-radius: var(--radius-md); background: var(--gold-soft); color: var(--ink); font-size: 13px; text-align: center;
+}
+.public-shell .offline-bar { top: 72px; } /* below its sticky header */
+
 .skeleton {
   min-height: 320px; border-color: transparent; box-shadow: none;
   background: linear-gradient(90deg, #efe8e2 0%, #f8f4f0 50%, #efe8e2 100%);

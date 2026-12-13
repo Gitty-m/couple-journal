@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { feedApi } from '../api/feed.api.js';
 import { socialApi } from '../api/social.api.js';
@@ -11,6 +11,7 @@ import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Avatar from '../features/social/Avatar.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
+import { mergeFeed } from '../features/social/mergeFeed.js';
 import ProfileName from '../features/social/ProfileName.jsx';
 import ProfileSuggestions from '../features/social/ProfileSuggestions.jsx';
 import StoriesBar from '../features/stories/StoriesBar.jsx';
@@ -30,22 +31,16 @@ export default function FeedPage() {
   const [params, setParams] = useSearchParams();
   const tab = params.get('tab') === 'explore' ? 'explore' : 'following';
   const showTab = (value) => setParams(value === 'explore' ? { tab: 'explore' } : {}, { replace: true });
-  const [feed, setFeed] = useState({ items: null, nextBefore: null });
-  const [error, setError] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    setFeed({ items: null, nextBefore: null });
-    setError(null);
-    feedApi.get(social.spaceId, { tab }).then(
-      (page) => active && setFeed(page),
-      (err) => active && setError(err),
-    );
-    return () => {
-      active = false;
-    };
-  }, [social.spaceId, tab, dataVersion]);
+  const {
+    data: feed,
+    error,
+    setData: setFeed,
+  } = useAsyncData(() => feedApi.get(social.spaceId, { tab }), [social.spaceId, tab], {
+    version: dataVersion,
+    merge: mergeFeed,
+  });
 
   const { data: directory } = useAsyncData(() => socialApi.directory(social.spaceId), [social.spaceId]);
   const suggested = directory?.items.filter((p) => !p.isMine && !p.isFollowing).slice(0, 6) ?? [];
@@ -95,15 +90,15 @@ export default function FeedPage() {
         {tab === 'explore' && directory && <ProfileSuggestions suggested={suggested} row />}
 
         <ErrorMessage error={error} />
-        {!feed.items && !error && <div className="card skeleton" aria-busy="true" aria-label="טוען" />}
+        {!feed && !error && <div className="card skeleton" aria-busy="true" aria-label="טוען" />}
 
         <div className="feed-list">
-          {feed.items?.map((m) => (
+          {feed?.items.map((m) => (
             <FeedMemoryCard key={m.id} memory={m} />
           ))}
         </div>
 
-        {feed.items?.length === 0 &&
+        {feed?.items.length === 0 &&
           (tab === 'following' ? (
             <EmptyState icon="users" card>
               עוד אין כאן כלום. עקבו אחרי פרופילים, והחוויות שהם משתפים יופיעו כאן.
@@ -122,7 +117,7 @@ export default function FeedPage() {
             </EmptyState>
           ))}
 
-        {feed.nextBefore && (
+        {feed?.nextBefore && (
           <button type="button" className="btn ghost block" disabled={loadingMore} onClick={loadMore}>
             {loadingMore ? 'טוען...' : 'עוד חוויות'}
           </button>
