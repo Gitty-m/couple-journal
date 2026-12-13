@@ -1,7 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { authApi } from '../api/auth.api.js';
+import { onUnauthorized } from '../api/http.js';
 import { usersApi } from '../api/users.api.js';
 import { markSignedIn } from '../utils/returningVisitor.js';
+import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
 
@@ -11,6 +13,26 @@ export function AuthProvider({ children }) {
   const [accountLinked, setAccountLinked] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(null);
   const [initializing, setInitializing] = useState(true);
+  const showToast = useToast();
+  const signedIn = useRef(false);
+
+  useEffect(() => {
+    signedIn.current = Boolean(user);
+  }, [user]);
+
+  // The session ended while the app was open (it expired, or was ended from another device). The guards lead to the
+  // login page and back here afterwards. Of the requests refused together, only the first one says so.
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        if (!signedIn.current) return;
+        signedIn.current = false;
+        markSignedIn();
+        setUser(null);
+        showToast('ההתחברות פגה. נכנסים מחדש');
+      }),
+    [showToast],
+  );
 
   useEffect(() => {
     Promise.allSettled([usersApi.getMe(), authApi.getConfig()]).then(([me, cfg]) => {
@@ -40,6 +62,7 @@ export function AuthProvider({ children }) {
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 
   const logout = useCallback(async () => {
+    signedIn.current = false; // a refresh that is refused from here on is no surprise
     await authApi.logout().catch(() => {});
     setUser(null);
     setAccountLinked(false);

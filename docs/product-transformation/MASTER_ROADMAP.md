@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `FND-002` · Session-expired flow |
-| **Why first** | The fast track is done. What is left before everyday use on two phones is an address on the internet (`DEC-004`, the owner's decision). Until then, this is the next gap people would meet: today an expired session shows errors. |
+| **Next task** | `SEC-003` · Upload rate limit and storage quota |
+| **Why first** | The fast track is done. What is left before everyday use on two phones is an address on the internet (`DEC-004`, the owner's decision). Until then, this closes the upload path that `SEC-002` and `MEM-001` opened. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Signing in again and going on from the same place |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-002](OPUS_EXECUTION_PLAN.md#fnd-002) |
-| **Then** | `SEC-003`, `QA-004`, `QA-003`, and on by the execution order |
+| **Expected impact** | One account can't fill the server's disk |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-003](OPUS_EXECUTION_PLAN.md#sec-003) |
+| **Then** | `QA-004`, `QA-003`, and on by the execution order |
 
 ## Owner decisions
 
@@ -90,7 +90,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
 | SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
 | FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | DONE | QA-001 |
-| FND-002 | Session-expired flow | Frontend | High | READY | QA-002 |
+| FND-002 | Session-expired flow | Frontend | High | DONE | QA-002 |
 | FND-003 | App error boundary | Frontend | High | READY | — |
 | FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | READY | QA-002, MEM-002 |
 | FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | READY | QA-001 |
@@ -231,7 +231,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** A 401 on any API call signs the user out locally and sends them to login, returning to the same page afterwards.
 - **Spec:** [§ FND-002](OPUS_EXECUTION_PLAN.md#fnd-002) · **Affected:** `http.js`, `AuthContext.jsx`, `guards.jsx`
 - **Acceptance (summary):** Clearing the cookie and navigating lands on `/login`; after login the user is back where they were.
-- **Verification:** e2e case. · **Notes:** Confirmed defect A2. Also cover a failed first `GET /users/me` with no connection: today it looks like being signed out (found in `FND-001`). · **Evidence:** — · **Blockers:** —
+- **Verification:** e2e case. · **Notes:** Confirmed defect A2. Also cover a failed first `GET /users/me` with no connection: today it looks like being signed out (found in `FND-001`). · **Evidence:** Browser tests in four projects; [reports/FND-002.md](reports/FND-002.md) · **Blockers:** —
 
 #### FND-003 · App error boundary
 - **Objective:** A render error shows a recovery screen instead of a blank page.

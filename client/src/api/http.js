@@ -9,6 +9,14 @@ export class ApiError extends Error {
   }
 }
 
+const unauthorizedListeners = new Set();
+
+/** Calls `listener` whenever the server says nobody is signed in (401). Returns a function that stops it. */
+export function onUnauthorized(listener) {
+  unauthorizedListeners.add(listener);
+  return () => unauthorizedListeners.delete(listener);
+}
+
 async function request(method, path, body) {
   // FormData (file uploads) is sent as multipart; the browser sets its Content-Type with the boundary.
   const isForm = body instanceof FormData;
@@ -26,6 +34,7 @@ async function request(method, path, body) {
   }
 
   connection.report(true);
+  if (response.status === 401) unauthorizedListeners.forEach((listener) => listener());
 
   if (response.status === 204) return null;
 

@@ -45,3 +45,43 @@ test('after Google takes over an account, the notice names the partner and can d
   await expect(notice).toBeHidden();
   expect((await client.spaces(couple.yoav)).map((s) => s.type)).toEqual(['personal']);
 });
+
+/** Opens a page and waits until it has asked for everything, so that nothing on its way meets the ended session. */
+async function openFully(page, path) {
+  await Promise.all([page.waitForResponse(/\/notifications\/unread-count$/), page.goto(path)]);
+  await page.waitForLoadState('networkidle');
+}
+
+/** Signs in on the login page, where an ended session leads. */
+async function signInAgain(page, user) {
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByLabel('אימייל').fill(user.email);
+  await page.getByLabel('סיסמה').fill(PASSWORD);
+  await page.getByRole('button', { name: 'כניסה' }).click();
+}
+
+test('a session that ended is noticed on a refresh, said once, and signing in leads back to the same place', async ({ page, user }) => {
+  await page.addInitScript(() => {
+    window.toasts = [];
+    new MutationObserver((changes) => {
+      for (const node of changes.flatMap((c) => [...c.addedNodes])) if (node.classList?.contains('toast')) window.toasts.push(node.textContent);
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await openFully(page, '/?view=year&date=2026-03-01');
+  await page.context().clearCookies();
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); // Asks for several things at once
+
+  await signInAgain(page, user);
+  await expect(page).toHaveURL(/\/\?view=year&date=2026-03-01$/);
+  await expect(page.locator('.calendar-block')).toBeVisible();
+  expect(await page.evaluate(() => window.toasts)).toEqual(['ההתחברות פגה. נכנסים מחדש']);
+});
+
+test('a session that ended is noticed on the way to another page, and signing in leads there', async ({ page, user }) => {
+  await openFully(page, '/');
+  await page.context().clearCookies();
+  await page.locator('a[href="/memories"]:visible').first().click();
+  await signInAgain(page, user);
+  await expect(page).toHaveURL(/\/memories$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'החוויות שלנו' })).toBeVisible();
+});
