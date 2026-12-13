@@ -15,7 +15,11 @@ const RELEASES = 'home-build';
 /** Written last, so a version whose preparation was cut off is never run. */
 const READY = 'ready';
 
-const exists = (file) => fs.access(file).then(() => true, () => false);
+const exists = (file) =>
+  fs.access(file).then(
+    () => true,
+    () => false,
+  );
 
 /** Reads the settings file. When it has no real JWT_SECRET, a random one is written there first; nothing else changes. */
 export async function prepareSettings(serverDir) {

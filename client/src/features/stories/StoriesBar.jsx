@@ -32,7 +32,11 @@ export default function StoriesBar({ onAdd, version = 0 }) {
           aria-label={mine ? `צפייה ב${ownLabel}` : 'סטורי חדש'}
         >
           <Avatar profile={social.profile} size="md" ring={mine ? 'own' : 'none'} />
-          {!mine && <span className="story-plus" aria-hidden="true">+</span>}
+          {!mine && (
+            <span className="story-plus" aria-hidden="true">
+              +
+            </span>
+          )}
         </button>
         {mine && (
           <button type="button" className="story-add-mini" onClick={onAdd} aria-label="סטורי חדש">

@@ -24,10 +24,12 @@ export default function ProfileHeader({ profile, onOpenStories, children }) {
           <span className="pn-handle" dir="ltr">
             @{profile.handle}
           </span>
-          {profile.visibility === 'private' && <span className="pill">
+          {profile.visibility === 'private' && (
+            <span className="pill">
               <Icon name="lock" size={12} />
               פרופיל פרטי
-            </span>}
+            </span>
+          )}
         </div>
       </div>
       {profile.bio && <p className="profile-bio">{profile.bio}</p>}

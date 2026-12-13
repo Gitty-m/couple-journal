@@ -30,10 +30,12 @@ afterAll(async () => {
 const get = (url, headers = {}) =>
   new Promise((resolve, reject) => {
     const address = new URL(url, app.baseUrl);
-    http.get(address, { headers: { 'accept-encoding': 'gzip', ...headers } }, async (res) => {
-      const chunks = await res.toArray();
-      resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) });
-    }).on('error', reject);
+    http
+      .get(address, { headers: { 'accept-encoding': 'gzip', ...headers } }, async (res) => {
+        const chunks = await res.toArray();
+        resolve({ status: res.statusCode, headers: res.headers, body: Buffer.concat(chunks) });
+      })
+      .on('error', reject);
   });
 
 describe('the built app', () => {

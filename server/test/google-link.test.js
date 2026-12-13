@@ -96,7 +96,10 @@ test('an account opened with Google is new, not linked, and its email can not be
   const opened = await google('google-first@example.com', { given_name: 'דנה' });
   expect(opened.status).toBe(201);
   expect(opened.data).toMatchObject({ isNewUser: true, linked: false, user: { name: 'דנה', hasPassword: false } });
-  const signUp = await client.api(null, 'POST', '/auth/register', { email: 'google-first@example.com', password: PASSWORD });
+  const signUp = await client.api(null, 'POST', '/auth/register', {
+    email: 'google-first@example.com',
+    password: PASSWORD,
+  });
   expect(signUp.status).toBe(409);
 });
 

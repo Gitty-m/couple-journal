@@ -69,14 +69,13 @@ export default function IdeasPage() {
   };
 
   // Personal ideas can be shared with the partner once the couple is paired.
-  const share =
-    isPrivate
-      ? async (idea) => {
-          await ideasApi.move(idea.spaceId, idea.id, coupleSpace.id);
-          refreshData();
-          showToast('שותף ביומן הזוגי');
-        }
-      : null;
+  const share = isPrivate
+    ? async (idea) => {
+        await ideasApi.move(idea.spaceId, idea.id, coupleSpace.id);
+        refreshData();
+        showToast('שותף ביומן הזוגי');
+      }
+    : null;
 
   const selectTab = (key) => {
     setTab(key);

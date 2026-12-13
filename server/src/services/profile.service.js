@@ -11,8 +11,26 @@ export const ACTIVE_PROFILE_INCLUDE = Object.freeze({ ...PROFILE_INCLUDE, where:
 
 /** Handles that would read like the app itself. */
 const RESERVED_HANDLES = new Set([
-  'admin', 'api', 'app', 'zugi', 'support', 'help', 'settings', 'privacy', 'login', 'register', 'about',
-  'feed', 'explore', 'profile', 'profiles', 'notifications', 'me', 'u', 'm', 'official',
+  'admin',
+  'api',
+  'app',
+  'zugi',
+  'support',
+  'help',
+  'settings',
+  'privacy',
+  'login',
+  'register',
+  'about',
+  'feed',
+  'explore',
+  'profile',
+  'profiles',
+  'notifications',
+  'me',
+  'u',
+  'm',
+  'official',
 ]);
 
 const HANDLE_TAKEN = 'שם המשתמש הזה תפוס, נסו אחר';
@@ -27,7 +45,10 @@ async function generateHandle() {
 
 /** "גיטי ושרוליק" for a couple (whoever opens the profile first is named first), the user's name for a personal one. */
 async function defaultDisplayName(space, userId) {
-  const members = await SpaceMember.findAll({ where: { spaceId: space.id }, include: { model: User, attributes: ['id', 'name'] } });
+  const members = await SpaceMember.findAll({
+    where: { spaceId: space.id },
+    include: { model: User, attributes: ['id', 'name'] },
+  });
   members.sort((a, b) => Number(b.userId === userId) - Number(a.userId === userId));
   const names = members.map((m) => m.User?.name).filter(Boolean);
   if (space.type === 'personal') return names[0] ?? 'הפרופיל שלי';

@@ -10,17 +10,22 @@ export default function MemoryTile({ memory }) {
       {cover ? (
         <img src={socialApi.photoUrl(cover.id)} alt="" loading="lazy" />
       ) : (
-        <span className="memory-tile-mood" aria-hidden="true">{memory.mood}</span>
+        <span className="memory-tile-mood" aria-hidden="true">
+          {memory.mood}
+        </span>
       )}
       <span className="memory-tile-info">
         <span className="memory-tile-title">{memory.title}</span>
         <span>
-          <Icon name="heart" size={12} filled /> {memory.likeCount} · <Icon name="message" size={12} filled /> {memory.commentCount}
+          <Icon name="heart" size={12} filled /> {memory.likeCount} · <Icon name="message" size={12} filled />{' '}
+          {memory.commentCount}
         </span>
       </span>
-      {memory.photos.length > 1 && <span className="memory-tile-many" aria-label={`${memory.photos.length} תמונות`}>
+      {memory.photos.length > 1 && (
+        <span className="memory-tile-many" aria-label={`${memory.photos.length} תמונות`}>
           <Icon name="copy" size={16} />
-        </span>}
+        </span>
+      )}
     </Link>
   );
 }

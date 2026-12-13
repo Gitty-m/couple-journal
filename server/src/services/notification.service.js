@@ -23,7 +23,9 @@ export const notificationService = {
   }) {
     if (recipientProfileId === actorProfileId) return;
     if (ONCE_TYPES.has(type)) {
-      const already = await Notification.findOne({ where: { recipientProfileId, actorProfileId, type, memoryId, commentId } });
+      const already = await Notification.findOne({
+        where: { recipientProfileId, actorProfileId, type, memoryId, commentId },
+      });
       if (already) return;
     }
     await Notification.create({
@@ -66,8 +68,12 @@ export const notificationService = {
         read: Boolean(n.readAt),
         text: n.text,
         actor: profileService.toMini(n.actor),
-        memory: n.Memory ? { id: n.Memory.id, title: n.Memory.title, coverPhotoId: covers.get(n.Memory.id) ?? null } : null,
-        story: n.Story ? { id: n.Story.id, kind: n.Story.kind, active: new Date(n.Story.expiresAt) > new Date() } : null,
+        memory: n.Memory
+          ? { id: n.Memory.id, title: n.Memory.title, coverPhotoId: covers.get(n.Memory.id) ?? null }
+          : null,
+        story: n.Story
+          ? { id: n.Story.id, kind: n.Story.kind, active: new Date(n.Story.expiresAt) > new Date() }
+          : null,
         tag: n.Tag ? { id: n.Tag.id, status: n.Tag.status } : null,
       })),
       nextBefore: rows.length === PAGE_SIZE ? rows.at(-1).createdAt.toISOString() : null,

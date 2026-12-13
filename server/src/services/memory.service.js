@@ -14,10 +14,7 @@ const ORDER = [
 ];
 
 const crud = createSpaceScopedCrudService(Memory, {
-  order: [
-    ...ORDER,
-    ...PHOTO_ORDER.map((by) => [{ model: Photo, as: 'photos' }, ...by]),
-  ],
+  order: [...ORDER, ...PHOTO_ORDER.map((by) => [{ model: Photo, as: 'photos' }, ...by])],
   include: [
     {
       model: Photo,
@@ -31,7 +28,10 @@ const crud = createSpaceScopedCrudService(Memory, {
 
 /** The memories as JSON, with how many likes and comments each has. */
 async function withCounts(memories) {
-  const { likes, comments } = await engagementService.countsFor(memories.map((m) => m.id), null);
+  const { likes, comments } = await engagementService.countsFor(
+    memories.map((m) => m.id),
+    null,
+  );
   return memories.map((m) => ({
     ...m.toJSON(),
     likeCount: likes.get(m.id) ?? 0,
@@ -53,7 +53,12 @@ export const memoryService = {
   /** One memory, and the ones before and after it in the journal's list (null at its ends). */
   async get(space, userId, id) {
     const [memory] = await withCounts([await crud.get(space, userId, id)]);
-    const rows = await Memory.findAll({ where: await crud.shownIn(space, userId), attributes: ['id'], order: ORDER, raw: true });
+    const rows = await Memory.findAll({
+      where: await crud.shownIn(space, userId),
+      attributes: ['id'],
+      order: ORDER,
+      raw: true,
+    });
     const index = rows.findIndex((row) => row.id === id);
     return { ...memory, previousId: rows[index - 1]?.id ?? null, nextId: rows[index + 1]?.id ?? null };
   },
@@ -86,7 +91,10 @@ export const memoryService = {
     // Stories sharing this memory go too (with their images; the database would only drop the rows).
     const stories = await Story.findAll({ where: { refMemoryId: memory.id }, attributes: ['id'] });
     await photoService.removeForStories(stories.map((s) => s.id));
-    await tagService.removeForSubjects('story', stories.map((s) => s.id));
+    await tagService.removeForSubjects(
+      'story',
+      stories.map((s) => s.id),
+    );
     await Story.destroy({ where: { id: { [Op.in]: stories.map((s) => s.id) } } });
     await memory.destroy();
   },

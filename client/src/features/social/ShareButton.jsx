@@ -5,7 +5,12 @@ import Icon from '../../components/common/Icon.jsx';
 const canUseShareSheet = () => Boolean(navigator.share) && window.matchMedia('(pointer: coarse)').matches;
 
 /** Shares an in-app path (e.g. /m/<id>) as a full link. */
-export default function ShareButton({ path, title, className = 'icon-btn', children = <Icon name="send" size={19} /> }) {
+export default function ShareButton({
+  path,
+  title,
+  className = 'icon-btn',
+  children = <Icon name="send" size={19} />,
+}) {
   const showToast = useToast();
 
   const share = async () => {

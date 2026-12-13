@@ -5,7 +5,6 @@ const resource = createSpaceResourceApi('ideas');
 
 export const ideasApi = {
   ...resource,
-  list: (spaceId, category) =>
-    resource.list(spaceId, category ? `?category=${encodeURIComponent(category)}` : ''),
+  list: (spaceId, category) => resource.list(spaceId, category ? `?category=${encodeURIComponent(category)}` : ''),
   getSuggestions: () => http.get('/idea-suggestions'),
 };

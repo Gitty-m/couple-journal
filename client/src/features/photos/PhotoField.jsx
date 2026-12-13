@@ -29,7 +29,12 @@ export default function PhotoField({ field }) {
               {photo.previewUrl && <img src={photo.previewUrl} alt="" />}
               {photo.status === 'uploading' && <span className="photo-busy" role="status" aria-label="מעלה תמונה" />}
               {photo.status === 'failed' && (
-                <button type="button" className="photo-retry" onClick={() => field.retry(photo)} title={photo.error?.message}>
+                <button
+                  type="button"
+                  className="photo-retry"
+                  onClick={() => field.retry(photo)}
+                  title={photo.error?.message}
+                >
                   נכשל, לנסות שוב
                 </button>
               )}
@@ -41,7 +46,12 @@ export default function PhotoField({ field }) {
                     להפוך לשער
                   </button>
                 ))}
-              <button type="button" className="photo-remove" onClick={() => field.remove(photo)} aria-label={`הסרת תמונה ${i + 1}`}>
+              <button
+                type="button"
+                className="photo-remove"
+                onClick={() => field.remove(photo)}
+                aria-label={`הסרת תמונה ${i + 1}`}
+              >
                 <Icon name="x" size={16} />
               </button>
             </li>

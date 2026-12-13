@@ -18,23 +18,32 @@ export default function TagEditor({ memory, onSaved }) {
   const add = (profile) => setTags((list) => [...list, { ...profile, status: 'new' }]);
 
   const save = useSubmit(async () => {
-    const saved = await tagsApi.setMemoryTags(memory.spaceId, memory.id, tags.map((t) => t.id));
+    const saved = await tagsApi.setMemoryTags(
+      memory.spaceId,
+      memory.id,
+      tags.map((t) => t.id),
+    );
     onSaved(saved);
   });
 
   return (
     <div className="form">
-      <p className="muted">
-        תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו. אפשר לתייג רק פרופילים ציבוריים.
-      </p>
+      <p className="muted">תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו. אפשר לתייג רק פרופילים ציבוריים.</p>
       {tags.length > 0 && (
         <ul className="tag-list">
           {tags.map((t) => (
             <li key={t.id} className="tag-chip">
               <Avatar profile={t} size="xs" />
               <span dir="ltr">@{t.handle}</span>
-              <span className="muted">{t.status === 'approved' ? 'אושר' : t.status === 'pending' ? 'ממתין לאישור' : 'חדש'}</span>
-              <button type="button" className="icon-btn" aria-label={`הסרת התיוג של ${t.displayName}`} onClick={() => remove(t.id)}>
+              <span className="muted">
+                {t.status === 'approved' ? 'אושר' : t.status === 'pending' ? 'ממתין לאישור' : 'חדש'}
+              </span>
+              <button
+                type="button"
+                className="icon-btn"
+                aria-label={`הסרת התיוג של ${t.displayName}`}
+                onClick={() => remove(t.id)}
+              >
                 <Icon name="x" size={14} />
               </button>
             </li>

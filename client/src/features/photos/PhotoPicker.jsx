@@ -43,8 +43,8 @@ export default function PhotoPicker({ onPick, error }) {
       </span>
       <h2>{isPrivate ? 'היומן שלי' : 'היומן שלנו'} מתוך התמונות</h2>
       <p className="muted">
-        בוחרים הרבה תמונות בבת אחת. אנחנו מזהים באילו מהן אתם מופיעים, ומסדרים אותן לפי תאריך ומקום לרגעים: ערב, יום כיף או
-        טיול.
+        בוחרים הרבה תמונות בבת אחת. אנחנו מזהים באילו מהן אתם מופיעים, ומסדרים אותן לפי תאריך ומקום לרגעים: ערב, יום כיף
+        או טיול.
       </p>
 
       <ChoiceChips name="import-mode" label="איך לבנות?" options={MODE_OPTIONS} value={mode} onChange={setMode} />

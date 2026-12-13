@@ -17,7 +17,14 @@ export default function Logo({ size = 34 }) {
         fill={`url(#${gradient})`}
         d="M32 56s-20-12.4-20-28.2C12 19.6 18 14 25 14c3.4 0 5.6 1.6 7 3.6C33.4 15.6 35.6 14 39 14c7 0 13 5.6 13 13.8C52 43.6 32 56 32 56z"
       />
-      <path d="M19 26a7 7 0 0 1 7-7" fill="none" stroke="#fff" strokeOpacity=".55" strokeWidth="3" strokeLinecap="round" />
+      <path
+        d="M19 26a7 7 0 0 1 7-7"
+        fill="none"
+        stroke="#fff"
+        strokeOpacity=".55"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }

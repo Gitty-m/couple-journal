@@ -64,7 +64,8 @@ export const audienceService = {
       const blocks = await Block.findAll({
         where: { [Op.or]: [{ blockerProfileId: actingProfile.id }, { blockedProfileId: actingProfile.id }] },
       });
-      for (const b of blocks) blocked.add(b.blockerProfileId === actingProfile.id ? b.blockedProfileId : b.blockerProfileId);
+      for (const b of blocks)
+        blocked.add(b.blockerProfileId === actingProfile.id ? b.blockedProfileId : b.blockerProfileId);
     }
     return { userId: user.id, profile: actingProfile, spaceIds: new Set(memberships.map((m) => m.spaceId)), blocked };
   },

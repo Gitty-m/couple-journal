@@ -15,7 +15,9 @@ export default function NotificationItem({ notification: n, me }) {
         </span>
         <span className="sub">{timeAgo(n.createdAt)}</span>
       </span>
-      {n.memory?.coverPhotoId && <img className="notification-thumb" src={socialApi.photoUrl(n.memory.coverPhotoId)} alt="" />}
+      {n.memory?.coverPhotoId && (
+        <img className="notification-thumb" src={socialApi.photoUrl(n.memory.coverPhotoId)} alt="" />
+      )}
     </Link>
   );
 }

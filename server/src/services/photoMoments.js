@@ -18,7 +18,9 @@ const hasLocation = (photo) => photo.latitude != null && photo.longitude != null
 function distanceKm(a, b) {
   const dLat = toRadians(b.latitude - a.latitude);
   const dLon = toRadians(b.longitude - a.longitude);
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLon / 2) ** 2;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRadians(a.latitude)) * Math.cos(toRadians(b.latitude)) * Math.sin(dLon / 2) ** 2;
   return 2 * EARTH_RADIUS_KM * Math.asin(Math.sqrt(h));
 }
 
@@ -86,7 +88,8 @@ export function mergeSessions(sessions) {
     const prev = merged.at(-1);
     const gap = prev && session.photos[0].takenAt - prev.photos.at(-1).takenAt;
     const sameTrip = prev && session.area && session.area === prev.area && session.area !== home && gap < TRIP_GAP_MS;
-    const sameDayNoLocation = prev && (!session.area || !prev.area) && session.photos[0].takenOn === prev.photos.at(-1).takenOn;
+    const sameDayNoLocation =
+      prev && (!session.area || !prev.area) && session.photos[0].takenOn === prev.photos.at(-1).takenOn;
 
     if (sameTrip || sameDayNoLocation) {
       prev.photos.push(...session.photos);

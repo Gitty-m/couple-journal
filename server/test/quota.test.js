@@ -15,7 +15,9 @@ beforeAll(async () => {
   couple = await client.pair(a, b);
   // Noise hardly compresses: about 0.4 MB as it is stored, so two fit and a third doesn't.
   const noise = { type: 'gaussian', mean: 120, sigma: 40 };
-  big = await sharp({ create: { width: 1100, height: 900, channels: 3, background: '#000', noise } }).jpeg({ quality: 90 }).toBuffer();
+  big = await sharp({ create: { width: 1100, height: 900, channels: 3, background: '#000', noise } })
+    .jpeg({ quality: 90 })
+    .toBuffer();
 });
 afterAll(() => app.close());
 beforeEach(async () => {
@@ -24,7 +26,8 @@ beforeEach(async () => {
   await fs.rm(app.config.uploads.dir, { recursive: true, force: true });
 });
 
-const upload = (user, spaceId, image = big) => client.api(user.cookie, 'POST', `/spaces/${spaceId}/photos`, client.photoForm(image));
+const upload = (user, spaceId, image = big) =>
+  client.api(user.cookie, 'POST', `/spaces/${spaceId}/photos`, client.photoForm(image));
 const files = async () => (await fs.readdir(app.config.uploads.dir)).length;
 const expectFull = ({ status, data }) => {
   expect(status).toBe(413);
@@ -58,8 +61,7 @@ test('uploads at the same moment do not all slip in', async () => {
 });
 
 test('each journal has its own room, shared by both partners, and a moved memory takes its photos along', async () => {
-  const save = (photoId) =>
-    client.createMemory(a, a.spaceId, { title: 'יום אחד', photoIds: [photoId] });
+  const save = (photoId) => client.createMemory(a, a.spaceId, { title: 'יום אחד', photoIds: [photoId] });
   const memory = await save((await upload(a, a.spaceId)).data.id);
   await upload(a, a.spaceId);
   expectFull(await upload(a, a.spaceId));

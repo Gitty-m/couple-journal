@@ -52,7 +52,8 @@ describe('the settings file', () => {
 });
 
 describe('the version that runs', () => {
-  const git = (...args) => execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const git = (...args) =>
+    execFileSync('git', args, { cwd: dir, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   const commit = async (text) => {
     await fs.writeFile(path.join(dir, 'app.txt'), text);
     git('add', 'app.txt');
@@ -163,9 +164,14 @@ describe('the server in production', () => {
     expect(response.headers.get('set-cookie')).toMatch(/HttpOnly; Secure; SameSite=Lax/);
 
     // Through any other address of this computer, which is how a phone on the same network would come.
-    const others = Object.values(os.networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal);
+    const others = Object.values(os.networkInterfaces())
+      .flat()
+      .filter((a) => a.family === 'IPv4' && !a.internal);
     const reach = ({ address }) =>
-      fetch(`http://${address}:${port}/api/health`, { signal: AbortSignal.timeout(3000) }).then(() => address, () => null);
+      fetch(`http://${address}:${port}/api/health`, { signal: AbortSignal.timeout(3000) }).then(
+        () => address,
+        () => null,
+      );
     expect((await Promise.all(others.map(reach))).filter(Boolean)).toEqual([]);
   });
 

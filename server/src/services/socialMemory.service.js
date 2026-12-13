@@ -95,7 +95,10 @@ export const socialMemoryService = {
     const me = audienceService.actingProfile(viewer);
     const where = { visibility: 'public' };
     if (tab === 'following') {
-      where.id = { [Op.in]: [me.id, ...(await followService.followedIds(me.id))], ...audienceService.notBlocked(viewer) };
+      where.id = {
+        [Op.in]: [me.id, ...(await followService.followedIds(me.id))],
+        ...audienceService.notBlocked(viewer),
+      };
     } else {
       where.id = audienceService.notBlocked(viewer);
     }

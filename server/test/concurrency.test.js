@@ -35,7 +35,9 @@ test('likes, follows and blocks at the same moment are all kept, each once', asy
   );
   const [star, ...fans] = people;
   const memory = await client.createMemory(star, star.spaceId);
-  await client.ok(star.cookie, 'PATCH', `/spaces/${star.spaceId}/memories/${memory.id}/visibility`, { visibility: 'public' });
+  await client.ok(star.cookie, 'PATCH', `/spaces/${star.spaceId}/memories/${memory.id}/visibility`, {
+    visibility: 'public',
+  });
 
   await Promise.all(
     fans.flatMap((fan) => [
@@ -50,7 +52,9 @@ test('likes, follows and blocks at the same moment are all kept, each once', asy
   expect(await Follow.count()).toBe(5);
 
   // Blocking finds or creates inside a transaction of its own, and ends the follow.
-  await Promise.all(fans.map((fan) => client.ok(fan.cookie, 'POST', `/spaces/${fan.spaceId}/blocks/${profiles[0].id}`)));
+  await Promise.all(
+    fans.map((fan) => client.ok(fan.cookie, 'POST', `/spaces/${fan.spaceId}/blocks/${profiles[0].id}`)),
+  );
   expect(await Block.count()).toBe(5);
   expect(await Follow.count()).toBe(0);
 });

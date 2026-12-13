@@ -27,7 +27,10 @@ describe('sign-up', () => {
 
   test('a duplicate email is 409, whatever its case', async () => {
     await client.register('duplicate');
-    const again = await client.api(null, 'POST', '/auth/register', { email: 'DUPLICATE@example.com', password: PASSWORD });
+    const again = await client.api(null, 'POST', '/auth/register', {
+      email: 'DUPLICATE@example.com',
+      password: PASSWORD,
+    });
     expect(again.status).toBe(409);
     expect(again.data.error.message).toContain('כבר רשום');
   });
@@ -92,11 +95,18 @@ describe('the account', () => {
 
   test('updates its details, and rejects unknown fields and future dates', async () => {
     const user = await client.register('details');
-    const updated = await client.api(user.cookie, 'PATCH', '/users/me', { name: ' דנה ', relationshipStart: '2020-02-29' });
+    const updated = await client.api(user.cookie, 'PATCH', '/users/me', {
+      name: ' דנה ',
+      relationshipStart: '2020-02-29',
+    });
     expect(updated.status).toBe(200);
     expect(JSON.stringify(updated.data)).toContain('"name":"דנה"');
 
-    for (const body of [{ email: 'other@example.com' }, { relationshipStart: isoDay(2) }, { relationshipStart: '2025-02-30' }]) {
+    for (const body of [
+      { email: 'other@example.com' },
+      { relationshipStart: isoDay(2) },
+      { relationshipStart: '2025-02-30' },
+    ]) {
       expect((await client.api(user.cookie, 'PATCH', '/users/me', body)).status).toBe(400);
     }
   });

@@ -17,7 +17,8 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 /** "תל אביב-יפו", or "Rome, Italy"-style with the country when it's abroad. */
 function toPlaceName({ address } = {}) {
   if (!address) return null;
-  const local = address.city || address.town || address.village || address.municipality || address.county || address.state;
+  const local =
+    address.city || address.town || address.village || address.municipality || address.county || address.state;
   if (!local) return address.country || null;
   return address.country_code === 'il' || !address.country ? local : `${local}, ${address.country}`;
 }
@@ -50,11 +51,13 @@ export const geocodingService = {
     const key = `${roundCoord(latitude)},${roundCoord(longitude)}`;
     if (!cache.has(key)) {
       // Requests run one after another to respect the rate limit.
-      const result = queue.then(() => lookup(latitude, longitude)).catch((err) => {
-        console.warn('Geocoding failed:', err.message);
-        cache.delete(key);
-        return null;
-      });
+      const result = queue
+        .then(() => lookup(latitude, longitude))
+        .catch((err) => {
+          console.warn('Geocoding failed:', err.message);
+          cache.delete(key);
+          return null;
+        });
       queue = result;
       cache.set(key, result);
     }

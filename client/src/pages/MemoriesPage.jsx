@@ -24,7 +24,11 @@ export default function MemoriesPage() {
 
   return (
     <>
-      <PageHeader title={isPrivate ? 'החוויות שלי' : 'החוויות שלנו'} action="חוויה" onAction={() => openDialog('memory')} />
+      <PageHeader
+        title={isPrivate ? 'החוויות שלי' : 'החוויות שלנו'}
+        action="חוויה"
+        onAction={() => openDialog('memory')}
+      />
       <Link to="/memories/import" className="row import-cta">
         <span className="badge">
           <Icon name="image-plus" size={21} />

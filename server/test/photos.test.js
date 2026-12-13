@@ -22,7 +22,14 @@ describe('uploading', () => {
   test('keeps the photo, its preview and where it was taken; it belongs to no memory yet', async () => {
     const photo = await client.uploadPhoto(a, a.spaceId, { latitude: 32.08, longitude: 34.77, width: 9, height: 9 });
     // Its size is the real one, not what the sender said.
-    expect(photo).toMatchObject({ spaceId: a.spaceId, createdBy: a.id, latitude: 32.08, longitude: 34.77, width: 64, height: 48 });
+    expect(photo).toMatchObject({
+      spaceId: a.spaceId,
+      createdBy: a.id,
+      latitude: 32.08,
+      longitude: 34.77,
+      width: 64,
+      height: 48,
+    });
     expect(photo.memoryId ?? null).toBeNull();
     expect(await filesOf(photo.id)).toEqual([`${photo.id}.jpg`, `${photo.id}.thumb.jpg`]);
 
@@ -53,7 +60,9 @@ describe('who can open a photo', () => {
       expect((await file(other, a.spaceId, photo.id)).status).toBe(404);
       expect((await file(other, other.spaceId, photo.id)).status).toBe(404);
       expect((await client.api(other.cookie, 'GET', `/social/photos/${photo.id}/file`)).status).toBe(404);
-      expect((await client.api(other.cookie, 'DELETE', `/spaces/${other.spaceId}/photos/${photo.id}`)).status).toBe(404);
+      expect((await client.api(other.cookie, 'DELETE', `/spaces/${other.spaceId}/photos/${photo.id}`)).status).toBe(
+        404,
+      );
     }
     expect((await file(null, a.spaceId, photo.id)).status).toBe(401);
     expect((await client.api(null, 'GET', `/social/photos/${photo.id}/file`)).status).toBe(404);
@@ -73,8 +82,16 @@ describe('who can open a photo', () => {
 
 describe('photos in memories', () => {
   test('a memory lists its photos oldest first, with where they were taken', async () => {
-    const late = await client.uploadPhoto(a, a.spaceId, { takenAt: '2025-05-01T18:00:00Z', latitude: 31.77, longitude: 35.21 });
-    const early = await client.uploadPhoto(a, a.spaceId, { takenAt: '2025-05-01T08:00:00Z', latitude: 32.08, longitude: 34.77 });
+    const late = await client.uploadPhoto(a, a.spaceId, {
+      takenAt: '2025-05-01T18:00:00Z',
+      latitude: 31.77,
+      longitude: 35.21,
+    });
+    const early = await client.uploadPhoto(a, a.spaceId, {
+      takenAt: '2025-05-01T08:00:00Z',
+      latitude: 32.08,
+      longitude: 34.77,
+    });
     const moments = [{ title: 'יום ארוך', date: '2025-05-01', photoIds: [late.id, early.id] }];
     await client.ok(a.cookie, 'POST', `/spaces/${a.spaceId}/photo-import`, { moments });
 

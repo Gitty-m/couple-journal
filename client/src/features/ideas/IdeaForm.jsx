@@ -38,8 +38,21 @@ export default function IdeaForm({ idea = {}, onDone }) {
         save.run();
       }}
     >
-      <ChoiceChips name="category" label="סוג הרעיון" options={CATEGORY_OPTIONS} value={category} onChange={setCategory} />
-      <FormField label="הרעיון" as="textarea" required maxLength={500} value={text} onChange={(e) => setText(e.target.value)} />
+      <ChoiceChips
+        name="category"
+        label="סוג הרעיון"
+        options={CATEGORY_OPTIONS}
+        value={category}
+        onChange={setCategory}
+      />
+      <FormField
+        label="הרעיון"
+        as="textarea"
+        required
+        maxLength={500}
+        value={text}
+        onChange={(e) => setText(e.target.value)}
+      />
       <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />
       <ErrorMessage error={save.error} />
       <button className="btn block" disabled={save.pending}>

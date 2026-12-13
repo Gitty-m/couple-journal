@@ -1,6 +1,11 @@
 import { expect, test } from './fixtures.js';
 
-test('one invites, the other joins by the link, and both are in the same journal', async ({ page, user, newUser, openAs }) => {
+test('one invites, the other joins by the link, and both are in the same journal', async ({
+  page,
+  user,
+  newUser,
+  openAs,
+}) => {
   await page.goto('/couple');
   await page.getByRole('button', { name: 'יצירת קוד הזמנה' }).click();
   const code = (await page.locator('.invite-code').textContent()).trim();

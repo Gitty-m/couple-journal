@@ -17,12 +17,14 @@ afterAll(() => app.close());
 
 const FIELDS = { title: 'פיקניק', date: '2025-05-01' };
 const path = (spaceId, id = '') => `/spaces/${spaceId}/memories${id && `/${id}`}`;
-const photosOf = async (user, spaceId, id) => (await client.ok(user.cookie, 'GET', path(spaceId, id))).photos.map((p) => p.id);
+const photosOf = async (user, spaceId, id) =>
+  (await client.ok(user.cookie, 'GET', path(spaceId, id))).photos.map((p) => p.id);
 const filesOf = async (id) => (await fs.readdir(app.config.uploads.dir)).filter((name) => name.startsWith(id));
 const upload = async (user, spaceId, count) => {
   const ids = [];
   // Each was taken before the one uploaded ahead of it, so the order below is never just the order of time.
-  for (let i = 0; i < count; i++) ids.push((await client.uploadPhoto(user, spaceId, { takenAt: `2025-05-01T${20 - i}:00:00Z` })).id);
+  for (let i = 0; i < count; i++)
+    ids.push((await client.uploadPhoto(user, spaceId, { takenAt: `2025-05-01T${20 - i}:00:00Z` })).id);
   return ids;
 };
 
@@ -42,7 +44,10 @@ test('another cover, a photo added and a photo removed are one change; the remov
   const [first, second, third, late] = await upload(a, a.spaceId, 4);
   const memory = await client.createMemory(a, a.spaceId, { photoIds: [first, second, third] });
 
-  await client.ok(a.cookie, 'PATCH', path(a.spaceId, memory.id), { title: 'פיקניק בפארק', photoIds: [third, first, late] });
+  await client.ok(a.cookie, 'PATCH', path(a.spaceId, memory.id), {
+    title: 'פיקניק בפארק',
+    photoIds: [third, first, late],
+  });
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual([third, first, late]);
   expect(await app.models.Photo.findByPk(second)).toBeNull();
   expect(await filesOf(second)).toEqual([]);
@@ -82,10 +87,15 @@ describe('photos that are not for this memory are refused, and nothing changes',
     const count = await app.models.Memory.count();
 
     const photoIds = [waiting, id];
-    expect((await client.api(a.cookie, 'PATCH', path(a.spaceId, memory.id), { title: 'לא יישמר', photoIds })).status).toBe(400);
+    expect(
+      (await client.api(a.cookie, 'PATCH', path(a.spaceId, memory.id), { title: 'לא יישמר', photoIds })).status,
+    ).toBe(400);
     expect((await client.api(a.cookie, 'POST', path(a.spaceId), { ...FIELDS, photoIds })).status).toBe(400);
 
-    expect(await client.ok(a.cookie, 'GET', path(a.spaceId, memory.id))).toMatchObject({ title: 'פיקניק', photos: [{ id: mine }] });
+    expect(await client.ok(a.cookie, 'GET', path(a.spaceId, memory.id))).toMatchObject({
+      title: 'פיקניק',
+      photos: [{ id: mine }],
+    });
     expect(await app.models.Memory.count()).toBe(count);
     expect(await app.models.Photo.findByPk(id, { raw: true })).toEqual(before);
     expect((await app.models.Photo.findByPk(waiting)).memoryId).toBeNull();
@@ -128,7 +138,9 @@ test('memories from before keep the order they had, by when each photo was taken
   const photoIds = await upload(a, a.spaceId, 3);
   const memory = await client.createMemory(a, a.spaceId, { photoIds });
   const { runMigrations } = await import('../src/db/runMigrations.js');
-  const [indexes] = await app.models.sequelize.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'photos' ORDER BY name");
+  const [indexes] = await app.models.sequelize.query(
+    "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'photos' ORDER BY name",
+  );
 
   let reverted;
   do [reverted] = await runMigrations('down');
@@ -137,5 +149,11 @@ test('memories from before keep the order they had, by when each photo was taken
   await runMigrations('up');
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual([...photoIds].reverse());
   expect(await app.models.Photo.count({ where: { memoryId: null, position: 0 } })).toBe(0);
-  expect((await app.models.sequelize.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'photos' ORDER BY name"))[0]).toEqual(indexes);
+  expect(
+    (
+      await app.models.sequelize.query(
+        "SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'photos' ORDER BY name",
+      )
+    )[0],
+  ).toEqual(indexes);
 });

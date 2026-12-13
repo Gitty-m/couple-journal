@@ -22,7 +22,18 @@ test('a space shows its members by id, name and picture only', async () => {
 });
 
 test("another user's space looks like it doesn't exist, on every route under it", async () => {
-  const paths = ['events', 'memories', 'ideas', 'profile', 'feed', 'follows', 'stories', 'notifications', 'blocks', 'privacy'];
+  const paths = [
+    'events',
+    'memories',
+    'ideas',
+    'profile',
+    'feed',
+    'follows',
+    'stories',
+    'notifications',
+    'blocks',
+    'privacy',
+  ];
   for (const path of paths) {
     const result = await client.api(stranger.cookie, 'GET', `/spaces/${owner.spaceId}/${path}`);
     expect(result.status, path).toBe(404);

@@ -22,7 +22,11 @@ test('on a computer the sidebar leads to both areas, and tints the one we are in
   await expect(page.locator('nav.nav')).toBeHidden();
 });
 
-test('on a phone the bottom bar leads everywhere, and the community has links of its own', async ({ page, user, onPhone }) => {
+test('on a phone the bottom bar leads everywhere, and the community has links of its own', async ({
+  page,
+  user,
+  onPhone,
+}) => {
   test.skip(!onPhone, 'Computers have the sidebar');
   expect(user.id).toBeTruthy();
   await page.goto('/');

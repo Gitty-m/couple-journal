@@ -26,10 +26,7 @@ export const photoStorage = {
 
   async save(photoId, { full, thumb }) {
     await fs.mkdir(ROOT, { recursive: true });
-    await Promise.all([
-      write(this.pathFor(photoId, 'full'), full),
-      write(this.pathFor(photoId, 'thumb'), thumb),
-    ]);
+    await Promise.all([write(this.pathFor(photoId, 'full'), full), write(this.pathFor(photoId, 'thumb'), thumb)]);
   },
 
   read(photoId, size) {

@@ -28,9 +28,7 @@ export default function LinkedAccountNotice() {
   return (
     <Modal title="החשבון חובר ל־Google" onClose={dismissAccountLinked}>
       <div className="stack">
-        <p className="muted">
-          לאימייל הזה כבר היה חשבון עם סיסמה. הסיסמה הישנה בוטלה, ומעכשיו נכנסים עם Google.
-        </p>
+        <p className="muted">לאימייל הזה כבר היה חשבון עם סיסמה. הסיסמה הישנה בוטלה, ומעכשיו נכנסים עם Google.</p>
         {coupleSpace ? (
           <>
             <div className="banner">
@@ -44,7 +42,12 @@ export default function LinkedAccountNotice() {
             <button type="button" className="btn ghost block" onClick={dismissAccountLinked}>
               הכול מוכר לי
             </button>
-            <button type="button" className="btn danger block" disabled={disconnect.pending} onClick={() => disconnect.run()}>
+            <button
+              type="button"
+              className="btn danger block"
+              disabled={disconnect.pending}
+              onClick={() => disconnect.run()}
+            >
               ניתוק היומן הזוגי
             </button>
           </>

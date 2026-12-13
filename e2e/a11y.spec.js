@@ -13,13 +13,25 @@ const KNOWN = {
   'target-size': 'N7',
 };
 
-const SCREENS = [['home', '/'], ['memories', '/memories'], ['events', '/events'], ['feed', '/feed'], ['settings', '/settings']];
+const SCREENS = [
+  ['home', '/'],
+  ['memories', '/memories'],
+  ['events', '/events'],
+  ['feed', '/feed'],
+  ['settings', '/settings'],
+];
 const MEMORY = 'a memory'; // Its address is known only once it's made
 
 async function expectNoNewProblems(page) {
   // Let entrance animations end: half-transparent text has no real contrast to measure.
   await page.evaluate(() =>
-    Promise.all(document.getAnimations().filter((a) => a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished)));
+    Promise.all(
+      document
+        .getAnimations()
+        .filter((a) => a.effect.getComputedTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ),
+  );
   const { violations } = await new AxeBuilder({ page }).withTags(STANDARD).analyze();
   const fresh = violations
     .filter(({ id }) => !(id in KNOWN))
@@ -35,9 +47,16 @@ test('accessibility: login', async ({ page }) => {
 
 for (const [name, path] of [...SCREENS, [MEMORY]]) {
   test(`accessibility: ${name}`, async ({ page, couple, client }) => {
-    const memory = await client.createMemoryWithPhoto(couple.noa, couple.spaceId, { title: 'טיול בצפון', latitude: 32.8, longitude: 35.5 });
+    const memory = await client.createMemoryWithPhoto(couple.noa, couple.spaceId, {
+      title: 'טיול בצפון',
+      latitude: 32.8,
+      longitude: 35.5,
+    });
     await client.ok(couple.noa.cookie, 'POST', `/spaces/${couple.spaceId}/events`, {
-      title: 'דייט', type: 'date', date: day(), yearly: false,
+      title: 'דייט',
+      type: 'date',
+      date: day(),
+      yearly: false,
     });
     await page.goto(name === MEMORY ? `/memories/${memory.id}` : path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

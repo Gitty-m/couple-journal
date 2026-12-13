@@ -19,10 +19,17 @@ test('six photos become two memories, and their photos show', async ({ page, cou
     await expect.poll(() => image.evaluate((img) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
   }
   const memories = await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`);
-  expect(memories.map((m) => [m.date, m.photos.length])).toEqual([['2026-05-20', 2], ['2026-05-08', 3]]);
+  expect(memories.map((m) => [m.date, m.photos.length])).toEqual([
+    ['2026-05-20', 2],
+    ['2026-05-08', 3],
+  ]);
 });
 
-test('when there is no room left, the import says so and goes on with what was uploaded', async ({ page, couple, client }) => {
+test('when there is no room left, the import says so and goes on with what was uploaded', async ({
+  page,
+  couple,
+  client,
+}) => {
   await page.route('**/models/face-api/**', (route) => route.abort());
   let sent = 0;
   await page.route('**/photos', (route) => {

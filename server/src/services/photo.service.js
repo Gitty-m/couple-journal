@@ -51,7 +51,17 @@ export const photoService = {
     await photoStorage.save(id, { full, thumb });
     try {
       const bytes = full.length + thumb.length;
-      return await createWithinQuota({ ...meta, width, height, bytes, id, spaceId: space.id, createdBy: userId, purpose, storyId });
+      return await createWithinQuota({
+        ...meta,
+        width,
+        height,
+        bytes,
+        id,
+        spaceId: space.id,
+        createdBy: userId,
+        purpose,
+        storyId,
+      });
     } catch (err) {
       await photoStorage.removeAll([id]);
       throw err;
@@ -79,7 +89,8 @@ export const photoService = {
     const current = await Photo.findAll({ where: { memoryId: memory.id }, transaction });
     const added = photoIds.filter((id) => !current.some((photo) => photo.id === id));
     if (added.length > 0) {
-      if (photoIds.length > MAX_MEMORY_PHOTOS) throw AppError.badRequest(`אפשר לצרף לחוויה עד ${MAX_MEMORY_PHOTOS} תמונות`);
+      if (photoIds.length > MAX_MEMORY_PHOTOS)
+        throw AppError.badRequest(`אפשר לצרף לחוויה עד ${MAX_MEMORY_PHOTOS} תמונות`);
       const waiting = await Photo.count({
         where: {
           id: { [Op.in]: added },
@@ -173,7 +184,11 @@ export const photoService = {
         const image = await imageService.process(full);
         if (write) {
           await photoStorage.save(photo.id, image);
-          await photo.update({ width: image.width, height: image.height, bytes: image.full.length + image.thumb.length });
+          await photo.update({
+            width: image.width,
+            height: image.height,
+            bytes: image.full.length + image.thumb.length,
+          });
         }
         result.cleaned += 1;
       } catch {

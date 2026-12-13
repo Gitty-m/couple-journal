@@ -141,7 +141,11 @@ describe('reading one memory', () => {
     await client.createMemory(c, c.spaceId, { title: 'שלי, באותו יום', date: '2024-03-01' });
     await client.createMemory(d, ours.id, { title: 'שלנו, חדשה', date: '2024-05-01' });
 
-    for (const [user, spaceId, count] of [[c, c.spaceId, 4], [c, ours.id, 2], [d, d.spaceId, 2]]) {
+    for (const [user, spaceId, count] of [
+      [c, c.spaceId, 4],
+      [c, ours.id, 2],
+      [d, d.spaceId, 2],
+    ]) {
       const list = await client.ok(user.cookie, 'GET', `/spaces/${spaceId}/memories`);
       expect(list).toHaveLength(count);
       for (const [i, listed] of list.entries()) {
@@ -171,8 +175,12 @@ describe('reading one memory', () => {
     expect((await read(b, b.spaceId, shared.id)).status).toBe(200);
     expect((await read(a, couple.id, personal.id)).status).toBe(404);
     for (const [user, spaceId, id] of [
-      [b, a.spaceId, personal.id], [b, b.spaceId, personal.id], [b, couple.id, personal.id],
-      [stranger, stranger.spaceId, shared.id], [stranger, couple.id, shared.id], [a, a.spaceId, 'not-an-id'],
+      [b, a.spaceId, personal.id],
+      [b, b.spaceId, personal.id],
+      [b, couple.id, personal.id],
+      [stranger, stranger.spaceId, shared.id],
+      [stranger, couple.id, shared.id],
+      [a, a.spaceId, 'not-an-id'],
     ]) {
       expect((await read(user, spaceId, id)).status).toBe(404);
     }

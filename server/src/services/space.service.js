@@ -32,7 +32,10 @@ export const spaceService = {
     const spaces = await Space.findAll({
       where: { id: { [Op.in]: await spaceIdsOf(userId) }, endedAt: null },
       include: { model: User, as: 'members', attributes: MEMBER_ATTRIBUTES, through: { attributes: [] } },
-      order: [['type', 'DESC'], ['createdAt', 'ASC']],
+      order: [
+        ['type', 'DESC'],
+        ['createdAt', 'ASC'],
+      ],
     });
     return spaces.map(toSpaceDto);
   },

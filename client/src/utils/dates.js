@@ -22,8 +22,7 @@ export function formatDate(value, options = { day: 'numeric', month: 'long', yea
   return date.toLocaleDateString('he-IL', options);
 }
 
-export const formatWeekdayDate = (value) =>
-  formatDate(value, { weekday: 'long', day: 'numeric', month: 'long' });
+export const formatWeekdayDate = (value) => formatDate(value, { weekday: 'long', day: 'numeric', month: 'long' });
 
 /** "עכשיו", "לפני 5 דק׳", "לפני 3 שע׳", "אתמול", "לפני 4 ימים", then the date. For timestamps (ISO strings with time). */
 export function timeAgo(value) {

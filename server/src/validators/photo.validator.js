@@ -8,7 +8,10 @@ const optionalNumber = (min, max) => z.preprocess(blankToUndefined, z.coerce.num
 
 // Metadata the browser read from the photo's EXIF before uploading it.
 export const uploadPhotoSchema = z.object({
-  takenAt: z.preprocess(blankToUndefined, z.string().datetime({ offset: true, message: 'זמן צילום לא תקין' }).optional()),
+  takenAt: z.preprocess(
+    blankToUndefined,
+    z.string().datetime({ offset: true, message: 'זמן צילום לא תקין' }).optional(),
+  ),
   takenOn: z.preprocess(blankToUndefined, isoDate.optional()),
   latitude: optionalNumber(-90, 90),
   longitude: optionalNumber(-180, 180),

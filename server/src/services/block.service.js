@@ -17,7 +17,12 @@ export const blockService = {
 
     await sequelize.transaction(async (transaction) => {
       await Block.findOrCreate({ where: { blockerProfileId: me.id, blockedProfileId: target.id }, transaction });
-      const between = (a, b) => ({ [Op.or]: [{ [a]: me.id, [b]: target.id }, { [a]: target.id, [b]: me.id }] });
+      const between = (a, b) => ({
+        [Op.or]: [
+          { [a]: me.id, [b]: target.id },
+          { [a]: target.id, [b]: me.id },
+        ],
+      });
       await Follow.destroy({ where: between('followerProfileId', 'followeeProfileId'), transaction });
       await Tag.update(
         { status: 'declined' },

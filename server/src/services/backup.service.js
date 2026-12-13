@@ -32,7 +32,10 @@ async function copyDatabase(target) {
 
 async function copyUploads(target) {
   const source = path.resolve(config.uploads.dir);
-  const exists = await fs.stat(source).then((s) => s.isDirectory(), () => false);
+  const exists = await fs.stat(source).then(
+    (s) => s.isDirectory(),
+    () => false,
+  );
   if (exists) await fs.cp(source, target, { recursive: true, filter: (file) => !file.endsWith(PARTIAL_FILE) });
 }
 

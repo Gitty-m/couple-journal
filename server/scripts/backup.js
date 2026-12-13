@@ -14,7 +14,9 @@ async function sizeOf(target) {
 const megabytes = (bytes) => `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
 if (!backupService.isSupported) {
-  console.error('Only SQLite is supported. Back up the database in DATABASE_URL with its own tools, and copy the photos folder.');
+  console.error(
+    'Only SQLite is supported. Back up the database in DATABASE_URL with its own tools, and copy the photos folder.',
+  );
   process.exit(1);
 }
 

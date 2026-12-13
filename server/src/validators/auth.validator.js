@@ -1,11 +1,6 @@
 import { z } from 'zod';
 
-const email = z
-  .string({ required_error: 'נא להזין אימייל' })
-  .trim()
-  .toLowerCase()
-  .email('אימייל לא תקין')
-  .max(254);
+const email = z.string({ required_error: 'נא להזין אימייל' }).trim().toLowerCase().email('אימייל לא תקין').max(254);
 
 export const registerSchema = z.object({
   email,

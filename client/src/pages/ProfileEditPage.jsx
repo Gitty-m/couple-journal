@@ -55,7 +55,10 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
 
   return (
     <div className="narrow">
-      <PageHeader title={profile.kind === 'couple' ? 'הפרופיל הזוגי' : 'הפרופיל האישי'} backTo={`/u/${profile.handle}`} />
+      <PageHeader
+        title={profile.kind === 'couple' ? 'הפרופיל הזוגי' : 'הפרופיל האישי'}
+        backTo={`/u/${profile.handle}`}
+      />
       <div className="card form">
         <div className="avatar-edit">
           <Avatar profile={profile} size="lg" />
@@ -71,7 +74,12 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
             }}
           />
           <div className="stack">
-            <button type="button" className="btn ghost small" disabled={changeAvatar.pending} onClick={() => fileInput.current.click()}>
+            <button
+              type="button"
+              className="btn ghost small"
+              disabled={changeAvatar.pending}
+              onClick={() => fileInput.current.click()}
+            >
               {changeAvatar.pending ? 'מעלה...' : 'החלפת תמונה'}
             </button>
             {profile.avatarPhotoId && (
@@ -90,9 +98,27 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
             save.run();
           }}
         >
-          <FormField label="שם הפרופיל" required maxLength={60} value={form.displayName} onChange={(e) => set({ displayName: e.target.value })} />
-          <HandleField spaceId={spaceId} value={form.handle} onChange={(handle) => set({ handle })} onAvailability={setHandleOk} />
-          <FormField label="כמה מילים" as="textarea" rows={2} maxLength={160} value={form.bio} onChange={(e) => set({ bio: e.target.value })} />
+          <FormField
+            label="שם הפרופיל"
+            required
+            maxLength={60}
+            value={form.displayName}
+            onChange={(e) => set({ displayName: e.target.value })}
+          />
+          <HandleField
+            spaceId={spaceId}
+            value={form.handle}
+            onChange={(handle) => set({ handle })}
+            onAvailability={setHandleOk}
+          />
+          <FormField
+            label="כמה מילים"
+            as="textarea"
+            rows={2}
+            maxLength={160}
+            value={form.bio}
+            onChange={(e) => set({ bio: e.target.value })}
+          />
           <ChoiceChips
             name="profile-visibility"
             label="מי יכול למצוא את הפרופיל"

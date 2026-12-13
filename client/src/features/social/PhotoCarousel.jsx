@@ -7,7 +7,12 @@ import SlideArrows from '../../components/common/SlideArrows.jsx';
  * (handled by the card). In the journal, tapping one opens it (`onOpen(index)`), and `photoUrl` says where its
  * photos are.
  */
-export default function PhotoCarousel({ photos, photoUrl = (photo) => socialApi.photoUrl(photo.id, 'full'), onDoubleTap, onOpen }) {
+export default function PhotoCarousel({
+  photos,
+  photoUrl = (photo) => socialApi.photoUrl(photo.id, 'full'),
+  onDoubleTap,
+  onOpen,
+}) {
   const { ref, index, onScroll, goTo } = useSlides(photos.length);
 
   return (

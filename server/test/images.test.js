@@ -15,8 +15,10 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
-const picture = (width, height, options = {}) => sharp({ create: { width, height, channels: 3, background: '#3a7', ...options } });
-const upload = (image, type) => client.api(user.cookie, 'POST', `/spaces/${user.spaceId}/photos`, client.photoForm(image, {}, type));
+const picture = (width, height, options = {}) =>
+  sharp({ create: { width, height, channels: 3, background: '#3a7', ...options } });
+const upload = (image, type) =>
+  client.api(user.cookie, 'POST', `/spaces/${user.spaceId}/photos`, client.photoForm(image, {}, type));
 const pathOf = (id, size = '') => path.join(app.config.uploads.dir, `${id}${size}.jpg`);
 const stored = (id) => Promise.all([fs.readFile(pathOf(id)), fs.readFile(pathOf(id, '.thumb'))]);
 const files = async () => (await fs.readdir(app.config.uploads.dir).catch(() => [])).sort();
@@ -43,7 +45,10 @@ describe('a stored photo', () => {
     const { data } = await upload(await picture(4000, 3000).jpeg().toBuffer());
     expect(data).toMatchObject({ width: 1920, height: 1440 });
     const sizes = await Promise.all((await stored(data.id)).map((bytes) => sharp(bytes).metadata()));
-    expect(sizes.map((s) => [s.width, s.height])).toEqual([[1920, 1440], [480, 360]]);
+    expect(sizes.map((s) => [s.width, s.height])).toEqual([
+      [1920, 1440],
+      [480, 360],
+    ]);
 
     expect((await upload(await picture(100, 50).jpeg().toBuffer())).data).toMatchObject({ width: 100, height: 50 });
   });
@@ -60,7 +65,9 @@ describe('a stored photo', () => {
       const { status, data } = await upload(await picture(60, 60, clear).toFormat(type).toBuffer(), `image/${type}`);
       expect(status).toBe(201);
       await expectClean(data.id);
-      const [pixel] = await sharp((await stored(data.id))[0]).raw().toBuffer();
+      const [pixel] = await sharp((await stored(data.id))[0])
+        .raw()
+        .toBuffer();
       expect(pixel).toBeGreaterThan(250);
     }
   });
@@ -76,10 +83,14 @@ describe('a stored photo', () => {
 
 test("what isn't a photo is refused, and nothing of it is kept", async () => {
   const before = [await files(), await app.models.Photo.count()];
-  const real = await picture(300, 300, { noise: { type: 'gaussian', mean: 120, sigma: 60 } }).jpeg().toBuffer();
+  const real = await picture(300, 300, { noise: { type: 'gaussian', mean: 120, sigma: 60 } })
+    .jpeg()
+    .toBuffer();
   const refused = {
     text: Buffer.from('<script>alert(1)</script>'),
-    'an SVG': Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>'),
+    'an SVG': Buffer.from(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><rect width="9" height="9"/></svg>',
+    ),
     'a GIF': await picture(9, 9).gif().toBuffer(),
     'half a photo': real.subarray(0, real.length / 2),
     'a photo of 60 megapixels': await picture(10000, 6000).jpeg().toBuffer(),

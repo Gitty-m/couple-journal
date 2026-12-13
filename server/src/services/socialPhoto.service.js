@@ -14,12 +14,16 @@ async function canSee(viewer, photo) {
     return Boolean(owner) && audienceService.isActive(owner) && !audienceService.isBlocked(viewer, owner.id);
   }
   if (photo.purpose === 'story' && photo.storyId) {
-    const story = await Story.findByPk(photo.storyId, { include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE } });
+    const story = await Story.findByPk(photo.storyId, {
+      include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE },
+    });
     return Boolean(story) && audienceService.canSeeStory(viewer, story, story.profile);
   }
   if (photo.memoryId) {
     const memory = await Memory.findByPk(photo.memoryId);
-    return Boolean(memory) && audienceService.canSeeMemory(viewer, memory, await profileService.forSpace(memory.spaceId));
+    return (
+      Boolean(memory) && audienceService.canSeeMemory(viewer, memory, await profileService.forSpace(memory.spaceId))
+    );
   }
   return false;
 }

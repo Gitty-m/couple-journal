@@ -18,7 +18,12 @@ Story.init(
     createdBy: { type: DataTypes.UUID, allowNull: true },
     kind: { type: DataTypes.STRING(10), allowNull: false, validate: { isIn: [STORY_KINDS] } },
     text: { type: DataTypes.STRING(300), allowNull: false, defaultValue: '' },
-    background: { type: DataTypes.STRING(20), allowNull: false, defaultValue: 'rose', validate: { isIn: [STORY_BACKGROUNDS] } },
+    background: {
+      type: DataTypes.STRING(20),
+      allowNull: false,
+      defaultValue: 'rose',
+      validate: { isIn: [STORY_BACKGROUNDS] },
+    },
     refProfileId: { type: DataTypes.UUID, allowNull: true },
     refMemoryId: { type: DataTypes.UUID, allowNull: true },
     visibility: {

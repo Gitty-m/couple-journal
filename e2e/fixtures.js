@@ -44,11 +44,34 @@ export const test = base.extend({
     await use({ noa, yoav, spaceId });
   },
 
-  openAs: async ({ browser, contextOptions, signIn, baseURL, address, viewport, userAgent, locale, timezoneId, isMobile, hasTouch, deviceScaleFactor }, use) => {
+  openAs: async (
+    {
+      browser,
+      contextOptions,
+      signIn,
+      baseURL,
+      address,
+      viewport,
+      userAgent,
+      locale,
+      timezoneId,
+      isMobile,
+      hasTouch,
+      deviceScaleFactor,
+    },
+    use,
+  ) => {
     const contexts = [];
     await use(async (user) => {
       const context = await browser.newContext({
-        ...contextOptions, baseURL, viewport, userAgent, locale, timezoneId, hasTouch, deviceScaleFactor,
+        ...contextOptions,
+        baseURL,
+        viewport,
+        userAgent,
+        locale,
+        timezoneId,
+        hasTouch,
+        deviceScaleFactor,
         ...(isMobile && { isMobile }), // Firefox refuses the option itself
         extraHTTPHeaders: { 'x-forwarded-for': address },
       });

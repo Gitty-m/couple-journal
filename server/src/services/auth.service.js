@@ -60,8 +60,13 @@ export const authService = {
    * @returns {{ user: User, isNewUser: boolean, linked: boolean }}
    */
   async loginWithGoogle(credential) {
-    const { sub, email, email_verified: emailVerified, given_name: givenName, picture } =
-      await verifyGoogleCredential(credential);
+    const {
+      sub,
+      email,
+      email_verified: emailVerified,
+      given_name: givenName,
+      picture,
+    } = await verifyGoogleCredential(credential);
 
     const byGoogleId = await userService.findByGoogleId(sub);
     if (byGoogleId) return { user: byGoogleId, isNewUser: false, linked: false };
@@ -80,7 +85,12 @@ export const authService = {
       return { user, isNewUser: false, linked };
     }
 
-    const user = await userService.create({ email, googleId: sub, name: givenName || null, avatarUrl: picture || null });
+    const user = await userService.create({
+      email,
+      googleId: sub,
+      name: givenName || null,
+      avatarUrl: picture || null,
+    });
     return { user, isNewUser: true, linked: false };
   },
 };

@@ -16,8 +16,11 @@ export const followService = {
     }
     if (target.id === me.id) throw AppError.badRequest('אי אפשר לעקוב אחרי עצמכם');
 
-    const [, created] = await Follow.findOrCreate({ where: { followerProfileId: me.id, followeeProfileId: target.id } });
-    if (created) await notificationService.notify({ recipientProfileId: target.id, actorProfileId: me.id, type: 'follow' });
+    const [, created] = await Follow.findOrCreate({
+      where: { followerProfileId: me.id, followeeProfileId: target.id },
+    });
+    if (created)
+      await notificationService.notify({ recipientProfileId: target.id, actorProfileId: me.id, type: 'follow' });
   },
 
   async unfollow(viewer, profileId) {
@@ -60,6 +63,8 @@ export const followService = {
       include: { model: Profile, as: 'followee', include: PROFILE_INCLUDE },
       order: [['createdAt', 'DESC']],
     });
-    return rows.filter((r) => audienceService.canSeeProfile(viewer, r.followee)).map((r) => profileService.toMini(r.followee));
+    return rows
+      .filter((r) => audienceService.canSeeProfile(viewer, r.followee))
+      .map((r) => profileService.toMini(r.followee));
   },
 };

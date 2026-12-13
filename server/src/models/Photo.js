@@ -8,7 +8,11 @@ import { sequelize } from '../config/database.js';
 export const PHOTO_PURPOSES = Object.freeze(['memory', 'story', 'avatar']);
 
 /** A memory's photos as the user ordered them; the first is its cover. */
-export const PHOTO_ORDER = Object.freeze([['position', 'ASC'], ['takenAt', 'ASC'], ['createdAt', 'ASC']]);
+export const PHOTO_ORDER = Object.freeze([
+  ['position', 'ASC'],
+  ['takenAt', 'ASC'],
+  ['createdAt', 'ASC'],
+]);
 
 /** An uploaded image. The files themselves live on disk (photoStorage.service.js), named by the photo id. */
 export class Photo extends Model {}
@@ -18,7 +22,12 @@ Photo.init(
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
     spaceId: { type: DataTypes.UUID, allowNull: false },
     createdBy: { type: DataTypes.UUID, allowNull: true },
-    purpose: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'memory', validate: { isIn: [PHOTO_PURPOSES] } },
+    purpose: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: 'memory',
+      validate: { isIn: [PHOTO_PURPOSES] },
+    },
     memoryId: { type: DataTypes.UUID, allowNull: true },
     storyId: { type: DataTypes.UUID, allowNull: true },
     position: { type: DataTypes.INTEGER, allowNull: true }, // in its memory

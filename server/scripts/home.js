@@ -23,7 +23,11 @@ async function whoIsOn(url) {
 
 function openInBrowser(url) {
   if (process.argv.includes('--no-open') || process.platform !== 'win32') return;
-  spawn('cmd.exe', ['/c', 'start', '""', url], { detached: true, stdio: 'ignore', windowsVerbatimArguments: true }).unref();
+  spawn('cmd.exe', ['/c', 'start', '""', url], {
+    detached: true,
+    stdio: 'ignore',
+    windowsVerbatimArguments: true,
+  }).unref();
 }
 
 async function main() {
@@ -37,12 +41,14 @@ async function main() {
     console.log(`The journal is already running: ${address}`);
     return openInBrowser(address);
   }
-  if (running) throw new Error(`Port ${port} is taken by another program (maybe "npm run dev"). Close it and try again.`);
+  if (running)
+    throw new Error(`Port ${port} is taken by another program (maybe "npm run dev"). Close it and try again.`);
 
   if (secretCreated) console.log('A new secret key was saved in server/.env. Everyone signs in again, once.');
   console.log('Preparing the journal (up to a minute after an update)...');
   const release = await prepareRelease(path.dirname(path.resolve(serverDir)));
-  if (release.error) console.error(`The new version could not be prepared, so the last one runs: ${release.error.message}`);
+  if (release.error)
+    console.error(`The new version could not be prepared, so the last one runs: ${release.error.message}`);
 
   // The database, the photos and server/.env are looked for from here, as with `npm start`.
   process.chdir(serverDir);

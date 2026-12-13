@@ -12,7 +12,12 @@ const UPLOAD_CONCURRENCY = 3;
 let lastKey = 0;
 const newKey = () => `new-${(lastKey += 1)}`;
 
-const fromMemory = (photo) => ({ ...photo, key: photo.id, status: 'ready', previewUrl: photosApi.fileUrl(photo, 'thumb') });
+const fromMemory = (photo) => ({
+  ...photo,
+  key: photo.id,
+  status: 'ready',
+  previewUrl: photosApi.fileUrl(photo, 'thumb'),
+});
 
 /** Uploaded for this form and not part of a memory yet. */
 const isWaiting = (photo) => photo.file && photo.id;
@@ -38,7 +43,10 @@ export function usePhotoField(initial, spaceId) {
     latest.current = update(latest.current);
     setPhotos(latest.current);
   }, []);
-  const patch = useCallback((key, changes) => change((list) => list.map((p) => (p.key === key ? { ...p, ...changes } : p))), [change]);
+  const patch = useCallback(
+    (key, changes) => change((list) => list.map((p) => (p.key === key ? { ...p, ...changes } : p))),
+    [change],
+  );
   // The server deletes uploads nobody saved after a day, so a failure here leaves nothing behind for long.
   const discard = useCallback((id) => photosApi.remove(spaceId, id).catch(() => {}), [spaceId]);
 
@@ -96,7 +104,11 @@ export function usePhotoField(initial, spaceId) {
       const worker = async () => {
         for (let next = waiting.shift(); next; next = waiting.shift()) {
           const stop = await send(next.key, next.file);
-          if (stop) refuse(waiting.splice(0).map((p) => p.key), stop);
+          if (stop)
+            refuse(
+              waiting.splice(0).map((p) => p.key),
+              stop,
+            );
         }
       };
       await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));

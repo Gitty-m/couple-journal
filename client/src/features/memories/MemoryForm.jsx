@@ -88,7 +88,13 @@ export default function MemoryForm({ memory = {}, onDone }) {
           </button>
         </p>
       )}
-      <ChoiceChips name="mood" label="איך היה?" options={MOOD_OPTIONS} value={form.mood} onChange={(mood) => set({ mood })} />
+      <ChoiceChips
+        name="mood"
+        label="איך היה?"
+        options={MOOD_OPTIONS}
+        value={form.mood}
+        onChange={(mood) => set({ mood })}
+      />
       <FormField
         label="כמה מילים לזכור"
         as="textarea"

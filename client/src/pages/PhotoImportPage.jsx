@@ -56,7 +56,9 @@ export default function PhotoImportPage() {
           <span className="empty-icon import-icon">
             <Icon name="image-plus" size={26} />
           </span>
-          <h2>{countLabel(flow.uploadedIds.length, 'תמונה אחת עלתה', 'תמונות עלו')} מתוך {flow.total}</h2>
+          <h2>
+            {countLabel(flow.uploadedIds.length, 'תמונה אחת עלתה', 'תמונות עלו')} מתוך {flow.total}
+          </h2>
           <ErrorMessage error={flow.error} />
           <button type="button" className="btn block" onClick={flow.goOn}>
             להמשיך עם מה שעלה
@@ -114,7 +116,9 @@ export default function PhotoImportPage() {
           </span>
           <h2>{flow.created === 1 ? 'נוספה חוויה אחת ליומן' : `נוספו ${flow.created} חוויות ליומן`}</h2>
           {flow.people.length > 0 && flow.couple.length > 0 && flow.created < flow.moments.length && (
-            <p className="muted">{countLabel(flow.moments.length - flow.created, 'רגע אחד בלי אתכם לא נכנס', 'רגעים בלי אתכם לא נכנסו')}.</p>
+            <p className="muted">
+              {countLabel(flow.moments.length - flow.created, 'רגע אחד בלי אתכם לא נכנס', 'רגעים בלי אתכם לא נכנסו')}.
+            </p>
           )}
           <Link to="/memories" className="btn block">
             לראות ביומן
@@ -145,7 +149,11 @@ export default function PhotoImportPage() {
 
           <div className="stack">
             {flow.moments.map((moment) => (
-              <MomentDraft key={moment.key} moment={moment} onChange={(changes) => flow.updateMoment(moment.key, changes)} />
+              <MomentDraft
+                key={moment.key}
+                moment={moment}
+                onChange={(changes) => flow.updateMoment(moment.key, changes)}
+              />
             ))}
           </div>
 

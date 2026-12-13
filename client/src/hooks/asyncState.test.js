@@ -10,7 +10,11 @@ const loaded = succeeded(started(null, OURS), OURS, ['פיקניק']);
 describe('a reload of the same thing', () => {
   test('keeps what is shown while it loads, then replaces it', () => {
     expect(started(loaded, OURS)).toMatchObject({ data: ['פיקניק'], loading: true });
-    expect(succeeded(started(loaded, OURS), OURS, ['טיול'])).toMatchObject({ data: ['טיול'], loading: false, stale: false });
+    expect(succeeded(started(loaded, OURS), OURS, ['טיול'])).toMatchObject({
+      data: ['טיול'],
+      loading: false,
+      stale: false,
+    });
   });
 
   test.each([0, 500, 503, 429])('that fails with %i keeps it, marked stale, with no error', (status) => {
@@ -32,11 +36,15 @@ describe('a reload of the same thing', () => {
 });
 
 test('a first load that fails has nothing to show but the error', () => {
-  expect(failed(started(null, OURS), OURS, noConnection)).toMatchObject({ data: null, error: noConnection, loading: false });
+  expect(failed(started(null, OURS), OURS, noConnection)).toMatchObject({
+    data: null,
+    error: noConnection,
+    loading: false,
+  });
 });
 
 describe('another journal', () => {
-  test('never shows the first one\'s data: not at once, not while loading, not when that fails', () => {
+  test("never shows the first one's data: not at once, not while loading, not when that fails", () => {
     expect(stateFor(loaded, MINE)).toMatchObject({ data: null, loading: true });
     expect(started(loaded, MINE).data).toBeNull();
     expect(failed(loaded, MINE, noConnection)).toMatchObject({ data: null, error: noConnection });

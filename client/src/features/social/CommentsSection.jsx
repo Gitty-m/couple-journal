@@ -16,7 +16,9 @@ const REPLIES_SHOWN = 2;
 /** Applies `change` to the comment with this id, whether it opens a thread or replies in one. */
 const updateIn = (threads, id, change) =>
   threads.map((t) =>
-    t.id === id ? { ...t, ...change(t) } : { ...t, replies: t.replies.map((r) => (r.id === id ? { ...r, ...change(r) } : r)) },
+    t.id === id
+      ? { ...t, ...change(t) }
+      : { ...t, replies: t.replies.map((r) => (r.id === id ? { ...r, ...change(r) } : r)) },
   );
 
 /** The box for writing a comment, or a reply (with ✕ and Escape to cancel). */
@@ -138,7 +140,9 @@ export default function CommentsSection({ memoryId }) {
     if (!window.confirm(question)) return;
     await engagementApi.deleteComment(social.spaceId, comment.id);
     setThreads((list) =>
-      list.filter((t) => t.id !== comment.id).map((t) => ({ ...t, replies: t.replies.filter((r) => r.id !== comment.id) })),
+      list
+        .filter((t) => t.id !== comment.id)
+        .map((t) => ({ ...t, replies: t.replies.filter((r) => r.id !== comment.id) })),
     );
   };
 

@@ -37,8 +37,14 @@ export function SocialProvider({ children }) {
     let active = true;
     setProfile(null);
     setUnread(0);
-    profileApi.get(spaceId).then((p) => active && setProfile(p), () => {});
-    notificationsApi.unreadCount(spaceId).then((r) => active && setUnread(r.count), () => {});
+    profileApi.get(spaceId).then(
+      (p) => active && setProfile(p),
+      () => {},
+    );
+    notificationsApi.unreadCount(spaceId).then(
+      (r) => active && setUnread(r.count),
+      () => {},
+    );
     return () => {
       active = false;
     };

@@ -22,7 +22,9 @@ async function findRefs(viewer, { kind, refProfileId, refMemoryId, visibility },
   if (kind === 'profile') {
     const profile = await profileService.findById(refProfileId);
     const recommendable =
-      profile?.visibility === 'public' && audienceService.canSeeProfile(viewer, profile) && profile.id !== viewer.profile.id;
+      profile?.visibility === 'public' &&
+      audienceService.canSeeProfile(viewer, profile) &&
+      profile.id !== viewer.profile.id;
     if (!recommendable) throw AppError.notFound('הפרופיל לא נמצא');
     return { refProfile: profile };
   }
@@ -83,7 +85,12 @@ export const storyService = {
     if (data.visibility === 'public') {
       await tagService.setStoryTags(viewer, story, data.tagProfileIds);
       if (refProfile) {
-        await notificationService.notify({ recipientProfileId: refProfile.id, actorProfileId: me.id, type: 'recommend', storyId: story.id });
+        await notificationService.notify({
+          recipientProfileId: refProfile.id,
+          actorProfileId: me.id,
+          type: 'recommend',
+          storyId: story.id,
+        });
       }
     }
     const [dto] = await this.serialize([await Story.findByPk(story.id, { include: STORY_INCLUDE })], viewer);
@@ -166,7 +173,10 @@ export const storyService = {
       attributes: ['id', 'profileId', 'visibility', 'expiresAt'],
     });
     const visible = stories.filter((s) => audienceService.canSeeStory(viewer, s, s.profile));
-    const seen = await this.seenBy(viewer, visible.map((s) => s.id));
+    const seen = await this.seenBy(
+      viewer,
+      visible.map((s) => s.id),
+    );
     for (const s of visible) {
       const entry = summary.get(s.profileId) ?? { count: 0, unseen: false };
       entry.count += 1;
@@ -188,7 +198,9 @@ export const storyService = {
   /** Records that the acting profile saw a story. The owners' own views don't count. */
   async markViewed(viewer, storyId) {
     const me = audienceService.actingProfile(viewer);
-    const story = await Story.findByPk(storyId, { include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE } });
+    const story = await Story.findByPk(storyId, {
+      include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE },
+    });
     if (!story || !audienceService.canSeeStory(viewer, story, story.profile)) throw AppError.notFound(NOT_FOUND);
     if (!audienceService.isMember(viewer, story.profile.spaceId)) {
       await StoryView.findOrCreate({ where: { storyId: story.id, profileId: me.id } });
@@ -209,7 +221,9 @@ export const storyService = {
 
   async serialize(stories, viewer) {
     const ids = stories.map((s) => s.id);
-    const refProfiles = await profileService.findByIds([...new Set(stories.map((s) => s.refProfileId).filter(Boolean))]);
+    const refProfiles = await profileService.findByIds([
+      ...new Set(stories.map((s) => s.refProfileId).filter(Boolean)),
+    ]);
     const memoryIds = [...new Set(stories.map((s) => s.refMemoryId).filter(Boolean))];
     const [memories, covers, tags, seen, views] = await Promise.all([
       Memory.findAll({ where: { id: { [Op.in]: memoryIds } } }),
@@ -239,7 +253,13 @@ export const storyService = {
             : null,
         refMemory:
           refMemory && audienceService.canSeeMemory(viewer, refMemory, s.profile)
-            ? { id: refMemory.id, title: refMemory.title, place: refMemory.place, date: refMemory.date, coverPhotoId: covers.get(refMemory.id) ?? null }
+            ? {
+                id: refMemory.id,
+                title: refMemory.title,
+                place: refMemory.place,
+                date: refMemory.date,
+                coverPhotoId: covers.get(refMemory.id) ?? null,
+              }
             : null,
         tags: tags.get(s.id) ?? [],
         seen: isMine || seen.has(s.id),

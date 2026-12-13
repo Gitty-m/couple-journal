@@ -1,6 +1,9 @@
 import { day, expect, test } from './fixtures.js';
 
-test('an event added from the calendar shows on the events page, and can be changed and deleted', async ({ page, couple }) => {
+test('an event added from the calendar shows on the events page, and can be changed and deleted', async ({
+  page,
+  couple,
+}) => {
   expect(couple.spaceId).toBeTruthy();
   await page.goto('/');
   await page.locator('.calendar-block').getByRole('button', { name: '+ אירוע', exact: true }).first().click();

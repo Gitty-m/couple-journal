@@ -88,9 +88,14 @@ export const tagService = {
     for (const [subjectId, list] of tags) {
       const isOwner = audienceService.isMember(viewer, ownerOf.get(subjectId));
       const shown = list.filter((t) =>
-        isOwner ? audienceService.isActive(t.profile) : t.status === 'approved' && audienceService.canSeeProfile(viewer, t.profile),
+        isOwner
+          ? audienceService.isActive(t.profile)
+          : t.status === 'approved' && audienceService.canSeeProfile(viewer, t.profile),
       );
-      result.set(subjectId, shown.map((t) => ({ tagId: t.id, status: t.status, ...profileService.toMini(t.profile) })));
+      result.set(
+        subjectId,
+        shown.map((t) => ({ tagId: t.id, status: t.status, ...profileService.toMini(t.profile) })),
+      );
     }
     return result;
   },
@@ -122,7 +127,9 @@ export const tagService = {
         createdAt: t.createdAt,
         taggedBy: profileService.toMini(t.taggedBy),
         memory: memory ? { id: memory.id, title: memory.title, coverPhotoId: covers.get(memory.id) ?? null } : null,
-        story: story ? { id: story.id, kind: story.kind, text: story.text, active: new Date(story.expiresAt) > new Date() } : null,
+        story: story
+          ? { id: story.id, kind: story.kind, text: story.text, active: new Date(story.expiresAt) > new Date() }
+          : null,
       };
     });
   },

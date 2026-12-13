@@ -46,7 +46,11 @@ export const imageService = {
   async isClean({ full, thumb }) {
     const check = async (buffer, size) => {
       const m = await sharp(buffer, INPUT).metadata();
-      return m.format === 'jpeg' && Math.max(m.width, m.height) <= size && !(m.exif || m.xmp || m.iptc || m.icc || m.orientation);
+      return (
+        m.format === 'jpeg' &&
+        Math.max(m.width, m.height) <= size &&
+        !(m.exif || m.xmp || m.iptc || m.icc || m.orientation)
+      );
     };
     const checks = await Promise.all([check(full, FULL_SIZE), check(thumb, THUMB_SIZE)]).catch(() => [false]);
     return checks.every(Boolean);

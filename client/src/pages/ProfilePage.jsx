@@ -49,7 +49,10 @@ export default function ProfilePage() {
     let active = true;
     setList({ items: null, nextBefore: null });
     const load = tab === 'memories' ? socialApi.profileMemories(handle, as) : socialApi.profileTagged(handle, as);
-    load.then((r) => active && setList(r), () => active && setList({ items: [], nextBefore: null }));
+    load.then(
+      (r) => active && setList(r),
+      () => active && setList({ items: [], nextBefore: null }),
+    );
     return () => {
       active = false;
     };
@@ -107,7 +110,11 @@ export default function ProfilePage() {
           <FollowButton
             profile={profile}
             onChange={(following) =>
-              setProfile((p) => ({ ...p, isFollowing: following, stats: { ...p.stats, followers: p.stats.followers + (following ? 1 : -1) } }))
+              setProfile((p) => ({
+                ...p,
+                isFollowing: following,
+                stats: { ...p.stats, followers: p.stats.followers + (following ? 1 : -1) },
+              }))
             }
           />
         )}
@@ -128,8 +135,8 @@ export default function ProfilePage() {
         <div className="banner">
           <Icon name="lock" size={18} />
           <div>
-            הפרופיל פרטי: רק {profile.kind === 'couple' ? 'שניכם רואים' : 'את/ה רואה'} את הדף הזה. כשתשתפו חוויה עם כולם, נציע
-            להפוך אותו לציבורי.
+            הפרופיל פרטי: רק {profile.kind === 'couple' ? 'שניכם רואים' : 'את/ה רואה'} את הדף הזה. כשתשתפו חוויה עם
+            כולם, נציע להפוך אותו לציבורי.
           </div>
         </div>
       )}

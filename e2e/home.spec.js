@@ -1,10 +1,25 @@
 import { day, expect, test } from './fixtures.js';
 
-test('our space: the title, then the map, then the calendar, and a pin opens its memory', async ({ page, couple, client }) => {
-  await client.createMemoryWithPhoto(couple.noa, couple.spaceId, { title: 'טיול בצפון', latitude: 32.8, longitude: 35.5 });
-  await client.createMemoryWithPhoto(couple.yoav, couple.spaceId, { title: 'סוף שבוע באילת', latitude: 29.55, longitude: 34.95 });
+test('our space: the title, then the map, then the calendar, and a pin opens its memory', async ({
+  page,
+  couple,
+  client,
+}) => {
+  await client.createMemoryWithPhoto(couple.noa, couple.spaceId, {
+    title: 'טיול בצפון',
+    latitude: 32.8,
+    longitude: 35.5,
+  });
+  await client.createMemoryWithPhoto(couple.yoav, couple.spaceId, {
+    title: 'סוף שבוע באילת',
+    latitude: 29.55,
+    longitude: 34.95,
+  });
   await client.ok(couple.noa.cookie, 'POST', `/spaces/${couple.spaceId}/events`, {
-    title: 'דייט', type: 'date', date: day(), yearly: false,
+    title: 'דייט',
+    type: 'date',
+    date: day(),
+    yearly: false,
   });
   await page.goto('/');
 

@@ -25,7 +25,10 @@ export default function NotificationsPage() {
         if (!active) return;
         setRequests(tagRequests);
         setPage(notifications);
-        notificationsApi.markRead(spaceId).then(() => setUnread(0), () => {});
+        notificationsApi.markRead(spaceId).then(
+          () => setUnread(0),
+          () => {},
+        );
       },
       (err) => active && setError(err),
     );

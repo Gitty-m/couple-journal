@@ -81,8 +81,9 @@ export default function FeedPage() {
           <p className="privacy-hint">
             <Icon name="lock" size={16} />
             <span>
-              הפרופיל {me.kind === 'couple' ? 'שלכם' : 'שלך'} פרטי: {me.kind === 'couple' ? 'אתם רואים' : 'רואים'} את הפיד, אבל
-              אף אחד לא {me.kind === 'couple' ? 'רואה אתכם' : 'רואה אותך'}. <Link to="/privacy">מרכז הפרטיות</Link>
+              הפרופיל {me.kind === 'couple' ? 'שלכם' : 'שלך'} פרטי: {me.kind === 'couple' ? 'אתם רואים' : 'רואים'} את
+              הפיד, אבל אף אחד לא {me.kind === 'couple' ? 'רואה אתכם' : 'רואה אותך'}.{' '}
+              <Link to="/privacy">מרכז הפרטיות</Link>
             </span>
           </p>
         )}

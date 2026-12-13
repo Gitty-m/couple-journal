@@ -5,7 +5,16 @@ import { toIsoDate } from '../../utils/dates.js';
 const MAX_SIZE = 1920;
 const JPEG_QUALITY = 0.85;
 
-const EXIF_OPTIONS = { tiff: true, exif: true, gps: true, ifd1: false, interop: false, xmp: false, icc: false, iptc: false };
+const EXIF_OPTIONS = {
+  tiff: true,
+  exif: true,
+  gps: true,
+  ifd1: false,
+  interop: false,
+  xmp: false,
+  icc: false,
+  iptc: false,
+};
 
 /** When and where the photo was taken, from its EXIF. Any part may be missing (screenshots, WhatsApp images). */
 async function readMetadata(file) {
@@ -38,7 +47,10 @@ function scaledJpeg(bitmap) {
  * Throws when the browser can't open the image (e.g. HEIC outside Safari).
  */
 export async function preparePhoto(file) {
-  const [meta, bitmap] = await Promise.all([readMetadata(file), createImageBitmap(file, { imageOrientation: 'from-image' })]);
+  const [meta, bitmap] = await Promise.all([
+    readMetadata(file),
+    createImageBitmap(file, { imageOrientation: 'from-image' }),
+  ]);
   try {
     return { photo: await scaledJpeg(bitmap), meta };
   } finally {

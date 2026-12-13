@@ -31,7 +31,12 @@ for (const { file, color, taken, at } of PHOTOS) {
   if (taken) {
     photo = photo.withExif({
       IFD2: { DateTimeOriginal: taken, OffsetTimeOriginal: '+03:00' },
-      IFD3: { GPSLatitudeRef: 'N', GPSLatitude: exifAngle(at.lat), GPSLongitudeRef: 'E', GPSLongitude: exifAngle(at.lng) },
+      IFD3: {
+        GPSLatitudeRef: 'N',
+        GPSLatitude: exifAngle(at.lat),
+        GPSLongitudeRef: 'E',
+        GPSLongitude: exifAngle(at.lng),
+      },
     });
   }
   const { size } = await photo.toFile(fileURLToPath(new URL(`photos/${file}`, import.meta.url)));

@@ -39,7 +39,8 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
     setError(null);
     try {
       await memoriesApi.setVisibility(memory.spaceId, memory.id, visibility);
-      if (visibility === 'link') await navigator.clipboard?.writeText(`${window.location.origin}/m/${memory.id}`).catch(() => {});
+      if (visibility === 'link')
+        await navigator.clipboard?.writeText(`${window.location.origin}/m/${memory.id}`).catch(() => {});
       onChange(visibility);
       showToast(DONE_MESSAGE[visibility]);
       close();
@@ -53,7 +54,12 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
 
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} aria-label={`מי רואה: ${current.label}`}>
+      <button
+        type="button"
+        className={className}
+        onClick={() => setOpen(true)}
+        aria-label={`מי רואה: ${current.label}`}
+      >
         <Icon name={current.icon} size={15} />
         {current.label}
       </button>
@@ -84,7 +90,11 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
                       <span className="title">{option.label}</span>
                       <span className="sub">{isCouple || key !== 'private' ? option.who : option.whoMe}</span>
                     </span>
-                    {pending === key ? <span className="muted">...</span> : on && <Icon name="check" size={20} className="vis-check" />}
+                    {pending === key ? (
+                      <span className="muted">...</span>
+                    ) : (
+                      on && <Icon name="check" size={20} className="vis-check" />
+                    )}
                   </button>
                 );
               })}

@@ -10,7 +10,12 @@ const MAX_RESULTS = 6;
  * Finds public profiles by handle or name. With `suggest`, an empty box shows the most followed ones.
  * Our own profiles and `excludeIds` are left out.
  */
-export default function ProfileSearch({ onPick, excludeIds = [], suggest = false, placeholder = 'חיפוש לפי שם או @שם משתמש' }) {
+export default function ProfileSearch({
+  onPick,
+  excludeIds = [],
+  suggest = false,
+  placeholder = 'חיפוש לפי שם או @שם משתמש',
+}) {
   const social = useSocial();
   const [q, setQ] = useState('');
   const [results, setResults] = useState([]);
@@ -62,7 +67,9 @@ export default function ProfileSearch({ onPick, excludeIds = [], suggest = false
                 <span className="body">
                   <ProfileName profile={p} link={false} />
                 </span>
-                <span className="chevron" aria-hidden="true">+</span>
+                <span className="chevron" aria-hidden="true">
+                  +
+                </span>
               </button>
             </li>
           ))}

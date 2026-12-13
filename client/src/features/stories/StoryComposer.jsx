@@ -52,7 +52,9 @@ export default function StoryComposer({ onDone }) {
   );
   // A story belongs to this journal's profile, so it can share this journal's memories;
   // a public story only ones that are shared already (its viewers must be able to open them).
-  const choosable = (memories ?? []).filter((m) => m.spaceId === currentSpace.id && (visibility === 'private' || m.visibility !== 'private'));
+  const choosable = (memories ?? []).filter(
+    (m) => m.spaceId === currentSpace.id && (visibility === 'private' || m.visibility !== 'private'),
+  );
   const refMemory = choosable.find((m) => m.id === refMemoryId);
 
   useEffect(() => () => image && URL.revokeObjectURL(image.url), [image]);
@@ -200,7 +202,9 @@ export default function StoryComposer({ onDone }) {
               </select>
               {memories && choosable.length === 0 && (
                 <p className="hint muted">
-                  {visibility === 'public' ? 'לסטורי ציבורי אפשר לבחור רק חוויה שכבר משותפת (קישור או ציבורי).' : 'עוד אין חוויות ביומן הזה.'}
+                  {visibility === 'public'
+                    ? 'לסטורי ציבורי אפשר לבחור רק חוויה שכבר משותפת (קישור או ציבורי).'
+                    : 'עוד אין חוויות ביומן הזה.'}
                 </p>
               )}
             </div>
@@ -234,7 +238,12 @@ export default function StoryComposer({ onDone }) {
                   {tags.map((t) => (
                     <li key={t.id} className="tag-chip">
                       <span dir="ltr">@{t.handle}</span>
-                      <button type="button" className="icon-btn" aria-label="הסרה" onClick={() => setTags((l) => l.filter((x) => x.id !== t.id))}>
+                      <button
+                        type="button"
+                        className="icon-btn"
+                        aria-label="הסרה"
+                        onClick={() => setTags((l) => l.filter((x) => x.id !== t.id))}
+                      >
                         <Icon name="x" size={14} />
                       </button>
                     </li>

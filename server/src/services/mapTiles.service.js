@@ -20,7 +20,11 @@ function coordinate(value, max) {
   return n <= max ? n : null;
 }
 
-const exists = (file) => fs.access(file).then(() => true, () => false);
+const exists = (file) =>
+  fs.access(file).then(
+    () => true,
+    () => false,
+  );
 
 async function isFresh(file) {
   try {

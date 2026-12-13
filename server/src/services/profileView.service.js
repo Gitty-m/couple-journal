@@ -14,14 +14,23 @@ const DIRECTORY_PAGE = 24;
 async function statsFor(profiles) {
   const ids = profiles.map((p) => p.id);
   const [memories, followers, following] = await Promise.all([
-    countBy(Memory, 'spaceId', profiles.map((p) => p.spaceId), { visibility: 'public' }),
+    countBy(
+      Memory,
+      'spaceId',
+      profiles.map((p) => p.spaceId),
+      { visibility: 'public' },
+    ),
     countBy(Follow, 'followeeProfileId', ids),
     countBy(Follow, 'followerProfileId', ids),
   ]);
   return new Map(
     profiles.map((p) => [
       p.id,
-      { memories: memories.get(p.spaceId) ?? 0, followers: followers.get(p.id) ?? 0, following: following.get(p.id) ?? 0 },
+      {
+        memories: memories.get(p.spaceId) ?? 0,
+        followers: followers.get(p.id) ?? 0,
+        following: following.get(p.id) ?? 0,
+      },
     ]),
   );
 }

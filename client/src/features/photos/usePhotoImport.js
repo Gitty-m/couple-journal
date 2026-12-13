@@ -60,7 +60,14 @@ export function usePhotoImport() {
     const chosen = moments.filter((m) => m.include);
     const discardPhotoIds = [...moments.filter((m) => !m.include).flatMap((m) => m.photoIds), ...undatedPhotoIds];
     return photoImportApi.save(spaceId, {
-      moments: chosen.map(({ title, date, place, text, mood, photoIds }) => ({ title, date, place, text, mood, photoIds })),
+      moments: chosen.map(({ title, date, place, text, mood, photoIds }) => ({
+        title,
+        date,
+        place,
+        text,
+        mood,
+        photoIds,
+      })),
       discardPhotoIds,
     });
   };
@@ -94,7 +101,13 @@ export function usePhotoImport() {
 
     let moments = plan.moments.map((m, i) => ({ ...m, key: i, photos: m.photoIds.map((id) => ({ id, spaceId })) }));
     const photos = allPhotos(moments);
-    patch({ step: 'faces', done: 0, total: photos.length, undatedPhotoIds: plan.undatedPhotoIds, aiEnabled: plan.aiEnabled });
+    patch({
+      step: 'faces',
+      done: 0,
+      total: photos.length,
+      undatedPhotoIds: plan.undatedPhotoIds,
+      aiEnabled: plan.aiEnabled,
+    });
 
     let people = [];
     let couple = [];

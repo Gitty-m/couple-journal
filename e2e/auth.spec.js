@@ -27,7 +27,11 @@ test('sign up, skip the details, reach our space, sign out and in again', async 
   await expect(page).not.toHaveURL(/login/);
 });
 
-test('after Google takes over an account, the notice names the partner and can disconnect', async ({ page, couple, client }) => {
+test('after Google takes over an account, the notice names the partner and can disconnect', async ({
+  page,
+  couple,
+  client,
+}) => {
   // Google itself can't be used here, so the sign-in's answer says it happened (the server side is in google-link.test.js).
   await page.context().clearCookies();
   await page.route('**/api/auth/login', async (route) => {
@@ -60,11 +64,15 @@ async function signInAgain(page, user) {
   await page.getByRole('button', { name: 'כניסה' }).click();
 }
 
-test('a session that ended is noticed on a refresh, said once, and signing in leads back to the same place', async ({ page, user }) => {
+test('a session that ended is noticed on a refresh, said once, and signing in leads back to the same place', async ({
+  page,
+  user,
+}) => {
   await page.addInitScript(() => {
     window.toasts = [];
     new MutationObserver((changes) => {
-      for (const node of changes.flatMap((c) => [...c.addedNodes])) if (node.classList?.contains('toast')) window.toasts.push(node.textContent);
+      for (const node of changes.flatMap((c) => [...c.addedNodes]))
+        if (node.classList?.contains('toast')) window.toasts.push(node.textContent);
     }).observe(document, { childList: true, subtree: true });
   });
   await openFully(page, '/?view=year&date=2026-03-01');
@@ -77,7 +85,10 @@ test('a session that ended is noticed on a refresh, said once, and signing in le
   expect(await page.evaluate(() => window.toasts)).toEqual(['ההתחברות פגה. נכנסים מחדש']);
 });
 
-test('a session that ended is noticed on the way to another page, and signing in leads there', async ({ page, user }) => {
+test('a session that ended is noticed on the way to another page, and signing in leads there', async ({
+  page,
+  user,
+}) => {
   await openFully(page, '/');
   await page.context().clearCookies();
   await page.locator('a[href="/memories"]:visible').first().click();

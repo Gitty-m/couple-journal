@@ -73,17 +73,19 @@ function cropAvatar(img, box) {
   const side = Math.max(box.width, box.height) * 1.5;
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = AVATAR_SIZE;
-  canvas.getContext('2d').drawImage(
-    img,
-    box.x + box.width / 2 - side / 2,
-    box.y + box.height / 2 - side / 2,
-    side,
-    side,
-    0,
-    0,
-    AVATAR_SIZE,
-    AVATAR_SIZE,
-  );
+  canvas
+    .getContext('2d')
+    .drawImage(
+      img,
+      box.x + box.width / 2 - side / 2,
+      box.y + box.height / 2 - side / 2,
+      side,
+      side,
+      0,
+      0,
+      AVATAR_SIZE,
+      AVATAR_SIZE,
+    );
   return canvas.toDataURL('image/jpeg', 0.85);
 }
 
@@ -102,7 +104,13 @@ function assignFace(people, face, photoId, makeAvatar) {
     if (d < bestDistance) [best, bestDistance] = [person, d];
   }
   if (!best) {
-    best = { id: people.length, center: Float32Array.from(face.descriptor), faces: 0, photoIds: new Set(), avatar: makeAvatar() };
+    best = {
+      id: people.length,
+      center: Float32Array.from(face.descriptor),
+      faces: 0,
+      photoIds: new Set(),
+      avatar: makeAvatar(),
+    };
     people.push(best);
   } else {
     best.center = best.center.map((v, i) => (v * best.faces + face.descriptor[i]) / (best.faces + 1));
@@ -136,7 +144,10 @@ export async function findPeople(photos, onProgress) {
     .sort((a, b) => b.photoIds.size - a.photoIds.size)
     .slice(0, MAX_PEOPLE)
     .map(({ id, avatar, photoIds }) => ({ id, avatar, photoIds }));
-  const guess = ranked.filter((p) => p.photoIds.size >= MIN_PHOTOS_FOR_GUESS).slice(0, 2).map((p) => p.id);
+  const guess = ranked
+    .filter((p) => p.photoIds.size >= MIN_PHOTOS_FOR_GUESS)
+    .slice(0, 2)
+    .map((p) => p.id);
   return { people: ranked, guess };
 }
 

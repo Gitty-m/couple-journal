@@ -14,8 +14,20 @@
     <title>יומן זוגי</title>
     <!-- Here and not in global.css, so it shows even if nothing else loads -->
     <style>
-      .old-browser { display: none; margin: 0; padding: 14px 18px; background: #fff1d6; color: #2b1e26; font: 16px/1.6 sans-serif; text-align: center; }
-      @supports not (container-type: inline-size) { .old-browser { display: block; } }
+      .old-browser {
+        display: none;
+        margin: 0;
+        padding: 14px 18px;
+        background: #fff1d6;
+        color: #2b1e26;
+        font: 16px/1.6 sans-serif;
+        text-align: center;
+      }
+      @supports not (container-type: inline-size) {
+        .old-browser {
+          display: block;
+        }
+      }
     </style>
   </head>
   <body>

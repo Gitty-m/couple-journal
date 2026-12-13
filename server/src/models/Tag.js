@@ -15,7 +15,12 @@ Tag.init(
     subjectId: { type: DataTypes.UUID, allowNull: false },
     profileId: { type: DataTypes.UUID, allowNull: false },
     taggedByProfileId: { type: DataTypes.UUID, allowNull: false },
-    status: { type: DataTypes.STRING(10), allowNull: false, defaultValue: 'pending', validate: { isIn: [TAG_STATUSES] } },
+    status: {
+      type: DataTypes.STRING(10),
+      allowNull: false,
+      defaultValue: 'pending',
+      validate: { isIn: [TAG_STATUSES] },
+    },
   },
   { sequelize, modelName: 'Tag', tableName: 'tags' },
 );

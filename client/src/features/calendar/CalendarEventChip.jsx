@@ -4,7 +4,12 @@ import { toneOf } from '../../constants/eventTypes.js';
 export default function CalendarEventChip({ occurrence, onOpen }) {
   const { event } = occurrence;
   return (
-    <button type="button" className={`cal-chip ${toneOf(event.type)}`} onClick={() => onOpen(event)} title={event.title}>
+    <button
+      type="button"
+      className={`cal-chip ${toneOf(event.type)}`}
+      onClick={() => onOpen(event)}
+      title={event.title}
+    >
       <span className="cal-chip-dot" aria-hidden="true" />
       <span className="cal-chip-title">{event.title}</span>
     </button>

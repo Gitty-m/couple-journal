@@ -34,7 +34,11 @@ test('a memory is written, changed, and shared with the partner', async ({ page,
   expect(shared.map((m) => m.title)).toEqual(['שקיעה בחוף']);
 });
 
-test('memories are read one after the other, and going back returns to the same place in the list', async ({ page, couple, client }) => {
+test('memories are read one after the other, and going back returns to the same place in the list', async ({
+  page,
+  couple,
+  client,
+}) => {
   for (let i = 1; i <= 12; i++) {
     const date = `2025-01-${String(i).padStart(2, '0')}`;
     await client.createMemory(couple.noa, couple.spaceId, { title: `יום ${i}`, date, text: 'היה טוב. '.repeat(30) });
@@ -59,7 +63,11 @@ test('memories are read one after the other, and going back returns to the same 
   await expect.poll(async () => Math.abs((await page.evaluate(() => window.scrollY)) - before)).toBeLessThan(5);
 });
 
-test("a photo opens large; a deleted memory leads to the list, and one from my journal isn't in ours", async ({ page, couple, client }) => {
+test("a photo opens large; a deleted memory leads to the list, and one from my journal isn't in ours", async ({
+  page,
+  couple,
+  client,
+}) => {
   const memory = await client.createMemoryWithPhoto(couple.noa, couple.spaceId, { title: 'טיול' });
   const mine = await client.createMemory(couple.noa, couple.noa.spaceId, { title: 'רק שלי' });
   await page.goto(`/memories/${memory.id}`);
@@ -82,7 +90,11 @@ test("a photo opens large; a deleted memory leads to the list, and one from my j
   await expect(page.getByText('החוויה לא נמצאה')).toBeVisible();
 });
 
-test('a memory is written with its photos: their date, the cover, and one taken out later', async ({ page, couple, client }) => {
+test('a memory is written with its photos: their date, the cover, and one taken out later', async ({
+  page,
+  couple,
+  client,
+}) => {
   const saved = async () => (await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`))[0];
   await page.route('**/photos/*/place', (route) => route.fulfill({ json: { place: 'צפת' } }));
   await page.goto('/memories');
@@ -115,7 +127,10 @@ test('a memory is written with its photos: their date, the cover, and one taken 
   expect((await saved()).photos.map((p) => p.id)).toEqual(memory.photos.slice(1).map((p) => p.id));
 });
 
-test("photos that fail can be tried again, a chosen date stays, and closing without saving leaves nothing", async ({ page, couple }) => {
+test('photos that fail can be tried again, a chosen date stays, and closing without saving leaves nothing', async ({
+  page,
+  couple,
+}) => {
   expect(couple.spaceId).toBeTruthy();
   await page.goto('/memories');
   await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
@@ -139,7 +154,12 @@ test("photos that fail can be tried again, a chosen date stays, and closing with
   expect((await page.request.get(`/api/spaces/${spaceId}/photos/${id}/file`)).status()).toBe(404);
 });
 
-test('a lost connection keeps the memories on screen, and the bar goes when it returns', async ({ page, context, couple, client }) => {
+test('a lost connection keeps the memories on screen, and the bar goes when it returns', async ({
+  page,
+  context,
+  couple,
+  client,
+}) => {
   await client.createMemory(couple.noa, couple.spaceId, { title: 'פיקניק' });
   await page.goto('/memories');
   await expect(card(page, 'פיקניק')).toBeVisible();
@@ -158,7 +178,11 @@ test('a lost connection keeps the memories on screen, and the bar goes when it r
   await expect(bar).toBeHidden();
 });
 
-test('when there is no room left, the memory is saved with the photos that did fit', async ({ page, couple, client }) => {
+test('when there is no room left, the memory is saved with the photos that did fit', async ({
+  page,
+  couple,
+  client,
+}) => {
   let sent = 0;
   await page.route('**/photos', (route) => {
     sent += 1;

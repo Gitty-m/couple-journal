@@ -124,7 +124,12 @@ export default function MemoryViewPage() {
       </div>
 
       {zoomed !== null && (
-        <PhotoLightbox photos={photos.map(forLightbox)} start={zoomed} caption={memory.title} onClose={() => setZoomed(null)} />
+        <PhotoLightbox
+          photos={photos.map(forLightbox)}
+          start={zoomed}
+          caption={memory.title}
+          onClose={() => setZoomed(null)}
+        />
       )}
     </article>
   );

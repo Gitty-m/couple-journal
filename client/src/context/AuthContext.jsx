@@ -57,7 +57,10 @@ export function AuthProvider({ children }) {
 
   const register = useCallback((credentials) => handleSignIn(authApi.register(credentials)), [handleSignIn]);
   const login = useCallback((credentials) => handleSignIn(authApi.login(credentials)), [handleSignIn]);
-  const loginWithGoogle = useCallback((credential) => handleSignIn(authApi.loginWithGoogle(credential)), [handleSignIn]);
+  const loginWithGoogle = useCallback(
+    (credential) => handleSignIn(authApi.loginWithGoogle(credential)),
+    [handleSignIn],
+  );
 
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 

@@ -5,8 +5,7 @@ import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 
-const DISCONNECT_CONFIRM =
-  'לנתק את היומן הזוגי?\nהיומן המשותף יוסתר משניכם אבל יישמר — אם תתחברו שוב, הכל יחזור.';
+const DISCONNECT_CONFIRM = 'לנתק את היומן הזוגי?\nהיומן המשותף יוסתר משניכם אבל יישמר — אם תתחברו שוב, הכל יחזור.';
 
 export default function PartnerCard() {
   const { partner, reloadSpaces } = useSpace();

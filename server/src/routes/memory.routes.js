@@ -20,7 +20,18 @@ router.patch('/:id', validateBody(updateMemorySchema), memoryController.update);
 router.delete('/:id', memoryController.remove);
 router.post('/:id/move', validateBody(moveToSpaceSchema), memoryController.move);
 // Sharing with the world, as this space's profile
-router.patch('/:id/visibility', loadActingProfile, validateBody(memoryVisibilitySchema), memoryController.setVisibility);
-router.put('/:id/tags', loadActingProfile, socialWriteLimiter, validateBody(memoryTagsSchema), memoryController.setTags);
+router.patch(
+  '/:id/visibility',
+  loadActingProfile,
+  validateBody(memoryVisibilitySchema),
+  memoryController.setVisibility,
+);
+router.put(
+  '/:id/tags',
+  loadActingProfile,
+  socialWriteLimiter,
+  validateBody(memoryTagsSchema),
+  memoryController.setTags,
+);
 
 export default router;

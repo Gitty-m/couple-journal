@@ -6,7 +6,15 @@ import { sequelize } from '../config/database.js';
  * commentId of the reply, text) · comment_like (memoryId, commentId, text of the liked comment)
  * · tag (tagId, and memoryId or storyId) · recommend (storyId: a story recommending the recipient's profile).
  */
-export const NOTIFICATION_TYPES = Object.freeze(['follow', 'like', 'comment', 'reply', 'comment_like', 'tag', 'recommend']);
+export const NOTIFICATION_TYPES = Object.freeze([
+  'follow',
+  'like',
+  'comment',
+  'reply',
+  'comment_like',
+  'tag',
+  'recommend',
+]);
 
 export class Notification extends Model {}
 

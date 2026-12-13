@@ -47,7 +47,10 @@ async function gatherCoupleFacts(space, inviterId, joinerId, transaction) {
     if (relationshipStart) await space.update({ relationshipStart }, { transaction });
   }
 
-  for (const [user, other] of [[inviter, joiner], [joiner, inviter]]) {
+  for (const [user, other] of [
+    [inviter, joiner],
+    [joiner, inviter],
+  ]) {
     if (!user.name && other.partnerName) await user.update({ name: other.partnerName }, { transaction });
   }
 }

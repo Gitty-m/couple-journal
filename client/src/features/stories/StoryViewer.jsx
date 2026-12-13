@@ -13,7 +13,11 @@ import StoryContent from './StoryContent.jsx';
 /** A press shorter than this is a tap (next / previous); holding longer pauses. */
 const TAP_MS = 250;
 
-const firstUnseen = (group) => Math.max(0, group.stories.findIndex((s) => !s.seen));
+const firstUnseen = (group) =>
+  Math.max(
+    0,
+    group.stories.findIndex((s) => !s.seen),
+  );
 
 /**
  * Full-screen stories, one profile's group after another. Taps move on (RTL: the left side is "next"),
@@ -125,7 +129,12 @@ export default function StoryViewer({ groups, startGroup = 0, onClose }) {
                 </button>
               </>
             )}
-            <button type="button" className="story-icon" onClick={() => setPaused((p) => !p)} aria-label={paused ? 'המשך' : 'השהיה'}>
+            <button
+              type="button"
+              className="story-icon"
+              onClick={() => setPaused((p) => !p)}
+              aria-label={paused ? 'המשך' : 'השהיה'}
+            >
               <Icon name={paused ? 'play' : 'pause'} size={15} filled />
             </button>
             <button type="button" className="story-icon" onClick={onClose} aria-label="סגירה">

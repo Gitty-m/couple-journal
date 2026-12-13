@@ -60,7 +60,12 @@ export const engagementService = {
     const { memory, owner } = await visibleMemory(viewer, memoryId);
     const [, created] = await MemoryLike.findOrCreate({ where: { profileId: me.id, memoryId: memory.id } });
     if (created && owner) {
-      await notificationService.notify({ recipientProfileId: owner.id, actorProfileId: me.id, type: 'like', memoryId: memory.id });
+      await notificationService.notify({
+        recipientProfileId: owner.id,
+        actorProfileId: me.id,
+        type: 'like',
+        memoryId: memory.id,
+      });
     }
   },
 
@@ -78,7 +83,10 @@ export const engagementService = {
       order: [['createdAt', 'ASC']],
       limit: COMMENTS_LIMIT,
     });
-    const likes = await commentLikes(rows.map((c) => c.id), viewer.profile?.id);
+    const likes = await commentLikes(
+      rows.map((c) => c.id),
+      viewer.profile?.id,
+    );
     const threads = new Map(
       rows.filter((c) => !c.parentId).map((c) => [c.id, { ...toCommentDto(c, viewer, memory, likes), replies: [] }]),
     );
@@ -105,7 +113,8 @@ export const engagementService = {
     });
 
     const about = { actorProfileId: me.id, memoryId: memory.id, commentId: comment.id, text };
-    if (repliedTo) await notificationService.notify({ ...about, recipientProfileId: repliedTo.profileId, type: 'reply' });
+    if (repliedTo)
+      await notificationService.notify({ ...about, recipientProfileId: repliedTo.profileId, type: 'reply' });
     // The memory's profile hears about every comment, unless the reply already told it.
     if (owner && owner.id !== repliedTo?.profileId) {
       await notificationService.notify({ ...about, recipientProfileId: owner.id, type: 'comment' });
@@ -119,7 +128,10 @@ export const engagementService = {
   /** Deletes a comment; its replies, likes and notifications go with it (the database cascades). */
   async deleteComment(viewer, commentId) {
     const comment = await MemoryComment.findByPk(commentId, {
-      include: [{ model: Profile, as: 'author', include: PROFILE_INCLUDE }, { model: Memory, attributes: ['id', 'spaceId'] }],
+      include: [
+        { model: Profile, as: 'author', include: PROFILE_INCLUDE },
+        { model: Memory, attributes: ['id', 'spaceId'] },
+      ],
     });
     if (!comment || !canDelete(viewer, comment.Memory, comment.author)) throw AppError.notFound('התגובה לא נמצאה');
     await comment.destroy();

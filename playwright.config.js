@@ -13,7 +13,13 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   forbidOnly: Boolean(process.env.CI),
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { baseURL, locale: 'he-IL', timezoneId: 'Asia/Jerusalem', trace: 'on-first-retry', screenshot: 'only-on-failure' },
+  use: {
+    baseURL,
+    locale: 'he-IL',
+    timezoneId: 'Asia/Jerusalem',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
   projects: [
     { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'chromium-phone', use: { ...devices['Pixel 7'] } },

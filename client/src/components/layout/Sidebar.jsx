@@ -6,7 +6,10 @@ import Icon from '../common/Icon.jsx';
 import TopBar from './TopBar.jsx';
 import { ACCOUNT_LINKS, COMMUNITY_LINK, COMMUNITY_LINKS, SPACE_LINKS, areaOf, spaceTitle } from './navigation.js';
 
-const linkClass = (base) => ({ isActive }) => [base, isActive && 'on'].filter(Boolean).join(' ') || undefined;
+const linkClass =
+  (base) =>
+  ({ isActive }) =>
+    [base, isActive && 'on'].filter(Boolean).join(' ') || undefined;
 
 function SideLinks({ links, unread, className = 'side-links' }) {
   return (
@@ -15,7 +18,9 @@ function SideLinks({ links, unread, className = 'side-links' }) {
         <NavLink key={link.to} to={link.to} end={link.end} className={linkClass()}>
           <Icon name={link.icon} size={19} />
           {link.label}
-          {link.badge === 'notifications' && unread > 0 && <span className="count-badge">{unread > 99 ? '99+' : unread}</span>}
+          {link.badge === 'notifications' && unread > 0 && (
+            <span className="count-badge">{unread > 99 ? '99+' : unread}</span>
+          )}
         </NavLink>
       ))}
     </div>

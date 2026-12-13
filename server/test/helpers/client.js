@@ -17,13 +17,23 @@ export function createClient(baseUrl, { headers = {} } = {}) {
     const isForm = body instanceof FormData;
     const response = await fetch(`${baseUrl}${path}`, {
       method,
-      headers: { ...headers, ...(cookie && { cookie }), ...(body && !isForm && { 'Content-Type': 'application/json' }) },
+      headers: {
+        ...headers,
+        ...(cookie && { cookie }),
+        ...(body && !isForm && { 'Content-Type': 'application/json' }),
+      },
       body: body && !isForm ? JSON.stringify(body) : body,
     });
     const isJson = response.headers.get('content-type')?.includes('application/json');
     const data = isJson ? await response.json() : Buffer.from(await response.arrayBuffer());
     const setCookie = response.headers.getSetCookie()[0] ?? null;
-    return { status: response.status, data, headers: response.headers, setCookie, cookie: setCookie?.split(';')[0] ?? null };
+    return {
+      status: response.status,
+      data,
+      headers: response.headers,
+      setCookie,
+      cookie: setCookie?.split(';')[0] ?? null,
+    };
   }
 
   /** Like api(), but fails right away on an unexpected status: for the steps that set a test up. */

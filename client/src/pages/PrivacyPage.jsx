@@ -40,7 +40,8 @@ export default function PrivacyPage() {
   });
 
   const lockdown = useSubmit(async () => {
-    const question = 'להפוך הכול לפרטי? הפרופיל, כל החוויות והסטוריז הפעילים יהיו גלויים רק לכם. אפשר לשתף שוב בכל רגע.';
+    const question =
+      'להפוך הכול לפרטי? הפרופיל, כל החוויות והסטוריז הפעילים יהיו גלויים רק לכם. אפשר לשתף שוב בכל רגע.';
     if (!window.confirm(question)) return;
     setSummary(await privacyApi.lockdown(spaceId));
     await social.reloadProfile();
@@ -85,7 +86,12 @@ export default function PrivacyPage() {
         </p>
         <ErrorMessage error={setProfileVisibility.error} />
         {isPublic ? (
-          <button type="button" className="btn ghost block" disabled={setProfileVisibility.pending} onClick={() => setProfileVisibility.run('private')}>
+          <button
+            type="button"
+            className="btn ghost block"
+            disabled={setProfileVisibility.pending}
+            onClick={() => setProfileVisibility.run('private')}
+          >
             <Icon name="lock" size={16} />
             להפוך את הפרופיל לפרטי
           </button>
@@ -181,8 +187,8 @@ export default function PrivacyPage() {
       <section className="card danger-zone">
         <h2>להפוך הכול לפרטי</h2>
         <p className="muted">
-          בלחיצה אחת: הפרופיל, כל החוויות והסטוריז הפעילים {we ? 'יהיו גלויים רק לכם' : 'יהיו גלויים רק לך'}. העוקבים והתגובות
-          נשמרים, ואפשר לשתף שוב מתי ש{we ? 'תרצו' : 'תרצה/י'}.
+          בלחיצה אחת: הפרופיל, כל החוויות והסטוריז הפעילים {we ? 'יהיו גלויים רק לכם' : 'יהיו גלויים רק לך'}. העוקבים
+          והתגובות נשמרים, ואפשר לשתף שוב מתי ש{we ? 'תרצו' : 'תרצה/י'}.
         </p>
         <ErrorMessage error={lockdown.error} />
         <button type="button" className="btn danger block" disabled={lockdown.pending} onClick={lockdown.run}>

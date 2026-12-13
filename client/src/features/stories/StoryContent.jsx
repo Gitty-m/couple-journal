@@ -33,7 +33,9 @@ export default function StoryContent({ story, onNavigate, onReady, preview = fal
         <span className="story-card-kicker">ממליצים על</span>
         <Avatar profile={p} size="lg" />
         <b className="story-card-title">{p.displayName}</b>
-        <span dir="ltr" className="story-card-sub">@{p.handle}</span>
+        <span dir="ltr" className="story-card-sub">
+          @{p.handle}
+        </span>
         {p.bio && <span className="story-card-sub">{p.bio}</span>}
         <LinkOrSpan className="btn light" {...linkProps(`/u/${p.handle}`)}>
           לפרופיל

@@ -6,5 +6,6 @@ export const tagsApi = {
   approve: (spaceId, tagId) => http.post(`/spaces/${spaceId}/tags/${tagId}/approve`),
   decline: (spaceId, tagId) => http.post(`/spaces/${spaceId}/tags/${tagId}/decline`),
   /** Sets who is tagged in one of our memories (new ones wait for approval). */
-  setMemoryTags: (spaceId, memoryId, profileIds) => http.put(`/spaces/${spaceId}/memories/${memoryId}/tags`, { profileIds }),
+  setMemoryTags: (spaceId, memoryId, profileIds) =>
+    http.put(`/spaces/${spaceId}/memories/${memoryId}/tags`, { profileIds }),
 };

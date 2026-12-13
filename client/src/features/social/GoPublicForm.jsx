@@ -54,7 +54,12 @@ export default function GoPublicForm({ spaceId, onDone, onCancel }) {
         value={form.displayName}
         onChange={(e) => set({ displayName: e.target.value })}
       />
-      <HandleField spaceId={spaceId} value={form.handle} onChange={(handle) => set({ handle })} onAvailability={setHandleOk} />
+      <HandleField
+        spaceId={spaceId}
+        value={form.handle}
+        onChange={(handle) => set({ handle })}
+        onAvailability={setHandleOk}
+      />
       <FormField
         label="כמה מילים עליכם (לא חובה)"
         as="textarea"

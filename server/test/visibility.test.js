@@ -28,7 +28,11 @@ beforeAll(async () => {
   await client.ok(follower.cookie, 'POST', `/spaces/${follower.spaceId}/follows/${profile.id}`);
 
   for (const visibility of ['private', 'link', 'public']) {
-    const memory = await client.createMemoryWithPhoto(a, couple.id, { title: visibility, latitude: 32.08, longitude: 34.77 });
+    const memory = await client.createMemoryWithPhoto(a, couple.id, {
+      title: visibility,
+      latitude: 32.08,
+      longitude: 34.77,
+    });
     if (visibility !== 'private') {
       const result = await setVisibility(a, couple.id, memory.id, visibility);
       if (result.status !== 200) throw new Error(`Couldn't make a memory ${visibility}: ${result.status}`);
@@ -106,7 +110,7 @@ describe('private by default', () => {
     expect((await look(viewers.anonymous, `/memories/${id}`)).status).toBe(404);
   });
 
-  test("looking \"as\" someone else's journal gives nothing", async () => {
+  test('looking "as" someone else\'s journal gives nothing', async () => {
     const asTheCouple = { user: stranger, as: couple.id };
     expect((await look(asTheCouple, `/memories/${memories.private.id}`)).status).toBe(404);
   });

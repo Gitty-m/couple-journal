@@ -27,7 +27,10 @@ async function start() {
     }
     console.log(`✓ Server running on http://localhost:${config.port} (${config.env})`);
   });
-  const cleanupTimer = setInterval(() => cleanUp().catch((err) => console.error('Cleanup failed:', err)), CLEANUP_INTERVAL_MS);
+  const cleanupTimer = setInterval(
+    () => cleanUp().catch((err) => console.error('Cleanup failed:', err)),
+    CLEANUP_INTERVAL_MS,
+  );
   cleanupTimer.unref();
 
   const shutdown = () => server.close(() => sequelize.close().then(() => process.exit(0)));
