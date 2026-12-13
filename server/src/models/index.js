@@ -37,6 +37,9 @@ for (const model of [Event, Memory]) {
   model.belongsTo(User, { foreignKey: 'deletedBy', as: 'deleter', onDelete: 'SET NULL' });
 }
 
+// The event a memory was written from
+Memory.belongsTo(Event, { foreignKey: 'eventId', onDelete: 'SET NULL' });
+
 // Photos: belong to a space; attached to a memory once an import is saved, to a story, or used as an avatar
 Space.hasMany(Photo, { foreignKey: { name: 'spaceId', allowNull: false }, onDelete: 'CASCADE' });
 Photo.belongsTo(Space, { foreignKey: { name: 'spaceId', allowNull: false } });

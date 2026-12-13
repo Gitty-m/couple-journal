@@ -20,6 +20,7 @@ import VisibilityPicker from '../social/VisibilityPicker.jsx';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 
+/** A new memory can come filled in: `title`, `date`, the `eventId` it tells about, and `shareWithCouple`. */
 export default function MemoryForm({ memory = {}, onDone }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
@@ -30,7 +31,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
   const [photosSpaceId] = useState(memory.spaceId ?? currentSpace.id);
   const photoField = usePhotoField(memory.photos, photosSpaceId);
   const photoPlace = usePlaceOf(photoField.photos, photosSpaceId);
-  const [shareWithCouple, setShareWithCouple] = useState(false);
+  const [shareWithCouple, setShareWithCouple] = useState(memory.shareWithCouple ?? false);
   // Changes right away (it's its own action), not with "שמירה".
   const [visibility, setVisibility] = useState(memory.visibility ?? 'private');
   const [form, setForm] = useState({
@@ -51,7 +52,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
     if (isEdit) {
       await memoriesApi.update(memory.spaceId, memory.id, data);
     } else {
-      await memoriesApi.create(spaceIdForNew(shareWithCouple), data);
+      await memoriesApi.create(spaceIdForNew(shareWithCouple), { ...data, eventId: memory.eventId });
     }
     photoField.keep();
     onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי' : 'החוויה נשמרה');

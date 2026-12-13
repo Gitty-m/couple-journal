@@ -28,6 +28,8 @@ Memory.init(
     },
     // When it was first made public: feeds are ordered by this, not by the (often old) memory date.
     publishedAt: { type: DataTypes.DATE, allowNull: true },
+    // The event it tells about, when it was written from one ("איך היה?"). For members only, and never a permission.
+    eventId: { type: DataTypes.UUID, allowNull: true },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
   },
   {
@@ -35,6 +37,6 @@ Memory.init(
     modelName: 'Memory',
     tableName: 'memories',
     paranoid: true,
-    indexes: [{ fields: ['space_id'] }, { fields: ['deleted_at'] }],
+    indexes: [{ fields: ['space_id'] }, { fields: ['deleted_at'] }, { fields: ['event_id'] }],
   },
 );

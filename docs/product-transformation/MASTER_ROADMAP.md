@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `LOOP-003` · "איך היה?" after an event |
+| **Next task** | `LOOP-002` · Relationship milestones |
 | **Why first** | First `READY` task left in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A date that has just passed becomes a memory in one tap |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-003](OPUS_EXECUTION_PLAN.md#loop-003) |
-| **Then** | The rest of line 12 of the execution order, from `LOOP-002` |
+| **Expected impact** | A milestone that is close is announced on the home page |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-002](OPUS_EXECUTION_PLAN.md#loop-002) |
+| **Then** | The rest of line 12 of the execution order, from `LOOP-007` |
 
 ## Owner decisions
 
@@ -134,7 +134,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
 | LOOP-001 | "היום לפני…" strip | Product | High | DONE | MEM-002, DEC-002 |
 | LOOP-002 | Relationship milestones | Product | Medium | READY | UX-002, LOOP-001 |
-| LOOP-003 | "איך היה?" after an event | Product | High | READY | MEM-001, LOOP-001, DEC-002 |
+| LOOP-003 | "איך היה?" after an event | Product | High | DONE | MEM-001, LOOP-001, DEC-002 |
 | LOOP-004 | Ideas become a wishlist: planned, done | Product | Medium | BACKLOG | LOOP-003 |
 | LOOP-005 | Email reminders for events | Backend | High | BACKLOG | ACC-001 |
 | LOOP-006 | "השנה שלנו" yearly recap | Product | Medium | BACKLOG | MEM-002, LOOP-002 |
@@ -444,7 +444,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### LOOP-003 · "איך היה?" after an event
 - **Objective:** A past date or trip without a memory offers to capture one, prefilled, and links the two. · **Spec:** [EXECUTION_PLAN § LOOP-003](OPUS_EXECUTION_PLAN.md#loop-003)
 - **Affected (expected):** `memories.event_id`, today service, `MemoryForm.jsx` · **Acceptance (draft):** Dismissing the prompt does not show it again for that event.
-- **Verification:** API, unit and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification:** API, unit and e2e tests. · **Notes:** — · **Evidence:** 5 API tests, 4 unit tests and a browser test; [reports/LOOP-003.md](reports/LOOP-003.md) · **Blockers:** —
 
 #### LOOP-004 · Ideas become a wishlist: planned, done
 - **Objective:** An idea can be scheduled as an event and marked done by a memory. · **Spec:** not written.

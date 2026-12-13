@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { parseIsoDate } from './dates.js';
-import { agoLabel, memoryOfTheDay } from './onThisDay.js';
+import { agoLabel, eventToRecap, memoryOfTheDay } from './onThisDay.js';
 
 const memory = (date, title = date, photos = 0) => ({ date, title, photos: Array(photos).fill({ id: 'photo' }) });
 /** What is shown on a day: [label, title], or null. */
@@ -47,5 +47,40 @@ describe('a memory from this day', () => {
   test('nothing from today, the future, or any other day', () => {
     expect(shown('2026-12-13', memory('2026-12-13'), memory('2027-12-13'), memory('2026-12-01'))).toBe(null);
     expect(shown('2026-12-13')).toBe(null);
+  });
+});
+
+describe('"how was it?"', () => {
+  const event = (date, more) => ({ id: `event-${date}`, type: 'date', date, yearly: false, ...more });
+  const asked = (events, memories = []) => eventToRecap(events, memories, parseIsoDate('2026-12-13'))?.date ?? null;
+
+  test('about a date or a trip, from the day after and for a week', () => {
+    expect(asked([event('2026-12-12')])).toBe('2026-12-12');
+    expect(asked([event('2026-12-06', { type: 'trip' })])).toBe('2026-12-06');
+    for (const day of ['2026-12-13', '2026-12-14', '2026-12-05']) expect(asked([event(day)]), day).toBe(null);
+    // The clocks went back in between: still 7 days
+    expect(eventToRecap([event('2026-10-20')], [], parseIsoDate('2026-10-27'))).toBeTruthy();
+    expect(asked([])).toBe(null);
+  });
+
+  test('never about other kinds, yearly events, or one that was dismissed', () => {
+    for (const type of ['anniversary', 'birthday', 'met', 'other'])
+      expect(asked([event('2026-12-12', { type })]), type).toBe(null);
+    expect(asked([event('2026-12-12', { yearly: true })])).toBe(null);
+    expect(asked([event('2026-12-12', { recapDismissedAt: '2026-12-13T08:00:00Z' })])).toBe(null);
+  });
+
+  test('not once it was written about, or anything was written about that day', () => {
+    const events = [event('2026-12-12')];
+    expect(asked(events, [{ date: '2026-12-11', eventId: 'event-2026-12-12' }])).toBe(null);
+    expect(asked(events, [{ date: '2026-12-12', eventId: null }])).toBe(null);
+    expect(asked(events, [{ date: '2026-12-11', eventId: null }])).toBe('2026-12-12');
+  });
+
+  test('the last one first, and the one before it after that', () => {
+    const events = [event('2026-12-08'), event('2026-12-11'), event('2026-12-10')];
+    expect(asked(events)).toBe('2026-12-11');
+    expect(asked(events, [{ date: '2026-12-11' }])).toBe('2026-12-10');
+    expect(events.map((e) => e.date)).toEqual(['2026-12-08', '2026-12-11', '2026-12-10']); // Not reordered
   });
 });

@@ -21,6 +21,8 @@ Event.init(
     date: { type: DataTypes.DATEONLY, allowNull: false },
     yearly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
+    // When a partner answered "לא הפעם" to "איך היה?": neither is asked about it again.
+    recapDismissedAt: { type: DataTypes.DATE, allowNull: true },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
   },
   {

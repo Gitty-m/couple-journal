@@ -2,6 +2,7 @@ import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
+import { eventService } from './event.service.js';
 import { photoService } from './photo.service.js';
 import { storyService } from './story.service.js';
 import { tagService } from './tag.service.js';
@@ -69,9 +70,10 @@ export const memoryService = {
     return { ...memory, previousId: rows[index - 1]?.id ?? null, nextId: rows[index + 1]?.id ?? null };
   },
 
-  /** `photoIds`: photos uploaded for it, in order (see photoService.setForMemory). */
+  /** `photoIds`: photos uploaded for it, in order (see photoService.setForMemory). `eventId`: the event it tells about. */
   create(space, userId, { photoIds = [], ...data }) {
     return sequelize.transaction(async (transaction) => {
+      if (data.eventId) await eventService.checkLinkable(userId, data.eventId, { transaction });
       const memory = await Memory.create({ ...data, spaceId: space.id, createdBy: userId }, { transaction });
       await photoService.setForMemory(memory, photoIds, userId, transaction);
       return memory;

@@ -23,6 +23,8 @@ export const createMemorySchema = z.object({
     .max(MAX_IMPORT_PHOTOS)
     .refine((ids) => new Set(ids).size === ids.length, 'אותה תמונה הופיעה פעמיים')
     .optional(),
+  // The event it tells about. Only when creating: editing never changes it.
+  eventId: uuid.optional(),
 });
 
-export const updateMemorySchema = createMemorySchema.partial();
+export const updateMemorySchema = createMemorySchema.omit({ eventId: true }).partial();

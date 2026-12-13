@@ -15,6 +15,7 @@ router.post('/', validateBody(createEventSchema), eventController.create);
 router.patch('/:id', validateBody(updateEventSchema), eventController.update);
 router.delete('/:id', eventController.remove); // to the trash
 router.post('/:id/restore', eventController.restore);
+router.post('/:id/dismiss-recap', eventController.dismissRecap); // no more "how was it?"
 router.post('/:id/move', validateBody(moveToSpaceSchema), eventController.move);
 
 export default router;

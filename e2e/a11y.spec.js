@@ -76,10 +76,12 @@ async function fillJournal(client, { noa, spaceId }) {
   for (const longitude of [35.5, 35.6])
     photos.push(await client.uploadPhoto(noa, spaceId, { latitude: 32.8, longitude }));
   const photoIds = photos.map((p) => p.id);
-  // From exactly a month ago, so the home page shows it in its strip too
+  // From exactly a month ago, for the strip on the home page
   const date = toIsoDate(addMonths(parseIsoDate(day()), -1));
   const memory = await client.createMemory(noa, spaceId, { title: 'טיול בצפון', date, photoIds });
   await send('POST', '/events', { title: 'דייט', type: 'date', date: day(), yearly: false });
+  // Yesterday's: the home page asks how it was
+  await send('POST', '/events', { title: 'הצגה', type: 'date', date: day(-1), yearly: false });
   await send('POST', '/events', { title: 'קונצרט', type: 'trip', date: day(-40), yearly: false });
   // And in the trash, one of each
   const deletedMemory = await client.createMemoryWithPhoto(noa, spaceId, { title: 'נמחקה' });
@@ -102,7 +104,12 @@ async function openScreen(page, path, memory) {
 for (const [name, path] of SCREENS) {
   test(`accessibility: ${name}`, async ({ page, couple, client }) => {
     await openScreen(page, path, await fillJournal(client, couple));
-    if (name === 'home') await expect(page.locator('.today-strip')).toBeVisible();
+    if (name === 'home') {
+      await expect(page.locator('.today-strip')).toContainText('איך היה?');
+      await expectNoNewProblems(page);
+      await page.getByRole('button', { name: 'לא הפעם' }).click(); // Then comes the memory from this day
+      await expect(page.locator('.today-strip')).toContainText('היום לפני חודש');
+    }
     await expectNoNewProblems(page);
   });
 }

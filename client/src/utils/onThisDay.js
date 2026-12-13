@@ -1,4 +1,4 @@
-import { addMonths, isSameDay, parseIsoDate, startOfToday } from './dates.js';
+import { addMonths, daysBetween, isSameDay, parseIsoDate, startOfToday } from './dates.js';
 
 /** When there's nothing from this day in other years: exactly this many months ago. */
 const MONTHS_AGO = [6, 1];
@@ -36,4 +36,28 @@ export function agoLabel({ unit, value }) {
   if (value === 1) return 'היום לפני שנה';
   if (value === 2) return 'היום לפני שנתיים';
   return `היום לפני ${value} שנים`;
+}
+
+const RECAP_TYPES = ['date', 'trip'];
+const RECAP_DAYS = 7;
+
+/**
+ * The date or trip to ask "איך היה?" about: the last one, 1 to 7 days ago, that no one wrote about or
+ * dismissed. A memory of that day counts as written, even one that isn't linked to it. Null when there's none.
+ */
+export function eventToRecap(events, memories, today = startOfToday()) {
+  const writtenAbout = new Set(memories.flatMap((memory) => [memory.eventId, memory.date]));
+  const waiting = events.filter((event) => {
+    const daysAgo = daysBetween(parseIsoDate(event.date), today);
+    return (
+      RECAP_TYPES.includes(event.type) &&
+      !event.yearly &&
+      !event.recapDismissedAt &&
+      daysAgo >= 1 &&
+      daysAgo <= RECAP_DAYS &&
+      !writtenAbout.has(event.id) &&
+      !writtenAbout.has(event.date)
+    );
+  });
+  return waiting.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
 }

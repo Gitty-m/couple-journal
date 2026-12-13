@@ -17,7 +17,7 @@ const REMINDER_DAYS = 7;
 
 /**
  * Our space, where the app opens: private couple content only. Its name with a beating heart, the map of our
- * moments at the top, a memory from this day when there is one, and our calendar as a wide block below. The community has screens of its own.
+ * moments at the top, one strip about today when there's something to say, and our calendar as a wide block below. The community has screens of its own.
  */
 export default function HomePage() {
   const navigate = useNavigate();
@@ -62,7 +62,7 @@ export default function HomePage() {
 
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}
-      <TodayStrip memories={memories} />
+      <TodayStrip events={events} memories={memories} />
 
       <section className="calendar-block">
         <div className="section-title">

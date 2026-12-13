@@ -27,6 +27,9 @@ beforeAll(async () => {
   const profile = await updateProfile(a, couple.id, { handle: 'dana.yoav', visibility: 'public' });
   await client.ok(follower.cookie, 'POST', `/spaces/${follower.spaceId}/follows/${profile.id}`);
 
+  // Each memory tells about an event, which is nobody else's business.
+  const event = { title: 'דייט', type: 'date', date: '2025-05-01' };
+  const { id: eventId } = await client.ok(a.cookie, 'POST', `/spaces/${couple.id}/events`, event);
   for (const visibility of ['private', 'link', 'public']) {
     const memory = await client.createMemoryWithPhoto(a, couple.id, {
       title: visibility,
@@ -37,6 +40,7 @@ beforeAll(async () => {
       const result = await setVisibility(a, couple.id, memory.id, visibility);
       if (result.status !== 200) throw new Error(`Couldn't make a memory ${visibility}: ${result.status}`);
     }
+    await app.models.Memory.update({ eventId }, { where: { id: memory.id } });
     memories[visibility] = memory;
   }
 
@@ -65,8 +69,8 @@ describe.each(VIEWERS)('%s', (name) => {
 
     if (status === 200) {
       expect(result.data).toMatchObject({ id: memory.id, isMine: isMember, spaceId: isMember ? couple.id : null });
-      // Exactly where it was taken stays in the journal.
-      expect(JSON.stringify(result.data)).not.toMatch(/latitude|longitude/);
+      // Exactly where it was taken stays in the journal, and so does the event it came from.
+      expect(JSON.stringify(result.data)).not.toMatch(/latitude|longitude|event/i);
     }
   });
 

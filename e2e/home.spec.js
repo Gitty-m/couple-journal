@@ -65,3 +65,51 @@ test('a memory from this day a year ago waits between the map and the calendar, 
   await strip.click();
   await expect(page.getByRole('heading', { level: 1, name: 'טיול בצפון' })).toBeVisible();
 });
+
+test('a date that has just passed asks how it was, and becomes a memory; "not this time" is for both', async ({
+  page,
+  couple,
+  client,
+  openAs,
+}) => {
+  const addEvent = (title, date) =>
+    client.ok(couple.yoav.cookie, 'POST', `/spaces/${couple.spaceId}/events`, {
+      title,
+      type: 'date',
+      date,
+      yearly: false,
+    });
+  await addEvent('ארוחת ערב', day(-1));
+  await addEvent('סרט', day(-3));
+  const strip = page.locator('.today-strip');
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+
+  // In the personal journal, what was both of theirs is offered to both
+  await page.goto('/');
+  await page.locator('.space-switch:visible').getByRole('button', { name: 'שלי' }).click();
+  await expect(strip).toContainText('ארוחת ערב');
+  await strip.getByRole('button', { name: /^לתעד/ }).click();
+  await expect(dialog.getByLabel('מה עשיתם?')).toHaveValue('ארוחת ערב');
+  await expect(dialog.getByLabel('מתי?')).toHaveValue(day(-1));
+  await expect(dialog.getByLabel('לשתף גם ביומן הזוגי')).toBeChecked();
+  await page.keyboard.press('Escape'); // Nothing was changed, so nothing is asked
+  await expect(dialog).toBeHidden();
+
+  await strip.getByRole('button', { name: /^לתעד/ }).click();
+  await dialog.getByRole('button', { name: 'שמירה' }).click();
+  await expect(dialog).toBeHidden();
+  const [memory] = await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`);
+  expect(memory).toMatchObject({ title: 'ארוחת ערב', date: day(-1), eventId: expect.any(String) });
+
+  // The one before it takes its place
+  await expect(strip).toContainText('סרט');
+  await strip.getByRole('button', { name: 'לא הפעם' }).click();
+  await expect(strip).toHaveCount(0);
+
+  for (const person of [page, await openAs(couple.yoav)]) {
+    await person.goto('/');
+    await expect(person.getByRole('heading', { level: 1, name: /המרחב/ })).toBeVisible();
+    await person.waitForLoadState('networkidle');
+    await expect(person.locator('.today-strip')).toHaveCount(0);
+  }
+});

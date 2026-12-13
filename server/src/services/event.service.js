@@ -1,7 +1,32 @@
+import { Op } from 'sequelize';
 import { Event } from '../models/index.js';
+import { AppError } from '../utils/AppError.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
+import { spaceService } from './space.service.js';
 
-export const eventService = createSpaceScopedCrudService(Event, {
+const NOT_FOUND = 'האירוע לא נמצא';
+
+const crud = createSpaceScopedCrudService(Event, {
   order: [['date', 'ASC']],
-  notFoundMessage: 'האירוע לא נמצא',
+  notFoundMessage: NOT_FOUND,
 });
+
+export const eventService = {
+  ...crud,
+
+  /**
+   * Checks that a memory may point at this event: one in any of the user's journals. It may have just gone to the
+   * trash, so a partner deleting it doesn't stop a memory that is being written about it.
+   */
+  async checkLinkable(userId, id, { transaction } = {}) {
+    const spaceIds = await spaceService.activeIdsOf(userId, { transaction });
+    const where = { id, spaceId: { [Op.in]: spaceIds } };
+    if (!(await Event.count({ where, paranoid: false, transaction }))) throw AppError.notFound(NOT_FOUND);
+  },
+
+  /** "לא הפעם": stops asking how it was, for both partners. */
+  async dismissRecap(space, id) {
+    const event = await crud.find(space, id);
+    if (!event.recapDismissedAt) await event.update({ recapDismissedAt: new Date() });
+  },
+};
