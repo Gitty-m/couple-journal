@@ -7,6 +7,7 @@ import { sequelize } from '../config/database.js';
  */
 export const MEMORY_VISIBILITIES = Object.freeze(['private', 'link', 'public']);
 
+/** Deleting one moves it to the trash: the row stays, with `deletedAt`, and queries skip it (`paranoid`). */
 export class Memory extends Model {}
 
 Memory.init(
@@ -27,6 +28,13 @@ Memory.init(
     },
     // When it was first made public: feeds are ordered by this, not by the (often old) memory date.
     publishedAt: { type: DataTypes.DATE, allowNull: true },
+    deletedBy: { type: DataTypes.UUID, allowNull: true },
   },
-  { sequelize, modelName: 'Memory', tableName: 'memories', indexes: [{ fields: ['space_id'] }] },
+  {
+    sequelize,
+    modelName: 'Memory',
+    tableName: 'memories',
+    paranoid: true,
+    indexes: [{ fields: ['space_id'] }, { fields: ['deleted_at'] }],
+  },
 );

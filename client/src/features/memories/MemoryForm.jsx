@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
+import { trashApi } from '../../api/trash.api.js';
 import { MOODS } from '../../constants/ideas.js';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
@@ -59,13 +60,13 @@ export default function MemoryForm({ memory = {}, onDone }) {
     await memoriesApi.remove(memory.spaceId, memory.id);
     // Deleted from its own page: there's nothing left to show there.
     if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
-    onDone('החוויה נמחקה');
+    onDone('החוויה עברה לסל המחזור', () => trashApi.restore('memories', memory));
   });
 
   // From the personal journal it's easy to miss that a shared item is the partner's too.
   const deleteQuestion = {
-    title: 'למחוק את החוויה?',
-    body: isPrivate && isSharedItem(memory) ? 'היא תימחק גם מהיומן הזוגי.' : undefined,
+    title: 'להעביר לסל המחזור?',
+    body: `${isPrivate && isSharedItem(memory) ? 'החוויה תימחק גם מהיומן הזוגי. ' : ''}אפשר לשחזר במשך 30 יום.`,
     confirmLabel: 'מחיקה',
     tone: 'danger',
   };

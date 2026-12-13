@@ -1,9 +1,9 @@
-import { Op } from 'sequelize';
-import { Memory, Photo, sequelize, Story } from '../models/index.js';
+import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
 import { photoService } from './photo.service.js';
+import { storyService } from './story.service.js';
 import { tagService } from './tag.service.js';
 
 // Newest first. Imported memories can share a date and a moment of creation, so the id settles it.
@@ -24,6 +24,11 @@ const crud = createSpaceScopedCrudService(Memory, {
     },
   ],
   notFoundMessage: 'החוויה לא נמצאה',
+  // Its likes and comments go with the row; photos have files, and tags aren't tied to it in the database.
+  beforePurge: async (memory) => {
+    await photoService.removeForMemory(memory.id);
+    await tagService.removeForSubjects('memory', [memory.id]);
+  },
 });
 
 /** The memories as JSON, with how many likes and comments each has. */
@@ -40,7 +45,8 @@ async function withCounts(memories) {
 }
 
 /**
- * Memories carry their photos: deleting a memory deletes its photos, and sharing it moves them along.
+ * Memories carry their photos: they wait with it in the trash and are deleted with it for good,
+ * and sharing it moves them along.
  * The journal also shows how shared memories are doing (likes and comments).
  */
 export const memoryService = {
@@ -84,19 +90,10 @@ export const memoryService = {
     return memory;
   },
 
-  async remove(space, id) {
-    const memory = await crud.find(space, id);
-    await photoService.removeForMemory(memory.id);
-    await tagService.removeForSubjects('memory', [memory.id]);
-    // Stories sharing this memory go too (with their images; the database would only drop the rows).
-    const stories = await Story.findAll({ where: { refMemoryId: memory.id }, attributes: ['id'] });
-    await photoService.removeForStories(stories.map((s) => s.id));
-    await tagService.removeForSubjects(
-      'story',
-      stories.map((s) => s.id),
-    );
-    await Story.destroy({ where: { id: { [Op.in]: stories.map((s) => s.id) } } });
-    await memory.destroy();
+  /** To the trash. Stories sharing it are deleted: their 24 hours would be over before most restores. */
+  async remove(space, id, userId) {
+    await crud.remove(space, id, userId);
+    await storyService.removeForMemory(id);
   },
 
   async move(userId, space, id, targetSpaceId) {

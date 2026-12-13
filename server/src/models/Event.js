@@ -3,6 +3,7 @@ import { sequelize } from '../config/database.js';
 
 export const EVENT_TYPES = Object.freeze(['anniversary', 'birthday', 'met', 'date', 'trip', 'other']);
 
+/** Deleting one moves it to the trash: the row stays, with `deletedAt`, and queries skip it (`paranoid`). */
 export class Event extends Model {}
 
 Event.init(
@@ -20,6 +21,13 @@ Event.init(
     date: { type: DataTypes.DATEONLY, allowNull: false },
     yearly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
+    deletedBy: { type: DataTypes.UUID, allowNull: true },
   },
-  { sequelize, modelName: 'Event', tableName: 'events', indexes: [{ fields: ['space_id'] }] },
+  {
+    sequelize,
+    modelName: 'Event',
+    tableName: 'events',
+    paranoid: true,
+    indexes: [{ fields: ['space_id'] }, { fields: ['deleted_at'] }],
+  },
 );

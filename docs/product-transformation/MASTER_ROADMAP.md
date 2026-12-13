@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `FND-004` · Trash: restore deleted memories and events for 30 days |
-| **Why first** | First `READY` task left in the execution order, and the one that protects memories from a wrong press. |
-| **Prerequisites** | A backup before its migration reaches the real journal (`runMigrations.js` makes one by itself) |
+| **Next task** | `UX-002` · "אנחנו" page replaces the partner page |
+| **Why first** | First `READY` task left in the execution order: the page about the relationship offers little but ending it. |
+| **Prerequisites** | None (`UX-003` is done) |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A memory deleted by mistake can be brought back, with its photos |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-004](OPUS_EXECUTION_PLAN.md#fnd-004) |
-| **Then** | `UX-002`, `SHARE-001`, and on by the execution order |
+| **Expected impact** | A page that celebrates the couple: their time together, milestones and numbers |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § UX-002](OPUS_EXECUTION_PLAN.md#ux-002) |
+| **Then** | `SHARE-001`, `SEC-005`, and on by the execution order |
 
 ## Owner decisions
 
@@ -92,7 +92,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | DONE | QA-001 |
 | FND-002 | Session-expired flow | Frontend | High | DONE | QA-002 |
 | FND-003 | App error boundary | Frontend | High | DONE | — |
-| FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | READY | QA-002, MEM-002 |
+| FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | DONE | QA-002, MEM-002 |
 | FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | READY | QA-001 |
 | FND-006 | Saves at the same moment wait for each other instead of failing | Backend | Critical | DONE | OPS-002 |
 | PERF-001 | Compress responses, cache hashed assets, add Permissions-Policy | Performance | High | DONE | QA-001 |
@@ -246,7 +246,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Deleting a memory or event moves it to a trash both partners can see and restore from; files are removed only after 30 days.
 - **Spec:** [§ FND-004](OPUS_EXECUTION_PLAN.md#fnd-004) · **Affected:** `Memory.js`, `Event.js`, new migration, `memory.service.js`, `spaceScopedCrud.service.js`, `socialMemory.service.js`, `audience.service.js`, `server.js` cleanup, new trash page
 - **Acceptance (summary):** A deleted memory disappears everywhere, including public links and feeds, can be restored with its photos, and is purged after 30 days.
-- **Verification:** API tests for every read path; e2e delete and restore. · **Notes:** Finding S4, ADR-6. · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests for every read path; e2e delete and restore. · **Notes:** Finding S4, ADR-6. · **Evidence:** 9 API tests (20 read paths) and 2 browser tests; [reports/FND-004.md](reports/FND-004.md) · **Blockers:** —
 
 #### FND-005 · Accept the user's local "today" in past-date validation
 - **Objective:** `pastIsoDate` allows a date up to one day ahead of the server's UTC date.

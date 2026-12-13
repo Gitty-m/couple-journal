@@ -29,6 +29,7 @@ const SCREENS = [
   ['privacy', '/privacy'],
   ['profile', '/profile'],
   ['settings', '/settings'],
+  ['trash', '/trash'],
   ['notifications', '/notifications'],
   ['more', '/more'],
   ['couple', '/couple'],
@@ -77,6 +78,11 @@ async function fillJournal(client, { noa, spaceId }) {
   const memory = await client.createMemory(noa, spaceId, { title: 'טיול בצפון', photoIds });
   await send('POST', '/events', { title: 'דייט', type: 'date', date: day(), yearly: false });
   await send('POST', '/events', { title: 'קונצרט', type: 'trip', date: day(-40), yearly: false });
+  // And in the trash, one of each
+  const deletedMemory = await client.createMemoryWithPhoto(noa, spaceId, { title: 'נמחקה' });
+  await send('DELETE', `/memories/${deletedMemory.id}`);
+  const deletedEvent = await send('POST', '/events', { title: 'בוטל', type: 'other', date: day(9), yearly: false });
+  await send('DELETE', `/events/${deletedEvent.id}`);
   await send('PATCH', '/profile', { visibility: 'public' });
   await send('PATCH', `/memories/${memory.id}/visibility`, { visibility: 'public' });
   await send('POST', '/stories', { kind: 'text', text: 'ערב טוב', visibility: 'private' });

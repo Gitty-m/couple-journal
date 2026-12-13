@@ -70,11 +70,21 @@ export default function AppLayout() {
     wasOnline.current = online;
   }, [online, refreshAll]);
 
+  // `undo`, after something was moved to the trash: how to bring it back.
   const handleSaved = useCallback(
-    (message) => {
+    (message, undo) => {
       setDialog(null);
       refreshData();
-      if (message) showToast(message);
+      if (!message) return;
+      const restore = () =>
+        undo().then(
+          () => {
+            refreshData();
+            showToast('שוחזר');
+          },
+          (err) => showToast(err.message),
+        );
+      showToast(message, undo && { label: 'ביטול', run: restore });
     },
     [refreshData, showToast],
   );

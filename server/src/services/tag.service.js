@@ -104,7 +104,12 @@ export const tagService = {
   async requests(viewer) {
     const me = audienceService.actingProfile(viewer);
     const tags = await Tag.findAll({
-      where: { profileId: me.id, status: 'pending', taggedByProfileId: audienceService.notBlocked(viewer) },
+      where: {
+        profileId: me.id,
+        status: 'pending',
+        taggedByProfileId: audienceService.notBlocked(viewer),
+        subjectId: audienceService.notInTrash(),
+      },
       include: { model: Profile, as: 'taggedBy', include: PROFILE_INCLUDE },
       order: [['createdAt', 'DESC']],
     });

@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+import { literal, Op } from 'sequelize';
 import { Block, Space, SpaceMember } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -8,6 +8,7 @@ import { AppError } from '../utils/AppError.js';
  * A viewer is someone looking: a signed-in user acting as one of their profiles (the space they're in),
  * a signed-in user with no acting profile, or an anonymous visitor following a shared link.
  * - spaceIds: the user's active spaces. Members always see everything in their own spaces.
+ * - A memory in the trash is seen by no one; its space's members find it on the trash page only.
  * - blocked: profiles that blocked the acting profile or that it blocked. Blocking hides both ways.
  */
 
@@ -34,6 +35,7 @@ function canSeeProfile(viewer, profile) {
 
 /** owner: the profile of the memory's space. link and public memories open for anyone with the link. */
 function canSeeMemory(viewer, memory, owner) {
+  if (memory.deletedAt) return false;
   if (isMember(viewer, memory.spaceId)) return true;
   if (memory.visibility === 'private' || !isActive(owner)) return false;
   return !isBlocked(viewer, owner.id);
@@ -79,6 +81,15 @@ export const audienceService = {
   /** A where-condition leaving out blocked profiles' ids (an empty NOT IN would match nothing). */
   notBlocked(viewer) {
     return viewer.blocked.size > 0 ? { [Op.notIn]: [...viewer.blocked] } : { [Op.ne]: null };
+  },
+
+  /**
+   * A where-condition for a column holding a memory's id (or another id, or nothing): not a memory in the trash.
+   * Queries of memories themselves skip the trash on their own.
+   */
+  notInTrash() {
+    const trashed = literal('(SELECT id FROM memories WHERE deleted_at IS NOT NULL)');
+    return { [Op.or]: [{ [Op.is]: null }, { [Op.notIn]: trashed }] };
   },
 
   isMember,

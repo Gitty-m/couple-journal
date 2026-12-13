@@ -9,7 +9,7 @@ const more = {
   to: '/more',
   icon: 'grid',
   label: 'עוד',
-  match: ['/more', ...[...SPACE_LINKS, ...ACCOUNT_LINKS].map((l) => l.to).filter((to) => !inBar.has(to))],
+  match: ['/more', '/trash', ...[...SPACE_LINKS, ...ACCOUNT_LINKS].map((l) => l.to).filter((to) => !inBar.has(to))],
 };
 const LINKS = [HOME_LINK, MEMORIES_LINK, null /* add button slot */, COMMUNITY_LINK, more];
 

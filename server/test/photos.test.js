@@ -112,12 +112,14 @@ describe('photos in memories', () => {
     expect(await client.ok(stranger.cookie, 'GET', `/spaces/${stranger.spaceId}/memories`)).toEqual([]);
   });
 
-  test('deleting a memory deletes its photos and their files', async () => {
+  test('deleting a memory for good deletes its photos and their files', async () => {
     const memory = await client.createMemoryWithPhoto(a, a.spaceId);
     const [photo] = memory.photos;
     expect(await filesOf(photo.id)).toHaveLength(2);
 
     await client.ok(a.cookie, 'DELETE', `/spaces/${a.spaceId}/memories/${memory.id}`);
+    expect(await filesOf(photo.id)).toHaveLength(2); // It can still be restored.
+    await client.ok(a.cookie, 'DELETE', `/spaces/${a.spaceId}/trash/memories/${memory.id}`);
     expect((await file(a, a.spaceId, photo.id)).status).toBe(404);
     expect(await filesOf(photo.id)).toEqual([]);
     expect(await app.models.Photo.findByPk(photo.id)).toBeNull();

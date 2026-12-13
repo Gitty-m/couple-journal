@@ -1,6 +1,65 @@
 import { Op } from 'sequelize';
+import { User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { spaceService } from './space.service.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** How long a deleted item can be restored. */
+export const TRASH_DAYS = 30;
+
+const trashCutoff = () => new Date(Date.now() - TRASH_DAYS * DAY_MS);
+
+/**
+ * The trash of a model whose rows are deleted softly (`paranoid`): they wait `TRASH_DAYS` days, hidden everywhere else.
+ * `beforePurge(row)` deletes what the database doesn't, right before the row goes for good.
+ */
+function createTrash(Model, { shownIn, order, include = [], notFoundMessage, beforePurge }) {
+  async function findDeleted(space, id) {
+    const where = { id, spaceId: space.id, deletedAt: { [Op.gt]: trashCutoff() } };
+    const row = await Model.findOne({ where, paranoid: false });
+    if (!row) throw AppError.notFound(notFoundMessage);
+    return row;
+  }
+
+  async function purgeRow(row) {
+    await beforePurge?.(row);
+    await row.destroy({ force: true });
+  }
+
+  return {
+    /** What this journal's members can restore, last deleted first, with who deleted it and how long is left. */
+    async listDeleted(space, userId) {
+      const rows = await Model.findAll({
+        where: { ...(await shownIn(space, userId)), deletedAt: { [Op.gt]: trashCutoff() } },
+        order: [['deletedAt', 'DESC'], ...order],
+        include: [...include, { model: User, as: 'deleter', attributes: ['name'] }],
+        paranoid: false,
+      });
+      return rows.map((row) => {
+        const { deleter, ...item } = row.toJSON();
+        const daysLeft = Math.ceil((row.deletedAt - trashCutoff()) / DAY_MS);
+        return { ...item, deletedByName: deleter?.name ?? null, daysLeft };
+      });
+    },
+
+    async restore(space, id) {
+      const row = await findDeleted(space, id);
+      row.deletedBy = null;
+      await row.restore();
+      return row;
+    },
+
+    /** Deletes it for good, before its time. */
+    async purge(space, id) {
+      await purgeRow(await findDeleted(space, id));
+    },
+
+    async purgeExpired() {
+      const rows = await Model.findAll({ where: { deletedAt: { [Op.lte]: trashCutoff() } }, paranoid: false });
+      for (const row of rows) await purgeRow(row);
+    },
+  };
+}
 
 /**
  * Builds the standard list/create/update/remove/move operations for a model whose rows
@@ -10,10 +69,12 @@ import { spaceService } from './space.service.js';
  * Listing the personal space also returns what's in the user's couple space: the personal journal
  * shows everything the user can see, while the couple journal shows only what's shared.
  * Each row keeps its own spaceId, so updates and deletes go through the space it lives in.
+ *
+ * A `paranoid` model also gets a trash (createTrash).
  */
 export function createSpaceScopedCrudService(
   Model,
-  { order = [['createdAt', 'DESC']], include, notFoundMessage } = {},
+  { order = [['createdAt', 'DESC']], include, notFoundMessage, beforePurge } = {},
 ) {
   async function findInSpace(space, id, { transaction } = {}) {
     const row = await Model.findOne({ where: { id, spaceId: space.id }, transaction });
@@ -27,7 +88,10 @@ export function createSpaceScopedCrudService(
     return { spaceId: { [Op.in]: couple ? [space.id, couple.id] : [space.id] } };
   }
 
+  const hasTrash = Boolean(Model.options.paranoid);
+
   return {
+    ...(hasTrash && createTrash(Model, { shownIn, order, include, notFoundMessage, beforePurge })),
     find: findInSpace,
     shownIn,
 
@@ -51,8 +115,9 @@ export function createSpaceScopedCrudService(
       return row.update(data);
     },
 
-    async remove(space, id) {
+    async remove(space, id, userId) {
       const row = await findInSpace(space, id);
+      if (hasTrash) row.deletedBy = userId;
       await row.destroy();
     },
 

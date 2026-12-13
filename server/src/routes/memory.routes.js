@@ -17,7 +17,8 @@ router.get('/', memoryController.list);
 router.get('/:id', memoryController.get);
 router.post('/', validateBody(createMemorySchema), memoryController.create);
 router.patch('/:id', validateBody(updateMemorySchema), memoryController.update);
-router.delete('/:id', memoryController.remove);
+router.delete('/:id', memoryController.remove); // to the trash
+router.post('/:id/restore', memoryController.restore);
 router.post('/:id/move', validateBody(moveToSpaceSchema), memoryController.move);
 // Sharing with the world, as this space's profile
 router.patch(

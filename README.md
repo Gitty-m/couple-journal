@@ -196,9 +196,12 @@ npm run backup -w server
 | POST | `/couple/join` 🔒 | הצטרפות עם קוד |
 | PATCH / DELETE | `/couple` 🔒 | עדכון תאריך תחילת הזוגיות / ניתוק |
 | GET / POST | `/spaces/:spaceId/events` 🔒 | אירועים |
-| PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון או מחיקה של אירוע |
+| PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
 | GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
-| PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון או מחיקה של חוויה |
+| PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |
+| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, מי מחק וכמה ימים נשארו |
+| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore` 🔒 | שחזור מסל המחזור |
+| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id` 🔒 | מחיקה לצמיתות |
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | מחיקת רעיון |
 | POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |

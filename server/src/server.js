@@ -5,13 +5,18 @@ import { sequelize } from './models/index.js';
 import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
 import { storyService } from './services/story.service.js';
+import { trashService } from './services/trash.service.js';
 
-/** How often stories past their 24 hours are deleted (they're already hidden from the moment they expire). */
+/**
+ * How often whatever is past its time is deleted: stories after 24 hours, the trash after 30 days
+ * (both are already hidden from the moment they expire).
+ */
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
 
 async function cleanUp() {
   await photoService.removeAbandoned();
   await storyService.removeExpired();
+  await trashService.removeExpired();
 }
 
 async function start() {

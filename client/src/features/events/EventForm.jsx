@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { eventsApi } from '../../api/events.api.js';
+import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import Icon from '../../components/common/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -53,13 +54,13 @@ export default function EventForm({ event = {}, onDone }) {
   });
   const remove = useSubmit(async () => {
     await eventsApi.remove(event.spaceId, event.id);
-    onDone('האירוע נמחק');
+    onDone('האירוע עבר לסל המחזור', () => trashApi.restore('events', event));
   });
 
   // From the personal journal it's easy to miss that a shared item is the partner's too.
   const deleteQuestion = {
-    title: 'למחוק את האירוע?',
-    body: isPrivate && isSharedItem(event) ? 'הוא יימחק גם מהיומן הזוגי.' : undefined,
+    title: 'להעביר לסל המחזור?',
+    body: `${isPrivate && isSharedItem(event) ? 'האירוע יימחק גם מהיומן הזוגי. ' : ''}אפשר לשחזר במשך 30 יום.`,
     confirmLabel: 'מחיקה',
     tone: 'danger',
   };

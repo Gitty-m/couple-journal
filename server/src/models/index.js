@@ -32,6 +32,11 @@ for (const model of [Event, Memory, Idea]) {
   model.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'SET NULL' });
 }
 
+// The trash shows who deleted each
+for (const model of [Event, Memory]) {
+  model.belongsTo(User, { foreignKey: 'deletedBy', as: 'deleter', onDelete: 'SET NULL' });
+}
+
 // Photos: belong to a space; attached to a memory once an import is saved, to a story, or used as an avatar
 Space.hasMany(Photo, { foreignKey: { name: 'spaceId', allowNull: false }, onDelete: 'CASCADE' });
 Photo.belongsTo(Space, { foreignKey: { name: 'spaceId', allowNull: false } });

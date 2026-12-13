@@ -18,8 +18,13 @@ export function createSpaceScopedCrudController(service) {
     },
 
     async remove(req, res) {
-      await service.remove(req.space, req.params.id);
+      await service.remove(req.space, req.params.id, req.user.id);
       res.status(204).end();
+    },
+
+    /** Out of the trash (events and memories). */
+    async restore(req, res) {
+      res.json(await service.restore(req.space, req.params.id));
     },
 
     async move(req, res) {

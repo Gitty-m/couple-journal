@@ -27,7 +27,7 @@ const sections = (isPrivate) => [
   },
   {
     title: 'חשבון',
-    items: [{ to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'פרופיל וחשבון' }],
+    items: [{ to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'פרופיל, חשבון וסל המחזור' }],
   },
 ];
 

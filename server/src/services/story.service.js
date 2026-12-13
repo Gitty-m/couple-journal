@@ -214,6 +214,11 @@ export const storyService = {
     await destroyStories([story]);
   },
 
+  /** Deletes the stories that share this memory. */
+  async removeForMemory(memoryId) {
+    await destroyStories(await Story.findAll({ where: { refMemoryId: memoryId }, attributes: ['id'] }));
+  },
+
   /** Deletes stories whose 24 hours are over, with their images. */
   async removeExpired() {
     await destroyStories(await Story.findAll({ where: { expiresAt: { [Op.lte]: new Date() } }, attributes: ['id'] }));

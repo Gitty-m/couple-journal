@@ -134,8 +134,8 @@ test('deleting asks in a dialog: the way back first, and nothing happens without
   await page.getByRole('button', { name: 'עריכה' }).click();
   const remove = page.getByRole('dialog', { name: 'עריכת חוויה' }).getByRole('button', { name: 'מחיקה' });
   await remove.click();
-  const ask = question(page, 'למחוק את החוויה?');
-  await expect(ask).toContainText('היא תימחק גם מהיומן הזוגי.');
+  const ask = question(page, 'להעביר לסל המחזור?');
+  await expect(ask).toContainText('החוויה תימחק גם מהיומן הזוגי.');
   await expect(ask.getByRole('button', { name: 'ביטול' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(ask).toBeHidden();

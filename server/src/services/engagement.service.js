@@ -133,7 +133,9 @@ export const engagementService = {
         { model: Memory, attributes: ['id', 'spaceId'] },
       ],
     });
-    if (!comment || !canDelete(viewer, comment.Memory, comment.author)) throw AppError.notFound('התגובה לא נמצאה');
+    // No Memory: it's in the trash.
+    if (!comment?.Memory || !canDelete(viewer, comment.Memory, comment.author))
+      throw AppError.notFound('התגובה לא נמצאה');
     await comment.destroy();
   },
 

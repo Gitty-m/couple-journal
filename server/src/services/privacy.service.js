@@ -18,7 +18,7 @@ export const privacyService = {
     const [covers, publicStories, pendingTags, following, followers, blocked] = await Promise.all([
       photoService.coversFor(shared.map((m) => m.id)),
       Story.count({ where: { profileId: me.id, visibility: 'public', expiresAt: { [Op.gt]: new Date() } } }),
-      Tag.count({ where: { profileId: me.id, status: 'pending' } }),
+      Tag.count({ where: { profileId: me.id, status: 'pending', subjectId: audienceService.notInTrash() } }),
       Follow.count({ where: { followerProfileId: me.id } }),
       followService.followers(viewer),
       blockService.list(viewer),
@@ -45,7 +45,8 @@ export const privacyService = {
     const me = audienceService.actingProfile(viewer);
     await sequelize.transaction(async (transaction) => {
       await me.update({ visibility: 'private' }, { transaction });
-      await Memory.update({ visibility: 'private' }, { where: { spaceId: space.id }, transaction });
+      // Those in the trash too, so restoring one doesn't share it again.
+      await Memory.update({ visibility: 'private' }, { where: { spaceId: space.id }, paranoid: false, transaction });
       await Story.update(
         { visibility: 'private' },
         { where: { profileId: me.id, expiresAt: { [Op.gt]: new Date() } }, transaction },

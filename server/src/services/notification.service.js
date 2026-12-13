@@ -40,13 +40,14 @@ export const notificationService = {
     });
   },
 
-  /** The acting profile's notifications, newest first; nothing from blocked profiles. */
+  /** The acting profile's notifications, newest first; nothing from blocked profiles or about memories in the trash. */
   async list(viewer, { before } = {}) {
     const me = audienceService.actingProfile(viewer);
     const rows = await Notification.findAll({
       where: {
         recipientProfileId: me.id,
         actorProfileId: audienceService.notBlocked(viewer),
+        memoryId: audienceService.notInTrash(),
         ...(before && { createdAt: { [Op.lt]: new Date(before) } }),
       },
       include: [
@@ -83,7 +84,12 @@ export const notificationService = {
   async unreadCount(viewer) {
     const me = audienceService.actingProfile(viewer);
     const count = await Notification.count({
-      where: { recipientProfileId: me.id, readAt: null, actorProfileId: audienceService.notBlocked(viewer) },
+      where: {
+        recipientProfileId: me.id,
+        readAt: null,
+        actorProfileId: audienceService.notBlocked(viewer),
+        memoryId: audienceService.notInTrash(),
+      },
     });
     return { count };
   },

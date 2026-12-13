@@ -1,7 +1,8 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import ProfileForm from '../features/profile/ProfileForm.jsx';
+import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 
 export default function SettingsPage() {
@@ -36,6 +37,20 @@ export default function SettingsPage() {
             <button type="button" className="btn ghost" onClick={handleLogout}>
               התנתקות
             </button>
+          </div>
+
+          <h2 className="section-title">מה שנמחק</h2>
+          <div className="list menu-list">
+            <Link to="/trash" className="row">
+              <span className="badge">
+                <Icon name="trash" size={21} />
+              </span>
+              <span className="body">
+                <span className="title">סל המחזור</span>
+                <span className="sub">חוויות ואירועים שנמחקו, לשחזור במשך 30 יום</span>
+              </span>
+              <Icon name="chevron-left" size={18} className="chevron" />
+            </Link>
           </div>
         </section>
       </div>

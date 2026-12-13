@@ -342,10 +342,15 @@ dialog::backdrop { background: none; }
 .toast {
   position: fixed; inset: auto auto calc(84px + env(safe-area-inset-bottom)) 50%; transform: translateX(-50%); z-index: 60;
   margin: 0; border: 0; overflow: visible; /* it's a popover, and browsers give those a box of their own */
-  display: inline-flex; align-items: center; gap: 8px; max-width: calc(100vw - 32px);
+  display: inline-flex; align-items: center; gap: 8px; width: max-content; max-width: calc(100vw - 32px);
   padding: 12px 22px; border-radius: 999px; background: #2b2329; color: #fff;
   font-size: .9rem; font-weight: 500; box-shadow: var(--shadow-lg); animation: toast-in .35s var(--ease);
 }
+.toast-action {
+  margin-block: -4px; margin-inline-end: -10px; padding: 4px 10px; border: 0; border-radius: 999px;
+  background: none; color: #ffc2d4; font: inherit; font-weight: 700; cursor: pointer;
+}
+.toast-action:hover { background: rgb(255 255 255 / .12); }
 @keyframes toast-in { from { opacity: 0; transform: translate(-50%, 12px); } }
 
 .loading-screen { min-height: 100vh; display: grid; place-items: center; }
@@ -652,6 +657,11 @@ span.photo-cover { background: var(--rose); }
 .couple-filter { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; text-align: center; }
 /* Folder picking needs a computer: hidden on touch devices (phones and tablets can't choose a folder) */
 @media (pointer: coarse) { .computer-only { display: none; } }
+
+/* ---------- Trash ---------- */
+.trash-row { flex-wrap: wrap; }
+.trash-row .body { flex: 1 1 200px; } /* on phones the buttons go below the words */
+.trash-actions { display: flex; align-items: center; gap: 6px; margin-inline-start: auto; }
 
 /* ---------- Ideas ---------- */
 .idea-pick {
@@ -1177,6 +1187,7 @@ a.profile-name:hover .pn-name { color: var(--link); }
 /* ---------- Touch: whatever is pressed is at least a finger wide. Computers keep the smaller sizes ---------- */
 @media (pointer: coarse) {
   .btn.small, .tabs button, .post-action, .vis-chip, .community-nav a, .map-chip, .cal-chip, .mini-title { min-height: var(--hit); }
+  .toast-action { min-width: var(--hit); min-height: var(--hit); margin-block: -12px; }
   .icon-btn, .bell, .story-icon, .lightbox-close, .cal-add, .bg-swatches button, .photo-map .leaflet-bar a { width: var(--hit); height: var(--hit); }
   .photo-map .leaflet-bar a { line-height: 43px; }
   .slide-arrow, .lightbox .slide-arrow { top: calc(50% - var(--hit) / 2); width: var(--hit); height: var(--hit); }
