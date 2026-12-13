@@ -138,21 +138,11 @@ export default function FeedPage() {
 
       <aside className="feed-aside">
         {me && (
-          <div className="card me-card">
+          <div className="card">
             <Link to={`/u/${me.handle}`} className="me-card-top">
               <Avatar profile={me} size="md" />
               <ProfileName profile={me} link={false} />
             </Link>
-            <div className="me-card-links">
-              <Link to={`/u/${me.handle}`}>
-                <Icon name="user" size={16} />
-                הפרופיל
-              </Link>
-              <Link to="/privacy">
-                <Icon name="shield" size={16} />
-                פרטיות
-              </Link>
-            </div>
           </div>
         )}
         {directory && <ProfileSuggestions suggested={suggested} />}

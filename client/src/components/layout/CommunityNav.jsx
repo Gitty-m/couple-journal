@@ -1,12 +1,9 @@
 import { useLayoutEffect, useRef } from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { useSocial } from '../../context/SocialContext.jsx';
-import Icon from '../common/Icon.jsx';
-import { COMMUNITY_LINKS } from './navigation.js';
+import { useLocation } from 'react-router-dom';
+import CommunityLinks from './CommunityLinks.jsx';
 
-/** The community's own navigation on phones, at the top of its screens (computers have it in the sidebar). */
+/** The community's own navigation, at the top of its screens. Outside them, "קהילה" is one quiet link. */
 export default function CommunityNav() {
-  const unread = useSocial()?.unread ?? 0;
   const { pathname } = useLocation();
   const ref = useRef(null);
 
@@ -17,15 +14,7 @@ export default function CommunityNav() {
 
   return (
     <nav ref={ref} className="community-nav" aria-label="קהילה">
-      {COMMUNITY_LINKS.map((link) => (
-        <NavLink key={link.to} to={link.to} className={({ isActive }) => (isActive ? 'on' : undefined)}>
-          <Icon name={link.icon} size={16} />
-          {link.label}
-          {link.badge === 'notifications' && unread > 0 && (
-            <span className="count-badge">{unread > 99 ? '99+' : unread}</span>
-          )}
-        </NavLink>
-      ))}
+      <CommunityLinks iconSize={16} />
     </nav>
   );
 }

@@ -1,7 +1,9 @@
 /**
  * The app's destinations, with their icon (see components/common/Icon.jsx), in two areas: our space (the private
  * journal, where the app opens) and the community (the social network, on screens of its own). The sidebar shows
- * each area led by its entry; phones show home, memories and the community in the bottom bar and the rest under "עוד".
+ * our space with its pages, and the community as one link; phones show home, memories and the community in the bottom
+ * bar and the rest under "עוד". The community's pages are linked at the top of its own screens (CommunityNav), and
+ * wherever "קהילה" is held or right-clicked.
  */
 export const HOME_LINK = { to: '/', icon: 'home', label: 'בית', end: true };
 export const MEMORIES_LINK = { to: '/memories', icon: 'image', label: 'חוויות' };

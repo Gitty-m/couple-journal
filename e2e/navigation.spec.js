@@ -11,8 +11,6 @@ test('on a computer the sidebar leads to both areas, and tints the one we are in
     ['אירועים', '/events', 'המרחב שלנו'],
     ['רעיונות', '/ideas', 'המרחב שלנו'],
     ['קהילה', '/feed', 'קהילה'],
-    ['התראות', '/notifications', 'קהילה'],
-    ['מרכז הפרטיות', '/privacy', 'קהילה'],
   ]) {
     await sidebar.getByRole('link', { name: link, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${url}$`));
@@ -20,6 +18,63 @@ test('on a computer the sidebar leads to both areas, and tints the one we are in
     await expect(tinted).toContainText(area);
   }
   await expect(page.locator('nav.nav')).toBeHidden();
+
+  // The community is one link here: its pages are at the top of its own screens.
+  await expect(sidebar.getByRole('link', { name: 'התראות' })).toHaveCount(0);
+  await page.locator('.community-nav').getByRole('link', { name: 'התראות' }).click();
+  await expect(page).toHaveURL(/\/notifications$/);
+  await expect(tinted).toContainText('קהילה');
+});
+
+test('on a computer, a right click, a hold or the arrow lists the community under its link', async ({
+  page,
+  user,
+  onPhone,
+}) => {
+  test.skip(onPhone, 'Phones have a menu above the bottom bar');
+  expect(user.id).toBeTruthy();
+  await page.goto('/');
+  const sidebar = page.locator('.sidebar');
+  const community = sidebar.getByRole('link', { name: 'קהילה', exact: true });
+  const privacy = sidebar.getByRole('link', { name: 'מרכז הפרטיות' });
+
+  await community.click({ button: 'right' });
+  await expect(privacy).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await community.click({ button: 'right' });
+  await expect(privacy).toHaveCount(0);
+
+  await community.click({ delay: 700 });
+  await expect(privacy).toBeVisible();
+  await expect(page).toHaveURL(/\/$/); // Letting go isn't a click
+
+  await sidebar.getByRole('button', { name: 'עמודי הקהילה' }).click();
+  await expect(privacy).toHaveCount(0);
+  await community.click();
+  await expect(page).toHaveURL(/\/feed$/);
+});
+
+test('on a phone, holding "קהילה" lists its pages above the bar', async ({ page, user, onPhone }) => {
+  test.skip(!onPhone, 'Computers have the sidebar');
+  expect(user.id).toBeTruthy();
+  await page.goto('/');
+  const community = page.locator('nav.nav').getByRole('link', { name: 'קהילה', exact: true });
+  const menu = page.getByRole('group', { name: 'עמודי הקהילה' });
+
+  await community.click({ delay: 700 });
+  await expect(menu).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+
+  await community.click({ delay: 700 });
+  await page.getByRole('heading', { level: 1 }).click(); // Anywhere else
+  await expect(menu).toHaveCount(0);
+
+  await community.click({ delay: 700 });
+  await menu.getByRole('link', { name: 'הפרופיל' }).click();
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(menu).toHaveCount(0);
 });
 
 test('on a phone the bottom bar leads everywhere, and the community has links of its own', async ({
@@ -55,7 +110,7 @@ test("the community's links show where we are, and on a tablet a post fits the s
   client,
   onPhone,
 }) => {
-  test.skip(!onPhone, 'computers have these links in the sidebar');
+  test.skip(!onPhone, 'a computer fits all of them');
   const memory = await client.createMemoryWithPhoto(couple.noa, couple.spaceId, { title: 'טיול' });
   const send = (path, body) => client.ok(couple.noa.cookie, 'PATCH', `/spaces/${couple.spaceId}${path}`, body);
   await send('/profile', { visibility: 'public' });

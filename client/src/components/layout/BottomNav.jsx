@@ -1,6 +1,9 @@
+import { useCallback, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSocial } from '../../context/SocialContext.jsx';
+import { useHold } from '../../hooks/useHold.js';
 import Icon from '../common/Icon.jsx';
+import CommunityMenu from './CommunityMenu.jsx';
 import { ACCOUNT_LINKS, COMMUNITY_LINK, HOME_LINK, MEMORIES_LINK, SPACE_LINKS, areaOf } from './navigation.js';
 
 const inBar = new Set([HOME_LINK.to, MEMORIES_LINK.to]);
@@ -13,16 +16,23 @@ const more = {
 };
 const LINKS = [HOME_LINK, MEMORIES_LINK, null /* add button slot */, COMMUNITY_LINK, more];
 
-/** Phone navigation, fixed to the bottom of the screen. Hidden on desktop, where <Sidebar> takes over. */
+/**
+ * Phone navigation, fixed to the bottom of the screen. Hidden on desktop, where <Sidebar> takes over.
+ * Holding "קהילה" lists its pages.
+ */
 export default function BottomNav({ onAdd }) {
   const { pathname } = useLocation();
   const unread = useSocial()?.unread ?? 0;
   const inCommunity = areaOf(pathname) === 'community';
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const holdCommunity = useHold(() => setMenuOpen(true));
   const isOn = (link, isActive) =>
     isActive || link.match?.includes(pathname) || (link === COMMUNITY_LINK && inCommunity);
 
   return (
     <nav className="nav" aria-label="ניווט ראשי">
+      {menuOpen && <CommunityMenu onClose={closeMenu} />}
       <div className="nav-inner">
         {LINKS.map((link) =>
           link ? (
@@ -32,6 +42,7 @@ export default function BottomNav({ onAdd }) {
               end={link.end}
               data-area={link === COMMUNITY_LINK ? 'community' : undefined}
               className={({ isActive }) => (isOn(link, isActive) ? 'on' : undefined)}
+              {...(link === COMMUNITY_LINK && holdCommunity)}
             >
               <Icon name={link.icon} size={22} />
               {link.label}

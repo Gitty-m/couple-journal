@@ -1,52 +1,64 @@
+import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { useHold } from '../../hooks/useHold.js';
 import SpaceSwitch from '../../features/spaces/SpaceSwitch.jsx';
 import Icon from '../common/Icon.jsx';
+import CommunityLinks from './CommunityLinks.jsx';
 import TopBar from './TopBar.jsx';
-import { ACCOUNT_LINKS, COMMUNITY_LINK, COMMUNITY_LINKS, SPACE_LINKS, areaOf, spaceTitle } from './navigation.js';
+import { ACCOUNT_LINKS, COMMUNITY_LINK, SPACE_LINKS, areaOf, spaceTitle } from './navigation.js';
 
-const linkClass =
-  (base) =>
-  ({ isActive }) =>
-    [base, isActive && 'on'].filter(Boolean).join(' ') || undefined;
+const onClass = ({ isActive }) => (isActive ? 'on' : undefined);
 
-function SideLinks({ links, unread, className = 'side-links' }) {
+function SideLinks({ links, className = 'side-links' }) {
   return (
     <div className={className}>
       {links.map((link) => (
-        <NavLink key={link.to} to={link.to} end={link.end} className={linkClass()}>
+        <NavLink key={link.to} to={link.to} end={link.end} className={onClass}>
           <Icon name={link.icon} size={19} />
           {link.label}
-          {link.badge === 'notifications' && unread > 0 && (
-            <span className="count-badge">{unread > 99 ? '99+' : unread}</span>
-          )}
         </NavLink>
       ))}
     </div>
   );
 }
 
-/** An area of the app: its entry (the area's home) and its pages under it. The area the user is in is tinted. */
-function SideArea({ area, here, entry, links, unread }) {
+/** An area of the app: its entry (the area's home), and under it whatever is given. The area the user is in is tinted. */
+function SideArea({ area, here, entry, linkProps, after, children }) {
   return (
     <div className={`side-area ${area}${here ? ' here' : ''}`}>
-      <NavLink to={entry.to} end={entry.end} className={linkClass('side-area-head')}>
-        <span className="area-icon">
-          <Icon name={entry.icon} size={18} />
-        </span>
-        {entry.label}
-      </NavLink>
-      <SideLinks links={links} unread={unread} />
+      <div className="side-area-top">
+        <NavLink
+          to={entry.to}
+          end={entry.end}
+          className={({ isActive }) => (isActive ? 'side-area-head on' : 'side-area-head')}
+          {...linkProps}
+        >
+          <span className="area-icon">
+            <Icon name={entry.icon} size={18} />
+          </span>
+          {entry.label}
+        </NavLink>
+        {after}
+      </div>
+      {children}
     </div>
   );
 }
 
-/** Desktop navigation, fixed to the side of the screen. Hidden on phones, where <BottomNav> takes over. */
+/**
+ * Desktop navigation, fixed to the side of the screen. Hidden on phones, where <BottomNav> takes over. The community
+ * is one line, since its screens have links of their own; right-clicking or holding it (or its arrow) lists them here.
+ */
 export default function Sidebar({ onAdd }) {
   const unread = useSocial()?.unread ?? 0;
   const { isPrivate } = useSpace();
   const area = areaOf(useLocation().pathname);
+  const [communityOpen, setCommunityOpen] = useState(false);
+  const toggleCommunity = () => setCommunityOpen((open) => !open);
+  const holdCommunity = useHold(toggleCommunity);
+
   return (
     <aside className="sidebar">
       <TopBar />
@@ -60,16 +72,35 @@ export default function Sidebar({ onAdd }) {
           area="space"
           here={area === 'space'}
           entry={{ to: '/', end: true, icon: 'heart', label: spaceTitle(isPrivate) }}
-          links={SPACE_LINKS}
-        />
+        >
+          <SideLinks links={SPACE_LINKS} />
+        </SideArea>
         <SideArea
           area="community"
           here={area === 'community'}
           entry={COMMUNITY_LINK}
-          // The entry is the feed itself.
-          links={COMMUNITY_LINKS.filter((l) => l.to !== COMMUNITY_LINK.to)}
-          unread={unread}
-        />
+          linkProps={holdCommunity}
+          after={
+            <>
+              {unread > 0 && !communityOpen && <span className="side-dot" role="img" aria-label="יש התראות חדשות" />}
+              <button
+                type="button"
+                className={communityOpen ? 'side-toggle open' : 'side-toggle'}
+                aria-expanded={communityOpen}
+                aria-label="עמודי הקהילה"
+                onClick={toggleCommunity}
+              >
+                <Icon name="chevron-down" size={16} />
+              </button>
+            </>
+          }
+        >
+          {communityOpen && (
+            <div className="side-links">
+              <CommunityLinks iconSize={19} />
+            </div>
+          )}
+        </SideArea>
       </nav>
       <SideLinks links={ACCOUNT_LINKS} className="side-links side-foot" />
     </aside>

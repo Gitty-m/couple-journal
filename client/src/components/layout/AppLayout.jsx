@@ -112,18 +112,18 @@ export default function AppLayout() {
   return (
     <SocialProvider>
       <ConfirmProvider>
-        {/* Phones: top bar + bottom nav, and the community's own links on its screens. Desktops: sidebar.
-          CSS shows the right one for the screen. */}
+        {/* Phones: top bar + bottom nav. Desktops: sidebar. CSS shows the right one for the screen.
+          The community's screens have links of their own at the top. */}
         <SkipLink />
         <div className="app">
           <Sidebar onAdd={() => openDialog('add')} />
           <div className="shell fade-in">
             <OfflineBar />
             <header className="phone-only">
-              <TopBar actions />
+              <TopBar />
               <SpaceSwitch />
-              {inCommunity && <CommunityNav />}
             </header>
+            {inCommunity && <CommunityNav />}
             <main {...skipTarget}>
               <ErrorBoundary resetKey={pathname}>
                 <Outlet context={outletContext} />
