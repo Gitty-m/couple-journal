@@ -65,6 +65,10 @@ npm run dev
 
 > **Windows PowerShell:** אם מופיעה השגיאה `running scripts is disabled on this system`, הריצו `npm.cmd run dev` במקום `npm run dev`.
 
+### שימוש יומיומי, גם מהטלפונים
+
+לחיצה כפולה על `start-journal.cmd` (או `npm run home`) מפעילה במחשב הזה את הגרסה האחרונה שהושלמה, על היומן האמיתי. המדריך לחיבור שני הטלפונים, בחינם, עם Tailscale: [docs/HOME_SERVER.md](docs/HOME_SERVER.md).
+
 ### בדיקות
 
 ```bash
@@ -92,7 +96,8 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 
 | משתנה | מה הוא עושה |
 |-------|-------------|
-| `JWT_SECRET` | מחרוזת סודית לחתימת ההתחברות. חובה בפרודקשן |
+| `JWT_SECRET` | מחרוזת סודית לחתימת ההתחברות. חובה בפרודקשן (`npm run home` יוצר אחת אם חסרה) |
+| `HOST` | מי יכול לפנות לשרת ישירות. ברירת המחדל `127.0.0.1`: רק המחשב הזה |
 | `GOOGLE_CLIENT_ID` | מפעיל התחברות עם Google. ריק = אין כפתור Google |
 | `ANTHROPIC_API_KEY` | אופציונלי: Claude נותן שם ותיאור לכל רגע בייבוא תמונות. ריק = שמות לפי מקום ותאריך |
 | `AI_MODEL` | המודל של Claude (ברירת מחדל: `claude-opus-5-5`) |

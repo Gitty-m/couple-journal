@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isRealSecret } from './jwtSecret.js';
 
 const env = process.env.NODE_ENV || 'development';
 const isProduction = env === 'production';
@@ -9,14 +10,17 @@ const osmUserAgent = process.env.GEOCODING_USER_AGENT || 'zugi-couple-journal/0.
 
 const builtClient = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../client/dist');
 
-if (isProduction && !process.env.JWT_SECRET) {
-  throw new Error('JWT_SECRET must be set in production');
+if (isProduction && !isRealSecret(process.env.JWT_SECRET)) {
+  throw new Error('JWT_SECRET must be set in production, to a long random string of your own (server/.env)');
 }
 
 export const config = Object.freeze({
   env,
   isProduction,
   port: Number(process.env.PORT) || 4000,
+  // Who can reach the server directly: only this computer, unless HOST says otherwise (0.0.0.0 in a container).
+  // Everyone else comes through a proxy (Vite, Tailscale), which is what `trust proxy` in app.js counts on.
+  host: process.env.HOST || '127.0.0.1',
 
   // The built React app, which the server serves in production (in development Vite does), or from CLIENT_DIST.
   client: {

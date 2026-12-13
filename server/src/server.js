@@ -19,7 +19,12 @@ async function start() {
   await runMigrations();
   await cleanUp();
 
-  const server = createApp().listen(config.port, () => {
+  const server = createApp().listen(config.port, config.host, (err) => {
+    if (err) {
+      const taken = err.code === 'EADDRINUSE';
+      console.error(taken ? `Port ${config.port} is already in use. Is the server already running?` : err);
+      process.exit(1);
+    }
     console.log(`✓ Server running on http://localhost:${config.port} (${config.env})`);
   });
   const cleanupTimer = setInterval(() => cleanUp().catch((err) => console.error('Cleanup failed:', err)), CLEANUP_INTERVAL_MS);

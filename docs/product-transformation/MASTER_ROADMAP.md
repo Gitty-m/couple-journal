@@ -6,14 +6,14 @@
 - **Detailed specs:** [OPUS_EXECUTION_PLAN.md](OPUS_EXECUTION_PLAN.md)
 - **How the coding agent works with this file:** [OPUS_INSTRUCTIONS.md](OPUS_INSTRUCTIONS.md)
 
-> **לבעלת המוצר:** זה המסמך שקובע מה נעשה ובאיזה סדר. החלק שדורש אותך הוא הטבלה "Owner decisions" מיד למטה: שבע החלטות, עם המלצה לכל אחת. כל עוד החלטה פתוחה, המשימות שתלויות בה מחכות. שאר המסמך כתוב באנגלית כי הוא חוזה העבודה של סוכן הקוד.
+> **לבעלת המוצר:** זה המסמך שקובע מה נעשה ובאיזה סדר. החלק שדורש אותך הוא הטבלה "Owner decisions" מיד למטה: שבע החלטות, עם המלצה לכל אחת (`DEC-004` כבר הוחלטה). כל עוד החלטה פתוחה, המשימות שתלויות בה מחכות. שאר המסמך כתוב באנגלית כי הוא חוזה העבודה של סוכן הקוד.
 
 ## Recommended next action
 
 | | |
 |---|---|
 | **Next task** | `SEC-003` · Upload rate limit and storage quota |
-| **Why first** | The fast track is done. What is left before everyday use on two phones is an address on the internet (`DEC-004`, the owner's decision). Until then, this closes the upload path that `SEC-002` and `MEM-001` opened. |
+| **Why first** | The fast track is done, and everyday use on two phones waits only for the owner's steps in [HOME_SERVER.md](../HOME_SERVER.md) (`OPS-006`). This closes the upload path that `SEC-002` and `MEM-001` opened. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
 | **Expected impact** | One account can't fill the server's disk |
@@ -29,7 +29,7 @@ Open decisions block the tasks listed beside them. Record the answer in the Deci
 | DEC-001 | Community strategy: keep growing the public network, freeze it, or narrow it to a close circle | Freeze: keep what exists, add safety tools only, invest in the private space | `COM-001`, `COM-002` | OPEN |
 | DEC-002 | May the home page get one slim strip between the map and the calendar ("היום לפני", "איך היה?", next milestone)? | Yes. The order map → calendar stays. If no, the strip goes to the top of the memories page | `LOOP-001`, `LOOP-003` | OPEN |
 | DEC-003 | Email provider and sender address for reset, verification and reminders | Any SMTP provider with a verified domain. The code only needs SMTP settings | `ACC-001` and everything after it | OPEN |
-| DEC-004 | Where the product is hosted (single VPS, container platform, other) | A single server with a persistent disk fits the current design | `OPS-003`, `OPS-005`, `ARCH-003` | OPEN |
+| DEC-004 | Where the product is hosted (single VPS, container platform, other) | A single server with a persistent disk fits the current design | `OPS-003`, `OPS-005`, `ARCH-003` | DECIDED: free, from the owner's computer with Tailscale |
 | DEC-005 | What happens to shared content on disconnect and on account deletion | Disconnect keeps a read-only export window of 30 days for both. Deleting an account leaves shared content to the partner, without the deleted user's name | `ACC-006` | OPEN |
 | DEC-006 | AI policy: which optional AI features are allowed, and their defaults | Opt-in per use, off by default, with a plain-language notice. No relationship advice | `AI-001` | OPEN |
 | DEC-007 | Hebrew calendar support (Hebrew dates, yearly events by Hebrew date, holidays) | Yes, after the core loop is complete | `LOOP-007` | OPEN |
@@ -46,7 +46,7 @@ Stages reflect the real state of the project: no safety net, one critical securi
 | 3 · The memory experience | Capturing and reliving a memory feel right | `MEM-001` – `MEM-005` `UX-001` – `UX-009` `A11Y-002` `A11Y-003` |
 | 4 · Reasons to return | The dream → plan → remember → rediscover loop | `LOOP-001` – `LOOP-010` `PRINT-001` `AI-001` |
 | 5 · App feel and performance | Installable, fast, good link previews | `PWA-001` – `PWA-003` `PERF-002` – `PERF-004` `ARCH-001` `SHARE-001` |
-| 6 · Operations and scale | Deployable, observable, safe to grow | `OPS-003` – `OPS-005` `ARCH-002` `ARCH-003` |
+| 6 · Operations and scale | Deployable, observable, safe to grow | `OPS-003` – `OPS-006` `ARCH-002` `ARCH-003` |
 
 Stages overlap. A stage does not have to finish before the next one starts; dependencies decide.
 
@@ -103,6 +103,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | OPS-003 | Container image, deploy guide, env validation | Infrastructure | Medium | BACKLOG | DEC-004 |
 | OPS-004 | Structured logs and error reporting hook | Infrastructure | Medium | BACKLOG | — |
 | OPS-005 | PostgreSQL: support properly or drop the claim | Infrastructure | Low | BACKLOG | DEC-004 |
+| OPS-006 | Everyday use from the owner's computer, with Tailscale | Infrastructure | High | IN_REVIEW | OPS-002 |
 | ACC-001 | Email service | Backend | High | BACKLOG | DEC-003 |
 | ACC-002 | Password reset | Security | High | BACKLOG | ACC-001, SEC-001 |
 | ACC-003 | Email verification | Security | High | BACKLOG | ACC-001, SEC-001 |
@@ -473,7 +474,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** The site can be added to a phone's home screen with a proper name, icon and theme color.
 - **Spec:** [§ PWA-001](OPUS_EXECUTION_PLAN.md#pwa-001) · **Affected:** `client/index.html`, new `client/public/manifest.webmanifest`, new icons
 - **Acceptance (summary):** Chromium reports the manifest as installable-ready; iOS meta tags and a 180px icon exist.
-- **Verification:** e2e reads the manifest; manual install on one phone. · **Notes:** No service worker in this task. · **Evidence:** 3 tests, Chrome reports it installable; [reports/PWA-001.md](reports/PWA-001.md) · **Blockers:** A manual install on an Android phone and an iPhone, which needs an HTTPS address (`DEC-004`).
+- **Verification:** e2e reads the manifest; manual install on one phone. · **Notes:** No service worker in this task. · **Evidence:** 3 tests, Chrome reports it installable; [reports/PWA-001.md](reports/PWA-001.md) · **Blockers:** A manual install on an Android phone and an iPhone, which needs an HTTPS address (`OPS-006`, the owner's steps).
 
 #### PWA-002 · Share photos into the app from the gallery
 - **Objective:** On Android, "share to יומן זוגי" opens the memory form with the photos attached. · **Spec:** not written.
@@ -528,6 +529,11 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Affected (expected):** `server/package.json`, migrations, CI · **Acceptance (draft):** The README matches reality.
 - **Verification (draft):** CI matrix or README diff. · **Notes:** Includes the unique-pairing constraint (S14). · **Evidence:** — · **Blockers:** DEC-004.
 
+#### OPS-006 · Everyday use from the owner's computer
+- **Objective:** Both phones use the real journal at an HTTPS address, for free, from the owner's computer. · **Spec:** the owner's request (`DEC-004`).
+- **Affected:** `server/scripts/home.js`, `server/scripts/homeRelease.js`, `start-journal.cmd`, `config/index.js`, `server.js`, [HOME_SERVER.md](../HOME_SERVER.md) · **Acceptance:** A double click runs the last finished version; only this computer reaches it directly; a guide covers the rest.
+- **Verification:** `home.test.js`, and a full start on a separate copy. · **Notes:** — · **Evidence:** [reports/OPS-006.md](reports/OPS-006.md) · **Blockers:** The owner installs Tailscale on the computer and both phones.
+
 #### ARCH-002 · Detect concurrent edits
 - **Objective:** A `version` on memories and events; a stale save returns 409 and the client offers a choice. · **Spec:** outline in [TARGET_ARCHITECTURE.md § 8](TARGET_ARCHITECTURE.md).
 - **Affected (expected):** models, CRUD service, forms · **Acceptance (draft):** Two simultaneous edits never lose one silently.
@@ -544,6 +550,7 @@ Newest first. Never edit or delete an entry; add a new one that supersedes it.
 
 | Date | Decision | By | Affects |
 |---|---|---|---|
+| 2026-12-13 | `DEC-004`: start free, from the owner's own computer, with Tailscale for the two phones. A paid server may come later; `OPS-003`, `OPS-005` and `ARCH-003` wait until then. | Owner | `OPS-006`, `OPS-003`, `OPS-005`, `ARCH-003` |
 | 2026-11-17 | Roadmap created from the audit of commit `85d1c8e`. ADR-1 to ADR-8 proposed in [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md). | Architect | All |
 | 2026-11-17 | `A11Y-001` merged into `UX-003` and cancelled before work started. | Architect | `UX-003` |
 
@@ -553,6 +560,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | Added `OPS-006` (in review). `OPS-003`, `OPS-005` and `ARCH-003` stay in the backlog although `DEC-004` is decided. | The owner chose to start from their own computer, where a container, PostgreSQL and object storage aren't needed. |
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
 | 2026-12-13 | `MEM-001` done, and with it the fast track. | The journal itself is complete enough for everyday use. |
 | 2026-12-13 | `SEC-002` done. | Uploads were stored exactly as they came. |
