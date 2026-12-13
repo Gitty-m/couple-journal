@@ -1082,6 +1082,10 @@ a.profile-name:hover .pn-name { color: var(--accent); }
   .photo-map { height: 440px; }
 }
 
+@media (min-width: 768px) and (max-width: 1023px) {
+  .feed-main { max-width: 640px; margin-inline: auto; } /* a whole photo fits the screen */
+}
+
 @media (min-width: 1024px) {
   .app { display: grid; grid-template-columns: 276px minmax(0, 1fr); min-height: 100vh; }
   .phone-only, .nav { display: none; }

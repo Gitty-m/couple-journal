@@ -48,3 +48,29 @@ test('on a phone the bottom bar leads everywhere, and the community has links of
   await bar.getByRole('button', { name: 'הוספה' }).click();
   await expect(page.getByRole('dialog', { name: 'מה מוסיפים?' })).toBeVisible();
 });
+
+test("the community's links show where we are, and on a tablet a post fits the screen", async ({
+  page,
+  couple,
+  client,
+  onPhone,
+}) => {
+  test.skip(!onPhone, 'computers have these links in the sidebar');
+  const memory = await client.createMemoryWithPhoto(couple.noa, couple.spaceId, { title: 'טיול' });
+  const send = (path, body) => client.ok(couple.noa.cookie, 'PATCH', `/spaces/${couple.spaceId}${path}`, body);
+  await send('/profile', { visibility: 'public' });
+  await send(`/memories/${memory.id}/visibility`, { visibility: 'public' });
+
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/privacy');
+  const here = page.getByRole('navigation', { name: 'קהילה' }).locator('a.on');
+  await expect(here).toHaveText(/מרכז הפרטיות/);
+  await expect(here).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+
+  await page.setViewportSize({ width: 820, height: 1100 });
+  await page.goto('/feed');
+  const photo = page.locator('.post .carousel-track img').first();
+  await expect(photo).toBeVisible();
+  expect((await photo.boundingBox()).width).toBeLessThanOrEqual(640);
+});
