@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `A11Y-002` · Contrast tokens |
-| **Why first** | First `READY` task left in the execution order, and the last one that empties the accessibility test's list of known problems. |
-| **Prerequisites** | None |
+| **Next task** | `FND-004` · Trash: restore deleted memories and events for 30 days |
+| **Why first** | First `READY` task left in the execution order, and the one that protects memories from a wrong press. |
+| **Prerequisites** | A backup before its migration reaches the real journal (`runMigrations.js` makes one by itself) |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Small and colored text that is easy to read |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § A11Y-002](OPUS_EXECUTION_PLAN.md#a11y-002) |
-| **Then** | `UX-001`, `FND-004`, and on by the execution order |
+| **Expected impact** | A memory deleted by mistake can be brought back, with its photos |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-004](OPUS_EXECUTION_PLAN.md#fnd-004) |
+| **Then** | `UX-002`, `SHARE-001`, and on by the execution order |
 
 ## Owner decisions
 
@@ -117,18 +117,18 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
 | MEM-004 | A place for memories without located photos | Product | Medium | BACKLOG | MEM-001 |
 | MEM-005 | Two voices: each partner's words and a heart | Product | High | BACKLOG | MEM-002 |
-| UX-001 | Event rows on phones | UI | Medium | READY | — |
+| UX-001 | Event rows on phones | UI | Medium | DONE | — |
 | UX-002 | "אנחנו" page replaces the partner page | UX | High | READY | UX-003 |
 | UX-003 | One accessible dialog system | Accessibility | High | DONE | QA-002 |
 | UX-004 | Onboarding in three steps | UX | Medium | BACKLOG | UX-005 |
 | UX-005 | One-tap partner invitation | UX | Medium | BACKLOG | — |
-| UX-006 | Small polish: active community link in view, tablet feed width | UI | Low | READY | — |
+| UX-006 | Small polish: active community link in view, tablet feed width | UI | Low | DONE | — |
 | UX-007 | Loading, empty and error states | UX | Medium | BACKLOG | FND-001 |
 | UX-008 | Full-screen map on phones | UX | Low | BACKLOG | — |
 | UX-009 | Motion polish | UI | Low | BACKLOG | MEM-002 |
 | UX-010 | Sharing from an edit form keeps what was typed | UX | Medium | BACKLOG | UX-003 |
 | A11Y-001 | Dialog focus management | Accessibility | — | CANCELLED | — |
-| A11Y-002 | Contrast tokens | Accessibility | High | READY | — |
+| A11Y-002 | Contrast tokens | Accessibility | High | DONE | — |
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
 | LOOP-001 | "היום לפני…" strip | Product | High | BACKLOG | MEM-002, DEC-002 |
@@ -358,7 +358,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Event rows no longer wrap the type icon and date awkwardly at 360–390px.
 - **Spec:** [§ UX-001](OPUS_EXECUTION_PLAN.md#ux-001) · **Affected:** `EventRow.jsx`, `.event-row` rules in `global.css`
 - **Acceptance (summary):** No icon alone on a line and no clipped text at 360px and 390px.
-- **Verification:** Screenshots at both widths. · **Notes:** Confirmed defect A7. · **Evidence:** — · **Blockers:** —
+- **Verification:** Screenshots at both widths. · **Notes:** Confirmed defect A7. · **Evidence:** A browser test at 360px; [reports/UX-001.md](reports/UX-001.md) · **Blockers:** —
 
 #### UX-002 · "אנחנו" page replaces the partner page
 - **Objective:** The couple page celebrates the relationship; disconnect moves to a sensitive area in settings.
@@ -386,7 +386,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** The active link in `CommunityNav` scrolls into view; the feed column is capped at 640px between 768px and 1023px.
 - **Spec:** [§ UX-006](OPUS_EXECUTION_PLAN.md#ux-006) · **Affected:** `CommunityNav.jsx`, `global.css`
 - **Acceptance (summary):** On `/privacy` at 390px the active pill is fully visible; at 820px a feed photo is at most 640px wide.
-- **Verification:** Two screenshots. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification:** Two screenshots. · **Notes:** — · **Evidence:** A browser test; [reports/UX-006.md](reports/UX-006.md) · **Blockers:** —
 
 #### UX-007 · Loading, empty and error states
 - **Objective:** Content-shaped skeletons, single-action empty states, and a retry button on errors. · **Spec:** outline in [UX_UI_TRANSFORMATION.md § 13](UX_UI_TRANSFORMATION.md).
@@ -415,7 +415,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Text links, out-of-month calendar days and small tone-colored text meet 4.5:1.
 - **Spec:** [§ A11Y-002](OPUS_EXECUTION_PLAN.md#a11y-002) · **Affected:** `global.css`
 - **Acceptance (summary):** axe reports no `color-contrast` violations on the audited screens, except text over photos.
-- **Verification:** axe run in e2e. · **Notes:** Confirmed defect A6. · **Evidence:** — · **Blockers:** —
+- **Verification:** axe run in e2e. · **Notes:** Confirmed defect A6. · **Evidence:** axe finds nothing on 15 screens; [reports/A11Y-002.md](reports/A11Y-002.md) · **Blockers:** —
 
 #### A11Y-003 · Touch targets, accessible names, landmarks
 - **Objective:** 44px targets on touch devices, accessible names that include visible text, keyboard access to photo rows, a skip link, and correct landmarks and headings.

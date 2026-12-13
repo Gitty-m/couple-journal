@@ -16,11 +16,9 @@ const HIT = 44;
 
 /**
  * Problems we already know, by axe rule: the findings (N…) in docs/product-transformation/COMPATIBILITY_QUALITY.md § 5.
- * Anything else fails. Only remove from this list: each rule goes once the task that fixes it is done.
+ * Anything else fails. The list is empty, and should stay so.
  */
-const KNOWN = {
-  'color-contrast': 'N2, N3, N4',
-};
+const KNOWN = {};
 
 const SCREENS = [
   ['home', '/'],
@@ -31,6 +29,10 @@ const SCREENS = [
   ['privacy', '/privacy'],
   ['profile', '/profile'],
   ['settings', '/settings'],
+  ['notifications', '/notifications'],
+  ['more', '/more'],
+  ['couple', '/couple'],
+  ['import', '/memories/import'],
   // These two need the memory's address, known only once it's made
   ['a memory', '/memories/'],
   ['a shared memory', '/m/'],
@@ -65,7 +67,7 @@ test('accessibility: login', async ({ page }) => {
   await expectNoNewProblems(page);
 });
 
-/** The couple's journal with something on every screen: two photos on the map, an event today, a story, a public profile. */
+/** The couple's journal with something on every screen: two photos on the map, events, a story, a public profile. */
 async function fillJournal(client, { noa, spaceId }) {
   const send = (method, path, body) => client.ok(noa.cookie, method, `/spaces/${spaceId}${path}`, body);
   const photos = [];
@@ -74,6 +76,7 @@ async function fillJournal(client, { noa, spaceId }) {
   const photoIds = photos.map((p) => p.id);
   const memory = await client.createMemory(noa, spaceId, { title: 'טיול בצפון', photoIds });
   await send('POST', '/events', { title: 'דייט', type: 'date', date: day(), yearly: false });
+  await send('POST', '/events', { title: 'קונצרט', type: 'trip', date: day(-40), yearly: false });
   await send('PATCH', '/profile', { visibility: 'public' });
   await send('PATCH', `/memories/${memory.id}/visibility`, { visibility: 'public' });
   await send('POST', '/stories', { kind: 'text', text: 'ערב טוב', visibility: 'private' });
