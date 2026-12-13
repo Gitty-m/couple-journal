@@ -672,6 +672,80 @@ Requests from the owner that are not roadmap tasks follow this file as usual. If
 
 ---
 
+<a id="com-001"></a>
+## COM-001 · Report content and remove it
+
+**Objective.** Someone who sees something harmful in the community can report it, and the person who runs the server can hide it from everyone.
+
+**Current state.** Only a personal block exists. There is no report, no way to remove another person's content, and no limit on public reads (findings S6 and S13) **[code]**.
+
+**Required result.** "דיווח" on a memory, a comment, a story and a profile. A tool on the server's own computer lists the open reports, and hides the content or leaves it. Hidden content disappears from everyone except the members of its space.
+
+**Implementation guidance.**
+1. A new migration: the table `reports` (`id`, `reporter_profile_id` with `ON DELETE CASCADE`, `target_type`: `memory` / `comment` / `story` / `profile`, `target_id`, `reason`: `sexual` / `harassment` / `private_info` / `spam` / `other`, `note` up to 500 characters, `status`: `open` / `hidden` / `left`, `created_at`, `handled_at`), unique on reporter and target. A nullable `hidden_at` on `memories`, `memory_comments`, `stories` and `profiles`.
+2. `POST /api/spaces/:spaceId/reports`, behind `loadActingProfile` and `socialWriteLimiter`. The target must be something this viewer can see through `audienceService`, otherwise 404. Reporting your own content is a 400. Reporting the same thing again updates the reason and answers the same.
+3. Hiding lives only in `audience.service.js`: `canSeeProfile`, `canSeeMemory`, `canSeeStory` and `isListed` refuse anything hidden to everyone but its space's members, and a where-condition `notHidden()`, like `notInTrash()`, serves the lists made in SQL. A hidden profile hides all of its content. A hidden comment is left out with its replies, and out of the counts.
+4. The tool: `server/scripts/reports.js` and `reports.cmd` in the root, built like `set-password.js` and `reset-password.cmd`. For each open report it prints the kind, the reason, the note, the handle of the owner and the beginning of the text, and asks: to hide, to leave, or to decide later. It can also list what is hidden and show it again.
+5. `socialReadLimiter` on `/api/social`: 300 requests a minute for each address, photos not counted.
+
+**UI/UX specification.** "דיווח" goes beside the other actions of each kind (in its menu, where there is one), only for signed-in viewers and never on your own content. It opens a small `Modal`: the reasons as a list to choose from, an optional note, and "שליחה". Then a toast: "תודה, הדיווח התקבל". The dialog also offers to block the profile. The members of the space see a quiet note on their own hidden content: "הוסתר מהקהילה בעקבות דיווח".
+
+**Architectural constraints.** No administrator role inside the web app: the roadmap first suggested `ADMIN_EMAILS`, but email addresses aren't verified here (`ACC-003`), so anyone could sign up with a listed address that has no account yet. The computer that runs the server is the authority. Reports keep no copy of the content. The reported person is never told who reported.
+
+**Dependencies.** `DEC-001` (decided: freeze; safety tools only).
+
+**Files and modules.** The migration, new `models/Report.js`, `report.validator.js`, `report.service.js`, `report.controller.js`, `report.routes.js`; `audience.service.js` and the services that list social content; `rateLimiters.js`; `server/scripts/reports.js`, `reports.cmd`; `client/src/api/reports.api.js`, `features/social/ReportDialog.jsx` and the places that open it; `docs/HOME_SERVER.md`.
+
+**Edge cases.** Content that was deleted after it was reported: the tool says so and closes the report. Making hidden content public again doesn't bring it back. A story that recommends a hidden profile, or points at a hidden memory, isn't shown. Link previews (`sharePreview.service.js`) and photos (`socialPhoto.service.js`) follow the same rules. Notifications about hidden content.
+
+**Acceptance criteria.**
+- [ ] Each of the four kinds can be reported once by each profile, and only by someone who can see it.
+- [ ] After hiding, the content is missing from: its page, the profile, both feeds, comments and counts, stories, photos, link previews, tags and the directory. A test goes over all of them, like `everywhere` in `trash.test.js`.
+- [ ] Its space's members still see it, with the note.
+- [ ] A signed-out visitor can't report.
+- [ ] Tests of the tool run on a temporary database only.
+
+**Verification.** API tests in a new `reports.test.js` and in `visibility.test.js`, a test of the script on a temporary database like `set-password.test.js`, and a browser test of the dialog.
+
+**Completion report.** Standard report.
+
+---
+
+<a id="com-002"></a>
+## COM-002 · Community feature flags
+
+**Objective.** Parts of the community can be switched off without deleting code or content.
+
+**Current state.** Everything is always on **[code]**.
+
+**Required result.** `FEATURE_STORIES`, `FEATURE_TAGS` and `FEATURE_EXPLORE`. Each is on unless it is set to `off`, so nothing changes by itself.
+
+**Implementation guidance.**
+1. `config/index.js`: `features: { stories, tags, explore }`, read the way `MAP_TILES` is.
+2. A middleware `requireFeature(name)` answers 404. Stories: the space's story routes and a profile's stories. Tags: the tag routes, a profile's tagged memories, and a memory's `PUT .../tags`. Explore: the `explore` feed and the directory.
+3. While tags are off, the answers about a memory or a story carry no tags. Notifications of a feature that is off aren't listed or counted.
+4. `GET /api/auth/config` adds `features`. The client reads them where it already reads `aiAvailable`, and leaves out: the stories bar and its composer, the tag pickers and the tagged tab, the "גילוי" tab and `ProfileSuggestions`.
+
+**UI/UX specification.** What is off is simply not there: no disabled buttons and no explanations. A direct address to it shows the usual "not found" page.
+
+**Architectural constraints.** Nothing stored is changed or deleted: switching back on restores everything. Expired stories are still cleaned.
+
+**Dependencies.** `DEC-001`, `COM-001` (both touch the same screens).
+
+**Files and modules.** `config/index.js`, new `middlewares/requireFeature.js`, the story, tag, social, feed and memory routes, `notification.service.js`, the auth configuration's answer, `server/.env.example`, the client's social pages.
+
+**Edge cases.** A public story that exists when stories are switched off. With explore off, a profile opens by its address as usual. The feed with only "following" has no tabs.
+
+**Acceptance criteria.**
+- [ ] For each flag: the API answers 404 and the interface has no entry to it. With the flag on again, the old content is back.
+- [ ] With no flags set, every existing test passes unchanged.
+
+**Verification.** API tests that start the app with each flag off, and one browser test that replaces the answer of `/api/auth/config`.
+
+**Completion report.** Standard report.
+
+---
+
 # Stage 3 · The memory experience
 
 <a id="ux-003"></a>
@@ -1001,6 +1075,180 @@ and inside the 768px media query restore the single row: `.event-row { display: 
 **Verification.** Unit tests for `milestones.js` with fixed dates. E2E: pair, open "אנחנו", disconnect from settings.
 
 **Completion report.** Standard report with screenshots.
+
+---
+
+# Stage 4 · Reasons to return
+
+<a id="loop-001"></a>
+## LOOP-001 · "היום לפני…" strip
+
+**Objective.** The home page gives a reason to open it every day: a memory from this same date in an earlier year.
+
+**Current state.** The home page is the title, the photo map, setup prompts and the calendar, the same on every visit **[code]**. It already loads the journal's events and memories, with their photos (`HomePage.jsx`).
+
+**Required result.** One slim strip between the map and the calendar shows one memory of this day, and opens its reading page. On a day with nothing to show there is no strip, and the page is exactly as before.
+
+**Implementation guidance.**
+1. New pure function `memoryOfTheDay(memories, today = startOfToday())` in `client/src/utils/onThisDay.js`. It returns `{ memory, ago: { unit: 'years' | 'months', value } }` or null.
+   - First choice: the same day and month in an earlier year. A memory of 29 February comes on 28 February in years without one.
+   - If there are none: exactly 6 months ago, and then exactly 1 month ago (`addMonths`, which clamps to the month's length).
+   - Several on one date: one with photos wins, then the oldest year, then the list's order. The same memory stays all day: nothing random.
+2. `agoLabel(ago)`: "היום לפני שנה", "היום לפני שנתיים", "היום לפני 3 שנים", "היום לפני חצי שנה", "היום לפני חודש".
+3. New `client/src/features/home/TodayStrip.jsx`, rendered by `HomePage` between the prompt cards and `.calendar-block`, from the memories the page already loaded. It renders nothing while they load.
+
+**UI/UX specification.** One row, about 88px: the memory's first photo (its thumbnail, through the existing photo components) on the right, the label as the small line and the memory's title as the big one, both cut to one line. A memory without photos shows its mood emoji on a tinted tile. The whole row is one `<Link>` to `/memories/:id`. Use the existing `row` and `badge` classes before adding new ones; a new class starts with `today-strip`. The order map → calendar stays.
+
+**Architectural constraints.** No new endpoint. [TARGET_ARCHITECTURE.md § 7](TARGET_ARCHITECTURE.md) proposed `GET .../today`; the page already has everything the strip needs, "today" is the user's own day only in the browser, and a computed strip keeps working when a refresh fails. If `MEM-003` or `PERF-004` later stops loading all memories on the home page, that task moves the choice to the server. Nothing is stored.
+
+**Dependencies.** `MEM-002`, `DEC-002` (decided: yes).
+
+**Files and modules.** New `client/src/utils/onThisDay.js` and its test, new `client/src/features/home/TodayStrip.jsx`, `client/src/pages/HomePage.jsx`, `client/src/styles/global.css`, `e2e/home.spec.js`, the "Home" paragraph of `CLAUDE.md`.
+
+**Edge cases.** 29 February in both directions. 31 August minus six months. A memory dated today, or in the future, never appears. The personal journal also shows shared memories; the couple journal never shows a personal one (both follow from the list). A memory moved to the trash disappears on the next refresh. A very long title.
+
+**Acceptance criteria.**
+- [ ] With a memory from this date a year ago, the strip shows "היום לפני שנה" and its title, and a click opens its reading page.
+- [ ] With two, the one with a photo is chosen.
+- [ ] With none of the three dates, the page has no strip element at all.
+- [ ] The strip is between the map and the calendar, and looks right at 390px and 1280px.
+- [ ] The accessibility tests pass on the home page with the strip on it.
+
+**Verification.** Unit tests with fixed dates for every rule above. A browser test that creates a memory dated one year ago through the API, and one that has nothing to show.
+
+**Completion report.** Standard report.
+
+---
+
+<a id="loop-003"></a>
+## LOOP-003 · "איך היה?" after an event
+
+**Objective.** A date or a trip that has just passed offers to become a memory, already filled in, and the two are linked.
+
+**Current state.** Events and memories don't know about each other **[code]**. After a date passes, its event only moves to the list of past events.
+
+**Required result.** For a week after a date or a trip that has no memory, the home strip asks "איך היה?". "לתעד" opens the memory form with the title and the date filled in. "לא הפעם" hides the question for good. Saving the memory links it to the event.
+
+**Implementation guidance.**
+1. A new migration with the next free number:
+   - `memories.event_id`: UUID, null, references `events(id)`, `ON DELETE SET NULL`, with an index.
+   - `events.recap_dismissed_at`: date, null.
+   - `down`: remove the index, then `ALTER TABLE … DROP COLUMN` (see `0009`).
+2. `createMemorySchema` accepts an optional `eventId` (`uuid`). `updateMemorySchema` does not: editing never changes the link. `memoryService.create` finds the event among the events of the user's active spaces. Anything else is the event's usual 404.
+3. `POST /api/spaces/:spaceId/events/:id/dismiss-recap` sets `recapDismissedAt` and answers 204. It goes through `eventService.find(space, id)`, so it uses the event's own space, and answers the same when repeated.
+4. A pure function `eventToRecap(events, memories, today)` in `client/src/utils/onThisDay.js`. An event qualifies when: its type is `date` or `trip`, it isn't yearly, it took place 1 to 7 days ago, it wasn't dismissed, no memory has its `eventId`, and no memory has its date (a day documented by hand or by an import doesn't need the question). The most recent one wins.
+5. `TodayStrip` shows it before "היום לפני…".
+6. "לתעד" calls `openDialog('memory', { title, date, eventId })`. `MemoryForm` sends `eventId` when creating. For a shared event opened from the personal journal, "לשתף גם ביומן הזוגי" starts checked, and the user can uncheck it.
+
+**UI/UX specification.** The same strip: the event type's icon in its tone (`toneOf`), "איך היה?" as the small line, the event's title as the big one, a small primary button "לתעד", and an icon button with the accessible name "לא הפעם". The row itself isn't a link. After dismissing, the next thing the strip has to show takes its place.
+
+**Architectural constraints.** The link is a convenience, never a permission: reading a memory never loads or checks the event. `eventId` must not appear in any public answer (`/api/social`, the feeds). Dismissing hides the question for both partners, since the event is theirs together.
+
+**Dependencies.** `LOOP-001` (the strip), `MEM-001`, `DEC-002`.
+
+**Files and modules.** The migration, `models/Memory.js`, `models/Event.js`, `models/index.js`, `validators/memory.validator.js`, `services/memory.service.js`, `services/event.service.js`, the event controller and routes, `client/src/api/events.api.js`, `utils/onThisDay.js`, `TodayStrip.jsx`, `MemoryForm.jsx`, API, unit and browser tests.
+
+**Edge cases.** An event from today isn't asked about yet. A memory that goes to the trash brings the question back, within the week. An event deleted for good leaves the memory, with a null link. Both partners answer at the same moment: two memories, and nothing breaks. The prefilled form closed without changes doesn't ask about unsaved text.
+
+**Acceptance criteria.**
+- [ ] A date from yesterday: the strip asks, and saving creates a memory with its title, date and `eventId`. The question is gone.
+- [ ] After "לא הפעם" and a reload, neither partner is asked about that event again.
+- [ ] Creating a memory with an event of a stranger's space is a 404, and nothing is created.
+- [ ] Yearly events, other types and events older than a week never ask.
+- [ ] The public page of a shared memory doesn't contain `eventId`.
+- [ ] `up` and `down` run on a database with content, and lose nothing but the new columns.
+
+**Verification.** API tests (the link, strangers, dismissing, public answers in `visibility.test.js`), unit tests for `eventToRecap`, a browser test of the whole flow. Try the migration on a copy of a database with content, never on the real one.
+
+**Completion report.** Standard report.
+
+---
+
+<a id="loop-002"></a>
+## LOOP-002 · Relationship milestones
+
+**Objective.** A milestone that is close is announced on the home page, and "הדרך שלנו" also remembers the journal's own firsts.
+
+**Current state.** `UX-002` built `utils/milestones.js` (round numbers of days, anniversaries) and `Milestones.jsx` on "אנחנו" **[code]**. The home page doesn't use them.
+
+**Required result.**
+- In the couple journal, the strip announces the next milestone during its last 14 days and on the day itself, when neither "איך היה?" nor "היום לפני…" has something to show.
+- "הדרך שלנו" on "אנחנו" also lists "החוויה הראשונה ביומן" and every hundredth memory ("החוויה ה־100"), each linked to its memory.
+
+**Implementation guidance.**
+1. `memoryMilestones(memories)` in `utils/milestones.js`: the first by date, and the 100th, 200th and so on, counted from the oldest. Computed from the list "אנחנו" already loads for its numbers; `CouplePage` loads it once and passes it to both.
+2. `past` merges the two kinds by date, newest first. The first memory is always shown, even when four newer ones push it out.
+3. `TodayStrip` uses `milestonesFor(relationshipStart).next`.
+
+**UI/UX specification.** The strip: the sparkles icon on a rose tile, `milestoneLabel` as the title, the date with its weekday below it and the `days-pill` with `relativeDayLabel` at the end. It links to `/couple`. No confetti, no pop-up.
+
+**Architectural constraints.** Pure functions, and nothing stored. Not in the personal journal's home page, which doesn't show the time together either.
+
+**Dependencies.** `UX-002`, `LOOP-001`.
+
+**Files and modules.** `client/src/utils/milestones.js` and its test, `features/couple/Milestones.jsx`, `features/couple/CoupleNumbers.jsx`, `pages/CouplePage.jsx`, `features/home/TodayStrip.jsx`.
+
+**Edge cases.** No start date. A start date in the future. No memories, or one. Memories older than the relationship. An import that adds older memories moves the hundredth: correct, since it is computed.
+
+**Acceptance criteria.**
+- [ ] 990 days together: the strip says "1,000 ימים ביחד" in 10 days. At 980 days there is no strip (with no anniversary nearby).
+- [ ] A memory of this day still comes first.
+- [ ] The first memory is on "אנחנו", and opens.
+
+**Verification.** Unit tests with fixed dates, and a browser test.
+
+**Completion report.** Standard report.
+
+---
+
+<a id="loop-007"></a>
+## LOOP-007 · Hebrew calendar
+
+**Objective.** The calendar speaks Hebrew dates too: they show beside the regular ones, an event can return every year on its Hebrew date, and the holidays are on it.
+
+**Current state.** Only Gregorian dates. Yearly events return on their Gregorian date (`occurrencesBetween`, `nextOccurrence`, `occurrenceSuffix`) **[code]**.
+
+**Required result.** Three commits, in this order, each one complete by itself: the Hebrew dates, the yearly events, the holidays.
+
+**Implementation guidance.**
+1. **Conversion.** New `client/src/utils/hebrewDate.js`, pure arithmetic with no dependency: `toHebrew(date)` → `{ year, month, day }`, `fromHebrew({ year, month, day })` → a local Date, `isLeapYear`, `monthLength`, and `formatHebrew(date)` → "ג׳ בטבת תשפ״ז". Don't build on the month names `Intl` returns, which can differ between browsers; `Intl` (`en-u-ca-hebrew`) is the reference the tests compare with. Letters: 15 is ט״ו and 16 is ט״ז; a single letter gets ׳; years are written without the thousands.
+2. **Display.** The month view shows the Hebrew day small, beside the number. Its title shows the Hebrew months it covers ("כסלו–טבת תשפ״ז"). The day's agenda, the week view and the event form show the full Hebrew date. The year view stays as it is.
+3. **A switch**, "תאריכים עבריים וחגים", in the settings. On by default, and remembered on the device, the way `SpaceContext` remembers the journal.
+4. **Yearly by the Hebrew date.** A new migration: `events.calendar` (`'gregorian'` by default, or `'hebrew'`) and `events.after_sunset` (boolean, false). `date` stays the Gregorian date on which it first happened. In the form, when "חוזר כל שנה" is checked, a choice appears: "לפי התאריך הלועזי" / "לפי התאריך העברי", with the Hebrew date written out. With the Hebrew one there is also a checkbox "היה אחרי השקיעה", which moves the Hebrew date one day forward (many weddings are in the evening).
+5. **When it returns** (one function that `occurrencesBetween` and `nextOccurrence` both use):
+   - Adar of an ordinary year, and Adar II: in Adar II of a leap year, and in Adar of an ordinary one.
+   - Adar I: in Adar I of a leap year, and in Adar of an ordinary one.
+   - The 30th of a month that has only 29 days that year: the 1st of the next month.
+   - It is computed for each Hebrew year that touches the range, never for each Gregorian year: 10 Tevet comes twice in 2028 and not at all in 2027.
+   - `occurrenceSuffix` counts Hebrew years for these events.
+6. **Holidays.** `client/src/constants/hebrewHolidays.js` with the Israeli calendar (one day of Yom Tov): ראש השנה (1–2 Tishrei), יום כיפור, סוכות, חול המועד, הושענא רבה, שמחת תורה, חנוכה (8 days), ט״ו בשבט, פורים, שושן פורים, פסח, חול המועד, שביעי של פסח, יום השואה, יום הזיכרון, יום העצמאות, ל״ג בעומר, יום ירושלים, שבועות, תשעה באב, ט״ו באב. Days that move:
+   - יום העצמאות (5 Iyar): a Friday or a Saturday moves to the Thursday before, a Monday to Tuesday. יום הזיכרון is always the day before it.
+   - יום השואה (27 Nisan): a Friday moves to Thursday, a Sunday to Monday.
+   - תשעה באב on a Saturday moves to Sunday.
+   - פורים is in Adar II in a leap year.
+
+**UI/UX specification.** Holidays are quiet text in `--violet`, not event chips: they can't be pressed, aren't counted as events, and aren't in the events list. On a phone, where the month shows dots, the holiday's name is in the day's agenda and a thin violet line marks the day. The day button's accessible name includes the Hebrew date and the holiday. Contrast is at least 4.5:1, small text included.
+
+**Architectural constraints.** Existing events don't change: the migration's default keeps each one Gregorian. Holidays are computed, never stored. All date logic stays in `utils/`. If the server ever needs occurrences (`LOOP-005`), share this module rather than writing it twice.
+
+**Dependencies.** `LOOP-001` (the owner asked for it first), `DEC-007` (decided: yes).
+
+**Files and modules.** New `client/src/utils/hebrewDate.js`, `client/src/constants/hebrewHolidays.js` and their tests; `utils/dates.js`, `features/calendar/*`, `features/events/EventForm.jsx`, `EventRow.jsx`, `occurrenceSuffix.js`, `pages/SettingsPage.jsx`; the migration, `models/Event.js`, `validators/event.validator.js`; API and browser tests; the "Dates" and "Calendar" paragraphs of `CLAUDE.md`.
+
+**Edge cases.** The change of the year at Rosh Hashanah inside one month view. A yearly Hebrew event before its first year never shows. `calendar: 'hebrew'` on an event that isn't yearly has no effect, and is saved as Gregorian. The banner of the coming week on the home page follows the Hebrew date. Daylight saving: use local dates and `daysBetween` only.
+
+**Acceptance criteria.**
+- [ ] Every day from 1950 to 2100: `toHebrew` equals `Intl` in Node, and `fromHebrew(toHebrew(day))` is the same day.
+- [ ] 13.12.2026 is ג׳ בטבת תשפ״ז, and 12.9.2026 is א׳ בתשרי תשפ״ז.
+- [ ] Purim is on 23.3.2027, Pesach on 22.4.2027, יום העצמאות on 12.5.2027, 2.5.2028 (moved from Monday) and 19.4.2029 (moved from Friday), יום השואה on 24.4.2028 (moved from Sunday), and תשעה באב on 22.7.2029 (moved from Saturday).
+- [ ] An event of 14 Adar 5786 (3.3.2026), yearly by its Hebrew date, returns on 23.3.2027.
+- [ ] An event of 30 Kislev 5787 (10.12.2026) is on 1 Tevet in a year whose Kislev has 29 days.
+- [ ] Events created before the migration show on exactly the same days as before it.
+- [ ] With the switch off, the calendar looks as it does today.
+
+**Verification.** Unit tests for all of the above, API tests for the two new fields and their default, a browser test that creates an event by its Hebrew date, and screenshots of the month at 390px and 1280px.
+
+**Completion report.** Standard report, with the screenshots' findings.
 
 ---
 

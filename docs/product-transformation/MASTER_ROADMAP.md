@@ -6,7 +6,7 @@
 - **Detailed specs:** [OPUS_EXECUTION_PLAN.md](OPUS_EXECUTION_PLAN.md)
 - **How the coding agent works with this file:** [OPUS_INSTRUCTIONS.md](OPUS_INSTRUCTIONS.md)
 
-> **לבעלת המוצר:** זה המסמך שקובע מה נעשה ובאיזה סדר. החלק שדורש אותך הוא הטבלה "Owner decisions" מיד למטה: שבע החלטות, עם המלצה לכל אחת (`DEC-004` כבר הוחלטה). כל עוד החלטה פתוחה, המשימות שתלויות בה מחכות. שאר המסמך כתוב באנגלית כי הוא חוזה העבודה של סוכן הקוד.
+> **לבעלת המוצר:** זה המסמך שקובע מה נעשה ובאיזה סדר. החלק שדורש אותך הוא הטבלה "Owner decisions" מיד למטה: שבע החלטות, עם המלצה לכל אחת (ארבע כבר הוחלטו: `DEC-001`, `DEC-002`, `DEC-004`, `DEC-007`). כל עוד החלטה פתוחה, המשימות שתלויות בה מחכות. שאר המסמך כתוב באנגלית כי הוא חוזה העבודה של סוכן הקוד.
 
 ## Recommended next action
 
@@ -18,7 +18,7 @@
 | **Ready?** | Yes (`READY`, fully specified) |
 | **Expected impact** | Stronger new passwords, and a login that doesn't reveal who has an account |
 | **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-004](OPUS_EXECUTION_PLAN.md#sec-004) |
-| **Then** | `FND-005`, and then the `READY` list is empty |
+| **Then** | `FND-005`, and then line 12 of the execution order, from `LOOP-001` |
 
 ## Owner decisions
 
@@ -26,13 +26,13 @@ Open decisions block the tasks listed beside them. Record the answer in the Deci
 
 | ID | Decision | Recommendation | Blocks | Status |
 |---|---|---|---|---|
-| DEC-001 | Community strategy: keep growing the public network, freeze it, or narrow it to a close circle | Freeze: keep what exists, add safety tools only, invest in the private space | `COM-001`, `COM-002` | OPEN |
-| DEC-002 | May the home page get one slim strip between the map and the calendar ("היום לפני", "איך היה?", next milestone)? | Yes. The order map → calendar stays. If no, the strip goes to the top of the memories page | `LOOP-001`, `LOOP-003` | OPEN |
+| DEC-001 | Community strategy: keep growing the public network, freeze it, or narrow it to a close circle | Freeze: keep what exists, add safety tools only, invest in the private space | `COM-001`, `COM-002` | DECIDED: freeze. Keep what exists, add safety tools only, invest in the private journal |
+| DEC-002 | May the home page get one slim strip between the map and the calendar ("היום לפני", "איך היה?", next milestone)? | Yes. The order map → calendar stays. If no, the strip goes to the top of the memories page | `LOOP-001`, `LOOP-003` | DECIDED: yes |
 | DEC-003 | Email provider and sender address for reset, verification and reminders | Any SMTP provider with a verified domain. The code only needs SMTP settings | `ACC-001` and everything after it | OPEN |
 | DEC-004 | Where the product is hosted (single VPS, container platform, other) | A single server with a persistent disk fits the current design | `OPS-003`, `OPS-005`, `ARCH-003` | DECIDED: free, from the owner's computer with Tailscale |
 | DEC-005 | What happens to shared content on disconnect and on account deletion | Disconnect keeps a read-only export window of 30 days for both. Deleting an account leaves shared content to the partner, without the deleted user's name | `ACC-006` | OPEN |
 | DEC-006 | AI policy: which optional AI features are allowed, and their defaults | Opt-in per use, off by default, with a plain-language notice. No relationship advice | `AI-001` | OPEN |
-| DEC-007 | Hebrew calendar support (Hebrew dates, yearly events by Hebrew date, holidays) | Yes, after the core loop is complete | `LOOP-007` | OPEN |
+| DEC-007 | Hebrew calendar support (Hebrew dates, yearly events by Hebrew date, holidays) | Yes, after the core loop is complete | `LOOP-007` | DECIDED: yes, all three parts, after `LOOP-001` |
 
 ## Stages
 
@@ -67,6 +67,7 @@ Work top to bottom. Tasks on the same line have no dependency on each other and 
 9. `FND-004` (after `MEM-002`: both change the same services)
 10. `UX-002` ‖ `SHARE-001` ‖ `PWA-001` ‖ `SEC-005`
 11. `SEC-004` ‖ `FND-005` ‖ `UX-006` (small; fit them into any session with spare room)
+12. `LOOP-001` → `LOOP-003` → `LOOP-002` → `LOOP-007` → `COM-001` → `COM-002` (strict order: the first three share the home strip, and the private journal comes before the community)
 
 **Strict sequencing:** `SEC-002` → `SEC-003` → `MEM-001`; `UX-003` → `A11Y-003`; `MEM-002` → `FND-004`. Two sessions must never edit `client/src/styles/global.css` or `CLAUDE.md` at the same time: rebase before committing.
 
@@ -110,8 +111,8 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ACC-004 | Change password and sign out everywhere | Security | High | BACKLOG | SEC-001 |
 | ACC-005 | Export all my data | Backend | High | BACKLOG | QA-001 |
 | ACC-006 | Account deletion and safer disconnect | Product | High | BACKLOG | ACC-005, DEC-005 |
-| COM-001 | Report content and remove it | Security | High | BACKLOG | DEC-001 |
-| COM-002 | Community feature flags | Architecture | Medium | BACKLOG | DEC-001 |
+| COM-001 | Report content and remove it | Security | High | READY | DEC-001 |
+| COM-002 | Community feature flags | Architecture | Medium | READY | DEC-001, COM-001 |
 | MEM-001 | Photos in the memory form | Frontend | High | DONE | SEC-002, QA-002 |
 | MEM-002 | Memory reading view | UX | High | DONE | QA-002 |
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
@@ -131,13 +132,13 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | A11Y-002 | Contrast tokens | Accessibility | High | DONE | — |
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
-| LOOP-001 | "היום לפני…" strip | Product | High | BACKLOG | MEM-002, DEC-002 |
-| LOOP-002 | Relationship milestones | Product | Medium | BACKLOG | UX-002 |
-| LOOP-003 | "איך היה?" after an event | Product | High | BACKLOG | MEM-001, DEC-002 |
+| LOOP-001 | "היום לפני…" strip | Product | High | READY | MEM-002, DEC-002 |
+| LOOP-002 | Relationship milestones | Product | Medium | READY | UX-002, LOOP-001 |
+| LOOP-003 | "איך היה?" after an event | Product | High | READY | MEM-001, LOOP-001, DEC-002 |
 | LOOP-004 | Ideas become a wishlist: planned, done | Product | Medium | BACKLOG | LOOP-003 |
 | LOOP-005 | Email reminders for events | Backend | High | BACKLOG | ACC-001 |
 | LOOP-006 | "השנה שלנו" yearly recap | Product | Medium | BACKLOG | MEM-002, LOOP-002 |
-| LOOP-007 | Hebrew calendar | Product | Medium | BACKLOG | DEC-007 |
+| LOOP-007 | Hebrew calendar | Product | Medium | READY | LOOP-001, DEC-007 |
 | LOOP-008 | Weekly question (hypothesis) | Product | Low | BACKLOG | MEM-005 |
 | LOOP-009 | Letters to the future (hypothesis) | Product | Low | BACKLOG | ACC-001 |
 | LOOP-010 | A small note for the partner (hypothesis) | Product | Low | BACKLOG | — |
@@ -316,14 +317,14 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Verification (draft):** API tests for both partners' views. · **Notes:** Finding S5, S6. · **Evidence:** — · **Blockers:** DEC-005.
 
 #### COM-001 · Report content and remove it
-- **Objective:** Report a memory, comment, story or profile; admins listed in `ADMIN_EMAILS` can hide reported content. · **Spec:** not written.
+- **Objective:** Report a memory, comment, story or profile; whoever runs the server can hide reported content. · **Spec:** [EXECUTION_PLAN § COM-001](OPUS_EXECUTION_PLAN.md#com-001)
 - **Affected (expected):** `reports` table, social routes, report button · **Acceptance (draft):** Hidden content disappears from every public read.
-- **Verification (draft):** API tests through `audience.service.js`. · **Notes:** Finding S6. · **Evidence:** — · **Blockers:** DEC-001.
+- **Verification:** API tests through `audience.service.js`; e2e. · **Notes:** Findings S6, S13. No `ADMIN_EMAILS`: addresses aren't verified (see the spec). · **Evidence:** — · **Blockers:** —
 
 #### COM-002 · Community feature flags
-- **Objective:** Environment flags switch stories, tags and explore on or off without deleting code. · **Spec:** not written.
+- **Objective:** Environment flags switch stories, tags and explore on or off without deleting code. · **Spec:** [EXECUTION_PLAN § COM-002](OPUS_EXECUTION_PLAN.md#com-002)
 - **Affected (expected):** `config/index.js`, `/api/auth/config`, navigation · **Acceptance (draft):** With a flag off, the UI entry and the API both disappear.
-- **Verification (draft):** API tests per flag. · **Notes:** — · **Evidence:** — · **Blockers:** DEC-001.
+- **Verification:** API tests per flag. · **Notes:** All on by default. · **Evidence:** — · **Blockers:** —
 
 ### Stage 3 · The memory experience
 
@@ -431,19 +432,19 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 ### Stage 4 · Reasons to return
 
 #### LOOP-001 · "היום לפני…" strip
-- **Objective:** Surface memories from the same date in earlier years, in one slim strip. · **Spec:** outline in [UX_UI_TRANSFORMATION.md § 5](UX_UI_TRANSFORMATION.md).
-- **Affected (expected):** new `today.service.js` and route, new `TodayStrip.jsx`, `HomePage.jsx` · **Acceptance (draft):** Nothing to show means no strip and no layout change.
-- **Verification (draft):** API tests with a fake clock; e2e. · **Notes:** — · **Evidence:** — · **Blockers:** DEC-002.
+- **Objective:** Surface memories from the same date in earlier years, in one slim strip. · **Spec:** [EXECUTION_PLAN § LOOP-001](OPUS_EXECUTION_PLAN.md#loop-001)
+- **Affected:** new `utils/onThisDay.js`, new `TodayStrip.jsx`, `HomePage.jsx` · **Acceptance (draft):** Nothing to show means no strip and no layout change.
+- **Verification:** Unit tests with fixed dates; e2e. · **Notes:** Computed in the browser, without the endpoint of the first outline (see the spec). · **Evidence:** — · **Blockers:** —
 
 #### LOOP-002 · Relationship milestones
-- **Objective:** Upcoming and past milestones (day counts, anniversaries, firsts) on "אנחנו" and in the strip. · **Spec:** not written.
+- **Objective:** Upcoming and past milestones (day counts, anniversaries, firsts) on "אנחנו" and in the strip. · **Spec:** [EXECUTION_PLAN § LOOP-002](OPUS_EXECUTION_PLAN.md#loop-002)
 - **Affected (expected):** `utils/milestones.js` from `UX-002` · **Acceptance (draft):** Pure functions with unit tests; no stored data.
 - **Verification (draft):** Unit tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
 #### LOOP-003 · "איך היה?" after an event
-- **Objective:** A past date or trip without a memory offers to capture one, prefilled, and links the two. · **Spec:** not written.
+- **Objective:** A past date or trip without a memory offers to capture one, prefilled, and links the two. · **Spec:** [EXECUTION_PLAN § LOOP-003](OPUS_EXECUTION_PLAN.md#loop-003)
 - **Affected (expected):** `memories.event_id`, today service, `MemoryForm.jsx` · **Acceptance (draft):** Dismissing the prompt does not show it again for that event.
-- **Verification (draft):** API and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** DEC-002.
+- **Verification:** API, unit and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
 #### LOOP-004 · Ideas become a wishlist: planned, done
 - **Objective:** An idea can be scheduled as an event and marked done by a memory. · **Spec:** not written.
@@ -461,9 +462,9 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Verification (draft):** API tests. · **Notes:** Aim for December. · **Evidence:** — · **Blockers:** —
 
 #### LOOP-007 · Hebrew calendar
-- **Objective:** Hebrew dates beside Gregorian ones, yearly events by Hebrew date, holidays in the calendar. · **Spec:** not written.
+- **Objective:** Hebrew dates beside Gregorian ones, yearly events by Hebrew date, holidays in the calendar. · **Spec:** [EXECUTION_PLAN § LOOP-007](OPUS_EXECUTION_PLAN.md#loop-007)
 - **Affected (expected):** `utils/dates.js`, `Event` (`calendar` field), calendar views · **Acceptance (draft):** Existing events are unchanged.
-- **Verification (draft):** Unit tests against known conversions. · **Notes:** — · **Evidence:** — · **Blockers:** DEC-007.
+- **Verification:** Unit tests against known conversions, API and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
 #### LOOP-008 · Weekly question (hypothesis)
 - **Objective:** One question a week; answers are revealed when both have answered. · **Spec:** not written. · **Notes:** Needs a Hebrew question bank and a success measure before any build. · **Evidence:** — · **Blockers:** Hypothesis not validated.
@@ -562,6 +563,9 @@ Newest first. Never edit or delete an entry; add a new one that supersedes it.
 
 | Date | Decision | By | Affects |
 |---|---|---|---|
+| 2026-12-13 | `DEC-001`: freeze the community. What exists stays, only safety tools are added, and the work goes into the private journal. | Owner | `COM-001`, `COM-002` |
+| 2026-12-13 | `DEC-002`: yes, one slim strip between the map and the calendar on the home page. | Owner | `LOOP-001`, `LOOP-002`, `LOOP-003` |
+| 2026-12-13 | `DEC-007`: yes to the Hebrew calendar (dates, holidays, yearly events by the Hebrew date), after "היום לפני…". | Owner | `LOOP-007` |
 | 2026-12-13 | `DEC-004`: start free, from the owner's own computer, with Tailscale for the two phones. A paid server may come later; `OPS-003`, `OPS-005` and `ARCH-003` wait until then. | Owner | `OPS-006`, `OPS-003`, `OPS-005`, `ARCH-003` |
 | 2026-11-17 | Roadmap created from the audit of commit `85d1c8e`. ADR-1 to ADR-8 proposed in [TARGET_ARCHITECTURE.md](TARGET_ARCHITECTURE.md). | Architect | All |
 | 2026-11-17 | `A11Y-001` merged into `UX-003` and cancelled before work started. | Architect | `UX-003` |
@@ -572,6 +576,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | `LOOP-001`, `LOOP-002`, `LOOP-003`, `LOOP-007`, `COM-001` and `COM-002` are specified and `READY`, as line 12 of the execution order. | The owner decided `DEC-001`, `DEC-002` and `DEC-007`. |
 | 2026-12-13 | Added `A11Y-004` (backlog). | The year view wasn't in `A11Y-003`, and its days are too small to press on a phone. |
 | 2026-12-13 | Added `UX-010` (backlog). | `UX-003` protects unsaved text when a form is closed, but not when the item is shared from inside it. |
 | 2026-12-13 | `QA-004` done, without `eslint-plugin-react`. | It does not support ESLint 10, which no longer needs it. |
