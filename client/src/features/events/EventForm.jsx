@@ -4,10 +4,13 @@ import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import Icon from '../../components/common/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useHebrewCalendar } from '../../context/HebrewCalendarContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
+import { parseIsoDate } from '../../utils/dates.js';
+import { formatHebrew } from '../../utils/hebrewDate.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -28,6 +31,7 @@ const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({
 export default function EventForm({ event = {}, onDone }) {
   const { user } = useAuth();
   const confirm = useConfirm();
+  const { showHebrew } = useHebrewCalendar();
   const { partner, isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const partnerName = partner?.name ?? user?.partnerName;
   const isEdit = Boolean(event.id);
@@ -88,6 +92,7 @@ export default function EventForm({ event = {}, onDone }) {
         placeholder={partnerName ? `למשל: יום ההולדת של ${partnerName}` : 'למשל: יום הנישואין שלנו'}
       />
       <FormField label="תאריך" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
+      {showHebrew && form.date && <p className="muted hint">{formatHebrew(parseIsoDate(form.date))}</p>}
       <label className="check">
         <input type="checkbox" checked={form.yearly} onChange={(e) => set({ yearly: e.target.checked })} />
         חוזר כל שנה

@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useHebrewCalendar } from '../../context/HebrewCalendarContext.jsx';
 import { groupByDay, occurrencesBetween, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
 import { CALENDAR_VIEWS, DEFAULT_VIEW } from './calendarViews.js';
 import CalendarToolbar from './CalendarToolbar.jsx';
@@ -19,6 +20,7 @@ function readDate(value) {
  * Its layout follows the width it's given (container queries), not the screen's.
  */
 export default function Calendar({ events, onOpen, onAdd }) {
+  const { showHebrew } = useHebrewCalendar();
   const [params, setParams] = useSearchParams();
   const view = CALENDAR_VIEWS[params.get('view')] ? params.get('view') : DEFAULT_VIEW;
   const anchor = readDate(params.get('date'));
@@ -43,14 +45,17 @@ export default function Calendar({ events, onOpen, onAdd }) {
     [events, start.getTime(), end.getTime()],
   );
   const dayItems = (date) => byDay.get(toIsoDate(date)) ?? [];
-  const viewProps = { anchor, dayItems, onOpen, onAdd };
-  const agenda = <DayAgenda date={anchor} occurrences={dayItems(anchor)} onOpen={onOpen} onAdd={onAdd} />;
+  const viewProps = { anchor, dayItems, showHebrew, onOpen, onAdd };
+  const agenda = (
+    <DayAgenda date={anchor} occurrences={dayItems(anchor)} showHebrew={showHebrew} onOpen={onOpen} onAdd={onAdd} />
+  );
 
   return (
     <div className="calendar">
       <CalendarToolbar
         view={view}
         title={config.title(anchor)}
+        hebrewTitle={showHebrew && config.hebrewTitle?.(anchor)}
         onView={(nextView) => show(nextView, anchor)}
         onStep={(direction) => show(view, config.step(anchor, direction))}
         onToday={() => show(view, startOfToday())}

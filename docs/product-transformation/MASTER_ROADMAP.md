@@ -138,7 +138,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | LOOP-004 | Ideas become a wishlist: planned, done | Product | Medium | BACKLOG | LOOP-003 |
 | LOOP-005 | Email reminders for events | Backend | High | BACKLOG | ACC-001 |
 | LOOP-006 | "השנה שלנו" yearly recap | Product | Medium | BACKLOG | MEM-002, LOOP-002 |
-| LOOP-007 | Hebrew calendar | Product | Medium | READY | LOOP-001, DEC-007 |
+| LOOP-007 | Hebrew calendar | Product | Medium | IN_PROGRESS | LOOP-001, DEC-007 |
 | LOOP-008 | Weekly question (hypothesis) | Product | Low | BACKLOG | MEM-005 |
 | LOOP-009 | Letters to the future (hypothesis) | Product | Low | BACKLOG | ACC-001 |
 | LOOP-010 | A small note for the partner (hypothesis) | Product | Low | BACKLOG | — |

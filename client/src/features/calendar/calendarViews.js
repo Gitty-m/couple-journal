@@ -1,4 +1,5 @@
 import { addDays, addMonths, formatDate, monthGridDays, startOfWeek } from '../../utils/dates.js';
+import { formatHebrewMonths } from '../../utils/hebrewDate.js';
 
 function weekTitle(date) {
   const start = startOfWeek(date);
@@ -10,7 +11,8 @@ function weekTitle(date) {
 
 /**
  * The calendar's views. Each one knows which dates it shows around an anchor date,
- * how far "previous" / "next" move, and its title.
+ * how far "previous" / "next" move, and its title. `hebrewTitle`: the Hebrew months it covers, where days show only
+ * their number.
  */
 export const CALENDAR_VIEWS = {
   day: {
@@ -24,6 +26,7 @@ export const CALENDAR_VIEWS = {
     range: (date) => [startOfWeek(date), addDays(startOfWeek(date), 6)],
     step: (date, direction) => addDays(date, 7 * direction),
     title: weekTitle,
+    hebrewTitle: (date) => formatHebrewMonths(startOfWeek(date), addDays(startOfWeek(date), 6)),
   },
   month: {
     label: 'חודש',
@@ -33,6 +36,11 @@ export const CALENDAR_VIEWS = {
     },
     step: (date, direction) => addMonths(date, direction),
     title: (date) => formatDate(date, { month: 'long', year: 'numeric' }),
+    hebrewTitle: (date) =>
+      formatHebrewMonths(
+        new Date(date.getFullYear(), date.getMonth(), 1),
+        new Date(date.getFullYear(), date.getMonth() + 1, 0),
+      ),
   },
   year: {
     label: 'שנה',

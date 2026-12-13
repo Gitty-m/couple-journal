@@ -2,7 +2,7 @@ import Icon from '../../components/common/Icon.jsx';
 import { CALENDAR_VIEWS } from './calendarViews.js';
 
 /** View picker (day / week / month / year) and previous / today / next (RTL: next is on the left). */
-export default function CalendarToolbar({ view, title, onView, onStep, onToday }) {
+export default function CalendarToolbar({ view, title, hebrewTitle, onView, onStep, onToday }) {
   return (
     <div className="cal-toolbar">
       <div className="tabs cal-views" role="tablist" aria-label="תצוגת לוח השנה">
@@ -25,6 +25,7 @@ export default function CalendarToolbar({ view, title, onView, onStep, onToday }
         </button>
         <h2 className="cal-title" aria-live="polite">
           {title}
+          {hebrewTitle && <span className="cal-hebrew">{hebrewTitle}</span>}
         </h2>
         <button type="button" className="icon-btn" onClick={() => onStep(1)} aria-label="הבא">
           <Icon name="chevron-left" size={20} />
