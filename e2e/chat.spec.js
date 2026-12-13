@@ -1,0 +1,93 @@
+import { day, expect, test } from './fixtures.js';
+
+const chatOf = (page) => {
+  const chat = page.getByRole('region', { name: 'הצ׳אט של היומן' });
+  return {
+    chat,
+    log: chat.getByRole('log'),
+    async say(text) {
+      await chat.getByLabel('מה לעשות ביומן?').fill(text);
+      await chat.getByRole('button', { name: 'שליחה' }).click();
+    },
+    press: (name) => chat.getByRole('button', { name }).click(),
+  };
+};
+const eventsOf = (client, { noa, spaceId }) => client.ok(noa.cookie, 'GET', `/spaces/${spaceId}/events`);
+
+test('the chat stands between the memories and the calendar, and sets, moves and cancels events', async ({
+  page,
+  couple,
+  client,
+}) => {
+  await page.goto('/');
+  const { chat, log, say, press } = chatOf(page);
+  const memories = page.getByRole('link', { name: /כל החוויות שלכם/ });
+  await expect(memories).toBeVisible();
+  const { y, height } = await chat.boundingBox();
+  expect(y).toBeGreaterThan((await memories.boundingBox()).y);
+  expect(y + height).toBeLessThanOrEqual((await page.locator('.calendar-block').boundingBox()).y);
+
+  await say('תקבע סרט מחר');
+  await expect(log).toContainText('נקבע למחר.');
+  await expect(page.locator('.calendar-block').getByText('סרט').first()).toBeVisible();
+  expect(await eventsOf(client, couple)).toMatchObject([{ title: 'סרט', type: 'date', date: day(1), yearly: false }]);
+
+  await say('תעביר את הסרט');
+  await expect(log).toContainText('לאיזה יום להעביר');
+  await say('לעוד שבוע');
+  await expect.poll(async () => (await eventsOf(client, couple))[0].date).toBe(day(7));
+
+  await say('תמחק את הסרט');
+  await press('כן, לבטל');
+  await expect(log).toContainText('בוטל, ועבר לסל המחזור.');
+  expect(await eventsOf(client, couple)).toEqual([]);
+  await press('להחזיר');
+  await expect(log).toContainText('האירוע חזר ליומן.');
+  expect(await eventsOf(client, couple)).toHaveLength(1);
+
+  await chat.getByRole('button', { name: 'סגירת השיחה' }).click();
+  await expect(log).toHaveCount(0);
+});
+
+test('an idea is chosen in the chat, and gets a day', async ({ page, couple, client }) => {
+  await page.goto('/');
+  const { chat, log, say } = chatOf(page);
+  await chat.getByRole('button', { name: 'רעיון לדייט' }).click();
+  const idea = log.locator('.chat-idea').first();
+  const title = await idea.textContent();
+  await idea.click();
+  await expect(log).toContainText('מתי לקבוע');
+  await say('מחר');
+  await expect(log).toContainText('נקבע למחר.');
+  expect(await eventsOf(client, couple)).toMatchObject([{ title, type: 'date', date: day(1) }]);
+});
+
+test('a sentence about yesterday opens a memory with its words, and an unknown one gets examples', async ({
+  page,
+  couple,
+}) => {
+  expect(couple.spaceId).toBeTruthy();
+  await page.goto('/');
+  const { log, say } = chatOf(page);
+  await say('אני אוהב אותך');
+  await expect(log).toContainText('לא הצלחתי להבין');
+  await say('אתמול היינו בים והיה מהמם');
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await expect(dialog.getByLabel('מתי?')).toHaveValue(day(-1));
+  await expect(dialog.getByText('אתמול היינו בים והיה מהמם')).toBeVisible();
+});
+
+test('in the personal journal what is set stays private, until it is shared', async ({ page, couple, client }) => {
+  await page.goto('/');
+  await page.locator('.space-switch:visible').getByRole('button', { name: 'שלי' }).click();
+  const { log, say, press } = chatOf(page);
+  await say('דייט מחר');
+  await expect(log).toContainText('נקבע למחר.');
+  expect(await eventsOf(client, couple)).toEqual([]);
+  await press('לשתף ביומן הזוגי');
+  await expect(log).toContainText('שותף');
+  expect(await eventsOf(client, couple)).toMatchObject([{ title: 'דייט' }]);
+
+  await say('תבטל את הדייט');
+  await expect(log).toContainText('הוא יימחק גם מהיומן הזוגי');
+});

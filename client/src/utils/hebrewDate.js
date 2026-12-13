@@ -127,6 +127,15 @@ export function hebrewNumeral(number) {
 
 export const monthName = (year, month) => (month === ADAR && isLeapYear(year) ? 'אדר א׳' : MONTH_NAMES[month]);
 
+/** The other ways to write a month's name. */
+const MONTH_SPELLINGS = { סיון: SIVAN, חשון: CHESHVAN, מרחשוון: CHESHVAN, כסליו: KISLEV };
+
+/** The number of a month in that year by its name. Plain "אדר" is the one the holidays are in: Adar II in a leap year. */
+export function hebrewMonthNamed(name, year) {
+  if (name.startsWith('אדר')) return isLeapYear(year) && !name.includes(' א') ? ADAR_II : ADAR;
+  return MONTH_SPELLINGS[name] ?? Number(Object.keys(MONTH_NAMES).find((month) => MONTH_NAMES[month] === name));
+}
+
 /** "ג׳ בטבת" */
 export function formatHebrewDay(date) {
   const { year, month, day } = toHebrew(date);

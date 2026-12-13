@@ -478,6 +478,37 @@ li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
 .today-strip .title, .today-strip .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .today-strip .sub { margin: 0 0 2px; }
 
+/* The chat, between the memories and the calendar: one line until it's used */
+.chat { position: relative; margin-top: 16px; padding: 8px; border: 1px solid var(--line); border-radius: 26px; background: var(--surface); box-shadow: var(--shadow-sm); }
+.chat:focus-within { border-color: #eab3c5; box-shadow: var(--ring); }
+.chat-form { display: flex; align-items: center; gap: 10px; }
+.chat-icon { flex: none; margin-inline-start: 8px; color: var(--violet); }
+.chat-form input { flex: 1; min-width: 0; height: 44px; padding: 0; border: 0; outline: 0; background: none; color: var(--ink); font: inherit; }
+.chat-form input::placeholder { color: var(--ink-3); opacity: 1; }
+.chat-send { flex: none; background: var(--rose); color: #fff; }
+.chat-send:hover { background: var(--rose-strong); color: #fff; }
+.chat-send:disabled { background: var(--rose-soft); color: var(--rose); }
+.chat-send svg { transform: scaleX(-1); }
+.chat-buttons { display: flex; flex-wrap: wrap; gap: 8px; padding: 6px 6px 4px; }
+.chat-examples { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+.chat-button { flex: none; max-width: 100%; min-height: 34px; padding: 5px 14px; border: 1px solid var(--line-2); border-radius: 999px; background: var(--surface); color: var(--ink-2); font-size: .88rem; font-weight: 600; cursor: pointer; }
+.chat-button:hover { border-color: #eab3c5; background: var(--rose-soft); color: var(--accent-ink); }
+.chat-log { display: flex; flex-direction: column; gap: 10px; max-height: min(400px, 55vh); padding: 8px 8px 14px; overflow-y: auto; overscroll-behavior: contain; border-radius: 18px; }
+.chat-bubble { align-self: flex-start; width: fit-content; max-width: 88%; margin: 0; padding: 9px 15px; border-radius: 18px; border-start-start-radius: 6px; background: var(--violet-soft); color: var(--ink); line-height: 1.5; overflow-wrap: anywhere; }
+.chat-bubble.us { align-self: flex-end; border-start-start-radius: 18px; border-start-end-radius: 6px; background: var(--rose-soft); color: var(--accent-ink); font-weight: 600; }
+.chat-answer { display: grid; gap: 8px; max-width: 620px; }
+.chat-answer .row { margin: 0; }
+.chat-answer .chat-buttons { padding: 0; }
+.chat-ideas { display: grid; gap: 6px; }
+.chat-idea { padding: 11px 15px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink); text-align: start; cursor: pointer; }
+.chat-idea:hover { border-color: #eab3c5; background: var(--rose-soft); }
+.chat-close { position: absolute; top: 8px; inset-inline-end: 8px; z-index: 1; background: var(--surface); }
+.chat-typing { display: flex; gap: 5px; width: fit-content; margin: 0; padding: 14px 16px; border-radius: 18px; background: var(--violet-soft); }
+.chat-typing i { width: 7px; height: 7px; border-radius: 50%; background: var(--violet); animation: chat-typing 1s infinite alternate ease-in-out; }
+.chat-typing i:nth-child(2) { animation-delay: .2s; }
+.chat-typing i:nth-child(3) { animation-delay: .4s; }
+@keyframes chat-typing { from { transform: translateY(2px); } to { transform: translateY(-3px); } }
+
 /* Our calendar: a wide block below the map */
 .calendar-block > .section-title { margin-top: 30px; }
 .section-links { display: inline-flex; align-items: baseline; gap: 18px; }
@@ -1224,7 +1255,7 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .toast-action { min-width: var(--hit); min-height: var(--hit); margin-block: -12px; }
   .icon-btn, .story-icon, .lightbox-close, .cal-add, .bg-swatches button { width: var(--hit); height: var(--hit); }
   .slide-arrow, .lightbox .slide-arrow { top: calc(50% - var(--hit) / 2); width: var(--hit); height: var(--hit); }
-  .chips label, .photo-cover { min-height: var(--hit); }
+  .chips label, .photo-cover, .chat-button { min-height: var(--hit); }
 
   /* Text that is pressed grows around itself, and its margins give the room back */
   .link-btn, .section-title a, .back-link, .skip, .profile-name, .post-title, .comment-actions button, .replies-toggle, .notification-text a {

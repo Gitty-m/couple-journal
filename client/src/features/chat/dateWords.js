@@ -1,0 +1,259 @@
+import { HOLIDAYS } from '../../constants/hebrewHolidays.js';
+import { addDays, addMonths, startOfWeek } from '../../utils/dates.js';
+import { fromHebrew, hebrewMonthNamed, hebrewNumeral, toHebrew } from '../../utils/hebrewDate.js';
+import { holidayOn } from '../../utils/holidays.js';
+
+/**
+ * Finds dates written in everyday Hebrew: "מחר", "ביום חמישי הבא", "בעוד שבועיים", "ב-12 במרץ", "12.3", "בט״ו בשבט",
+ * "בחנוכה". Text here has plain quotes and dashes (`plainText`).
+ */
+
+const FRIDAY = 5;
+const SATURDAY = 6;
+const MONTHS = [
+  'ינואר',
+  'פברואר',
+  'מרץ|מרס|מארס',
+  'אפריל',
+  'מאי',
+  'יוני',
+  'יולי',
+  'אוגוסט',
+  'ספטמבר',
+  'אוקטובר',
+  'נובמבר',
+  'דצמבר',
+];
+const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+const NUMBERS = {
+  'אחד|אחת': 1,
+  'שניים|שתיים|שני|שתי': 2,
+  'שלושה|שלוש': 3,
+  'ארבעה|ארבע': 4,
+  'חמישה|חמש': 5,
+  'שישה|שש': 6,
+  'שבעה|שבע': 7,
+  שמונה: 8,
+  'תשעה|תשע': 9,
+  'עשרה|עשר': 10,
+};
+/** What a length of time is made of: [days, months]. */
+const UNITS = {
+  'יום|ימים': [1, 0],
+  יומיים: [2, 0],
+  'שבוע|שבועות': [7, 0],
+  שבועיים: [14, 0],
+  'חודש|חודשים': [0, 1],
+  חודשיים: [0, 2],
+  'חצי שנה': [0, 6],
+  'שנה|שנים': [0, 12],
+  שנתיים: [0, 24],
+};
+const HEBREW_MONTHS =
+  "ניסן|אייר|סיוון|סיון|תמוז|אב|אלול|תשרי|מרחשוון|חשוון|חשון|כסלו|כסליו|טבת|שבט|אדר(?: [אב]'?(?= |$))?";
+
+const words = (table) => Object.keys(table).join('|');
+const valueOf = (table, word) => table[Object.keys(table).find((key) => key.split('|').includes(word))];
+const numberOf = (word) => (/^\d+$/.test(word) ? Number(word) : valueOf(NUMBERS, word));
+
+export const plainText = (text) =>
+  text
+    .replace(/[״“”„]/g, '"')
+    .replace(/[׳’‘`]/g, "'")
+    .replace(/[־–—]/g, '-')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** A whole phrase: between spaces, or beside a comma or the end of a sentence. */
+const phrase = (source) => new RegExp(`(^|[\\s,(])(?:${source})(?=[\\s,.?!)]|$)`, 'g');
+
+const validDate = (year, month, day) => {
+  const date = new Date(year, month, day);
+  return date.getMonth() === month && date.getDate() === day ? date : null;
+};
+
+/** With no year: the next time that day comes, or with `past` the last time it did. */
+function nearest(today, past, dateIn) {
+  const year = today.getFullYear();
+  const years = past ? [year, year - 1, year - 2, year - 3, year - 4] : [year, year + 1, year + 2, year + 3, year + 4];
+  return years.map(dateIn).find((date) => date && (past ? date <= today : date >= today)) ?? null;
+}
+
+function dayOfYear({ day, month, year }, { today, past }) {
+  const full = year && (year.length === 2 ? 2000 + Number(year) : Number(year));
+  if (full) return validDate(full, month, Number(day));
+  return nearest(today, past, (y) => validDate(y, month, Number(day)));
+}
+
+/** "חמישי" is the next one, never today; with `past`, the last one. */
+function weekdayFrom(today, weekday, past) {
+  const ahead = (weekday - today.getDay() + 7) % 7 || 7;
+  return addDays(today, past ? ahead - 7 || -7 : ahead);
+}
+
+/** The first day of a holiday's next return, or of its last one. */
+function holidayDate(name, { today, past }) {
+  const step = past ? -1 : 1;
+  for (let i = 0; i < 400; i++) {
+    const date = addDays(today, i * step);
+    if (plainText(holidayOn(date) ?? '') !== name) continue;
+    // In the middle of it, or arriving at it from its end
+    let first = date;
+    while (plainText(holidayOn(addDays(first, -1)) ?? '') === name) first = addDays(first, -1);
+    return first;
+  }
+  return null;
+}
+
+const dayNumbers = new Map(
+  Array.from({ length: 30 }, (_, i) => [plainText(hebrewNumeral(i + 1)).replace(/["']/g, ''), i + 1]),
+);
+
+function hebrewDate({ day, month }, { today, past }) {
+  const number = dayNumbers.get(day.replace(/["']/g, ''));
+  if (!number) return null;
+  const { year } = toHebrew(today);
+  const dates = [year - 1, year, year + 1].map((y) =>
+    fromHebrew({ year: y, month: hebrewMonthNamed(month, y), day: number }),
+  );
+  return past ? dates.findLast((date) => date <= today) : dates.find((date) => date >= today);
+}
+
+const holidayNames = HOLIDAYS.map(({ name }) => plainText(name)).sort((a, b) => b.length - a.length);
+
+/** Each way to write a date, the most exact first. `date` gets the named groups of its pattern. */
+const RULES = [
+  {
+    pattern: phrase('(?:[בלמ]?ה?-?)(?<day>\\d{1,2})[./](?<month>\\d{1,2})(?:[./](?<year>\\d{4}|\\d{2}))?'),
+    date: ({ month, ...rest }, context) => dayOfYear({ ...rest, month: Number(month) - 1 }, context),
+  },
+  {
+    pattern: phrase(`(?:[בלמ]?ה?-?)(?<day>\\d{1,2}) ?[בל]?-?(?<month>${MONTHS.join('|')})(?:,? ?ב?-?(?<year>\\d{4}))?`),
+    date: ({ month, ...rest }, context) =>
+      dayOfYear({ ...rest, month: MONTHS.findIndex((names) => names.split('|').includes(month)) }, context),
+  },
+  {
+    pattern: phrase('[בל]?-?(?<day>\\d{1,2}) [לב]חודש'),
+    date: ({ day }, { today, past }) => {
+      const here = validDate(today.getFullYear(), today.getMonth(), Number(day));
+      if (here && (past ? here <= today : here >= today)) return here;
+      const there = addMonths(new Date(today.getFullYear(), today.getMonth(), 1), past ? -1 : 1);
+      return validDate(there.getFullYear(), there.getMonth(), Number(day));
+    },
+  },
+  {
+    pattern: phrase(`[בל]?-?(?<day>[א-ל]["']?[א-ט]?'?) ב?(?<month>${HEBREW_MONTHS})`),
+    date: hebrewDate,
+    hebrew: true,
+  },
+  {
+    pattern: phrase('ב?ליל הסדר'),
+    date: (_, context) => addDays(holidayDate('פסח', { ...context, today: addDays(context.today, 1) }), -1),
+  },
+  {
+    pattern: phrase(`(?:ב(?<eve>ערב )?|(?<eveToo>ערב ))(?<name>${holidayNames.join('|')})(?! הקרובים)`),
+    date: ({ eve, eveToo, name }, context) => {
+      const date = holidayDate(name, context);
+      return date && addDays(date, eve || eveToo ? -1 : 0);
+    },
+  },
+  {
+    pattern: phrase(`(?:ב|ל)?שבוע הבא,? (?:ב|ל)?(?:יום )?(?<weekday>${WEEKDAYS.join('|')})`),
+    date: ({ weekday }, { today }) => addDays(startOfWeek(today), 7 + WEEKDAYS.indexOf(weekday)),
+  },
+  {
+    pattern: phrase(`(?:ב|ל|של )?(?:יום )?(?<weekday>${WEEKDAYS.join('|')}) (?:ב|של ה?)?שבוע הבא`),
+    date: ({ weekday }, { today }) => addDays(startOfWeek(today), 7 + WEEKDAYS.indexOf(weekday)),
+  },
+  {
+    pattern: phrase(
+      `(?:(?:[בלמה]|של |מיום )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
+    ),
+    date: ({ weekday, letter, short, bare, last }, { today, past }) =>
+      weekdayFrom(
+        today,
+        letter ? 'אבגדהו'.indexOf(letter) : WEEKDAYS.indexOf(weekday ?? short ?? bare),
+        past || Boolean(last),
+      ),
+  },
+  { pattern: phrase('(?:[לבמ]|מה|של )?(?:היום|הערב|הלילה)'), date: (_, { today }) => today },
+  { pattern: phrase('(?:[לבמ]|של )?מחרתיים'), date: (_, { today }) => addDays(today, 2) },
+  { pattern: phrase('(?:[לבמ]|של )?מחר'), date: (_, { today }) => addDays(today, 1) },
+  { pattern: phrase('(?:מ|של )?(?:אתמול|אמש)'), date: (_, { today }) => addDays(today, -1) },
+  { pattern: phrase('(?:מ|של )?שלשום'), date: (_, { today }) => addDays(today, -2) },
+  {
+    pattern: phrase(`(?<way>[בל]?עוד|לפני)(?: כ?-?(?<count>\\d{1,3}|${words(NUMBERS)}))? (?<unit>${words(UNITS)})`),
+    date: ({ way, count, unit }, { today }) => {
+      const times = (count ? numberOf(count) : 1) * (way === 'לפני' ? -1 : 1);
+      const [days, months] = valueOf(UNITS, unit);
+      return addDays(addMonths(today, months * times), days * times);
+    },
+  },
+  {
+    pattern: phrase('(?:[בל]סוף השבוע|סוף השבוע|[בל]סוף שבוע|[בל]?סופ"?ש)(?: (?<next>הבא)| הזה| הקרוב)?'),
+    date: ({ next }, { today }) => addDays(weekendOf(today)[0], next ? 7 : 0),
+  },
+];
+
+/** This week's Friday and Saturday. On Saturday only what is left of it. */
+function weekendOf(today) {
+  const sunday = startOfWeek(today);
+  return [addDays(sunday, today.getDay() === SATURDAY ? SATURDAY : FRIDAY), addDays(sunday, SATURDAY)];
+}
+
+/**
+ * The dates in a text, in their order: { date, start, end, words, hebrew }, where `start` and `end` say where the
+ * words are. A day with no year is the next one, or with `past` the last one.
+ */
+export function findDates(text, { today, past = false }) {
+  const found = [];
+  for (const { pattern, date: resolve, hebrew = false } of RULES) {
+    for (const match of text.matchAll(pattern)) {
+      const start = match.index + match[1].length;
+      const end = match.index + match[0].length;
+      if (found.some((other) => start < other.end && end > other.start)) continue;
+      const date = resolve(match.groups ?? {}, { today, past });
+      if (date) found.push({ date, start, end, words: text.slice(start, end), hebrew });
+    }
+  }
+  return found.sort((a, b) => a.start - b.start);
+}
+
+const monthRange = (year, month) => [new Date(year, month, 1), new Date(year, month + 1, 0)];
+
+/** Each way to ask about more than a day. */
+const RANGES = [
+  {
+    pattern: phrase('[בל]?(?:ה)?(?:סוף השבוע|סופ"?ש)(?: (?<next>הבא)| הזה| הקרוב)?'),
+    range: ({ next }, today) => weekendOf(today).map((day, i) => (next ? addDays(startOfWeek(today), 12 + i) : day)),
+  },
+  {
+    pattern: phrase('[בל]?שבוע הבא'),
+    range: (_, today) => [addDays(startOfWeek(today), 7), addDays(startOfWeek(today), 13)],
+  },
+  { pattern: phrase('[בל]?(?:השבוע|שבוע הקרוב)'), range: (_, today) => [today, addDays(startOfWeek(today), 6)] },
+  { pattern: phrase('[בל]?חודש הבא'), range: (_, today) => monthRange(today.getFullYear(), today.getMonth() + 1) },
+  {
+    pattern: phrase('[בל]?(?:החודש|חודש הקרוב)'),
+    range: (_, today) => [today, monthRange(today.getFullYear(), today.getMonth())[1]],
+  },
+  {
+    pattern: phrase(`ב(?<month>${MONTHS.join('|')})`),
+    range: ({ month }, today) => {
+      const index = MONTHS.findIndex((names) => names.split('|').includes(month));
+      const year = today.getFullYear() + (index < today.getMonth() ? 1 : 0);
+      return monthRange(year, index);
+    },
+  },
+];
+
+/** "השבוע", "בסוף השבוע הבא", "באפריל": { from, to, start, end }, or null. */
+export function findRange(text, today) {
+  for (const { pattern, range } of RANGES) {
+    const match = [...text.matchAll(pattern)][0];
+    if (!match) continue;
+    const [from, to] = range(match.groups ?? {}, today);
+    return { from, to, start: match.index + match[1].length, end: match.index + match[0].length };
+  }
+  return null;
+}

@@ -11,13 +11,14 @@ import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
 import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
 import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
+import Chat from '../features/chat/Chat.jsx';
 import Icon from '../components/common/Icon.jsx';
 
 const REMINDER_DAYS = 7;
 
 /**
  * Our space, where the app opens: private couple content only. Its name with a beating heart, all our memories at a
- * glance, and our calendar, which is the main part of the page. The community has screens of its own.
+ * glance, the chat that sets and finds things in the journal, and our calendar, which is the main part of the page. The community has screens of its own.
  */
 export default function HomePage() {
   const { openDialog, dataVersion } = useAppLayout();
@@ -62,6 +63,7 @@ export default function HomePage() {
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}
       <TodayStrip events={events} memories={memories} />
+      <Chat key={currentSpace.id} events={events} memories={memories} />
 
       <section className="calendar-block">
         <div className="section-title">

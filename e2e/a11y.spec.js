@@ -115,6 +115,20 @@ for (const [name, path] of SCREENS) {
   });
 }
 
+test('accessibility: a conversation with the journal', async ({ page, couple, client, onPhone }) => {
+  await openScreen(page, '/', await fillJournal(client, couple));
+  const chat = page.getByRole('region', { name: 'הצ׳אט של היומן' });
+  for (const text of ['מתי הטיול בצפון?', 'מה יש לנו היום?', 'רעיון לדייט']) {
+    await chat.getByLabel('מה לעשות ביומן?').fill(text);
+    await chat.getByRole('button', { name: 'שליחה' }).click();
+  }
+  await expect(chat.locator('.chat-idea').first()).toBeVisible();
+  await expectNoNewProblems(page);
+  if (!onPhone) return;
+  for (const button of await chat.getByRole('button').all())
+    expect((await button.boundingBox()).height).toBeGreaterThanOrEqual(HIT);
+});
+
 test('on a phone, everything to press is as big as a finger', async ({ page, couple, client, onPhone }) => {
   test.skip(!onPhone, 'computers have smaller buttons');
   test.slow(); // Ten screens

@@ -1,0 +1,41 @@
+import { toIsoDate } from '../../utils/dates.js';
+import { plainText } from './dateWords.js';
+
+const SMALL_WORDS = new Set(['של', 'את', 'עם', 'לנו', 'שלנו', 'לי', 'שלי', 'האירוע', 'אירוע', 'על', 'אל', 'אצל']);
+
+/** Words for a whole type of events: "הדייט" may be the dinner on Thursday, though its name doesn't say so. */
+const TYPE_NAMES = { דייט: 'date', חופשה: 'trip', טיול: 'trip', טיסה: 'trip' };
+const BY_TYPE = 0.8;
+
+const wordsOf = (text) =>
+  plainText(text)
+    .split(/[\s,.:;!?"'()-]+/)
+    .filter((word) => word.length > 1 && !SMALL_WORDS.has(word));
+
+/** A word without the letter before it: "הסרט", "לסרט" → "סרט". */
+const bare = (word) => (word.length > 3 ? word.replace(/^[הבלמוש]/, '') : word);
+const alike = (a, b) => a === b || bare(a) === bare(b) || bare(a) === b || a === bare(b);
+
+/** How much of what was said the text has, from 0 to 1. The name itself counts for more than only its type. */
+function likeness(said, text, type) {
+  if (!said.length) return 1;
+  const words = wordsOf(text);
+  const fits = (word) => {
+    if (words.some((other) => alike(word, other))) return 1;
+    return type && (TYPE_NAMES[word] ?? TYPE_NAMES[bare(word)]) === type ? BY_TYPE : 0;
+  };
+  return said.reduce((sum, word) => sum + fits(word), 0) / said.length;
+}
+
+/**
+ * The items that fit best what was said (`title`, and a `date` when there was one): all that fit equally well, or none
+ * when only half of the words fit, or less. `dateOf(item)` is the day it's looked for by.
+ */
+export function bestMatches(items, { title, date }, dateOf) {
+  const said = wordsOf(title ?? '');
+  const scored = items
+    .filter((item) => !date || toIsoDate(dateOf(item)) === toIsoDate(date))
+    .map((item) => ({ item, score: likeness(said, `${item.title} ${item.place ?? ''}`, item.type) }));
+  const best = Math.max(...scored.map(({ score }) => score), 0);
+  return best <= 0.5 ? [] : scored.filter(({ score }) => score === best).map(({ item }) => item);
+}

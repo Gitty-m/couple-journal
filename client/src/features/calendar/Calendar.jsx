@@ -1,42 +1,23 @@
 import { useMemo } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { useHebrewCalendar } from '../../context/HebrewCalendarContext.jsx';
-import { groupByDay, occurrencesBetween, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { groupByDay, occurrencesBetween, startOfToday, toIsoDate } from '../../utils/dates.js';
 import { holidayOn } from '../../utils/holidays.js';
-import { CALENDAR_VIEWS, DEFAULT_VIEW } from './calendarViews.js';
+import { CALENDAR_VIEWS } from './calendarViews.js';
 import CalendarToolbar from './CalendarToolbar.jsx';
 import DayAgenda from './DayAgenda.jsx';
 import MonthView from './MonthView.jsx';
+import { useCalendarPlace } from './useCalendarPlace.js';
 import WeekView from './WeekView.jsx';
 import YearView from './YearView.jsx';
 
-function readDate(value) {
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value ?? '') && parseIsoDate(value);
-  return date && !Number.isNaN(date.getTime()) ? date : startOfToday();
-}
-
 /**
- * The events on a calendar, by day, week, month or year. The view and date live in the URL
- * (?view=month&date=2026-10-25), so refresh and back keep the user's place.
+ * The events on a calendar, by day, week, month or year.
  * Its layout follows the width it's given (container queries), not the screen's.
  */
 export default function Calendar({ events, onOpen, onAdd }) {
   const { showHebrew } = useHebrewCalendar();
-  const [params, setParams] = useSearchParams();
-  const view = CALENDAR_VIEWS[params.get('view')] ? params.get('view') : DEFAULT_VIEW;
-  const anchor = readDate(params.get('date'));
+  const { view, anchor, show } = useCalendarPlace();
   const config = CALENDAR_VIEWS[view];
-
-  const show = (nextView, date) =>
-    setParams(
-      (current) => {
-        const next = new URLSearchParams(current);
-        next.set('view', nextView);
-        next.set('date', toIsoDate(date));
-        return next;
-      },
-      { replace: true },
-    );
 
   const [start, end] = config.range(anchor);
   const byDay = useMemo(
