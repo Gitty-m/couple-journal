@@ -15,17 +15,16 @@ test('uses the test settings, never server/.env', () => {
   expect(app.config.jwt.secret).toBe(TEST_JWT_SECRET);
 });
 
-test('keeps the database, photos, map tiles and backups in the temporary folder', () => {
+test('keeps the database, photos and backups in the temporary folder', () => {
   expect(app.config.db.url).toBe('');
-  const { db, uploads, map, backup } = app.config;
-  for (const file of [db.sqliteStorage, uploads.dir, map.cacheDir, backup.dir]) {
+  const { db, uploads, backup } = app.config;
+  for (const file of [db.sqliteStorage, uploads.dir, backup.dir]) {
     expect(path.dirname(file)).toBe(app.dir);
   }
   expect(app.models.sequelize.options.storage).toBe(path.join(app.dir, 'test.sqlite'));
 });
 
 test('contacts no outside service', () => {
-  expect(app.config.map.enabled).toBe(false);
   expect(app.config.geocoding.enabled).toBe(false);
   expect(app.config.ai.apiKey).toBe('');
   expect(app.config.google.clientId).toBe('');

@@ -15,6 +15,7 @@ export const spaceTitle = (isPrivate) => (isPrivate ? 'המרחב שלי' : 'ה�
 /** Our space's pages, besides its home. */
 export const SPACE_LINKS = [
   MEMORIES_LINK,
+  { to: '/places', icon: 'map-pin', label: 'מקומות' },
   { to: '/events', icon: 'calendar', label: 'אירועים' },
   { to: '/ideas', icon: 'lightbulb', label: 'רעיונות' },
   { to: '/couple', icon: 'users', label: 'אנחנו' },

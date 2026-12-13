@@ -28,15 +28,6 @@ export const socialReadLimiter = rateLimit({
   message: { error: { message: 'יותר מדי בקשות בזמן קצר, נסו שוב בעוד דקה' } },
 });
 
-/** Map tiles: plenty for looking around the photo map, not enough to download the map through us. */
-export const mapTileLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 1500,
-  standardHeaders: 'draft-7',
-  legacyHeaders: false,
-  message: { error: { message: 'יותר מדי בקשות למפה, נסו שוב בעוד כמה דקות' } },
-});
-
 /**
  * Every photo upload (memories, stories, profile pictures), counted by user: an import of 1,000 photos passes.
  * Goes after requireAuth, and before the file is read.

@@ -11,6 +11,7 @@ import EventsPage from '../pages/EventsPage.jsx';
 import MemoriesPage from '../pages/MemoriesPage.jsx';
 import MemoryViewPage from '../pages/MemoryViewPage.jsx';
 import PhotoImportPage from '../pages/PhotoImportPage.jsx';
+import PlacesPage from '../pages/PlacesPage.jsx';
 import IdeasPage from '../pages/IdeasPage.jsx';
 import MorePage from '../pages/MorePage.jsx';
 import CouplePage from '../pages/CouplePage.jsx';
@@ -50,6 +51,7 @@ export default function AppRouter() {
           <Route path="/memories" element={<MemoriesPage />} />
           <Route path="/memories/import" element={<PhotoImportPage />} />
           <Route path="/memories/:id" element={<MemoryViewPage />} />
+          <Route path="/places" element={<PlacesPage />} />
           <Route path="/ideas" element={<IdeasPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="/couple" element={<CouplePage />} />

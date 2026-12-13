@@ -24,6 +24,7 @@ const KNOWN = {};
 const SCREENS = [
   ['home', '/'],
   ['memories', '/memories'],
+  ['places', '/places'],
   ['events', '/events'],
   ['feed', '/feed'],
   ['ideas', '/ideas'],
@@ -69,7 +70,7 @@ test('accessibility: login', async ({ page }) => {
   await expectNoNewProblems(page);
 });
 
-/** The couple's journal with something on every screen: two photos on the map, events, a story, a public profile. */
+/** The couple's journal with something on every screen: two located photos, events, a story, a public profile. */
 async function fillJournal(client, { noa, spaceId }) {
   const send = (method, path, body) => client.ok(noa.cookie, method, `/spaces/${spaceId}${path}`, body);
   const photos = [];
@@ -122,7 +123,7 @@ test('on a phone, everything to press is as big as a finger', async ({ page, cou
   for (const [name, path] of SCREENS) {
     await openScreen(page, path, memory);
     const found = await page.evaluate((hit) => {
-      const inSentence = 'p, .leaflet-control-attribution';
+      const inSentence = 'p';
       return [...document.querySelectorAll('a, button')]
         .filter((el) => el.checkVisibility() && !el.matches('.skip-link') && !el.closest(inSentence))
         .map((el) => ({ el, box: el.getBoundingClientRect() }))

@@ -24,11 +24,9 @@ export async function startApp({ env = {} } = {}) {
     SQLITE_STORAGE: path.join(dir, 'test.sqlite'),
     UPLOADS_DIR: path.join(dir, 'uploads'),
     STORAGE_QUOTA_MB: '',
-    MAP_TILES_DIR: path.join(dir, 'tiles'),
     BACKUP_DIR: path.join(dir, 'backups'),
     BACKUP_KEEP: '',
     // No test talks to the network.
-    MAP_TILES: 'off',
     GEOCODING: 'off',
     ANTHROPIC_API_KEY: '',
     FEATURE_STORIES: '',

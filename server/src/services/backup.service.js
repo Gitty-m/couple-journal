@@ -70,7 +70,7 @@ async function createBackup(root, { uploads }) {
 export const backupService = {
   isSupported: !config.db.url,
 
-  /** The database and the photos. The map tiles are left out, since they can be fetched again. */
+  /** The database and the photos. */
   create() {
     return createBackup(ROOT, { uploads: true });
   },

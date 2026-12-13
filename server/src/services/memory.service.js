@@ -21,7 +21,7 @@ const crud = createSpaceScopedCrudService(Memory, {
     {
       model: Photo,
       as: 'photos',
-      // Where each photo was taken puts the memory on the home page's photo map (only members list memories).
+      // Where each photo was taken puts the memory on the globe (only members list memories).
       attributes: ['id', 'spaceId', 'width', 'height', 'takenAt', 'latitude', 'longitude'],
     },
   ],

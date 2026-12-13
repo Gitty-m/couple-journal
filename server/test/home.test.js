@@ -35,11 +35,11 @@ describe('the settings file', () => {
     ['the public example', 'JWT_SECRET=change-me-to-a-long-random-string'],
     ['an empty one', 'JWT_SECRET='],
   ])('%s is replaced by a random secret, and the rest stays', async (_name, line) => {
-    await write(`# הערה\r\nPORT=4001\r\n${line}\r\nMAP_TILES=off\r\n`);
+    await write(`# הערה\r\nPORT=4001\r\n${line}\r\nGEOCODING=off\r\n`);
     const { settings, secretCreated } = await prepareSettings(dir);
     expect(secretCreated).toBe(true);
     expect(settings.JWT_SECRET.length).toBeGreaterThanOrEqual(60);
-    expect(await read()).toBe(`# הערה\r\nPORT=4001\r\nJWT_SECRET=${settings.JWT_SECRET}\r\nMAP_TILES=off\r\n`);
+    expect(await read()).toBe(`# הערה\r\nPORT=4001\r\nJWT_SECRET=${settings.JWT_SECRET}\r\nGEOCODING=off\r\n`);
     // The next start keeps it, so nobody is signed out again.
     expect((await prepareSettings(dir)).settings.JWT_SECRET).toBe(settings.JWT_SECRET);
   });
@@ -132,7 +132,6 @@ describe('the server in production', () => {
         DATABASE_URL: '',
         SQLITE_STORAGE: path.join(dir, 'home.sqlite'),
         UPLOADS_DIR: path.join(dir, 'uploads'),
-        MAP_TILES_DIR: path.join(dir, 'tiles'),
         BACKUP_DIR: path.join(dir, 'backups'),
         HOST: '',
         JWT_SECRET: SECRET,

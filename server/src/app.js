@@ -61,7 +61,7 @@ export function createApp() {
     }),
   );
   app.use(permissionsPolicy);
-  // Text only: photos and map tiles are compressed already, and it leaves them as they are.
+  // Text only: photos are compressed already, and it leaves them as they are.
   app.use(compression());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());

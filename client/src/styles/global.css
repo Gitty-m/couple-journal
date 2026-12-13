@@ -404,7 +404,7 @@ dialog::backdrop { background: none; }
 .community-nav .count-badge { margin: 0; min-width: 18px; height: 18px; padding: 0 5px; font-size: .66rem; }
 .community-nav a.on .count-badge { background: #fff; color: var(--violet); }
 
-/* ---------- Our space (the home page): its name, the photo map, the calendar ---------- */
+/* ---------- Our space (the home page): its name, the mosaic, the calendar ---------- */
 .space-head h1 { display: flex; align-items: center; gap: 12px; }
 .space-since { margin: 4px 0 0; color: var(--ink-3); font-size: .92rem; }
 /* A calm heart beside the name: one soft swell that glides up and settles back, with no pause or sharp turn */
@@ -431,75 +431,47 @@ dialog::backdrop { background: none; }
 .mosaic-tile.plain:has(.mosaic-name:not(.sr-only)) .mosaic-mood { margin-bottom: 20px; }
 .mosaic-rest { display: grid; place-items: center; background: var(--surface); color: var(--link); font-weight: 800; }
 
-/* The photo map (Leaflet): our moments as photo pins, on map tiles softened to the page's warmth */
-.photo-map { position: relative; height: 380px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-lg); background: #ede6df; box-shadow: var(--shadow-sm); }
-.photo-map-canvas { position: absolute; inset: 0; z-index: 0; } /* a layer of its own: Leaflet's z-indexes stay inside */
-.photo-map .leaflet-container { background: #ede6df; font-family: var(--font-ui); }
-/* The tiles, warmed to the page. Leaflet blends them additively (plus-lighter), which draws white hairlines where
-   they meet on sharp screens; plain blending doesn't */
-.photo-map .map-tiles img.leaflet-tile { mix-blend-mode: normal; filter: saturate(.75) sepia(.08) brightness(1.02); }
-.photo-map .leaflet-bar { border: 0; border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-md); }
-.photo-map .leaflet-bar a { width: 34px; height: 34px; color: var(--ink); font: 600 20px/33px var(--font-ui); border-bottom-color: var(--line); }
-.photo-map .leaflet-bar a:hover { background: #faf6f3; }
-.photo-map .leaflet-control-attribution { padding: 1px 8px; border-radius: 8px 0 0; background: rgb(255 255 255 / .8); color: var(--ink-3); font-size: 10px; }
-.photo-map .leaflet-control-attribution a { color: var(--ink-2); }
-.map-chip {
-  position: absolute; z-index: 1; top: 12px; right: 12px; display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 14px; border: 0; border-radius: 999px; background: rgb(255 255 255 / .95); color: var(--ink);
-  font: inherit; font-size: .84rem; font-weight: 700; box-shadow: var(--shadow-md); cursor: pointer;
-}
-.map-chip:hover { background: #fff; }
-.map-chip .icon { color: var(--rose); }
-.photo-map-empty { position: absolute; inset: 0; z-index: 1; display: grid; place-items: center; padding: 20px; background: rgb(246 242 238 / .5); }
-.photo-map-empty .card { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 320px; text-align: center; box-shadow: var(--shadow-md); }
-.photo-map-empty p { margin: 0; color: var(--ink-2); font-size: .92rem; }
-/* Phones move the map with two fingers: a word on that when one finger tries */
-.map-hint {
-  position: absolute; inset: 0; z-index: 1; margin: 0; display: grid; place-items: center; padding: 20px;
-  background: rgb(30 20 26 / .42); color: #fff; font-weight: 700; text-align: center; opacity: 0; pointer-events: none; transition: opacity .3s;
-}
-.map-hint.on { opacity: 1; }
+/* ---------- Places: the globe (drawn by features/places/globe.js) and the passport ---------- */
+.globe { position: relative; height: 380px; overflow: hidden; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 35%, #fff, var(--violet-soft) 130%); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+.globe canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } /* A finger sideways turns it, up and down scrolls the page */
+.globe canvas:active { cursor: grabbing; }
+.globe.close canvas { touch-action: none; }
+.globe-pin { position: absolute; top: 0; left: 0; width: 44px; height: 50px; padding: 0 0 6px; border: 0; background: none; cursor: pointer; }
+.globe-pin[hidden] { display: none; }
+.globe-pin::before { content: ''; position: absolute; bottom: 1px; left: calc(50% - 6px); width: 12px; height: 12px; background: #fff; transform: rotate(45deg); box-shadow: var(--shadow-md); }
+.globe-pin img { position: relative; display: block; width: 44px; height: 44px; border: 3px solid #fff; border-radius: 14px; object-fit: cover; background: var(--rose-soft); box-shadow: var(--shadow-md); transition: transform .2s var(--ease); }
+.globe-pin:hover { z-index: 1; }
+.globe-pin:hover img { transform: scale(1.12); }
+.globe-pin:not([data-count=''])::after { content: attr(data-count); position: absolute; top: -7px; right: -7px; min-width: 22px; padding: 0 6px; border: 2px solid #fff; border-radius: 999px; background: var(--rose); color: #fff; font-size: .72rem; font-weight: 800; line-height: 18px; }
+.globe-tools { position: absolute; bottom: 12px; left: 12px; display: grid; gap: 8px; }
+.globe-tools .icon-btn { background: var(--surface); box-shadow: var(--shadow-sm); }
+.journey-rank { display: grid; margin: 18px 2px 14px; line-height: 1.25; }
+.journey-rank span { color: var(--ink-3); font-size: .88rem; }
+.journey-rank b { justify-self: start; font-size: 1.9rem; font-weight: 900; }
+.stamps { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 0; padding: 4px 2px; list-style: none; }
+.stamp { --ink-color: var(--rose); display: grid; justify-items: center; min-width: 104px; max-width: 170px; padding: 10px 16px; border: 2px solid var(--ink-color); outline: 1px dashed var(--ink-color); outline-offset: -7px; border-radius: 14px; background: var(--surface); color: var(--ink-color); line-height: 1.35; cursor: pointer; transform: rotate(-2.5deg); transition: transform .2s var(--ease), background .2s, color .2s; }
+li:nth-child(3n + 2) > .stamp { border-radius: 999px; padding-inline: 24px; transform: rotate(2deg); }
+li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
+.stamp:hover, .stamp.on { transform: rotate(0) scale(1.04); }
+.stamp.on { background: var(--ink-color); color: #fff; outline-color: #fff; }
+.stamp:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.stamp b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 800; }
+.stamp span { font-size: .8rem; font-weight: 600; }
+.stamp small { font-size: .74rem; }
+.ink-violet { --ink-color: var(--violet); }
+.ink-mint { --ink-color: #17806f; }
+.ink-amber { --ink-color: #ad5f0b; }
+.ink-sky { --ink-color: #2f68ad; }
+.journey-stage { min-width: 0; scroll-margin-top: 12px; }
+.journey-picked { display: flex; gap: 10px; margin-top: 12px; padding: 2px 2px 8px; overflow-x: auto; scroll-snap-type: x proximity; }
+.journey-picked > .row { flex: 0 0 min(280px, 84%); margin: 0; scroll-snap-align: start; }
+.journey-picked > .row:only-child { flex-basis: 100%; }
 
-/* A pin: the memory's photo in a white frame, standing on its place. A group is a little stack with its count */
-.map-marker { background: none; border: 0; }
-.map-marker:focus { outline: none; }
-.map-pin { position: relative; display: block; width: 56px; height: 66px; }
-.map-pin-photo {
-  position: relative; z-index: 1; display: block; width: 56px; height: 56px; padding: 3px; border-radius: 16px;
-  background: #fff; box-shadow: 0 4px 14px -4px rgb(43 30 38 / .4); transition: transform .2s var(--ease);
-}
-/* Leaflet sizes marker images itself (width: auto): this wins it back for the photo */
-.photo-map .map-pin-photo img { display: block; width: 100%; height: 100%; border-radius: 13px; object-fit: cover; background: var(--rose-soft); }
-.map-pin::after { content: ""; position: absolute; left: 22px; top: 52px; width: 12px; height: 12px; border-radius: 2px; background: #fff; transform: rotate(45deg); box-shadow: 2px 2px 4px -1px rgb(43 30 38 / .3); }
-.map-pin.stack::before { content: ""; position: absolute; top: -3px; left: 6px; width: 56px; height: 56px; border-radius: 16px; background: #fff; box-shadow: 0 2px 8px -2px rgb(43 30 38 / .35); transform: rotate(-8deg); }
-.map-pin-count {
-  position: absolute; z-index: 2; top: -8px; right: -8px; min-width: 24px; height: 24px; padding: 0 7px;
-  display: grid; place-items: center; border-radius: 999px; background: var(--rose); color: #fff;
-  font-size: .78rem; font-weight: 800; box-shadow: 0 0 0 2px #fff;
-}
-.map-marker:hover .map-pin-photo, .map-marker:focus-visible .map-pin-photo { transform: translateY(-3px); }
-.map-marker:focus-visible .map-pin-photo { box-shadow: 0 0 0 3px var(--rose), 0 4px 14px -4px rgb(43 30 38 / .4); }
-/* Hovering a pin names its memory; memories at one spot open as a list */
-.leaflet-tooltip.map-tip { padding: 8px 12px; border: 0; border-radius: 12px; color: var(--ink); background: #fff; box-shadow: var(--shadow-md); font-family: var(--font-ui); }
-.leaflet-tooltip-top.map-tip::before { border-top-color: #fff; }
-.map-tip-body { display: flex; flex-direction: column; text-align: right; }
-.map-tip-body b { font-size: .88rem; font-weight: 700; }
-.map-tip-body small { font-size: .76rem; color: var(--ink-3); }
-.map-popup .leaflet-popup-content-wrapper { padding: 4px; border-radius: 16px; box-shadow: var(--shadow-lg); }
-.map-popup .leaflet-popup-content { margin: 4px; min-width: 220px; font-family: var(--font-ui); font-size: .9rem; line-height: 1.4; }
-.map-list { display: flex; flex-direction: column; gap: 2px; max-height: 260px; overflow-y: auto; }
-.map-list-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px; border: 0; border-radius: 10px; background: none; color: var(--ink); font: inherit; text-align: start; cursor: pointer; }
-.map-list-item:hover { background: var(--bg-2); }
-.map-list-item img { flex: none; width: 44px; height: 44px; border-radius: 10px; object-fit: cover; }
-.map-list-item span { display: flex; flex-direction: column; min-width: 0; }
-.map-list-item b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.map-list-item small { color: var(--ink-3); font-size: .76rem; }
-
-/* Prompts to finish setting up (names and date, the partner), under the map */
+/* Prompts to finish setting up (names and date, the partner), under the mosaic */
 .prompt-row { margin-top: 14px; border-color: #f1cfda; background: linear-gradient(135deg, var(--rose-soft), var(--violet-soft)); }
 .prompt-row .badge { color: #fff; background: var(--rose); }
 
-/* A memory from this day in other years, between the map and the calendar */
+/* A memory from this day in other years, between the mosaic and the calendar */
 .today-strip { margin-top: 14px; }
 .today-strip-picture { flex: none; width: 60px; height: 60px; border-radius: 14px; object-fit: cover; }
 .today-strip .badge { width: 60px; height: 60px; font-size: 1.7rem; }
@@ -1146,7 +1118,7 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .story-preview { width: 190px; }
   .profile-names h1 { font-size: 1.9rem; }
   .profile-cover { height: 160px; }
-  .photo-map { height: 440px; }
+  .globe { height: 480px; }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -1207,8 +1179,11 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .columns > section > .section-title:first-child { margin-top: 0; }
   .narrow { max-width: 560px; }
 
-  /* Our space: the photo map across the page, and the calendar as wide below it */
-  .photo-map { height: 500px; }
+  /* Places: the globe stays in view beside the passport */
+  .journey { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 40px; align-items: start; }
+  .globe { height: min(620px, calc(100vh - 200px)); }
+  .journey-stage { position: sticky; top: 40px; }
+  .journey-rank { margin-top: 0; }
   .calendar-block > .section-title { margin-top: 36px; }
 
   /* Ideas: categories and "inspire me" stay in view beside the lists */
@@ -1245,10 +1220,9 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
 
 /* ---------- Touch: whatever is pressed is at least a finger wide. Computers keep the smaller sizes ---------- */
 @media (pointer: coarse) {
-  .btn.small, .tabs button, .post-action, .vis-chip, .community-nav a, .map-chip, .cal-chip, .mini-title { min-height: var(--hit); }
+  .btn.small, .tabs button, .post-action, .vis-chip, .community-nav a, .cal-chip, .mini-title { min-height: var(--hit); }
   .toast-action { min-width: var(--hit); min-height: var(--hit); margin-block: -12px; }
-  .icon-btn, .story-icon, .lightbox-close, .cal-add, .bg-swatches button, .photo-map .leaflet-bar a { width: var(--hit); height: var(--hit); }
-  .photo-map .leaflet-bar a { line-height: 43px; }
+  .icon-btn, .story-icon, .lightbox-close, .cal-add, .bg-swatches button { width: var(--hit); height: var(--hit); }
   .slide-arrow, .lightbox .slide-arrow { top: calc(50% - var(--hit) / 2); width: var(--hit); height: var(--hit); }
   .chips label, .photo-cover { min-height: var(--hit); }
 
