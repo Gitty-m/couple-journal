@@ -8,7 +8,7 @@ import { createClient, fixture } from './helpers/client.js';
 
 // How the built app and the API's answers travel: compressed, and kept by the browser for as long as is safe.
 const SCRIPT = 'console.log("שלום");\n'.repeat(5000);
-const PAGE = '<!doctype html><title>יומן זוגי</title>';
+const PAGE = '<!doctype html><title>יומן זוגי</title><div id="root"></div>';
 
 let app, client, dist;
 beforeAll(async () => {
@@ -50,7 +50,9 @@ describe('the built app', () => {
   test.each(['/', '/memories', '/u/someone'])('%s is the page itself, asked for again every time', async (url) => {
     const { status, headers, body } = await get(url);
     expect(status).toBe(200);
-    expect(String(body)).toBe(PAGE);
+    // What else is in its head: link-previews.test.js.
+    expect(String(body)).toContain('<title>יומן זוגי</title>');
+    expect(String(body)).toContain('<div id="root"></div>');
     expect(headers['cache-control']).toBe('no-cache');
   });
 

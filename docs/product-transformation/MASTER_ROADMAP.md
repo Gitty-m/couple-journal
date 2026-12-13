@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `SHARE-001` · Link previews (Open Graph) and `noindex` rules |
-| **Why first** | First `READY` task left in the execution order: a link sent to a friend shows neither a title nor a photo. |
-| **Prerequisites** | None (`config.client.dist` exists since `PERF-001`) |
+| **Next task** | `SEC-005` · AI notice and per-import consent |
+| **Why first** | First `READY` task left in the execution order: with an AI key, photos are sent out without the user being told. |
+| **Prerequisites** | None (`QA-002` is done) |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A shared link shows its photo and title in WhatsApp, and nothing private reaches a search engine |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § SHARE-001](OPUS_EXECUTION_PLAN.md#share-001) |
-| **Then** | `SEC-005`, `SEC-004`, and on by the execution order |
+| **Expected impact** | No photo leaves the server for AI before the user agrees |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-005](OPUS_EXECUTION_PLAN.md#sec-005) |
+| **Then** | `SEC-004`, `FND-005`, and then the `READY` list is empty |
 
 ## Owner decisions
 
@@ -149,7 +149,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ARCH-001 | TanStack Query for server state | Architecture | Medium | BACKLOG | QA-002, FND-001 |
 | ARCH-002 | Detect concurrent edits | Architecture | Low | BACKLOG | QA-001 |
 | ARCH-003 | Object storage behind `photoStorage` | Architecture | Low | BACKLOG | DEC-004 |
-| SHARE-001 | Link previews (Open Graph) and `noindex` rules | Backend | High | READY | QA-001 |
+| SHARE-001 | Link previews (Open Graph) and `noindex` rules | Backend | High | DONE | QA-001 |
 
 ## Task details
 
@@ -522,7 +522,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Shared memory and profile links show a title, description and image in messaging apps; private and link-only pages are not indexed.
 - **Spec:** [§ SHARE-001](OPUS_EXECUTION_PLAN.md#share-001) · **Affected:** `app.js`, new `sharePreview.service.js`, `socialPhoto.service.js`
 - **Acceptance (summary):** `GET /m/:id` for a public or link memory returns Open Graph tags; for a private one it returns the plain shell.
-- **Verification:** API tests on the returned HTML for each visibility. · **Notes:** Must go through `audience.service.js`. · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests on the returned HTML for each visibility. · **Notes:** Must go through `audience.service.js`. · **Evidence:** 13 API tests on the page itself; [reports/SHARE-001.md](reports/SHARE-001.md) · **Blockers:** —
 
 ### Stage 6 · Operations and scale
 

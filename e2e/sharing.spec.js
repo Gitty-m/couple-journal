@@ -13,11 +13,15 @@ test('a memory made public opens for anyone, and a private one for nobody', asyn
   await expect(goPublic).toBeEnabled();
   await goPublic.click();
   await expect(goPublic).toBeHidden();
+  await expect(page.getByRole('button', { name: 'מי רואה: ציבורי' })).toBeVisible(); // Saved
 
   const visitor = await openAs();
   await visitor.goto(`/m/${shared.id}`);
   await expect(visitor.getByText('החתונה של דנה')).toBeVisible();
-  await expect(visitor.getByRole('link', { name: 'הצטרפות בחינם' })).toBeVisible();
+  await expect(visitor).toHaveTitle('החתונה של דנה · יומן זוגי');
+  await visitor.getByRole('link', { name: 'הצטרפות בחינם' }).click();
+  await expect(visitor).toHaveURL(/\/register/);
+  await expect(visitor).toHaveTitle('יומן זוגי');
   await visitor.goto(`/m/${secret.id}`);
   await expect(visitor.getByText('החוויה לא נמצאה, או שהיא פרטית.')).toBeVisible();
   await expect(visitor.getByText('רק שלי')).toBeHidden();

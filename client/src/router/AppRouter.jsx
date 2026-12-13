@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import { usePageTitle } from '../hooks/usePageTitle.js';
 import { useScrollPosition } from '../hooks/useScrollPosition.js';
 import { GuestOnly, RequireAuth, SignedInOrPublic } from './guards.jsx';
 import AppLayout from '../components/layout/AppLayout.jsx';
@@ -26,6 +27,7 @@ import NotFoundPage from '../pages/NotFoundPage.jsx';
 
 export default function AppRouter() {
   useScrollPosition();
+  usePageTitle();
 
   return (
     <Routes>

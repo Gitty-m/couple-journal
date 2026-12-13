@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import compression from 'compression';
 import express from 'express';
@@ -8,6 +9,8 @@ import { config } from './config/index.js';
 import apiRoutes from './routes/index.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import { permissionsPolicy } from './middlewares/permissionsPolicy.js';
+import { sharePreviewService } from './services/sharePreview.service.js';
+import { withHead } from './utils/pageHead.js';
 
 const GOOGLE_GSI = 'https://accounts.google.com/gsi/';
 
@@ -19,9 +22,15 @@ function serveClient(app) {
   app.use('/assets', notFound);
   app.use(express.static(dist, { maxAge: '7d', index: false }));
   // Every other address is a page of the app. Always asked for again, since it names the current files.
-  app.get('/{*splat}', (_req, res) =>
-    res.sendFile(path.join(dist, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }),
-  );
+  app.get('/{*splat}', async (req, res) => {
+    const [page, preview] = await Promise.all([
+      fs.readFile(path.join(dist, 'index.html'), 'utf8'),
+      // The page matters more than how its link looks elsewhere.
+      sharePreviewService.previewFor(req.path).catch((err) => console.error('Link preview failed:', err)),
+    ]);
+    const url = `${req.protocol}://${req.get('host')}${req.path}`;
+    res.set('Cache-Control', 'no-cache').type('html').send(withHead(page, { preview, url }));
+  });
 }
 
 export function createApp() {
