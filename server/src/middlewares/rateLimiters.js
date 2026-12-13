@@ -27,6 +27,19 @@ export const mapTileLimiter = rateLimit({
   message: { error: { message: 'יותר מדי בקשות למפה, נסו שוב בעוד כמה דקות' } },
 });
 
+/**
+ * Every photo upload (memories, stories, profile pictures), counted by user: an import of 1,000 photos passes.
+ * Goes after requireAuth, and before the file is read.
+ */
+export const photoUploadLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 1500,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'העליתם הרבה תמונות בשעה האחרונה, נסו שוב מאוחר יותר' } },
+});
+
 /** Each photo import plan can call the AI model many times, so keep repeats in check. */
 export const photoImportLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `SEC-003` · Upload rate limit and storage quota |
-| **Why first** | The fast track is done, and everyday use on two phones waits only for the owner's steps in [HOME_SERVER.md](../HOME_SERVER.md) (`OPS-006`). This closes the upload path that `SEC-002` and `MEM-001` opened. |
+| **Next task** | `QA-004` · ESLint and Prettier tooling |
+| **Why first** | Changes to `main` now reach the owner's real journal at its next start (`OPS-006`), so mistakes should be caught before they get there: first this, then `QA-003` (CI), which runs it on every push. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | One account can't fill the server's disk |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-003](OPUS_EXECUTION_PLAN.md#sec-003) |
-| **Then** | `QA-004`, `QA-003`, and on by the execution order |
+| **Expected impact** | Typical mistakes show at once, and the code stays in one style |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-004](OPUS_EXECUTION_PLAN.md#qa-004) |
+| **Then** | `QA-003`, and on by the execution order |
 
 ## Owner decisions
 
@@ -83,7 +83,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
-| SEC-003 | Upload rate limit and storage quota | Security | Medium | READY | SEC-002 |
+| SEC-003 | Upload rate limit and storage quota | Security | Medium | DONE | SEC-002 |
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | READY | QA-001 |
 | SEC-005 | AI notice and per-import consent | Security | Medium | READY | QA-002 |
 | SEC-006 | Privacy policy and terms pages | Product | Medium | BACKLOG | — |
@@ -203,7 +203,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** A limiter on photo uploads and a per-space storage quota with a clear message when it is reached.
 - **Spec:** [§ SEC-003](OPUS_EXECUTION_PLAN.md#sec-003) · **Affected:** `rateLimiters.js`, `photo.routes.js`, `photo.service.js`, `config/index.js`, import UI message
 - **Acceptance (summary):** Uploading past the quota returns 413 with a Hebrew message; the import shows it.
-- **Verification:** API tests with a tiny quota. · **Notes:** Finding S8. · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests with a tiny quota. · **Notes:** Finding S8. · **Evidence:** 7 API tests and 2 browser tests; [reports/SEC-003.md](reports/SEC-003.md) · **Blockers:** —
 
 #### SEC-004 · Password minimum 8 and constant-time login
 - **Objective:** New passwords need 8 characters; login takes the same time whether or not the email exists.
@@ -560,6 +560,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | `SEC-003` done. | Nothing limited what one account could store. |
 | 2026-12-13 | Added `OPS-006` (in review). `OPS-003`, `OPS-005` and `ARCH-003` stay in the backlog although `DEC-004` is decided. | The owner chose to start from their own computer, where a container, PostgreSQL and object storage aren't needed. |
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
 | 2026-12-13 | `MEM-001` done, and with it the fast track. | The journal itself is complete enough for everyday use. |

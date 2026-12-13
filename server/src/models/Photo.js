@@ -24,6 +24,7 @@ Photo.init(
     position: { type: DataTypes.INTEGER, allowNull: true }, // in its memory
     width: { type: DataTypes.INTEGER, allowNull: true },
     height: { type: DataTypes.INTEGER, allowNull: true },
+    bytes: { type: DataTypes.INTEGER, allowNull: true }, // of both files; null: stored before this was kept
     takenAt: { type: DataTypes.DATE, allowNull: true },
     takenOn: { type: DataTypes.DATEONLY, allowNull: true },
     latitude: { type: DataTypes.DOUBLE, allowNull: true },

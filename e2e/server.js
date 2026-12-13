@@ -24,6 +24,7 @@ Object.assign(process.env, {
   DATABASE_URL: '',
   SQLITE_STORAGE: path.join(dir, 'e2e.sqlite'),
   UPLOADS_DIR: path.join(dir, 'uploads'),
+  STORAGE_QUOTA_MB: '',
   MAP_TILES_DIR: path.join(dir, 'tiles'),
   BACKUP_DIR: path.join(dir, 'backups'),
   MAP_TILES: 'off',

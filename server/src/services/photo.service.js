@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Op } from 'sequelize';
-import { Photo } from '../models/index.js';
+import { config } from '../config/index.js';
+import { Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { MAX_MEMORY_PHOTOS } from '../validators/memory.validator.js';
@@ -16,6 +17,17 @@ async function findInSpace(space, id) {
   const photo = await Photo.findOne({ where: { id, spaceId: space.id } });
   if (!photo) throw AppError.notFound('התמונה לא נמצאה');
   return photo;
+}
+
+/** Adds the photo's row, unless its space has no room left for it. In a transaction, so uploads at once can't all fit. */
+function createWithinQuota(data) {
+  return sequelize.transaction(async (transaction) => {
+    const used = (await Photo.sum('bytes', { where: { spaceId: data.spaceId }, transaction })) ?? 0;
+    if (used + data.bytes > config.uploads.quotaBytes) {
+      throw new AppError(413, 'נגמר המקום לתמונות ביומן הזה', { code: 'quota_exceeded' });
+    }
+    return Photo.create(data, { transaction });
+  });
 }
 
 /** Deletes photo rows and their files. */
@@ -38,7 +50,8 @@ export const photoService = {
     const id = randomUUID();
     await photoStorage.save(id, { full, thumb });
     try {
-      return await Photo.create({ ...meta, width, height, id, spaceId: space.id, createdBy: userId, purpose, storyId });
+      const bytes = full.length + thumb.length;
+      return await createWithinQuota({ ...meta, width, height, bytes, id, spaceId: space.id, createdBy: userId, purpose, storyId });
     } catch (err) {
       await photoStorage.removeAll([id]);
       throw err;
@@ -142,20 +155,25 @@ export const photoService = {
   /**
    * Goes over the photos stored before the server cleaned every upload, and (with `write`) stores each one that isn't
    * clean again. No photo is ever removed: one that can't be read stays as it is, and is listed in `failed`.
+   * It also fills in how much room each takes, for those stored before the quota (`unmeasured`).
    */
   async cleanStored({ write = false } = {}) {
-    const result = { cleaned: 0, unchanged: 0, failed: [] };
-    for (const photo of await Photo.findAll({ attributes: ['id'] })) {
+    const result = { cleaned: 0, unchanged: 0, unmeasured: 0, failed: [] };
+    for (const photo of await Photo.findAll({ attributes: ['id', 'bytes'] })) {
       try {
         const [full, thumb] = await Promise.all(['full', 'thumb'].map((size) => photoStorage.read(photo.id, size)));
         if (await imageService.isClean({ full, thumb })) {
+          if (photo.bytes === null) {
+            if (write) await photo.update({ bytes: full.length + thumb.length });
+            result.unmeasured += 1;
+          }
           result.unchanged += 1;
           continue;
         }
         const image = await imageService.process(full);
         if (write) {
           await photoStorage.save(photo.id, image);
-          await photo.update({ width: image.width, height: image.height });
+          await photo.update({ width: image.width, height: image.height, bytes: image.full.length + image.thumb.length });
         }
         result.cleaned += 1;
       } catch {

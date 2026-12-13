@@ -157,3 +157,26 @@ test('a lost connection keeps the memories on screen, and the bar goes when it r
   await expect(card(page, 'נוסף בינתיים')).toBeVisible();
   await expect(bar).toBeHidden();
 });
+
+test('when there is no room left, the memory is saved with the photos that did fit', async ({ page, couple, client }) => {
+  let sent = 0;
+  await page.route('**/photos', (route) => {
+    sent += 1;
+    if (sent === 1) return route.continue();
+    const error = { message: 'נגמר המקום לתמונות ביומן הזה', details: { code: 'quota_exceeded' } };
+    return route.fulfill({ status: 413, json: { error } });
+  });
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await dialog.getByLabel('מה עשיתם?').fill('מה שנכנס');
+  await dialog
+    .locator('input[type=file]')
+    .setInputFiles(['galilee-1', 'galilee-2', 'galilee-3', 'eilat-1', 'eilat-2', 'no-details'].map(photo));
+  await expect(dialog.getByText('נגמר המקום לתמונות ביומן הזה. 5 תמונות לא צורפו.')).toBeVisible();
+  await expect(dialog.getByRole('list', { name: 'התמונות של החוויה' }).getByRole('listitem')).toHaveCount(1);
+  expect(sent).toBeLessThan(6); // It stopped sending
+  await dialog.getByRole('button', { name: 'שמירה' }).click();
+  await expect(card(page, 'מה שנכנס').locator('img')).toHaveCount(1);
+  expect((await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`))[0].photos).toHaveLength(1);
+});

@@ -123,14 +123,17 @@ test("the place's name is for the journal's members, and empty when places aren'
   expect((await client.api(b.cookie, 'GET', `/spaces/${b.spaceId}/photos/${id}/place`)).status).toBe(404);
 });
 
-// Last: it takes the database one migration back and forward again.
+// Last: it takes the database back to before that migration, and forward again.
 test('memories from before keep the order they had, by when each photo was taken', async () => {
   const photoIds = await upload(a, a.spaceId, 3);
   const memory = await client.createMemory(a, a.spaceId, { photoIds });
   const { runMigrations } = await import('../src/db/runMigrations.js');
   const [indexes] = await app.models.sequelize.query("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'photos' ORDER BY name");
 
-  expect((await runMigrations('down')).map((m) => m.name)).toEqual(['0011-photo-order.js']);
+  let reverted;
+  do [reverted] = await runMigrations('down');
+  while (reverted && reverted.name !== '0011-photo-order.js');
+  expect(reverted).toBeDefined();
   await runMigrations('up');
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual([...photoIds].reverse());
   expect(await app.models.Photo.count({ where: { memoryId: null, position: 0 } })).toBe(0);

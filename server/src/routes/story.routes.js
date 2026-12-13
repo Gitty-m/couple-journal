@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { storyController } from '../controllers/story.controller.js';
-import { socialWriteLimiter } from '../middlewares/rateLimiters.js';
+import { photoUploadLimiter, socialWriteLimiter } from '../middlewares/rateLimiters.js';
 import { uploadPhoto } from '../middlewares/uploadPhoto.js';
 import { uuidParam } from '../middlewares/uuidParam.js';
 import { validateBody } from '../middlewares/validate.js';
@@ -14,7 +14,14 @@ router.use(loadActingProfile);
 router.param('id', uuidParam);
 
 router.get('/', storyController.feed);
-router.post('/', socialWriteLimiter, uploadPhoto, validateBody(createStorySchema), storyController.create);
+router.post(
+  '/',
+  socialWriteLimiter,
+  photoUploadLimiter,
+  uploadPhoto,
+  validateBody(createStorySchema),
+  storyController.create,
+);
 router.post('/:id/views', storyController.view);
 router.delete('/:id', storyController.remove);
 

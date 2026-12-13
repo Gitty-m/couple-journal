@@ -14,6 +14,10 @@ if (isProduction && !isRealSecret(process.env.JWT_SECRET)) {
   throw new Error('JWT_SECRET must be set in production, to a long random string of your own (server/.env)');
 }
 
+// 0 means no limit.
+const storageQuotaMb = process.env.STORAGE_QUOTA_MB ? Number(process.env.STORAGE_QUOTA_MB) : 5120;
+if (!(storageQuotaMb >= 0)) throw new Error('STORAGE_QUOTA_MB must be a number of megabytes (0: no limit)');
+
 export const config = Object.freeze({
   env,
   isProduction,
@@ -50,6 +54,8 @@ export const config = Object.freeze({
 
   uploads: {
     dir: process.env.UPLOADS_DIR || 'data/uploads',
+    // How much room the photos of one space may take.
+    quotaBytes: storageQuotaMb === 0 ? Infinity : storageQuotaMb * 1024 * 1024,
   },
 
   // Copies of the database and the photos (`npm run backup`), and of the database before every migration.

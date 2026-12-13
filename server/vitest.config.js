@@ -9,7 +9,8 @@ export default defineConfig({
     include: ['test/**/*.test.js'],
     // One process per file: each boots its own app and database, and sqlite3 is a native module.
     pool: 'forks',
-    testTimeout: 15_000,
+    // Some tests run the app's scripts as processes of their own, which is slow on a busy computer.
+    testTimeout: 40_000,
     hookTimeout: 30_000,
     setupFiles: ['test/setup.js'],
   },

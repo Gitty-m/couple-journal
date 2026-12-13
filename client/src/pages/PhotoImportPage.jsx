@@ -51,6 +51,19 @@ export default function PhotoImportPage() {
         </Progress>
       )}
 
+      {flow.step === 'stopped' && (
+        <div className="card import-progress">
+          <span className="empty-icon import-icon">
+            <Icon name="image-plus" size={26} />
+          </span>
+          <h2>{countLabel(flow.uploadedIds.length, 'תמונה אחת עלתה', 'תמונות עלו')} מתוך {flow.total}</h2>
+          <ErrorMessage error={flow.error} />
+          <button type="button" className="btn block" onClick={flow.goOn}>
+            להמשיך עם מה שעלה
+          </button>
+        </div>
+      )}
+
       {flow.step === 'plan' && (
         <Progress icon="sparkles" title="מסדרים את התמונות לרגעים" busy>
           מזהים תאריכים ומקומות. זה יכול לקחת כדקה.

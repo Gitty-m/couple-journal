@@ -104,6 +104,7 @@ npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
 | `GEOCODING` | `off` מכבה את שמות המקומות (OpenStreetMap) |
 | `MAP_TILES` | `off` מכבה את אריחי המפה בעמוד הבית (התמונות נשארות על רקע פשוט). `MAP_TILES_URL` לשרת אריחים אחר, `MAP_TILES_DIR` לתיקייה שבה הם נשמרים (ברירת מחדל: `data/tiles`) |
 | `UPLOADS_DIR` | תיקיית התמונות שהועלו (ברירת מחדל: `data/uploads`) |
+| `STORAGE_QUOTA_MB` | כמה מקום התמונות של כל יומן יכולות לתפוס, במגה־בייט (ברירת מחדל: 5120, כלומר 5 ג'יגה; `0` = בלי הגבלה). תמונות ישנות, מלפני ההגבלה, נספרות רק אחרי `npm run photos:reprocess -w server -- --yes` (אחרי גיבוי) |
 | `BACKUP_DIR` | התיקייה שבה נשמרים הגיבויים (ברירת מחדל: `data/backups`, בתוך `server`) |
 | `BACKUP_KEEP` | כמה גיבויים לשמור. הישנים יותר נמחקים (ברירת מחדל: 7) |
 | `DATABASE_URL` | מסד נתונים חיצוני במקום SQLite |

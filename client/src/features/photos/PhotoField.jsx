@@ -54,6 +54,11 @@ export default function PhotoField({ field }) {
           לא הצלחנו לפתוח {countLabel(field.unopened, 'תמונה אחת', 'תמונות')} (למשל HEIC במחשב).
         </p>
       )}
+      {field.refused && (
+        <p className="err" role="alert">
+          {field.refused.message}. {countLabel(field.refused.count, 'תמונה אחת לא צורפה', 'תמונות לא צורפו')}.
+        </p>
+      )}
       {field.tooMany && (
         <p className="muted hint" role="status">
           אפשר לצרף לחוויה עד {MAX_PHOTOS} תמונות.

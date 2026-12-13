@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
 import { preparePhoto } from './preparePhoto.js';
+import { stopsUploads } from './uploadErrors.js';
 
 /** Matches the server's MAX_MEMORY_PHOTOS. */
 export const MAX_PHOTOS = 50;
@@ -27,6 +28,7 @@ export function usePhotoField(initial, spaceId) {
   const [changed, setChanged] = useState(false);
   const [unopened, setUnopened] = useState(0);
   const [tooMany, setTooMany] = useState(false);
+  const [refused, setRefused] = useState(null); // { message, count }: the server takes no more
   const latest = useRef(photos);
   const open = useRef(true); // false once the form is gone
   const kept = useRef(false);
@@ -40,6 +42,17 @@ export function usePhotoField(initial, spaceId) {
   // The server deletes uploads nobody saved after a day, so a failure here leaves nothing behind for long.
   const discard = useCallback((id) => photosApi.remove(spaceId, id).catch(() => {}), [spaceId]);
 
+  /** Takes out photos the server has no room for, and remembers why. */
+  const refuse = useCallback(
+    (keys, { message }) => {
+      for (const p of latest.current) if (keys.includes(p.key) && p.previewUrl) URL.revokeObjectURL(p.previewUrl);
+      change((list) => list.filter((p) => !keys.includes(p.key)));
+      setRefused((before) => ({ message, count: (before?.count ?? 0) + keys.length }));
+    },
+    [change],
+  );
+
+  /** Uploads one. Returns the error when there's no point in sending the next ones. */
   const send = useCallback(
     async (key, file) => {
       let prepared;
@@ -48,20 +61,25 @@ export function usePhotoField(initial, spaceId) {
       } catch {
         change((list) => list.filter((p) => p.key !== key));
         setUnopened((n) => n + 1);
-        return;
+        return null;
       }
       const stillHere = () => open.current && latest.current.some((p) => p.key === key);
-      if (!stillHere()) return;
+      if (!stillHere()) return null;
       patch(key, { ...prepared.meta, previewUrl: URL.createObjectURL(prepared.photo) });
       try {
         const { id } = await photosApi.upload(spaceId, prepared);
         if (stillHere()) patch(key, { id, status: 'ready' });
         else discard(id);
       } catch (error) {
+        if (stopsUploads(error)) {
+          refuse([key], error);
+          return error;
+        }
         patch(key, { status: 'failed', error });
       }
+      return null;
     },
-    [change, patch, discard, spaceId],
+    [change, patch, discard, refuse, spaceId],
   );
 
   const add = useCallback(
@@ -70,22 +88,27 @@ export function usePhotoField(initial, spaceId) {
       const chosen = files.slice(0, Math.max(0, room)).map((file) => ({ key: newKey(), file, status: 'uploading' }));
       setTooMany(files.length > chosen.length);
       setUnopened(0);
+      setRefused(null);
       if (chosen.length === 0) return;
       setChanged(true);
       change((list) => [...list, ...chosen]);
       const waiting = [...chosen];
       const worker = async () => {
-        for (let next = waiting.shift(); next; next = waiting.shift()) await send(next.key, next.file);
+        for (let next = waiting.shift(); next; next = waiting.shift()) {
+          const stop = await send(next.key, next.file);
+          if (stop) refuse(waiting.splice(0).map((p) => p.key), stop);
+        }
       };
       await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
     },
-    [change, send],
+    [change, refuse, send],
   );
 
   const retry = useCallback(
     ({ key, file, previewUrl }) => {
       URL.revokeObjectURL(previewUrl);
       patch(key, { status: 'uploading', error: null });
+      setRefused(null);
       return send(key, file);
     },
     [patch, send],
@@ -97,6 +120,7 @@ export function usePhotoField(initial, spaceId) {
       if (photo.file && photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
       setChanged(true);
       setTooMany(false);
+      setRefused(null);
       change((list) => list.filter((p) => p.key !== photo.key));
     },
     [change, discard],
@@ -132,6 +156,7 @@ export function usePhotoField(initial, spaceId) {
     uploading: photos.some((p) => p.status === 'uploading'),
     unopened,
     tooMany,
+    refused,
     add,
     retry,
     remove,

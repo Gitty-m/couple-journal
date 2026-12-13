@@ -3,6 +3,7 @@ import { photoImportApi } from '../../api/photoImport.api.js';
 import { photosApi } from '../../api/photos.api.js';
 import { findPeople, prepareFaceRecognition, showsAnyOf } from './coupleFaces.js';
 import { preparePhoto } from './preparePhoto.js';
+import { stopsUploads } from './uploadErrors.js';
 
 /** Photos prepared and uploaded at the same time. */
 const UPLOAD_CONCURRENCY = 3;
@@ -14,6 +15,7 @@ const INITIAL = {
   total: 0,
   failed: 0,
   spaceId: null,
+  uploadedIds: [],
   moments: [],
   undatedPhotoIds: [],
   aiEnabled: false,
@@ -35,7 +37,8 @@ function withCouple(moments, people, couple) {
 }
 
 /**
- * The photo import flow: pick → upload (prepare + send each photo) → plan (the server groups them into moments)
+ * The photo import flow: pick → upload (prepare + send each photo; when the server takes no more, 'stopped' offers to go
+ * on with what was uploaded) → plan (the server groups them into moments)
  * → faces (finding the couple in the browser), and either
  * - mode 'auto': who (confirm who the couple is) → saved → done, or
  * - mode 'review': review (the user edits and chooses; moments without the couple start unchecked) → save.
@@ -114,21 +117,35 @@ export function usePhotoImport() {
 
     const photoIds = [];
     let next = 0;
+    let refusal = null;
     const worker = async () => {
-      while (next < files.length && isCurrent(run)) {
+      while (next < files.length && !refusal && isCurrent(run)) {
         const file = files[next++];
         try {
           const { id } = await photosApi.upload(spaceId, await preparePhoto(file));
           photoIds.push(id);
-        } catch {
+        } catch (error) {
+          if (stopsUploads(error)) {
+            refusal = error;
+            return;
+          }
           setState((s) => ({ ...s, failed: s.failed + 1 }));
         }
         setState((s) => ({ ...s, done: s.done + 1 }));
       }
     };
     await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, files.length) }, worker));
-    await planImport(run, spaceId, photoIds, mode);
+    if (!isCurrent(run)) return;
+    if (!refusal) await planImport(run, spaceId, photoIds, mode);
+    else if (photoIds.length === 0) patch({ step: 'pick', error: refusal });
+    else patch({ step: 'stopped', error: refusal, uploadedIds: photoIds });
   }, []);
+
+  /** After the server stopped taking photos: goes on with the ones it has. */
+  const goOn = useCallback(async () => {
+    patch({ error: null });
+    await planImport(runRef.current, state.spaceId, state.uploadedIds, state.mode);
+  }, [state]);
 
   /** Changes who the couple is; moments are re-chosen by who appears in them. */
   const setCouple = useCallback((couple) => {
@@ -165,5 +182,5 @@ export function usePhotoImport() {
     setState(INITIAL);
   }, []);
 
-  return { ...state, start, setCouple, updateMoment, build, save, cancel, reset };
+  return { ...state, start, goOn, setCouple, updateMoment, build, save, cancel, reset };
 }
