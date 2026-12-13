@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `PERF-001` · Compress responses, cache hashed assets, add Permissions-Policy |
-| **Why first** | The first load on a slow phone connection takes 9 seconds, mostly because nothing is compressed. |
+| **Next task** | `QA-002` · End-to-end harness (Playwright) and smoke flows |
+| **Why first** | The next tasks change screens the couple uses every day, and nothing checks the screens by itself yet. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | About a third of the data on the first load, and almost none on the next ones |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § PERF-001](OPUS_EXECUTION_PLAN.md#perf-001) |
-| **Then** | `QA-002`, and on by the fast track below |
+| **Expected impact** | Sign-up, pairing, memories and the map are tried in real browsers on every change, Safari's engine included |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-002](OPUS_EXECUTION_PLAN.md#qa-002) |
+| **Then** | `MEM-002`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -94,7 +94,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | FND-003 | App error boundary | Frontend | High | READY | — |
 | FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | READY | QA-002, MEM-002 |
 | FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | READY | QA-001 |
-| PERF-001 | Compress responses, cache hashed assets, add Permissions-Policy | Performance | High | READY | QA-001 |
+| PERF-001 | Compress responses, cache hashed assets, add Permissions-Policy | Performance | High | DONE | QA-001 |
 | PERF-002 | Route-level code splitting | Performance | Medium | BACKLOG | QA-002 |
 | PERF-003 | Responsive images (sizes, WebP, placeholders) | Performance | Medium | BACKLOG | SEC-002 |
 | PERF-004 | Lightweight map places endpoint | Performance | Medium | BACKLOG | MEM-003 |
@@ -254,7 +254,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Static assets and JSON are compressed; hashed assets are cached for a year as immutable; unused browser features are switched off by header.
 - **Spec:** [§ PERF-001](OPUS_EXECUTION_PLAN.md#perf-001) · **Affected:** `app.js`, `server/package.json`
 - **Acceptance (summary):** The main script transfers under 200 kB; `index.html` is not cached; photos keep their own cache header.
-- **Verification:** API test on headers; rerun the first-load measurement. · **Notes:** Confirmed defect A3. · **Evidence:** — · **Blockers:** —
+- **Verification:** API test on headers; rerun the first-load measurement. · **Notes:** Confirmed defect A3. · **Evidence:** 9 tests; title on Slow 4G 9.9 s → 6.7 s; [reports/PERF-001.md](reports/PERF-001.md) · **Blockers:** —
 
 #### OPS-002 · SQLite durability and backups
 - **Objective:** WAL mode and a busy timeout on startup; a backup script for the database and uploads; a written, tested restore procedure.
@@ -481,7 +481,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### PERF-002 · Route-level code splitting
 - **Objective:** Pages load on demand; Leaflet ships only with the home page. · **Spec:** outline in [TARGET_ARCHITECTURE.md § 9](TARGET_ARCHITECTURE.md).
 - **Affected (expected):** `AppRouter.jsx`, `vite.config.js` · **Acceptance (draft):** First-load script under 150 kB compressed.
-- **Verification (draft):** Build report. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification (draft):** Build report. · **Notes:** Also start `users/me` and `spaces` together: after `PERF-001` a second visit on Slow 4G still takes 4.7 s with every file cached, since each request waits for the one before it. · **Evidence:** — · **Blockers:** —
 
 #### PERF-003 · Responsive images (sizes, WebP, placeholders)
 - **Objective:** Several sizes and WebP from the server, `srcset` in the client, a blurred placeholder while loading. · **Spec:** not written.

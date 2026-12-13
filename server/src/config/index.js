@@ -1,9 +1,13 @@
 import 'dotenv/config';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const env = process.env.NODE_ENV || 'development';
 const isProduction = env === 'production';
 // OpenStreetMap's services ask every app to identify itself.
 const osmUserAgent = process.env.GEOCODING_USER_AGENT || 'zugi-couple-journal/0.1';
+
+const builtClient = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../client/dist');
 
 if (isProduction && !process.env.JWT_SECRET) {
   throw new Error('JWT_SECRET must be set in production');
@@ -13,6 +17,12 @@ export const config = Object.freeze({
   env,
   isProduction,
   port: Number(process.env.PORT) || 4000,
+
+  // The built React app, which the server serves in production (in development Vite does), or from CLIENT_DIST.
+  client: {
+    served: isProduction || Boolean(process.env.CLIENT_DIST),
+    dist: path.resolve(process.env.CLIENT_DIST || builtClient),
+  },
 
   jwt: {
     secret: process.env.JWT_SECRET || 'dev-only-secret-do-not-use-in-production',

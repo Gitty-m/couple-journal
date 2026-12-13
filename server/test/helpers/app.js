@@ -31,6 +31,7 @@ export async function startApp({ env = {} } = {}) {
     GEOCODING: 'off',
     ANTHROPIC_API_KEY: '',
     GOOGLE_CLIENT_ID: '',
+    CLIENT_DIST: '',
     ...env,
   });
 

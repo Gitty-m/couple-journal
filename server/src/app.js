@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import compression from 'compression';
 import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -7,9 +7,22 @@ import cookieParser from 'cookie-parser';
 import { config } from './config/index.js';
 import apiRoutes from './routes/index.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
+import { permissionsPolicy } from './middlewares/permissionsPolicy.js';
 
-const CLIENT_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../client/dist');
 const GOOGLE_GSI = 'https://accounts.google.com/gsi/';
+
+/** The built React app. Vite names the files in /assets by their content, so a browser never has to ask for one twice. */
+function serveClient(app) {
+  const { dist } = config.client;
+  app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true }));
+  // A file from an older version is gone: say so, rather than answer with a page where a script is expected.
+  app.use('/assets', notFound);
+  app.use(express.static(dist, { maxAge: '7d', index: false }));
+  // Every other address is a page of the app. Always asked for again, since it names the current files.
+  app.get('/{*splat}', (_req, res) =>
+    res.sendFile(path.join(dist, 'index.html'), { headers: { 'Cache-Control': 'no-cache' } }),
+  );
+}
 
 export function createApp() {
   const app = express();
@@ -35,6 +48,9 @@ export function createApp() {
       },
     }),
   );
+  app.use(permissionsPolicy);
+  // Text only: photos and map tiles are compressed already, and it leaves them as they are.
+  app.use(compression());
   app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
   if (!config.isProduction) app.use(morgan('dev'));
@@ -42,11 +58,7 @@ export function createApp() {
   app.use('/api', apiRoutes);
   app.use('/api', notFound);
 
-  // In production the server also serves the built React app.
-  if (config.isProduction) {
-    app.use(express.static(CLIENT_DIST, { maxAge: '7d', index: false }));
-    app.get('/{*splat}', (_req, res) => res.sendFile(path.join(CLIENT_DIST, 'index.html')));
-  }
+  if (config.client.served) serveClient(app);
 
   app.use(errorHandler);
   return app;
