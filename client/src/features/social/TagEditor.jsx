@@ -8,6 +8,7 @@ import Avatar from './Avatar.jsx';
 import ProfileSearch from './ProfileSearch.jsx';
 
 const MAX_TAGS = 10;
+const STATUS_LABELS = { approved: 'אושר', pending: 'ממתין לאישור', new: 'חדש' };
 
 /**
  * Who is tagged in one of our memories. New tags wait for the tagged profile's approval
@@ -37,9 +38,7 @@ export default function TagEditor({ memory, onSaved }) {
             <li key={t.id} className="tag-chip">
               <Avatar profile={t} size="xs" />
               <span dir="ltr">@{t.handle}</span>
-              <span className="muted">
-                {t.status === 'approved' ? 'אושר' : t.status === 'pending' ? 'ממתין לאישור' : 'חדש'}
-              </span>
+              <span className="muted">{STATUS_LABELS[t.status]}</span>
               <button
                 type="button"
                 className="icon-btn"

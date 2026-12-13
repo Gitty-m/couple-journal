@@ -21,6 +21,8 @@ export default function AuthForm({ mode }) {
   const submit = useSubmit(() => (isRegister ? register : login)({ email, password }));
   const google = useSubmit(loginWithGoogle);
 
+  const action = isRegister ? 'הרשמה' : 'כניסה';
+
   return (
     <>
       <GoogleSignInButton clientId={googleClientId} onCredential={google.run} />
@@ -53,7 +55,7 @@ export default function AuthForm({ mode }) {
         />
         <ErrorMessage error={submit.error || google.error} />
         <button className="btn block" disabled={submit.pending}>
-          {submit.pending ? 'רגע...' : isRegister ? 'הרשמה' : 'כניסה'}
+          {submit.pending ? 'רגע...' : action}
         </button>
       </form>
     </>

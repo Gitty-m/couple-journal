@@ -5,6 +5,34 @@ import { useAsyncData } from '../../hooks/useAsyncData.js';
 import Avatar from '../social/Avatar.jsx';
 import StoryViewer from './StoryViewer.jsx';
 
+function ringOf(group) {
+  if (group.isMine) return 'own';
+  return group.hasUnseen ? 'unseen' : 'seen';
+}
+
+/** Ours: pressing it opens our stories, or a new one when there are none. */
+function OwnBubble({ profile, hasStories, onOpen, onAdd }) {
+  return (
+    <div className="story-bubble">
+      <button type="button" className="story-bubble-btn" onClick={() => (hasStories ? onOpen() : onAdd())}>
+        <Avatar profile={profile} size="md" ring={hasStories ? 'own' : 'none'} />
+        {!hasStories && (
+          <span className="story-plus" aria-hidden="true">
+            +
+          </span>
+        )}
+        <span className="story-label">{profile?.kind === 'couple' ? 'הסטורי שלנו' : 'הסטורי שלי'}</span>
+        <span className="sr-only">{hasStories ? 'צפייה' : 'סטורי חדש'}</span>
+      </button>
+      {hasStories && (
+        <button type="button" className="story-add-mini" onClick={onAdd} aria-label="סטורי חדש">
+          +
+        </button>
+      )}
+    </div>
+  );
+}
+
 /**
  * The row of story bubbles: ours first (tap to watch, + to add), then the profiles we follow,
  * new ones before ones already seen. `version` reloads it (e.g. after posting a story).
@@ -20,32 +48,15 @@ export default function StoriesBar({ onAdd, version = 0 }) {
   const mine = groups?.find((g) => g.profile.id === social.profile?.id);
   const others = groups?.filter((g) => g !== mine) ?? [];
   const ordered = mine ? [mine, ...others] : others;
-  const ownLabel = social.profile?.kind === 'couple' ? 'הסטורי שלנו' : 'הסטורי שלי';
 
   return (
     <div className="stories-bar" aria-label="סטוריז">
-      <div className="story-bubble">
-        <button type="button" className="story-bubble-btn" onClick={() => (mine ? setOpenAt(0) : onAdd())}>
-          <Avatar profile={social.profile} size="md" ring={mine ? 'own' : 'none'} />
-          {!mine && (
-            <span className="story-plus" aria-hidden="true">
-              +
-            </span>
-          )}
-          <span className="story-label">{ownLabel}</span>
-          <span className="sr-only">{mine ? 'צפייה' : 'סטורי חדש'}</span>
-        </button>
-        {mine && (
-          <button type="button" className="story-add-mini" onClick={onAdd} aria-label="סטורי חדש">
-            +
-          </button>
-        )}
-      </div>
+      <OwnBubble profile={social.profile} hasStories={Boolean(mine)} onOpen={() => setOpenAt(0)} onAdd={onAdd} />
 
       {others.map((g) => (
         <div key={g.profile.id} className="story-bubble">
           <button type="button" className="story-bubble-btn" onClick={() => setOpenAt(ordered.indexOf(g))}>
-            <Avatar profile={g.profile} size="md" ring={g.isMine ? 'own' : g.hasUnseen ? 'unseen' : 'seen'} />
+            <Avatar profile={g.profile} size="md" ring={ringOf(g)} />
             <span className="story-label">{g.profile.displayName}</span>
             <span className="sr-only">{g.hasUnseen ? 'סטורי חדש' : 'סטורי'}</span>
           </button>

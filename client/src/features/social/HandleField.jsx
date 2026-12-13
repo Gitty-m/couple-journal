@@ -1,6 +1,12 @@
 import { useEffect, useId, useState } from 'react';
 import { profileApi } from '../../api/profile.api.js';
 
+function hintFor(status) {
+  if (!status) return ['3–30 אותיות באנגלית, ספרות, נקודה או קו תחתון', ''];
+  if (!status.valid) return ['רק אותיות באנגלית, ספרות, נקודה וקו תחתון (3–30)', 'bad'];
+  return status.available ? ['פנוי', 'good'] : ['השם הזה תפוס', 'bad'];
+}
+
 /** The @handle input, checking with the server (while typing) that it's well-formed and free. */
 export default function HandleField({ spaceId, value, onChange, onAvailability }) {
   const id = useId();
@@ -29,10 +35,7 @@ export default function HandleField({ spaceId, value, onChange, onAvailability }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [spaceId, value]);
 
-  let hint = '3–30 אותיות באנגלית, ספרות, נקודה או קו תחתון';
-  if (status && !status.valid) hint = 'רק אותיות באנגלית, ספרות, נקודה וקו תחתון (3–30)';
-  else if (status && !status.available) hint = 'השם הזה תפוס';
-  else if (status) hint = 'פנוי';
+  const [hint, tone] = hintFor(status);
 
   return (
     <div className="field">
@@ -49,7 +52,7 @@ export default function HandleField({ spaceId, value, onChange, onAvailability }
           onChange={(e) => onChange(e.target.value.toLowerCase().replace(/\s/g, ''))}
         />
       </div>
-      <p className={`hint${status && !(status.valid && status.available) ? ' bad' : status ? ' good' : ''}`}>{hint}</p>
+      <p className={`hint ${tone}`}>{hint}</p>
     </div>
   );
 }

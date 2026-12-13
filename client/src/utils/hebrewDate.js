@@ -115,12 +115,14 @@ export function hebrewReturn({ year: first, month, day }, year) {
 
 const ONES = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
 const TENS = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+/** 15 and 16, which would otherwise spell a name of God. */
+const NOT_A_NAME = { 15: 'טו', 16: 'טז' };
 const HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת', 'תק', 'תר', 'תש', 'תת', 'תתק'];
 
 /** A number in Hebrew letters, without its thousands: 3 → "ג׳", 15 → "ט״ו", 5787 → "תשפ״ז". */
 export function hebrewNumeral(number) {
   const rest = number % 100;
-  const small = rest === 15 ? 'טו' : rest === 16 ? 'טז' : TENS[Math.floor(rest / 10)] + ONES[rest % 10];
+  const small = NOT_A_NAME[rest] ?? TENS[Math.floor(rest / 10)] + ONES[rest % 10];
   const letters = HUNDREDS[Math.floor((number % 1000) / 100)] + small;
   return letters.length === 1 ? `${letters}׳` : `${letters.slice(0, -1)}״${letters.slice(-1)}`;
 }

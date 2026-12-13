@@ -5,11 +5,12 @@ import { photosApi } from '../api/photos.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
-import { formatDate } from '../utils/dates.js';
 import EmptyState from '../components/common/EmptyState.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import Icon from '../components/common/Icon.jsx';
 import { forLightbox } from '../features/photos/forLightbox.js';
+import MemoryMeta from '../features/memories/MemoryMeta.jsx';
+import MemoryNeighbors from '../features/memories/MemoryNeighbors.jsx';
 import PhotoLightbox from '../features/photos/PhotoLightbox.jsx';
 import PhotoCarousel from '../features/social/PhotoCarousel.jsx';
 import VisibilityPicker from '../features/social/VisibilityPicker.jsx';
@@ -20,7 +21,7 @@ export default function MemoryViewPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { openDialog, dataVersion } = useAppLayout();
-  const { currentSpace, itemLabel } = useSpace();
+  const { currentSpace } = useSpace();
   const [zoomed, setZoomed] = useState(null);
   const {
     data: memory,
@@ -51,7 +52,6 @@ export default function MemoryViewPage() {
   if (!memory) return <div className="card skeleton" aria-busy="true" aria-label="טוען" />;
 
   const { photos } = memory;
-  const label = itemLabel(memory);
 
   // From the list, "back" is really back: to the same place in it.
   const backToList = (e) => {
@@ -78,17 +78,7 @@ export default function MemoryViewPage() {
           לכל החוויות
         </Link>
         <h1>{memory.title}</h1>
-        <p className="memory-view-meta">
-          <span>{formatDate(memory.date)}</span>
-          {memory.place && (
-            <span>
-              <Icon name="map-pin" size={15} />
-              {memory.place}
-            </span>
-          )}
-          {label && <span>{label}</span>}
-          {photos.length > 0 && memory.mood && <span className="memory-view-mood">{memory.mood}</span>}
-        </p>
+        <MemoryMeta memory={memory} />
         {memory.text && <p className="memory-view-text">{memory.text}</p>}
 
         <div className="memory-view-actions">
@@ -104,23 +94,7 @@ export default function MemoryViewPage() {
           )}
         </div>
 
-        {(memory.previousId || memory.nextId) && (
-          // Moving between memories replaces the page, so "back" still leads to where the reading started.
-          <nav className="memory-view-nav" aria-label="מעבר בין החוויות">
-            {memory.previousId && (
-              <Link to={`/memories/${memory.previousId}`} rel="prev" replace state={state}>
-                <Icon name="chevron-right" size={18} />
-                הקודמת
-              </Link>
-            )}
-            {memory.nextId && (
-              <Link to={`/memories/${memory.nextId}`} rel="next" replace state={state}>
-                הבאה
-                <Icon name="chevron-left" size={18} />
-              </Link>
-            )}
-          </nav>
-        )}
+        <MemoryNeighbors memory={memory} />
       </div>
 
       {zoomed !== null && (

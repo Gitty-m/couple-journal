@@ -52,14 +52,18 @@ function MemoryTile({ tile, tint }) {
   );
 }
 
+function heightFor(memories, width) {
+  if (memories && memories.length <= FEW) return HEIGHT.few;
+  return width < WIDE_FROM_PX ? HEIGHT.phone : HEIGHT.wide;
+}
+
 /**
  * All our memories at a glance, like a map of the stock market: tiles packed into one frame, each a memory, larger
  * the more photos and words it has. Choosing one opens it. `memories` is null while loading.
  */
 export default function MemoryMosaic({ memories }) {
   const [ref, width] = useElementWidth();
-  const isFew = memories && memories.length <= FEW;
-  const height = isFew ? HEIGHT.few : width < WIDE_FROM_PX ? HEIGHT.phone : HEIGHT.wide;
+  const height = heightFor(memories, width);
   const { tiles, rest } = useMemo(
     () => memoryTiles(memories ?? [], { width, height, minSide: MIN_SIDE }),
     [memories, width, height],

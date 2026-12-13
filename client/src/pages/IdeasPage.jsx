@@ -7,32 +7,10 @@ import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import Icon from '../components/common/Icon.jsx';
+import Tabs from '../components/common/Tabs.jsx';
+import IdeaRow from '../features/ideas/IdeaRow.jsx';
 
-function IdeaRow({ text, label, onCopy, onShare, onDelete }) {
-  return (
-    <div className="row">
-      <span className="body">
-        <span className="title light">{text}</span>
-        {label && <span className="sub">{label}</span>}
-      </span>
-      {onCopy && (
-        <button type="button" className="icon-btn" onClick={onCopy} aria-label="העתקה">
-          <Icon name="copy" size={18} />
-        </button>
-      )}
-      {onShare && (
-        <button type="button" className="icon-btn" onClick={onShare} aria-label="שיתוף ביומן הזוגי">
-          <Icon name="users" size={18} />
-        </button>
-      )}
-      {onDelete && (
-        <button type="button" className="icon-btn" onClick={onDelete} aria-label="מחיקה">
-          <Icon name="trash" size={18} />
-        </button>
-      )}
-    </div>
-  );
-}
+const TABS = Object.entries(IDEA_CATEGORIES).map(([value, { title, icon }]) => ({ value, label: title, icon }));
 
 export default function IdeasPage() {
   const { openDialog, refreshData, dataVersion } = useAppLayout();
@@ -88,21 +66,7 @@ export default function IdeasPage() {
       {/* On desktop the categories and the "inspire me" card stay beside the lists. */}
       <div className="ideas-layout">
         <div className="ideas-aside">
-          <div className="tabs" role="tablist">
-            {Object.entries(IDEA_CATEGORIES).map(([key, c]) => (
-              <button
-                key={key}
-                type="button"
-                role="tab"
-                aria-selected={key === tab}
-                className={key === tab ? 'on' : undefined}
-                onClick={() => selectTab(key)}
-              >
-                <Icon name={c.icon} size={16} />
-                {c.title}
-              </button>
-            ))}
-          </div>
+          <Tabs options={TABS} value={tab} onChange={selectTab} />
 
           <div className="card idea-pick">
             <span className="idea-pick-icon">
