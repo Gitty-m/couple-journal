@@ -1,0 +1,174 @@
+import { beforeEach, expect, test, vi } from 'vitest';
+import { eventsApi } from '../../api/events.api.js';
+import { ideasApi } from '../../api/ideas.api.js';
+import { trashApi } from '../../api/trash.api.js';
+import { addDays, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { createAnswers } from './answers.js';
+
+vi.mock('../../api/events.api.js', () => ({
+  eventsApi: { create: vi.fn(), update: vi.fn(), remove: vi.fn(), move: vi.fn() },
+}));
+vi.mock('../../api/ideas.api.js', () => ({
+  ideasApi: { create: vi.fn(), remove: vi.fn(), list: vi.fn(), getSuggestions: vi.fn() },
+}));
+vi.mock('../../api/trash.api.js', () => ({ trashApi: { restore: vi.fn() } }));
+
+const inDays = (n) => addDays(startOfToday(), n);
+const event = (id, title, days, type = 'date') => ({ id, spaceId: 's1', title, type, date: toIsoDate(inDays(days)) });
+const labels = (list) => list.map(({ label }) => label);
+const press = (answer, label) =>
+  [...(answer.buttons ?? []), ...(answer.ideas ?? [])].find((b) => b.label === label).run();
+
+function journalWith(overrides) {
+  return {
+    spaceId: 's1',
+    isPrivate: false,
+    coupleSpace: { id: 's1' },
+    isSharedItem: () => false,
+    relationshipStart: null,
+    events: [],
+    memories: [],
+    showHebrew: false,
+    openDialog: vi.fn(),
+    refreshData: vi.fn(),
+    showDay: vi.fn(),
+    goTo: vi.fn(),
+    ...overrides,
+  };
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  eventsApi.create.mockImplementation(async (spaceId, fields) => ({ id: 'new', spaceId, ...fields }));
+  eventsApi.update.mockImplementation(async (spaceId, id, fields) => ({ id, spaceId, title: 'סרט', ...fields }));
+  ideasApi.create.mockImplementation(async (spaceId, fields) => ({ id: 'i1', spaceId, ...fields }));
+  ideasApi.list.mockResolvedValue([{ text: 'שלנו' }]);
+  ideasApi.getSuggestions.mockResolvedValue({ dates: ['פיקניק', 'מוזיאון'], gifts: ['ספר'], wishes: ['תודה'] });
+});
+
+test('an event is set at once, and can be undone and brought back', async () => {
+  const journal = journalWith();
+  const answer = await createAnswers(journal)({ action: 'add', title: 'סרט', date: inDays(1), type: 'date' });
+  expect(eventsApi.create).toHaveBeenCalledWith('s1', {
+    type: 'date',
+    title: 'סרט',
+    date: toIsoDate(inDays(1)),
+    yearly: false,
+    calendar: 'gregorian',
+  });
+  expect(answer.text).toBe('נקבע למחר.');
+  expect(answer.events[0]).toMatchObject({ id: 'new', daysLeft: 1 });
+  expect(journal.showDay).toHaveBeenCalledWith(inDays(1));
+
+  const undone = await press(answer, 'ביטול');
+  expect(eventsApi.remove).toHaveBeenCalledWith('s1', 'new');
+  expect((await press(undone, 'להחזיר')).text).toBe('האירוע חזר ליומן.');
+  expect(trashApi.restore).toHaveBeenCalledWith('events', expect.objectContaining({ id: 'new' }));
+});
+
+test('what is missing is asked for, and what is written next answers it', async () => {
+  const answer = createAnswers(journalWith());
+  const when = await answer({ action: 'add', title: 'סרט', date: null, type: 'date' });
+  expect(when.text).toBe('מתי לקבוע את "סרט"?');
+  expect(labels(when.buttons)).toEqual(['מחר', 'ביום שישי', 'בעוד שבוע']);
+  expect(when.next('משהו אחר', { action: 'upcoming' })).toBeNull();
+  expect((await when.next('מחר', null)).text).toBe('נקבע למחר.');
+
+  const what = await answer({ action: 'add', title: '', date: inDays(1), type: 'other' });
+  expect(what.text).toBe('מה קובעים למחר?');
+  await what.next('יום הולדת לסבתא', null);
+  expect(eventsApi.create).toHaveBeenLastCalledWith('s1', expect.objectContaining({ type: 'birthday', yearly: true }));
+});
+
+test('what may not be a request waits for a yes', async () => {
+  const command = { action: 'add', title: 'סרט', date: inDays(1), type: 'date', unsure: true };
+  const answer = await createAnswers(journalWith())(command);
+  expect(answer.text).toBe('לקבוע "סרט" למחר?');
+  expect(eventsApi.create).not.toHaveBeenCalled();
+  expect((await press(answer, 'כן')).text).toBe('נקבע למחר.');
+});
+
+test('from my journal, an event can be shared with the couple', async () => {
+  const journal = journalWith({ isPrivate: true, coupleSpace: { id: 'ours' } });
+  const answer = await createAnswers(journal)({ action: 'add', title: 'סרט', date: inDays(1), type: 'date' });
+  await press(answer, 'לשתף ביומן הזוגי');
+  expect(eventsApi.move).toHaveBeenCalledWith('s1', 'new', 'ours');
+});
+
+test('deleting always asks, and says which event was meant', async () => {
+  const events = [event('a', 'סרט', 2), event('b', 'סרט', 5), event('c', 'פיקניק', 3)];
+  const answer = createAnswers(journalWith({ events }));
+  const which = await answer({ action: 'delete', title: 'סרט', date: null });
+  expect(which.text).toBe('לאיזה מהם הכוונה?');
+  expect(which.buttons).toHaveLength(2);
+
+  const sure = await answer({ action: 'delete', title: 'פיקניק', date: null });
+  expect(sure.events[0].id).toBe('c');
+  expect(eventsApi.remove).not.toHaveBeenCalled();
+  expect((await press(sure, 'כן, לבטל')).text).toBe('בוטל, ועבר לסל המחזור.');
+  expect(eventsApi.remove).toHaveBeenCalledWith('s1', 'c');
+
+  expect((await answer({ action: 'delete', title: 'צניחה', date: null })).text).toBe(
+    'לא מצאתי אירוע כזה. זה מה שקבוע:',
+  );
+});
+
+test('an event moves to another day, and back', async () => {
+  const answer = createAnswers(journalWith({ events: [event('a', 'סרט', 2)] }));
+  const moved = await answer({ action: 'move', title: 'סרט', date: null, to: inDays(1) });
+  expect(moved.text).toBe('עבר למחר.');
+  expect(eventsApi.update).toHaveBeenLastCalledWith('s1', 'a', { date: toIsoDate(inDays(1)) });
+  expect((await press(moved, 'ביטול')).text).toBe('האירוע חזר לתאריך הקודם.');
+  expect(eventsApi.update).toHaveBeenLastCalledWith('s1', 'a', { date: toIsoDate(inDays(2)) });
+  expect((await answer({ action: 'move', title: 'סרט', date: null, to: null })).text).toBe(
+    'לאיזה יום להעביר את "סרט"?',
+  );
+});
+
+test('the calendar: what is planned, what is next, and what was looked for', async () => {
+  const journal = journalWith({ events: [event('a', 'סרט', 1), event('b', 'טיול', -9, 'trip')] });
+  const answer = createAnswers(journal);
+  expect(await answer({ action: 'show', from: inDays(1), to: inDays(1) })).toMatchObject({
+    text: 'מחר: אירוע אחד.',
+    events: [{ id: 'a' }],
+  });
+  const free = await answer({ action: 'show', from: inDays(0), to: inDays(0) });
+  expect(free.text).toBe('היום: עוד לא קבוע כלום.');
+  expect(labels(free.buttons)).toEqual(['לקבוע משהו', 'רעיון לדייט']);
+  expect((await answer({ action: 'upcoming' })).events.map((e) => e.id)).toEqual(['a']);
+  expect((await answer({ action: 'find', title: 'סרט' })).text).toBe('סרט: מחר.');
+  expect(await answer({ action: 'find', title: 'טיול' })).toMatchObject({
+    text: 'זה מה שמצאתי:',
+    events: [{ id: 'b' }],
+  });
+  expect((await answer({ action: 'find', title: 'צניחה' })).text).toBe('לא מצאתי ביומן "צניחה".');
+});
+
+test('ideas are offered, and the one chosen gets a day', async () => {
+  const answer = createAnswers(journalWith({ events: [event('a', 'סרט', 1)] }));
+  const offered = await answer({ action: 'suggest', category: 'dates', date: inDays(1) });
+  expect(offered.text).toBe('מחר כבר קבוע: סרט. הנה כמה רעיונות. אפשר לבחור אחד, ונקבע מתי.');
+  expect(labels(offered.ideas).sort()).toEqual(['מוזיאון', 'פיקניק', 'שלנו']);
+  expect((await press(offered, 'פיקניק')).events[0].title).toBe('פיקניק');
+
+  const saved = await answer({ action: 'idea', title: 'צניחה', category: 'dates' });
+  expect(saved.text).toBe('נשמר ברעיונות: "צניחה".');
+  expect((await press(saved, 'לקבוע תאריך')).text).toBe('מתי לקבוע את "צניחה"?');
+  expect((await press(saved, 'ביטול')).text).toBe('בוטל.');
+  expect(ideasApi.remove).toHaveBeenCalledWith('s1', 'i1');
+});
+
+test('the rest of what the chat does', async () => {
+  const journal = journalWith({ relationshipStart: toIsoDate(inDays(-10)) });
+  const answer = createAnswers(journal);
+  expect((await answer({ action: 'together' })).text).toBe('אתם ביחד כבר 10 ימים.');
+  expect(await answer({ action: 'open', page: 'places' })).toBeNull();
+  expect(journal.goTo).toHaveBeenCalledWith('/places');
+  await answer({ action: 'remember', title: 'פיקניק', date: null, text: 'היה פיקניק' });
+  expect(journal.openDialog).toHaveBeenCalledWith('memory', {
+    title: 'פיקניק',
+    date: toIsoDate(startOfToday()),
+    text: 'היה פיקניק',
+  });
+  expect((await answer({ action: 'help' })).examples.length).toBeGreaterThan(2);
+});

@@ -1,0 +1,73 @@
+import { plainText } from './dateWords.js';
+
+/**
+ * The words the chat knows (see understand.js), as pieces of regular expressions. A new word usually needs only a place
+ * here, and a sentence in understand.test.js.
+ */
+
+/** A word by itself: between spaces or punctuation. */
+export const word = (source) => new RegExp(`(^|[\\s,])(?:${source})(?=[\\s,.?!:]|$)`);
+export const any = (text, source) => word(source).test(text);
+
+/** The ways to ask for something, from the letters of the verb: "תוסיף", "תוסיפי", "להוסיף", "שתוסיפו", "הוסף". */
+const light = (root) => `ש?(?:[תנ]|ל)?${root}[יו]?`; // תקבע, לקבוע, קבע
+const heavy = (root) => `ש?(?:[תנ]|לה|ה)${root}[יו]?`; // תוסיף, להוסיף, הוסף
+export const VERBS = {
+  add: [
+    ...['וסי?[פף]', 'כני?ס', 'זכי?ר'].map(heavy),
+    ...['קבו?ע', 'רשו?[מם]', 'שי[מם]'].map(light),
+    'ש?[תנל]זמ[ןנ][יו]?|(?:אסור|לא) לשכוח',
+  ].join('|'),
+  save: light('שמו?ר'),
+  remove: [...['מחו?ק', 'בטל'].map(light), ...['ורי?ד', 'סי?ר'].map(heavy)].join('|'),
+  move: [...['עבי?ר', 'זי?ז', 'קדי?[מם]'].map(heavy), 'ש?[תנל]?דח(?:ה|י|ו|ות)|נדחתה'].join('|'),
+  change: 'ש?[תנל]שנ(?:ה|י|ו|ות)',
+};
+
+/** Said before or after what is asked, and not a part of it. */
+export const COURTESY =
+  'היי|הי|שלום|אהלן|בבקשה|אפשר|תוכל|תוכלי|תוכלו|אתה יכול|את יכולה|בואו?|בואי|בא לי|בא לנו|אני רוצה|אנחנו רוצים|רוצה|רוצים|נא|צריך|צריכה|צריכים|כדאי|ליומן|ביומן|ללוח|ללוח השנה|בלוח|בלוח השנה';
+/** Words that only tie the request to its subject, dropped at its beginning. */
+export const TIES = 'לנו|לי|את|ש|שיש|שיהיה|שתהיה|יש|יהיה|תהיה|עוד|גם|איזה|איזו|אירוע|של|שם|לזכור|על';
+
+export const QUESTION = 'מה|מתי|איזה|אילו|האם|כמה|איפה|מי';
+export const PAST =
+  'היינו|הייתי|עשינו|הלכנו|ראינו|אכלנו|נסענו|טיילנו|בילינו|חגגנו|טסנו|ישנו|שתינו|רקדנו|נפגשנו|ביקרנו|הכרנו|צחקנו|בישלנו|קנינו|היה|הייתה|היתה';
+export const SOMEDAY = 'פעם|מתישהו|אולי|יום אחד|היה נחמד|יהיה נחמד|חייבים לנסות|הלוואי';
+
+/** The first that fits says the type of an event. */
+const TYPE_WORDS = [
+  ['birthday', '[הבלו]?(?:יום ה?הולדת|יומולדת|יומהולדת|ימי הולדת)'],
+  ['anniversary', '[הבלו]?(?:יום ה?נישואי[םן]|יום ה?שנה|חתונת ה?\\S+|השנה שלנו)'],
+  ['met', '[הבלו]?יום ה?היכרות'],
+  [
+    'trip',
+    '[הבלו]?(?:טיסה|טסים|טסות|נוסעים|נוסעות|חופשה|חופשת|טיול|נופש|צימר|מלון|חו"ל|קמפינג|קרוז|אילת|סופ"?ש|סוף שבוע)',
+  ],
+  [
+    'date',
+    '[הבלו]?(?:דייט|מסעדה|מסעדת|סרט|סרטים|קולנוע|הופעה|הצגה|תיאטרון|קונצרט|ערב זוגי|ערב רומנטי|פיקניק|סדנה|סדנת|ספא|בר|בית קפה|קפה|זוגי|זוגית|רומנטי|רומנטית)',
+  ],
+];
+
+const CATEGORY_WORDS = [
+  ['gifts', '[הבלו]?(?:מתנה|מתנות)|לקנות לו|לקנות לה'],
+  ['wishes', '[הבלו]?(?:ברכה|ברכות|איחול|איחולים)|מה לכתוב'],
+  ['dates', '[הבלו]?(?:דייט|דייטים|בילוי|לעשות|לצאת|ערב|הערב|רומנטי)'],
+];
+
+const PAGE_WORDS = [
+  ['import', 'לייבא תמונות|ייבוא תמונות|להעלות תמונות'],
+  ['places', '[הבלו]?(?:מפה|גלובוס|מקומות|דרכון)'],
+  ['memories', '[הבלו]?(?:חוויות|תמונות|זיכרונות|אלבום)'],
+  ['ideas', '[הבלו]?רעיונות'],
+  ['events', '[הבלו]?(?:אירועים|כל האירועים)'],
+  ['settings', '[הבלו]?הגדרות'],
+];
+export const OPEN = 'פתח|תפתח|תפתחי|פתחי|תראה|תראי|הראה|להראות|לראות|לפתוח|קח|קחי|איפה';
+
+const matchIn = (table, text) => table.find(([, source]) => any(text, source))?.[0] ?? null;
+
+export const categoryOf = (text) => matchIn(CATEGORY_WORDS, text) ?? 'dates';
+export const pageOf = (text) => matchIn(PAGE_WORDS, text);
+export const typeOf = (text) => matchIn(TYPE_WORDS, plainText(text));

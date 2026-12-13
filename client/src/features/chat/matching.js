@@ -1,4 +1,5 @@
-import { toIsoDate } from '../../utils/dates.js';
+import { parseIsoDate, pastEvents, toIsoDate, upcomingEvents } from '../../utils/dates.js';
+import { onDay } from './answerParts.js';
 import { plainText } from './dateWords.js';
 
 const SMALL_WORDS = new Set(['של', 'את', 'עם', 'לנו', 'שלנו', 'לי', 'שלי', 'האירוע', 'אירוע', 'על', 'אל', 'אצל']);
@@ -38,4 +39,12 @@ export function bestMatches(items, { title, date }, dateOf) {
     .map((item) => ({ item, score: likeness(said, `${item.title} ${item.place ?? ''}`, item.type) }));
   const best = Math.max(...scored.map(({ score }) => score), 0);
   return best <= 0.5 ? [] : scored.filter(({ score }) => score === best).map(({ item }) => item);
+}
+
+/** The events a command is about: of those still ahead, or else of those that passed. */
+export function matchingEvents(events, command) {
+  const ahead = bestMatches(upcomingEvents(events), command, (event) => event.next);
+  if (ahead.length) return ahead;
+  const past = pastEvents(events).map((event) => onDay(event, parseIsoDate(event.date)));
+  return bestMatches(past, command, (event) => event.next);
 }

@@ -1,4 +1,18 @@
 import { findDates, findRange, plainText } from './dateWords.js';
+import {
+  COURTESY,
+  OPEN,
+  PAST,
+  QUESTION,
+  SOMEDAY,
+  TIES,
+  VERBS,
+  any,
+  categoryOf,
+  pageOf,
+  typeOf,
+  word,
+} from './vocabulary.js';
 
 /**
  * Turns a request in everyday Hebrew into a command, with rules only: it is immediate, works on the device and sends
@@ -10,71 +24,6 @@ import { findDates, findRange, plainText } from './dateWords.js';
  * { action: 'move', title, date, type, to } · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
  * `date` and `to` are null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
  */
-
-/** A word by itself: between spaces or punctuation. */
-const word = (source) => new RegExp(`(^|[\\s,])(?:${source})(?=[\\s,.?!:]|$)`);
-const any = (text, source) => word(source).test(text);
-
-/** The ways to ask for something, from the letters of the verb: "תוסיף", "תוסיפי", "להוסיף", "שתוסיפו", "הוסף". */
-const light = (root) => `ש?(?:[תנ]|ל)?${root}[יו]?`; // תקבע, לקבוע, קבע
-const heavy = (root) => `ש?(?:[תנ]|לה|ה)${root}[יו]?`; // תוסיף, להוסיף, הוסף
-const VERBS = {
-  add: [
-    ...['וסי?[פף]', 'כני?ס', 'זכי?ר'].map(heavy),
-    ...['קבו?ע', 'רשו?[מם]', 'שי[מם]'].map(light),
-    'ש?[תנל]זמ[ןנ][יו]?|(?:אסור|לא) לשכוח',
-  ].join('|'),
-  save: light('שמו?ר'),
-  remove: [...['מחו?ק', 'בטל'].map(light), ...['ורי?ד', 'סי?ר'].map(heavy)].join('|'),
-  move: [...['עבי?ר', 'זי?ז', 'קדי?[מם]'].map(heavy), 'ש?[תנל]?דח(?:ה|י|ו|ות)|נדחתה'].join('|'),
-  change: 'ש?[תנל]שנ(?:ה|י|ו|ות)',
-};
-
-/** Said before or after what is asked, and not a part of it. */
-const COURTESY =
-  'היי|הי|שלום|אהלן|בבקשה|אפשר|תוכל|תוכלי|תוכלו|אתה יכול|את יכולה|בואו?|בואי|בא לי|בא לנו|אני רוצה|אנחנו רוצים|רוצה|רוצים|נא|צריך|צריכה|צריכים|כדאי|ליומן|ביומן|ללוח|ללוח השנה|בלוח|בלוח השנה';
-/** Words that only tie the request to its subject, dropped at its beginning. */
-const TIES = 'לנו|לי|את|ש|שיש|שיהיה|שתהיה|יש|יהיה|תהיה|עוד|גם|איזה|איזו|אירוע|של|שם|לזכור|על';
-
-const QUESTION = 'מה|מתי|איזה|אילו|האם|כמה|איפה|מי';
-const PAST =
-  'היינו|הייתי|עשינו|הלכנו|ראינו|אכלנו|נסענו|טיילנו|בילינו|חגגנו|טסנו|ישנו|שתינו|רקדנו|נפגשנו|ביקרנו|הכרנו|צחקנו|בישלנו|קנינו|היה|הייתה|היתה';
-const SOMEDAY = 'פעם|מתישהו|אולי|יום אחד|היה נחמד|יהיה נחמד|חייבים לנסות|הלוואי';
-
-/** The first that fits says the type of an event. */
-const TYPE_WORDS = [
-  ['birthday', '[הבלו]?(?:יום ה?הולדת|יומולדת|יומהולדת|ימי הולדת)'],
-  ['anniversary', '[הבלו]?(?:יום ה?נישואי[םן]|יום ה?שנה|חתונת ה?\\S+|השנה שלנו)'],
-  ['met', '[הבלו]?יום ה?היכרות'],
-  [
-    'trip',
-    '[הבלו]?(?:טיסה|טסים|טסות|נוסעים|נוסעות|חופשה|חופשת|טיול|נופש|צימר|מלון|חו"ל|קמפינג|קרוז|אילת|סופ"?ש|סוף שבוע)',
-  ],
-  [
-    'date',
-    '[הבלו]?(?:דייט|מסעדה|מסעדת|סרט|סרטים|קולנוע|הופעה|הצגה|תיאטרון|קונצרט|ערב זוגי|ערב רומנטי|פיקניק|סדנה|סדנת|ספא|בר|בית קפה|קפה|זוגי|זוגית|רומנטי|רומנטית)',
-  ],
-];
-
-const CATEGORY_WORDS = [
-  ['gifts', '[הבלו]?(?:מתנה|מתנות)|לקנות לו|לקנות לה'],
-  ['wishes', '[הבלו]?(?:ברכה|ברכות|איחול|איחולים)|מה לכתוב'],
-  ['dates', '[הבלו]?(?:דייט|דייטים|בילוי|לעשות|לצאת|ערב|הערב|רומנטי)'],
-];
-
-const PAGE_WORDS = [
-  ['import', 'לייבא תמונות|ייבוא תמונות|להעלות תמונות'],
-  ['places', '[הבלו]?(?:מפה|גלובוס|מקומות|דרכון)'],
-  ['memories', '[הבלו]?(?:חוויות|תמונות|זיכרונות|אלבום)'],
-  ['ideas', '[הבלו]?רעיונות'],
-  ['events', '[הבלו]?(?:אירועים|כל האירועים)'],
-  ['settings', '[הבלו]?הגדרות'],
-];
-const OPEN = 'פתח|תפתח|תפתחי|פתחי|תראה|תראי|הראה|להראות|לראות|לפתוח|קח|קחי|איפה';
-
-const matchIn = (table, text) => table.find(([, source]) => any(text, source))?.[0] ?? null;
-
-export const typeOf = (text) => matchIn(TYPE_WORDS, plainText(text));
 
 const without = (text, source) => text.replace(word(source), '$1').replace(/\s+/g, ' ').trim();
 const EDGES = /^[\s,.:;!?-]+|[\s,.:;!?-]+$/g;
@@ -94,108 +43,164 @@ function subjectOf(text, { cut = [], drop = [] }) {
 }
 
 const isQuestion = (text) => /\?/.test(text) || any(text.split(' ').slice(0, 3).join(' '), `ו?(?:${QUESTION})`);
+const wordCount = (text) => text.split(' ').length;
+
+/**
+ * The rules, in the order they are asked. Each reads what was said (`readRequest`) and returns a command, undefined when
+ * it isn't what the rule knows, or null when it's clear that nothing was asked for, and then no other rule is.
+ */
+const RULES = [
+  help,
+  together,
+  remove,
+  move,
+  writtenIdea,
+  askForIdea,
+  askAboutCalendar,
+  openPage,
+  otherQuestion,
+  remember,
+  saveIdea,
+  justTalking,
+  add,
+];
 
 /** `today` is a Date at midnight. Returns a command, or null when the rules don't know. */
 export function understand(input, today) {
+  const said = readRequest(input, today);
+  for (const rule of RULES) {
+    const command = rule(said);
+    if (command !== undefined) return command;
+  }
+  return null;
+}
+
+function readRequest(input, today) {
   const text = plainText(input);
   const dates = findDates(text, { today });
-  const [first] = dates;
-  const type = typeOf(text);
-  return commandOf();
+  return {
+    input,
+    today,
+    text,
+    dates,
+    first: dates[0],
+    type: typeOf(text),
+    question: isQuestion(text),
+    asked: any(text, VERBS.add),
+  };
+}
 
-  function commandOf() {
-    if (/^(?:היי|הי|שלום|אהלן|בוקר טוב|ערב טוב)[ !.]*$/.test(text)) return { action: 'help' };
-    if (any(text, 'עזרה|מה אתה יודע|מה את יודעת|מה אפשר לבקש|איך זה עובד')) return { action: 'help' };
-    if (/כמה (?:זמן|ימים|שנים) (?:אנחנו|כבר|אנו)(?: \S+)* ?(?:ביחד|יחד|זוג)/.test(text)) return { action: 'together' };
+function help({ text }) {
+  const greeting = /^(?:היי|הי|שלום|אהלן|בוקר טוב|ערב טוב)[ !.]*$/.test(text);
+  if (greeting || any(text, 'עזרה|מה אתה יודע|מה את יודעת|מה אפשר לבקש|איך זה עובד')) return { action: 'help' };
+}
 
-    if (any(text, VERBS.remove)) {
-      const title = subjectOf(text, { cut: dates, drop: [VERBS.remove] });
-      return { action: 'delete', title, date: first?.date ?? null, type };
-    }
-    if (any(text, VERBS.move) || (any(text, VERBS.change) && first)) {
-      // "של מחר ליום ראשון": the date it goes to is the last one
-      const to = dates.at(-1)?.date ?? null;
-      const from = dates.length > 1 ? first.date : null;
-      return {
-        action: 'move',
-        title: subjectOf(text, { cut: dates, drop: [VERBS.move, VERBS.change] }),
-        date: from,
-        type,
-        to,
-      };
-    }
+function together({ text }) {
+  if (/כמה (?:זמן|ימים|שנים) (?:אנחנו|כבר|אנו)(?: \S+)* ?(?:ביחד|יחד|זוג)/.test(text)) return { action: 'together' };
+}
 
-    const idea = /^(?:(?:\S+ )?(?:\S+ )?)?(?:רעיון|רעיונות)(?: ל(?:דייט|מתנה|ברכה))? ?(?::|-) ?(.+)$/.exec(text);
-    if (idea) return { action: 'idea', title: idea[1], category: matchIn(CATEGORY_WORDS, text) ?? 'dates' };
+function remove({ text, dates, first, type }) {
+  if (!any(text, VERBS.remove)) return;
+  const title = subjectOf(text, { cut: dates, drop: [VERBS.remove] });
+  return { action: 'delete', title, date: first?.date ?? null, type };
+}
 
-    const suggestion = askForIdea();
-    if (suggestion) return suggestion;
-    const question = isQuestion(text) && askAboutCalendar();
-    if (question) return question;
-    const page = any(text, OPEN) && matchIn(PAGE_WORDS, text);
-    if (page && text.split(' ').length <= 6) return { action: 'open', page };
+function move({ text, dates, first, type }) {
+  if (!any(text, VERBS.move) && !(any(text, VERBS.change) && first)) return;
+  // "של מחר ליום ראשון": the date it goes to is the last one
+  const to = dates.at(-1)?.date ?? null;
+  const date = dates.length > 1 ? first.date : null;
+  const title = subjectOf(text, { cut: dates, drop: [VERBS.move, VERBS.change] });
+  return { action: 'move', title, date, type, to };
+}
 
-    const asked = any(text, VERBS.add);
-    const proposal = type && first; // "נלך למסעדה בשבת?"
-    if (isQuestion(text) && !asked && !proposal) return null;
-    if (!asked && any(text, PAST)) return remember();
-    if (any(text, VERBS.save) || (any(text, SOMEDAY) && !first)) {
-      const title = subjectOf(text, { cut: dates, drop: [VERBS.save, VERBS.add, '(?:ה|כ)?רעיון', SOMEDAY, SOMEDAY] });
-      if (title && !first) return { action: 'idea', title, category: matchIn(CATEGORY_WORDS, text) ?? 'dates' };
-    }
-    if (!asked && any(text, 'לא')) return null; // "בסוף לא נלך לסרט מחר"
-    if (!asked && !type && first?.date.getTime() === today.getTime()) return null; // "חם היום"
-    if (asked || first || (type && text.split(' ').length <= 5)) {
-      const title = subjectOf(text, { cut: first ? [first] : [], drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
-      if (asked && !title && !first) return null;
-      return {
-        action: 'add',
-        title,
-        date: first?.date ?? null,
-        type: type ?? 'other',
-        hebrew: Boolean(first?.hebrew),
-        unsure: !asked && (!type || isQuestion(text)),
-      };
-    }
-    return null;
-  }
+/** "רעיון: צניחה חופשית". */
+function writtenIdea({ text }) {
+  const idea = /^(?:(?:\S+ )?(?:\S+ )?)?(?:רעיון|רעיונות)(?: ל(?:דייט|מתנה|ברכה))? ?(?::|-) ?(.+)$/.exec(text);
+  if (idea) return { action: 'idea', title: idea[1], category: categoryOf(text) };
+}
 
-  function askForIdea() {
-    const wants =
-      /^(?:רעיון|רעיונות)[ ?!.]*$/.test(text) ||
-      any(
-        text,
-        '(?:תן|תני|תנו|תביא|תביאי|תציע|תציעי|הצע|יש|צריך|צריכה|צריכים|רוצה|רוצים|מחפש|מחפשת|מחפשים)(?: לי| לנו| לך)?(?: איזה)? (?:רעיון|רעיונות|השראה)',
-      ) ||
-      any(
-        text,
-        '(?:רעיון|רעיונות) ל\\S+|מה (?:נעשה|עושים|לעשות|בא לך לעשות|לקנות|לכתוב)|משעמם|משעמם לנו|לאן (?:נלך|נצא|הולכים)|תפתיע|תפתיעי|הגרל|תגריל|תגרילי',
-      );
-    if (!wants || any(text, VERBS.save)) return null;
-    return { action: 'suggest', category: matchIn(CATEGORY_WORDS, text) ?? 'dates', date: first?.date ?? null };
-  }
-
-  function askAboutCalendar() {
-    if (any(text, 'מתי|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)')) {
-      const ties = 'מתי|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
-      const title = subjectOf(text, { cut: dates, drop: [...Array(5).fill(ties), PAST] });
-      return title ? { action: 'find', title } : null;
-    }
-    const plans = any(
+function askForIdea({ text, first }) {
+  const wants =
+    /^(?:רעיון|רעיונות)[ ?!.]*$/.test(text) ||
+    any(
       text,
-      'יש|קורה|מתוכנן|מתוכננת|מתוכננים|קבוע|קבענו|תכננו|התוכניות|תוכניות|הולך|פנוי|פנויים|עושים|מחכה|האירוע הבא|הדבר הבא',
+      '(?:תן|תני|תנו|תביא|תביאי|תציע|תציעי|הצע|יש|צריך|צריכה|צריכים|רוצה|רוצים|מחפש|מחפשת|מחפשים)(?: לי| לנו| לך)?(?: איזה)? (?:רעיון|רעיונות|השראה)',
+    ) ||
+    any(
+      text,
+      '(?:רעיון|רעיונות) ל\\S+|מה (?:נעשה|עושים|לעשות|בא לך לעשות|לקנות|לכתוב)|משעמם|משעמם לנו|לאן (?:נלך|נצא|הולכים)|תפתיע|תפתיעי|הגרל|תגריל|תגרילי',
     );
-    if (!plans) return null;
-    const range = findRange(text, today);
-    if (range) return { action: 'show', from: range.from, to: range.to };
-    if (first) return { action: 'show', from: first.date, to: first.date };
-    return any(text, 'יש לנו|יש לי|יש|מתוכנן|בקרוב|הקרוב|הבא|תוכניות|התוכניות|קבענו') ? { action: 'upcoming' } : null;
-  }
+  if (!wants || any(text, VERBS.save)) return;
+  return { action: 'suggest', category: categoryOf(text), date: first?.date ?? null };
+}
 
-  /** Something that already happened: the words themselves are the beginning of the memory. */
-  function remember() {
-    const [day] = findDates(text, { today, past: true });
-    const title = subjectOf(text, { cut: day ? [day] : [], drop: ['ו?היה \\S+(?: \\S+)?$', PAST] });
-    return { action: 'remember', title, date: day?.date ?? null, text: input.trim() };
-  }
+function askAboutCalendar(said) {
+  if (!said.question) return;
+  if (any(said.text, 'מתי|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)'))
+    return askWhen(said);
+  return askWhatIsPlanned(said);
+}
+
+function askWhen({ text, dates }) {
+  const ties = 'מתי|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
+  const title = subjectOf(text, { cut: dates, drop: [...Array(5).fill(ties), PAST] });
+  if (title) return { action: 'find', title };
+}
+
+function askWhatIsPlanned({ text, first, today }) {
+  const plans = any(
+    text,
+    'יש|קורה|מתוכנן|מתוכננת|מתוכננים|קבוע|קבענו|תכננו|התוכניות|תוכניות|הולך|פנוי|פנויים|עושים|מחכה|האירוע הבא|הדבר הבא',
+  );
+  if (!plans) return;
+  const range = findRange(text, today);
+  if (range) return { action: 'show', from: range.from, to: range.to };
+  if (first) return { action: 'show', from: first.date, to: first.date };
+  if (any(text, 'יש לנו|יש לי|יש|מתוכנן|בקרוב|הקרוב|הבא|תוכניות|התוכניות|קבענו')) return { action: 'upcoming' };
+}
+
+function openPage({ text }) {
+  const page = any(text, OPEN) && pageOf(text);
+  if (page && wordCount(text) <= 6) return { action: 'open', page };
+}
+
+/** Any other question, unless it proposes something: "נלך למסעדה בשבת?" */
+function otherQuestion({ question, asked, type, first }) {
+  if (question && !asked && !(type && first)) return null;
+}
+
+/** Something that already happened: the words themselves are the beginning of the memory. */
+function remember({ input, text, today, asked }) {
+  if (asked || !any(text, PAST)) return;
+  const [day] = findDates(text, { today, past: true });
+  const title = subjectOf(text, { cut: day ? [day] : [], drop: ['ו?היה \\S+(?: \\S+)?$', PAST] });
+  return { action: 'remember', title, date: day?.date ?? null, text: input.trim() };
+}
+
+/** "תשמור ...", or something for "someday". */
+function saveIdea({ text, dates, first }) {
+  if (first || !any(text, `${VERBS.save}|${SOMEDAY}`)) return;
+  const title = subjectOf(text, { cut: dates, drop: [VERBS.save, VERBS.add, '(?:ה|כ)?רעיון', SOMEDAY, SOMEDAY] });
+  if (title) return { action: 'idea', title, category: categoryOf(text) };
+}
+
+/** "בסוף לא נלך לסרט מחר", "חם היום". */
+function justTalking({ text, today, asked, type, first }) {
+  if (asked) return;
+  if (any(text, 'לא') || (!type && first?.date.getTime() === today.getTime())) return null;
+}
+
+function add({ text, question, asked, type, first }) {
+  if (!asked && !first && !(type && wordCount(text) <= 5)) return;
+  const title = subjectOf(text, { cut: first ? [first] : [], drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
+  if (asked && !title && !first) return;
+  return {
+    action: 'add',
+    title,
+    date: first?.date ?? null,
+    type: type ?? 'other',
+    hebrew: Boolean(first?.hebrew),
+    unsure: !asked && (!type || question),
+  };
 }
