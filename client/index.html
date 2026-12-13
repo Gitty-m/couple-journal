@@ -6,9 +6,20 @@
     <meta name="theme-color" content="#f6f2ee" />
     <meta name="description" content="יומן זוגי — מרכז ניהול הזוגיות שלכם" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- On a phone's home screen: Android reads the manifest, iOS the icon and the title -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="יומן זוגי" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <title>יומן זוגי</title>
+    <!-- Here and not in global.css, so it shows even if nothing else loads -->
+    <style>
+      .old-browser { display: none; margin: 0; padding: 14px 18px; background: #fff1d6; color: #2b1e26; font: 16px/1.6 sans-serif; text-align: center; }
+      @supports not (container-type: inline-size) { .old-browser { display: block; } }
+    </style>
   </head>
   <body>
+    <p class="old-browser">הדפדפן הזה ישן מדי בשביל יומן זוגי. עדכנו אותו או פתחו בדפדפן אחר.</p>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>

@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `PWA-001` · Installable app: manifest, icons, iOS meta |
-| **Why first** | First step of the fast track that the couple will see: the journal on the phone's home screen, like an app. |
+| **Next task** | `FND-001` · Keep the last good data when a refresh fails |
+| **Why first** | One dropped request empties the screen today. On a phone, on the move, that happens all the time. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Opens from an icon, full screen, with the journal's own name and color |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § PWA-001](OPUS_EXECUTION_PLAN.md#pwa-001) |
-| **Then** | `FND-001`, and on by the fast track below |
+| **Expected impact** | What was loaded stays on screen, with a slim "no connection" bar |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-001](OPUS_EXECUTION_PLAN.md#fnd-001) |
+| **Then** | `PERF-001`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -139,7 +139,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | LOOP-010 | A small note for the partner (hypothesis) | Product | Low | BACKLOG | — |
 | PRINT-001 | Printable book (hypothesis) | Product | Low | BACKLOG | ACC-005 |
 | AI-001 | "עזרו לי לנסח" (hypothesis) | Product | Low | BACKLOG | DEC-006, SEC-005 |
-| PWA-001 | Installable app: manifest, icons, iOS meta | Frontend | High | READY | — |
+| PWA-001 | Installable app: manifest, icons, iOS meta | Frontend | High | IN_REVIEW | — |
 | PWA-002 | Share photos into the app from the gallery | Frontend | Medium | BACKLOG | PWA-001, MEM-001 |
 | PWA-003 | Service worker and push notifications | Frontend | Low | BACKLOG | PWA-001, LOOP-005 |
 | ARCH-001 | TanStack Query for server state | Architecture | Medium | BACKLOG | QA-002, FND-001 |
@@ -466,7 +466,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** The site can be added to a phone's home screen with a proper name, icon and theme color.
 - **Spec:** [§ PWA-001](OPUS_EXECUTION_PLAN.md#pwa-001) · **Affected:** `client/index.html`, new `client/public/manifest.webmanifest`, new icons
 - **Acceptance (summary):** Chromium reports the manifest as installable-ready; iOS meta tags and a 180px icon exist.
-- **Verification:** e2e reads the manifest; manual install on one phone. · **Notes:** No service worker in this task. · **Evidence:** — · **Blockers:** —
+- **Verification:** e2e reads the manifest; manual install on one phone. · **Notes:** No service worker in this task. · **Evidence:** 3 tests, Chrome reports it installable; [reports/PWA-001.md](reports/PWA-001.md) · **Blockers:** A manual install on an Android phone and an iPhone, which needs an HTTPS address (`DEC-004`).
 
 #### PWA-002 · Share photos into the app from the gallery
 - **Objective:** On Android, "share to יומן זוגי" opens the memory form with the photos attached. · **Spec:** not written.
