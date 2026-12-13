@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { eventsApi } from '../api/events.api.js';
 import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
@@ -19,6 +19,7 @@ const REMINDER_DAYS = 7;
  * moments at the top, and our calendar as a wide block below it. The community has screens of its own.
  */
 export default function HomePage() {
+  const navigate = useNavigate();
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, coupleSpace, isPrivate, relationshipStart } = useSpace();
   const { data: events } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], {
@@ -56,7 +57,7 @@ export default function HomePage() {
         </button>
       </div>
 
-      <PhotoMap memories={memories} onOpen={(memory) => openDialog('memory', memory)} />
+      <PhotoMap memories={memories} onOpen={(memory) => navigate(`/memories/${memory.id}`)} />
 
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}

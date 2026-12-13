@@ -1,11 +1,12 @@
+import { Link } from 'react-router-dom';
 import { MEMORY_VISIBILITY } from '../../constants/visibility.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import PhotoThumbs from '../photos/PhotoThumbs.jsx';
 
-/** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it; a photo shows large. */
-export default function MemoryCard({ memory, onClick }) {
+/** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it to read; a photo shows large. */
+export default function MemoryCard({ memory }) {
   const label = useSpace().itemLabel(memory);
   const visibility = MEMORY_VISIBILITY[memory.visibility ?? 'private'];
   const shared = memory.visibility && memory.visibility !== 'private';
@@ -13,7 +14,7 @@ export default function MemoryCard({ memory, onClick }) {
   return (
     <article className="card memory">
       <PhotoThumbs photos={memory.photos} layout="mosaic" max={3} zoomable caption={memory.title} />
-      <button type="button" className="memory-open" onClick={onClick}>
+      <Link to={`/memories/${memory.id}`} state={{ fromList: true }} className="memory-open">
         <span className="date">
           <span>{formatDate(memory.date)}</span>
           {memory.place && (
@@ -29,7 +30,7 @@ export default function MemoryCard({ memory, onClick }) {
           {memory.mood && <span className="mood">{memory.mood}</span>}
         </span>
         {memory.text && <span className="text">{memory.text}</span>}
-      </button>
+      </Link>
       <span className={`memory-social${shared ? ' shared' : ''}`}>
         <span className="vis" title={visibility.label}>
           <Icon name={visibility.icon} size={14} />

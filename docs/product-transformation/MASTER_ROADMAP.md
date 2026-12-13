@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `MEM-002` · Memory reading view |
-| **Why first** | Opening a memory shows a form today. It is the first thing a couple would expect to simply look at. |
+| **Next task** | `SEC-002` · see its row below |
+| **Why first** | Photos uploaded by hand (`MEM-001`) need the server to check the files and drop the location first. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Cards and map pins open a page with the photos and the story, and lead on to the next memory |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § MEM-002](OPUS_EXECUTION_PLAN.md#mem-002) |
-| **Then** | `SEC-002`, and on by the fast track below |
+| **Expected impact** | Only real photos are kept, and none of them gives away a place inside the file |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-002](OPUS_EXECUTION_PLAN.md#sec-002) |
+| **Then** | `MEM-001`, and on by the fast track below |
 
 ## Owner decisions
 
@@ -112,7 +112,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | COM-001 | Report content and remove it | Security | High | BACKLOG | DEC-001 |
 | COM-002 | Community feature flags | Architecture | Medium | BACKLOG | DEC-001 |
 | MEM-001 | Photos in the memory form | Frontend | High | READY | SEC-002, QA-002 |
-| MEM-002 | Memory reading view | UX | High | READY | QA-002 |
+| MEM-002 | Memory reading view | UX | High | DONE | QA-002 |
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
 | MEM-004 | A place for memories without located photos | Product | Medium | BACKLOG | MEM-001 |
 | MEM-005 | Two voices: each partner's words and a heart | Product | High | BACKLOG | MEM-002 |
@@ -334,7 +334,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** A page at `/memories/:id` for reliving a memory; editing becomes a secondary action.
 - **Spec:** [§ MEM-002](OPUS_EXECUTION_PLAN.md#mem-002) · **Affected:** new `MemoryViewPage.jsx`, `AppRouter.jsx`, `MemoriesPage.jsx`, `MemoryCard.jsx`, `PhotoMap.jsx`, `HomePage.jsx`, `memory.routes.js`, `memory.service.js`
 - **Acceptance (summary):** Cards and map pins open the reading view; previous and next work; the edit dialog opens from it.
-- **Verification:** API test for the new endpoint; e2e open, navigate, edit. · **Notes:** Gap U2. Every rediscovery feature links here. · **Evidence:** — · **Blockers:** —
+- **Verification:** API test for the new endpoint; e2e open, navigate, edit. · **Notes:** Gap U2. Every rediscovery feature links here. · **Evidence:** API and browser tests; [reports/MEM-002.md](reports/MEM-002.md) · **Blockers:** —
 
 #### MEM-003 · Timeline: grouping, search, pagination
 - **Objective:** Year and month headers, text search, filters and cursor pagination on the memories page. · **Spec:** outline in [UX_UI_TRANSFORMATION.md § 3](UX_UI_TRANSFORMATION.md).
@@ -554,6 +554,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
+| 2026-12-13 | `MEM-002` done. Scrolling is remembered in the whole app. | Every page opened at the height the last one was left at. |
 | 2026-12-13 | `QA-002` done. It also found, and `005c688` fixed, an empty page in Safari over plain http. | First runs outside Chromium. |
 | 2026-12-13 | Added `FND-006` (done). | The first browser tests found a server error when two people save at the same moment. |
 | 2026-12-13 | Added `SEC-007` (done) and `SEC-008` (backlog). | `npm audit` lists 7 vulnerable packages. 3 are fixed without a breaking change; tar, zod, and sequelize with its uuid need major versions. |

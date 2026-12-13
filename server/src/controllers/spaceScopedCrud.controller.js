@@ -5,6 +5,10 @@ export function createSpaceScopedCrudController(service) {
       res.json(await service.list(req.space, req.user.id));
     },
 
+    async get(req, res) {
+      res.json(await service.get(req.space, req.user.id, req.params.id));
+    },
+
     async create(req, res) {
       res.status(201).json(await service.create(req.space, req.user.id, req.body));
     },

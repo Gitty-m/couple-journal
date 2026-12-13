@@ -1,4 +1,5 @@
 import { Route, Routes } from 'react-router-dom';
+import { useScrollPosition } from '../hooks/useScrollPosition.js';
 import { GuestOnly, RequireAuth, SignedInOrPublic } from './guards.jsx';
 import AppLayout from '../components/layout/AppLayout.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
@@ -7,6 +8,7 @@ import WelcomePage from '../pages/WelcomePage.jsx';
 import HomePage from '../pages/HomePage.jsx';
 import EventsPage from '../pages/EventsPage.jsx';
 import MemoriesPage from '../pages/MemoriesPage.jsx';
+import MemoryViewPage from '../pages/MemoryViewPage.jsx';
 import PhotoImportPage from '../pages/PhotoImportPage.jsx';
 import IdeasPage from '../pages/IdeasPage.jsx';
 import MorePage from '../pages/MorePage.jsx';
@@ -22,6 +24,8 @@ import PrivacyPage from '../pages/PrivacyPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 
 export default function AppRouter() {
+  useScrollPosition();
+
   return (
     <Routes>
       <Route element={<GuestOnly />}>
@@ -42,6 +46,7 @@ export default function AppRouter() {
           <Route path="/events" element={<EventsPage />} />
           <Route path="/memories" element={<MemoriesPage />} />
           <Route path="/memories/import" element={<PhotoImportPage />} />
+          <Route path="/memories/:id" element={<MemoryViewPage />} />
           <Route path="/ideas" element={<IdeasPage />} />
           <Route path="/more" element={<MorePage />} />
           <Route path="/couple" element={<CouplePage />} />

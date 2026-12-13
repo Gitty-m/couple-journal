@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
 import { MOODS } from '../../constants/ideas.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
@@ -16,6 +16,8 @@ import VisibilityPicker from '../social/VisibilityPicker.jsx';
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 
 export default function MemoryForm({ memory = {}, onDone }) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
   const [shareWithCouple, setShareWithCouple] = useState(false);
@@ -40,6 +42,8 @@ export default function MemoryForm({ memory = {}, onDone }) {
   });
   const remove = useSubmit(async () => {
     await memoriesApi.remove(memory.spaceId, memory.id);
+    // Deleted from its own page: there's nothing left to show there.
+    if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
     onDone('החוויה נמחקה');
   });
 

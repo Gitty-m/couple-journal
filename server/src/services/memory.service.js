@@ -5,10 +5,16 @@ import { engagementService } from './engagement.service.js';
 import { photoService } from './photo.service.js';
 import { tagService } from './tag.service.js';
 
+// Newest first. Imported memories can share a date and a moment of creation, so the id settles it.
+const ORDER = [
+  ['date', 'DESC'],
+  ['createdAt', 'DESC'],
+  ['id', 'DESC'],
+];
+
 const crud = createSpaceScopedCrudService(Memory, {
   order: [
-    ['date', 'DESC'],
-    ['createdAt', 'DESC'],
+    ...ORDER,
     [{ model: Photo, as: 'photos' }, 'takenAt', 'ASC'],
   ],
   include: [
@@ -22,6 +28,16 @@ const crud = createSpaceScopedCrudService(Memory, {
   notFoundMessage: 'החוויה לא נמצאה',
 });
 
+/** The memories as JSON, with how many likes and comments each has. */
+async function withCounts(memories) {
+  const { likes, comments } = await engagementService.countsFor(memories.map((m) => m.id), null);
+  return memories.map((m) => ({
+    ...m.toJSON(),
+    likeCount: likes.get(m.id) ?? 0,
+    commentCount: comments.get(m.id) ?? 0,
+  }));
+}
+
 /**
  * Memories carry their photos: deleting a memory deletes its photos, and sharing it moves them along.
  * The journal also shows how shared memories are doing (likes and comments).
@@ -30,14 +46,15 @@ export const memoryService = {
   ...crud,
 
   async list(space, userId, where) {
-    const memories = await crud.list(space, userId, where);
-    const ids = memories.map((m) => m.id);
-    const { likes, comments } = await engagementService.countsFor(ids, null);
-    return memories.map((m) => ({
-      ...m.toJSON(),
-      likeCount: likes.get(m.id) ?? 0,
-      commentCount: comments.get(m.id) ?? 0,
-    }));
+    return withCounts(await crud.list(space, userId, where));
+  },
+
+  /** One memory, and the ones before and after it in the journal's list (null at its ends). */
+  async get(space, userId, id) {
+    const [memory] = await withCounts([await crud.get(space, userId, id)]);
+    const rows = await Memory.findAll({ where: await crud.shownIn(space, userId), attributes: ['id'], order: ORDER, raw: true });
+    const index = rows.findIndex((row) => row.id === id);
+    return { ...memory, previousId: rows[index - 1]?.id ?? null, nextId: rows[index + 1]?.id ?? null };
   },
 
   async remove(space, id) {

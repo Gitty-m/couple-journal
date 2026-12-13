@@ -129,6 +129,57 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
   });
 });
 
+describe('reading one memory', () => {
+  const read = (user, spaceId, id) => client.api(user.cookie, 'GET', `/spaces/${spaceId}/memories/${id}`);
+
+  test('leads to its neighbors, in the order of the list and only of this journal', async () => {
+    const [c, d] = [await client.register('reader-c'), await client.register('reader-d')];
+    const ours = await client.pair(c, d);
+    // Two on the same day: the one written last comes first, as in the list.
+    await client.createMemory(c, c.spaceId, { title: 'שלי, ישנה', date: '2024-01-01' });
+    await client.createMemory(c, ours.id, { title: 'שלנו', date: '2024-03-01' });
+    await client.createMemory(c, c.spaceId, { title: 'שלי, באותו יום', date: '2024-03-01' });
+    await client.createMemory(d, ours.id, { title: 'שלנו, חדשה', date: '2024-05-01' });
+
+    for (const [user, spaceId, count] of [[c, c.spaceId, 4], [c, ours.id, 2], [d, d.spaceId, 2]]) {
+      const list = await client.ok(user.cookie, 'GET', `/spaces/${spaceId}/memories`);
+      expect(list).toHaveLength(count);
+      for (const [i, listed] of list.entries()) {
+        const { status, data } = await read(user, spaceId, listed.id);
+        expect(status).toBe(200);
+        expect(data).toEqual({ ...listed, previousId: list[i - 1]?.id ?? null, nextId: list[i + 1]?.id ?? null });
+      }
+    }
+  });
+
+  test('memories imported at the same moment keep one order, whichever way they are asked for', async () => {
+    const user = await client.register('reader-e');
+    const photoIds = [];
+    for (let i = 0; i < 4; i++) photoIds.push((await client.uploadPhoto(user, user.spaceId)).id);
+    const moments = photoIds.map((id, i) => ({ title: `רגע ${i}`, date: '2025-05-01', photoIds: [id] }));
+    await client.ok(user.cookie, 'POST', `/spaces/${user.spaceId}/photo-import`, { moments });
+
+    const list = await client.ok(user.cookie, 'GET', `/spaces/${user.spaceId}/memories`);
+    const walked = [];
+    for (let id = list[0].id; id; id = (await read(user, user.spaceId, id)).data.nextId) walked.push(id);
+    expect(walked).toEqual(list.map((m) => m.id));
+  });
+
+  test("is for the journal's members, and only where the journal lists it", async () => {
+    const personal = await client.createMemory(a, a.spaceId);
+    const shared = await client.createMemory(a, couple.id);
+    expect((await read(b, b.spaceId, shared.id)).status).toBe(200);
+    expect((await read(a, couple.id, personal.id)).status).toBe(404);
+    for (const [user, spaceId, id] of [
+      [b, a.spaceId, personal.id], [b, b.spaceId, personal.id], [b, couple.id, personal.id],
+      [stranger, stranger.spaceId, shared.id], [stranger, couple.id, shared.id], [a, a.spaceId, 'not-an-id'],
+    ]) {
+      expect((await read(user, spaceId, id)).status).toBe(404);
+    }
+    expect((await client.api(null, 'GET', `/spaces/${couple.id}/memories/${shared.id}`)).status).toBe(401);
+  });
+});
+
 test('ideas are listed by category', async () => {
   await client.ok(a.cookie, 'POST', `/spaces/${a.spaceId}/ideas`, { category: 'dates', text: 'סרט' });
   await client.ok(a.cookie, 'POST', `/spaces/${a.spaceId}/ideas`, { category: 'gifts', text: 'ספר' });

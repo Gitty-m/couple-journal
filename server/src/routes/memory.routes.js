@@ -14,6 +14,7 @@ const router = Router({ mergeParams: true });
 router.param('id', uuidParam);
 
 router.get('/', memoryController.list);
+router.get('/:id', memoryController.get);
 router.post('/', validateBody(createMemorySchema), memoryController.create);
 router.patch('/:id', validateBody(updateMemorySchema), memoryController.update);
 router.delete('/:id', memoryController.remove);

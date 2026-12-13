@@ -18,13 +18,25 @@ export function createSpaceScopedCrudService(Model, { order = [['createdAt', 'DE
     return row;
   }
 
+  /** Which rows the journal of `space` shows its member `userId`. */
+  async function shownIn(space, userId) {
+    const couple = space.type === 'personal' && (await spaceService.findActiveCouple(userId));
+    return { spaceId: { [Op.in]: couple ? [space.id, couple.id] : [space.id] } };
+  }
+
   return {
     find: findInSpace,
+    shownIn,
 
     async list(space, userId, where = {}) {
-      const couple = space.type === 'personal' && (await spaceService.findActiveCouple(userId));
-      const spaceIds = couple ? [space.id, couple.id] : [space.id];
-      return Model.findAll({ where: { ...where, spaceId: { [Op.in]: spaceIds } }, order, include });
+      return Model.findAll({ where: { ...where, ...(await shownIn(space, userId)) }, order, include });
+    },
+
+    /** One row, if this journal lists it. For reading only: changes go through the space the row lives in. */
+    async get(space, userId, id) {
+      const row = await Model.findOne({ where: { id, ...(await shownIn(space, userId)) }, order, include });
+      if (!row) throw AppError.notFound(notFoundMessage);
+      return row;
     },
 
     create(space, userId, data) {

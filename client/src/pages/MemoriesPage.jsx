@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
@@ -10,11 +10,17 @@ import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import Icon from '../components/common/Icon.jsx';
 
 export default function MemoriesPage() {
+  const navigate = useNavigate();
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, isPrivate } = useSpace();
   const { data: memories, error } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
     version: dataVersion,
   });
+
+  const surprise = () => {
+    const { id } = memories[Math.floor(Math.random() * memories.length)];
+    navigate(`/memories/${id}`, { state: { fromList: true } });
+  };
 
   return (
     <>
@@ -31,10 +37,18 @@ export default function MemoriesPage() {
       </Link>
       <ErrorMessage error={error} />
 
+      {memories?.length > 1 && (
+        <div className="memories-tools">
+          <button type="button" className="btn small ghost" onClick={surprise}>
+            <Icon name="shuffle" size={16} />
+            הפתיעו אותי
+          </button>
+        </div>
+      )}
       {memories?.length > 0 && (
         <div className="timeline">
           {memories.map((m) => (
-            <MemoryCard key={m.id} memory={m} onClick={() => openDialog('memory', m)} />
+            <MemoryCard key={m.id} memory={m} />
           ))}
         </div>
       )}

@@ -1,14 +1,7 @@
 import { useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
+import { forLightbox } from './forLightbox.js';
 import PhotoLightbox from './PhotoLightbox.jsx';
-
-const forLightbox = (photo) => ({
-  id: photo.id,
-  src: photosApi.fileUrl(photo, 'full'),
-  preview: photosApi.fileUrl(photo, 'thumb'),
-  width: photo.width,
-  height: photo.height,
-});
 
 /**
  * Photo previews: a row (`layout="row"`), or a collage with the first photo large (`layout="mosaic"`).

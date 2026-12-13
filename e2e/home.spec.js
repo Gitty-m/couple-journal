@@ -18,5 +18,6 @@ test('our space: the title, then the map, then the calendar, and a pin opens its
   await expect(page.locator('.calendar-block').getByText('דייט').first()).toBeVisible();
 
   await map.getByRole('button', { name: /^טיול בצפון/ }).click();
-  await expect(page.getByRole('dialog', { name: 'עריכת חוויה' }).getByLabel('מה עשיתם?')).toHaveValue('טיול בצפון');
+  await expect(page).toHaveURL(/\/memories\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'טיול בצפון' })).toBeVisible();
 });
