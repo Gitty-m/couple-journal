@@ -10,7 +10,8 @@
   "scripts": {
     "dev": "concurrently -k -n server,client -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
-    "start": "npm start -w server"
+    "start": "npm start -w server",
+    "test": "npm test -w server && npm test -w client"
   },
   "devDependencies": {
     "concurrently": "^10.0.6"

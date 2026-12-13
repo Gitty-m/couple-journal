@@ -64,6 +64,14 @@ npm run dev
 
 > **Windows PowerShell:** אם מופיעה השגיאה `running scripts is disabled on this system`, הריצו `npm.cmd run dev` במקום `npm run dev`.
 
+### בדיקות
+
+```bash
+npm test
+```
+
+מריץ את בדיקות ה־API של השרת ואת בדיקות היחידה של הלקוח (Vitest). הבדיקות רצות על מסד נתונים זמני, בלי רשת, ולא נוגעות ביומן האמיתי או ב־`server/.env`.
+
 ### פתיחה בפלאפון באותה רשת
 
 ```bash

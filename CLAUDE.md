@@ -9,6 +9,7 @@ The owner wants every change to keep a professional, consistent, layered structu
 - `npm run dev` — server (:4000, `node --watch`) + client (:5173, Vite proxies `/api` to :4000)
 - `npm run build` — builds the client into `client/dist`
 - `npm start` — production server (serves `client/dist` when `NODE_ENV=production`)
+- `npm test` — server API tests, then client unit tests (Vitest). `npm run test:watch -w server` (or `-w client`) reruns on change
 - `npm run db:migrate -w server` / `npm run db:rollback -w server` — apply pending migrations / revert the last one
 
 ## Server (`server/src`) — request flow
@@ -52,9 +53,15 @@ The owner wants every change to keep a professional, consistent, layered structu
   - Photos have a `purpose`: `memory`, `story` (`storyId`) or `avatar`. Only staged memory photos expire.
 - **AI** (`aiDescriber.service.js`): optional. It is active only when `ANTHROPIC_API_KEY` is set (`AI_MODEL` picks the model). Each moment sends up to 3 thumbnails to Claude with a JSON-schema output (title, text, mood). On any failure or refusal it returns null, and the import falls back to a place-based title. The import must keep working without AI.
 
+### Tests
+
+- **Server** (`server/test/*.test.js`, one file per area): API tests over HTTP against the real app. `startApp()` (`test/helpers/app.js`) boots it on an empty database in a temporary folder, with map tiles, geocoding, AI and Google off, and never reads `server/.env`. It sets the environment before importing `src`, so test files never import from `src` at the top; models are at `app.models`. `createClient()` (`test/helpers/client.js`) has `register`, `pair`, `createMemoryWithPhoto` and the rest. Keep each file under 30 sign-ups, logins and joins together (`authLimiter`). Don't mock the database.
+- **Client** (`client/src/**/*.test.js`, next to the file they test): unit tests for pure functions, in Israel's time zone.
+- Every change in behavior comes with a test. Anything about who sees what goes in `visibility.test.js`.
+
 ### Adding a resource (server)
 
-Add a migration, a model (and its association in `models/index.js`), a validator, a service, a controller and a routes file, then mount the routes in `routes/index.js` (or under `/:spaceId` in `routes/space.routes.js` if it is couple/personal content).
+Add a migration, a model (and its association in `models/index.js`), a validator, a service, a controller, a routes file and API tests, then mount the routes in `routes/index.js` (or under `/:spaceId` in `routes/space.routes.js` if it is couple/personal content).
 
 ## Client (`client/src`)
 
