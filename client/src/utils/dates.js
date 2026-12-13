@@ -38,29 +38,21 @@ export function timeAgo(value) {
   return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export function daysUntil(date) {
-  return Math.round((date - startOfToday()) / DAY_MS);
-}
+/** Whole days from one local day to another (rounded, since a day can have 23 or 25 hours). */
+export const daysBetween = (from, to) => Math.round((to - from) / DAY_MS);
+
+export const daysUntil = (date) => daysBetween(startOfToday(), date);
 
 /** Time elapsed since a date, as total days plus a years/months/days breakdown. */
 export function timeSince(startIso) {
   const start = parseIsoDate(startIso);
   const today = startOfToday();
 
-  let years = today.getFullYear() - start.getFullYear();
-  let months = today.getMonth() - start.getMonth();
-  let days = today.getDate() - start.getDate();
+  let months = (today.getFullYear() - start.getFullYear()) * 12 + today.getMonth() - start.getMonth();
+  if (addMonths(start, months) > today) months -= 1;
+  const days = daysBetween(addMonths(start, months), today);
 
-  if (days < 0) {
-    months -= 1;
-    days += new Date(today.getFullYear(), today.getMonth(), 0).getDate();
-  }
-  if (months < 0) {
-    years -= 1;
-    months += 12;
-  }
-
-  return { years, months, days, totalDays: Math.round((today - start) / DAY_MS) };
+  return { years: Math.floor(months / 12), months: months % 12, days, totalDays: daysBetween(start, today) };
 }
 
 /** The next date an event happens on; yearly events roll over to next year. */
@@ -69,8 +61,8 @@ export function nextOccurrence(event) {
   if (!event.yearly) return base;
 
   const today = startOfToday();
-  const thisYear = new Date(today.getFullYear(), base.getMonth(), base.getDate());
-  return thisYear >= today ? thisYear : new Date(today.getFullYear() + 1, base.getMonth(), base.getDate());
+  const thisYear = dateInYear(base, today.getFullYear());
+  return thisYear >= today ? thisYear : dateInYear(base, today.getFullYear() + 1);
 }
 
 /** Events still ahead, soonest first, each with `next` (Date) and `daysLeft`. */

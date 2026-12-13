@@ -65,6 +65,13 @@ describe('timeSince', () => {
     expect(timeSince('2024-12-13')).toEqual({ years: 2, months: 0, days: 0, totalDays: 730 });
     expect(timeSince('2025-12-14')).toEqual({ years: 0, months: 11, days: 29, totalDays: 364 });
   });
+
+  test('from the end of a month, a shorter month is whole on its last day', () => {
+    setNow(2026, 1, 28, 9, 0);
+    expect(timeSince('2026-01-31')).toEqual({ years: 0, months: 1, days: 0, totalDays: 28 });
+    setNow(2026, 2, 1, 9, 0);
+    expect(timeSince('2026-01-31')).toEqual({ years: 0, months: 1, days: 1, totalDays: 29 });
+  });
 });
 
 describe('upcoming and past events', () => {
@@ -77,6 +84,13 @@ describe('upcoming and past events', () => {
   test('a yearly event comes back this year, or next year once it has passed', () => {
     expect(toIsoDate(nextOccurrence(birthday))).toBe('2026-12-20');
     expect(toIsoDate(nextOccurrence(anniversary))).toBe('2027-06-01');
+  });
+
+  test('29 February comes on the day the calendar shows it', () => {
+    const leap = { date: '2024-02-29', yearly: true };
+    expect(toIsoDate(nextOccurrence(leap))).toBe('2027-02-28');
+    setNow(2028, 1, 1, 9, 0);
+    expect(toIsoDate(nextOccurrence(leap))).toBe('2028-02-29');
   });
 
   test('upcoming: soonest first, today included, past one-time events left out', () => {
