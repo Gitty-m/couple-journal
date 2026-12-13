@@ -35,16 +35,16 @@ export default function ProfileHeader({ profile, onOpenStories, children }) {
       {profile.bio && <p className="profile-bio">{profile.bio}</p>}
       <dl className="profile-stats">
         <div>
-          <dd>{profile.stats.memories}</dd>
           <dt>חוויות</dt>
+          <dd>{profile.stats.memories}</dd>
         </div>
         <div>
-          <dd>{profile.stats.followers}</dd>
           <dt>עוקבים</dt>
+          <dd>{profile.stats.followers}</dd>
         </div>
         <div>
-          <dd>{profile.stats.following}</dd>
           <dt>במעקב</dt>
+          <dd>{profile.stats.following}</dd>
         </div>
       </dl>
       {children && <div className="profile-actions">{children}</div>}

@@ -44,15 +44,10 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
           <p>{withMentions(comment.text)}</p>
         </div>
         <div className="comment-actions">
-          <button
-            type="button"
-            className={liked ? 'liked' : undefined}
-            aria-pressed={liked}
-            aria-label={liked ? 'ביטול לייק לתגובה' : 'לייק לתגובה'}
-            onClick={onLike}
-          >
+          <button type="button" className={liked ? 'liked' : undefined} aria-pressed={liked} onClick={onLike}>
             <Icon name="heart" size={14} filled={liked} />
             {comment.likeCount > 0 && <span className="like-count">{comment.likeCount}</span>}
+            <span className="sr-only">לייק לתגובה</span>
           </button>
           {signedIn && (
             <button type="button" onClick={onReply}>

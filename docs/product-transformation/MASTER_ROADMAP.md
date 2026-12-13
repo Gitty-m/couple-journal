@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `A11Y-003` · Touch targets, accessible names, landmarks |
-| **Why first** | First `READY` task left in the execution order, and it was waiting for `UX-003`. |
+| **Next task** | `A11Y-002` · Contrast tokens |
+| **Why first** | First `READY` task left in the execution order, and the last one that empties the accessibility test's list of known problems. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Buttons that are easy to press on a phone, and screens a screen reader can read |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § A11Y-003](OPUS_EXECUTION_PLAN.md#a11y-003) |
-| **Then** | `A11Y-002`, `UX-001`, and on by the execution order |
+| **Expected impact** | Small and colored text that is easy to read |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § A11Y-002](OPUS_EXECUTION_PLAN.md#a11y-002) |
+| **Then** | `UX-001`, `FND-004`, and on by the execution order |
 
 ## Owner decisions
 
@@ -129,7 +129,8 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | UX-010 | Sharing from an edit form keeps what was typed | UX | Medium | BACKLOG | UX-003 |
 | A11Y-001 | Dialog focus management | Accessibility | — | CANCELLED | — |
 | A11Y-002 | Contrast tokens | Accessibility | High | READY | — |
-| A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | READY | UX-003 |
+| A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
+| A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
 | LOOP-001 | "היום לפני…" strip | Product | High | BACKLOG | MEM-002, DEC-002 |
 | LOOP-002 | Relationship milestones | Product | Medium | BACKLOG | UX-002 |
 | LOOP-003 | "איך היה?" after an event | Product | High | BACKLOG | MEM-001, DEC-002 |
@@ -420,7 +421,12 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** 44px targets on touch devices, accessible names that include visible text, keyboard access to photo rows, a skip link, and correct landmarks and headings.
 - **Spec:** [§ A11Y-003](OPUS_EXECUTION_PLAN.md#a11y-003) · **Affected:** `global.css`, `FeedMemoryCard.jsx`, `StoriesBar.jsx`, `PhotoCarousel.jsx`, `MonthView.jsx`, `PrivacyPage.jsx`, `AuthLayout.jsx`, `MemoryPage.jsx`, `IdeasPage.jsx`, `AppLayout.jsx`
 - **Acceptance (summary):** No interactive element under 44px on five phone screens; the listed axe rules pass.
-- **Verification:** Automated size check and axe in e2e. · **Notes:** Findings N5–N10. · **Evidence:** — · **Blockers:** —
+- **Verification:** Automated size check and axe in e2e. · **Notes:** Findings N5–N10. · **Evidence:** Every screen measured and checked in four browsers; [reports/A11Y-003.md](reports/A11Y-003.md) · **Blockers:** —
+
+#### A11Y-004 · The year view on phones: days smaller than a finger
+- **Objective:** In the calendar's year view on a phone each day is a button of about 21px. Make the month the target there, as the day is in the month view. · **Spec:** not written.
+- **Affected (expected):** `YearView.jsx`, `global.css` · **Acceptance (draft):** No target under 24px in the year view at 390px; a month opens with one tap.
+- **Verification (draft):** The size test in `e2e/a11y.spec.js`, with the year view among its screens. · **Notes:** Found in `A11Y-003`. · **Evidence:** — · **Blockers:** —
 
 ### Stage 4 · Reasons to return
 
@@ -566,6 +572,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | Added `A11Y-004` (backlog). | The year view wasn't in `A11Y-003`, and its days are too small to press on a phone. |
 | 2026-12-13 | Added `UX-010` (backlog). | `UX-003` protects unsaved text when a form is closed, but not when the item is shared from inside it. |
 | 2026-12-13 | `QA-004` done, without `eslint-plugin-react`. | It does not support ESLint 10, which no longer needs it. |
 | 2026-12-13 | `SEC-003` done. | Nothing limited what one account could store. |

@@ -48,7 +48,7 @@ export default function MemoryPage() {
 
   return (
     <div className="memory-page">
-      <FeedMemoryCard key={`${memory.id}-${memory.visibility}-${memory.tags.length}`} memory={memory}>
+      <FeedMemoryCard key={`${memory.id}-${memory.visibility}-${memory.tags.length}`} memory={memory} asPage>
         {memory.isMine && (
           <div className="owner-bar">
             <VisibilityPicker memory={memory} onChange={(visibility) => setMemory((m) => ({ ...m, visibility }))} />

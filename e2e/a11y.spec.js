@@ -2,6 +2,17 @@ import AxeBuilder from '@axe-core/playwright';
 import { day, expect, test } from './fixtures.js';
 
 const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+/** Good practice that the standard's tags leave out: names that match what's written, headings in order, landmarks. */
+const ALSO = [
+  'label-content-name-mismatch',
+  'landmark-one-main',
+  'page-has-heading-one',
+  'heading-order',
+  'region',
+  'scrollable-region-focusable',
+];
+/** What a finger needs, in pixels (`--hit` in global.css). */
+const HIT = 44;
 
 /**
  * Problems we already know, by axe rule: the findings (N…) in docs/product-transformation/COMPATIBILITY_QUALITY.md § 5.
@@ -9,8 +20,6 @@ const STANDARD = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
  */
 const KNOWN = {
   'color-contrast': 'N2, N3, N4',
-  'label-content-name-mismatch': 'N5',
-  'target-size': 'N7',
 };
 
 const SCREENS = [
@@ -18,22 +27,32 @@ const SCREENS = [
   ['memories', '/memories'],
   ['events', '/events'],
   ['feed', '/feed'],
+  ['ideas', '/ideas'],
+  ['privacy', '/privacy'],
+  ['profile', '/profile'],
   ['settings', '/settings'],
+  // These two need the memory's address, known only once it's made
+  ['a memory', '/memories/'],
+  ['a shared memory', '/m/'],
 ];
-const MEMORY = 'a memory'; // Its address is known only once it's made
 
 /** `known`: the rules that may still fail. */
 async function expectNoNewProblems(page, known = KNOWN) {
-  // Let entrance animations end: half-transparent text has no real contrast to measure.
+  // Let entrance animations end (or be cut short): half-transparent text has no real contrast to measure.
   await page.evaluate(() =>
-    Promise.all(
+    Promise.allSettled(
       document
         .getAnimations()
         .filter((a) => a.effect.getComputedTiming().iterations !== Infinity)
         .map((a) => a.finished),
     ),
   );
-  const { violations } = await new AxeBuilder({ page }).withTags(STANDARD).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .options({
+      runOnly: { type: 'tag', values: STANDARD },
+      rules: Object.fromEntries(ALSO.map((rule) => [rule, { enabled: true }])),
+    })
+    .analyze();
   const fresh = violations
     .filter(({ id }) => !(id in known))
     .map(({ id, nodes }) => `${id}: ${nodes.map((n) => n.target.join(' ')).join(' | ')}`);
@@ -46,25 +65,76 @@ test('accessibility: login', async ({ page }) => {
   await expectNoNewProblems(page);
 });
 
-for (const [name, path] of [...SCREENS, [MEMORY]]) {
+/** The couple's journal with something on every screen: two photos on the map, an event today, a story, a public profile. */
+async function fillJournal(client, { noa, spaceId }) {
+  const send = (method, path, body) => client.ok(noa.cookie, method, `/spaces/${spaceId}${path}`, body);
+  const photos = [];
+  for (const longitude of [35.5, 35.6])
+    photos.push(await client.uploadPhoto(noa, spaceId, { latitude: 32.8, longitude }));
+  const photoIds = photos.map((p) => p.id);
+  const memory = await client.createMemory(noa, spaceId, { title: 'טיול בצפון', photoIds });
+  await send('POST', '/events', { title: 'דייט', type: 'date', date: day(), yearly: false });
+  await send('PATCH', '/profile', { visibility: 'public' });
+  await send('PATCH', `/memories/${memory.id}/visibility`, { visibility: 'public' });
+  await send('POST', '/stories', { kind: 'text', text: 'ערב טוב', visibility: 'private' });
+  return memory;
+}
+
+/** Opens a screen and waits until all of it is there. */
+async function openScreen(page, path, memory) {
+  await page.goto(path.length > 1 && path.endsWith('/') ? path + memory.id : path);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForLoadState('networkidle');
+}
+
+for (const [name, path] of SCREENS) {
   test(`accessibility: ${name}`, async ({ page, couple, client }) => {
-    const memory = await client.createMemoryWithPhoto(couple.noa, couple.spaceId, {
-      title: 'טיול בצפון',
-      latitude: 32.8,
-      longitude: 35.5,
-    });
-    await client.ok(couple.noa.cookie, 'POST', `/spaces/${couple.spaceId}/events`, {
-      title: 'דייט',
-      type: 'date',
-      date: day(),
-      yearly: false,
-    });
-    await page.goto(name === MEMORY ? `/memories/${memory.id}` : path);
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-    await page.waitForLoadState('networkidle');
+    await openScreen(page, path, await fillJournal(client, couple));
     await expectNoNewProblems(page);
   });
 }
+
+test('on a phone, everything to press is as big as a finger', async ({ page, couple, client, onPhone }) => {
+  test.skip(!onPhone, 'computers have smaller buttons');
+  test.slow(); // Ten screens
+  const memory = await fillJournal(client, couple);
+  const small = [];
+  for (const [name, path] of SCREENS) {
+    await openScreen(page, path, memory);
+    const found = await page.evaluate((hit) => {
+      const inSentence = 'p, .leaflet-control-attribution';
+      return [...document.querySelectorAll('a, button')]
+        .filter((el) => el.checkVisibility() && !el.matches('.skip-link') && !el.closest(inSentence))
+        .map((el) => ({ el, box: el.getBoundingClientRect() }))
+        .filter(({ box }) => Math.round(box.width) < hit || Math.round(box.height) < hit)
+        .map(({ el, box }) => `${el.className || el.textContent}: ${Math.round(box.width)}x${Math.round(box.height)}`);
+    }, HIT);
+    small.push(...found.map((what) => `${name}: ${what}`));
+  }
+  expect(small).toEqual([]);
+});
+
+test('the keyboard can skip the navigation, and move through photos', async ({ page, couple, client, browserName }) => {
+  const memory = await fillJournal(client, couple);
+  await openScreen(page, '/m/', memory);
+  const skip = page.getByRole('link', { name: 'דילוג לתוכן' });
+  // Safari's Tab passes over links unless its settings say otherwise.
+  if (browserName === 'webkit') await skip.focus();
+  else await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('main')).toBeFocused();
+  await expect(page).toHaveURL(new RegExp(`/m/${memory.id}$`));
+
+  const photos = page.getByRole('group', { name: 'תמונות החוויה' });
+  const count = page.locator('.carousel-count');
+  await photos.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(count).toHaveText('2/2');
+  await page.keyboard.press('ArrowRight');
+  await expect(count).toHaveText('1/2');
+});
 
 test('accessibility: a form in a dialog, and a question above it', async ({ page, user }) => {
   expect(user.spaceId).toBeTruthy();

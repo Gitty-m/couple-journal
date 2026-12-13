@@ -20,7 +20,7 @@ export default function TopBar({ actions = false }) {
   const hello = names.filter(Boolean).join(' & ');
 
   return (
-    <header className="topbar">
+    <div className="topbar">
       <div className="brand">
         <Logo />
         <span>יומן זוגי</span>
@@ -34,6 +34,6 @@ export default function TopBar({ actions = false }) {
           </Link>
         )}
       </div>
-    </header>
+    </div>
   );
 }

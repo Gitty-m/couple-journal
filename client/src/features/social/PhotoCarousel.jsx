@@ -14,10 +14,27 @@ export default function PhotoCarousel({
   onOpen,
 }) {
   const { ref, index, onScroll, goTo } = useSlides(photos.length);
+  const many = photos.length > 1;
+
+  const onKeyDown = (e) => {
+    const step = { ArrowLeft: 1, ArrowRight: -1 }[e.key]; // RTL: left is "next"
+    if (!step || !many) return;
+    e.preventDefault();
+    goTo(index + step);
+  };
 
   return (
     <div className="carousel" onDoubleClick={onDoubleTap}>
-      <div className="carousel-track" ref={ref} onScroll={onScroll}>
+      <div
+        className="carousel-track"
+        ref={ref}
+        onScroll={onScroll}
+        onKeyDown={onKeyDown}
+        role="group"
+        aria-label="תמונות החוויה"
+        // Photos that open are buttons, which already bring the focus here
+        tabIndex={many && !onOpen ? 0 : undefined}
+      >
         {photos.map((photo, i) => {
           const img = <img key={photo.id} src={photoUrl(photo)} alt="" loading="lazy" draggable="false" />;
           return onOpen ? (
@@ -35,7 +52,7 @@ export default function PhotoCarousel({
           );
         })}
       </div>
-      {photos.length > 1 && (
+      {many && (
         <>
           <SlideArrows index={index} count={photos.length} goTo={goTo} />
           <span className="carousel-count">

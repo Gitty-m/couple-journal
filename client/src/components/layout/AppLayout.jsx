@@ -14,6 +14,7 @@ import OfflineBar from '../common/OfflineBar.jsx';
 import TopBar from './TopBar.jsx';
 import BottomNav from './BottomNav.jsx';
 import Sidebar from './Sidebar.jsx';
+import SkipLink, { skipTarget } from './SkipLink.jsx';
 import AddMenu from './AddMenu.jsx';
 import CommunityNav from './CommunityNav.jsx';
 import { areaOf } from './navigation.js';
@@ -103,16 +104,17 @@ export default function AppLayout() {
       <ConfirmProvider>
         {/* Phones: top bar + bottom nav, and the community's own links on its screens. Desktops: sidebar.
           CSS shows the right one for the screen. */}
+        <SkipLink />
         <div className="app">
           <Sidebar onAdd={() => openDialog('add')} />
           <div className="shell fade-in">
             <OfflineBar />
-            <div className="phone-only">
+            <header className="phone-only">
               <TopBar actions />
               <SpaceSwitch />
               {inCommunity && <CommunityNav />}
-            </div>
-            <main>
+            </header>
+            <main {...skipTarget}>
               <ErrorBoundary resetKey={pathname}>
                 <Outlet context={outletContext} />
               </ErrorBoundary>

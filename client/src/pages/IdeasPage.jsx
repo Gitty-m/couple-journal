@@ -111,7 +111,7 @@ export default function IdeasPage() {
             <span className="idea-pick-icon">
               <Icon name={category.icon} size={24} />
             </span>
-            <h3 aria-live="polite">{picked ?? 'צריכים השראה?'}</h3>
+            <h2 aria-live="polite">{picked ?? 'צריכים השראה?'}</h2>
             <button type="button" className="btn" onClick={shuffle}>
               <Icon name="shuffle" size={17} />
               הגרילו לי רעיון

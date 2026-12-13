@@ -111,21 +111,25 @@ export default function PrivacyPage() {
 
       <dl className="privacy-numbers">
         <div>
-          <dd>{summary.shared.length}</dd>
           <dt>חוויות משותפות</dt>
+          <dd>{summary.shared.length}</dd>
         </div>
         <div>
-          <dd>{summary.publicStories}</dd>
           <dt>סטוריז ציבוריים</dt>
+          <dd>{summary.publicStories}</dd>
         </div>
         <div>
-          <dd>{summary.followers.length}</dd>
           <dt>עוקבים</dt>
+          <dd>{summary.followers.length}</dd>
         </div>
-        <Link to="/notifications" className="privacy-number-link">
-          <dd>{summary.pendingTags}</dd>
+        <div className="privacy-number-link">
           <dt>תיוגים לאישור</dt>
-        </Link>
+          <dd>
+            <Link to="/notifications">
+              {summary.pendingTags} <span className="sr-only">תיוגים לאישור</span>
+            </Link>
+          </dd>
+        </div>
       </dl>
 
       <h2 className="section-title">מה משותף עכשיו</h2>

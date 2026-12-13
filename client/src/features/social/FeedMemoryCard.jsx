@@ -10,8 +10,11 @@ import PhotoCarousel from './PhotoCarousel.jsx';
 import ProfileName from './ProfileName.jsx';
 import ShareButton from './ShareButton.jsx';
 
-/** A memory as a post: who shared it, its photos, likes (double-tap too), comments and a share link. */
-export default function FeedMemoryCard({ memory, children }) {
+/**
+ * A memory as a post: who shared it, its photos, likes (double-tap too), comments and a share link.
+ * `asPage`: it's what the page is about, so its title is the page's heading and not a link to it.
+ */
+export default function FeedMemoryCard({ memory, asPage = false, children }) {
   const social = useSocial();
   const navigate = useNavigate();
   const location = useLocation();
@@ -19,6 +22,7 @@ export default function FeedMemoryCard({ memory, children }) {
   const [likes, setLikes] = useState(memory.likeCount);
   const [burst, setBurst] = useState(0);
   const visibility = MEMORY_VISIBILITY[memory.visibility];
+  const title = `${memory.mood ?? ''} ${memory.title}`.trim();
 
   const setLike = async (next) => {
     if (!social) {
@@ -72,9 +76,13 @@ export default function FeedMemoryCard({ memory, children }) {
       )}
 
       <div className="post-body">
-        <Link to={`/m/${memory.id}`} className="post-title">
-          {memory.mood} {memory.title}
-        </Link>
+        {asPage ? (
+          <h1 className="post-title">{title}</h1>
+        ) : (
+          <Link to={`/m/${memory.id}`} className="post-title">
+            {title}
+          </Link>
+        )}
         <span className="post-meta">
           {formatDate(memory.date)}
           {memory.place && ` · ${memory.place}`}
@@ -98,13 +106,12 @@ export default function FeedMemoryCard({ memory, children }) {
           type="button"
           className={`post-action${liked ? ' liked' : ''}`}
           aria-pressed={liked}
-          aria-label={liked ? 'ביטול לייק' : 'לייק'}
           onClick={() => setLike(!liked)}
         >
-          <Icon name="heart" size={21} filled={liked} /> {likes}
+          <Icon name="heart" size={21} filled={liked} /> {likes} <span className="sr-only">לייקים</span>
         </button>
-        <Link to={`/m/${memory.id}`} className="post-action" aria-label="תגובות">
-          <Icon name="message" size={20} /> {memory.commentCount}
+        <Link to={`/m/${memory.id}`} className="post-action">
+          <Icon name="message" size={20} /> {memory.commentCount} <span className="sr-only">תגובות</span>
         </Link>
       </footer>
       {children}

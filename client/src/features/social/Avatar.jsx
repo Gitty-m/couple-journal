@@ -35,7 +35,7 @@ export default function Avatar({ profile, size = 'sm', ring = 'none' }) {
         </span>
       )}
       {size === 'lg' && profile?.kind === 'couple' && (
-        <span className="avatar-badge" aria-label="פרופיל זוגי">
+        <span className="avatar-badge" role="img" aria-label="פרופיל זוגי">
           <Icon name="heart" size={15} filled />
         </span>
       )}

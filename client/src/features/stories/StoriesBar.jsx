@@ -25,38 +25,30 @@ export default function StoriesBar({ onAdd, version = 0 }) {
   return (
     <div className="stories-bar" aria-label="סטוריז">
       <div className="story-bubble">
-        <button
-          type="button"
-          className="story-bubble-btn"
-          onClick={() => (mine ? setOpenAt(0) : onAdd())}
-          aria-label={mine ? `צפייה ב${ownLabel}` : 'סטורי חדש'}
-        >
+        <button type="button" className="story-bubble-btn" onClick={() => (mine ? setOpenAt(0) : onAdd())}>
           <Avatar profile={social.profile} size="md" ring={mine ? 'own' : 'none'} />
           {!mine && (
             <span className="story-plus" aria-hidden="true">
               +
             </span>
           )}
+          <span className="story-label">{ownLabel}</span>
+          <span className="sr-only">{mine ? 'צפייה' : 'סטורי חדש'}</span>
         </button>
         {mine && (
           <button type="button" className="story-add-mini" onClick={onAdd} aria-label="סטורי חדש">
             +
           </button>
         )}
-        <span className="story-label">{ownLabel}</span>
       </div>
 
       {others.map((g) => (
         <div key={g.profile.id} className="story-bubble">
-          <button
-            type="button"
-            className="story-bubble-btn"
-            onClick={() => setOpenAt(ordered.indexOf(g))}
-            aria-label={`הסטורי של ${g.profile.displayName}${g.hasUnseen ? ' (חדש)' : ''}`}
-          >
+          <button type="button" className="story-bubble-btn" onClick={() => setOpenAt(ordered.indexOf(g))}>
             <Avatar profile={g.profile} size="md" ring={g.isMine ? 'own' : g.hasUnseen ? 'unseen' : 'seen'} />
+            <span className="story-label">{g.profile.displayName}</span>
+            <span className="sr-only">{g.hasUnseen ? 'סטורי חדש' : 'סטורי'}</span>
           </button>
-          <span className="story-label">{g.profile.displayName}</span>
         </div>
       ))}
 

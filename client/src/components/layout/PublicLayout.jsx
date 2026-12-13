@@ -4,6 +4,7 @@ import { ConfirmProvider } from '../../context/ConfirmContext.jsx';
 import ErrorBoundary from '../common/ErrorBoundary.jsx';
 import Logo from '../common/Logo.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
+import SkipLink, { skipTarget } from './SkipLink.jsx';
 
 /**
  * The frame of shared pages (a profile or a memory) opened signed out. Pages inside get the same outlet
@@ -23,6 +24,7 @@ export default function PublicLayout() {
 
   return (
     <div className="public-shell">
+      <SkipLink />
       <header className="public-bar">
         <Link to="/register" className="brand">
           <Logo />
@@ -37,7 +39,7 @@ export default function PublicLayout() {
           </Link>
         </div>
       </header>
-      <main className="shell public-main fade-in">
+      <main className="shell public-main fade-in" {...skipTarget}>
         <OfflineBar />
         <ErrorBoundary resetKey={location.pathname}>
           <ConfirmProvider>

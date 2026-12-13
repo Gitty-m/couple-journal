@@ -31,7 +31,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
           ))}
         </ul>
       </aside>
-      <div className="card">
+      <main className="card">
         <div className="head">
           <Logo size={56} />
           <h1>{title}</h1>
@@ -39,7 +39,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         </div>
         {children}
         {footer && <div className="switch">{footer}</div>}
-      </div>
+      </main>
     </div>
   );
 }

@@ -159,7 +159,7 @@ test('a story from the keyboard: space pauses, arrows move, and deleting asks ab
       visibility: 'private',
     });
   await page.goto('/feed');
-  const open = page.getByRole('button', { name: 'צפייה בהסטורי שלי' });
+  const open = page.getByRole('button', { name: 'הסטורי שלי צפייה' });
   await open.focus();
   await page.keyboard.press('Enter');
   const viewer = page.getByRole('dialog', { name: /^הסטורי של/ });
