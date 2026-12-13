@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { notificationsApi } from '../api/notifications.api.js';
 import { tagsApi } from '../api/tags.api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
@@ -12,6 +13,7 @@ import TagRequestCard from '../features/social/TagRequestCard.jsx';
 /** Tag requests waiting for approval, then everything that happened (marked read on opening). */
 export default function NotificationsPage() {
   const social = useSocial();
+  const { features } = useAuth();
   const showToast = useToast();
   const [requests, setRequests] = useState(null);
   const [page, setPage] = useState({ items: null, nextBefore: null });
@@ -20,7 +22,7 @@ export default function NotificationsPage() {
 
   useEffect(() => {
     let active = true;
-    Promise.all([tagsApi.requests(spaceId), notificationsApi.list(spaceId)]).then(
+    Promise.all([features.tags ? tagsApi.requests(spaceId) : [], notificationsApi.list(spaceId)]).then(
       ([tagRequests, notifications]) => {
         if (!active) return;
         setRequests(tagRequests);
@@ -35,7 +37,7 @@ export default function NotificationsPage() {
     return () => {
       active = false;
     };
-  }, [spaceId, setUnread]);
+  }, [spaceId, setUnread, features.tags]);
 
   const loadMore = async () => {
     const more = await notificationsApi.list(spaceId, page.nextBefore);
@@ -76,7 +78,8 @@ export default function NotificationsPage() {
       )}
       {page.items?.length === 0 && !requests?.length && (
         <EmptyState icon="bell" card>
-          אין התראות עדיין. כשמישהו יעקוב, יאהב, יגיב או יתייג — זה יופיע כאן.
+          אין התראות עדיין. כשמישהו {features.tags ? 'יעקוב, יאהב, יגיב או יתייג' : 'יעקוב, יאהב או יגיב'} — זה יופיע
+          כאן.
         </EmptyState>
       )}
       {page.nextBefore && (

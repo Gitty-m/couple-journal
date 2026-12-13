@@ -39,7 +39,11 @@ export const authService = {
   },
 
   getPublicConfig() {
-    return { googleClientId: config.google.clientId || null, aiAvailable: aiDescriber.isEnabled() };
+    return {
+      googleClientId: config.google.clientId || null,
+      aiAvailable: aiDescriber.isEnabled(),
+      features: config.features,
+    };
   },
 
   async register({ email, password }) {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { feedApi } from '../api/feed.api.js';
 import { socialApi } from '../api/social.api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
@@ -27,9 +28,10 @@ const TABS = [
  */
 export default function FeedPage() {
   const social = useSocial();
+  const { features } = useAuth();
   const { openDialog, dataVersion } = useAppLayout();
   const [params, setParams] = useSearchParams();
-  const tab = params.get('tab') === 'explore' ? 'explore' : 'following';
+  const tab = features.explore && params.get('tab') === 'explore' ? 'explore' : 'following';
   const showTab = (value) => setParams(value === 'explore' ? { tab: 'explore' } : {}, { replace: true });
   const [loadingMore, setLoadingMore] = useState(false);
 
@@ -42,7 +44,10 @@ export default function FeedPage() {
     merge: mergeFeed,
   });
 
-  const { data: directory } = useAsyncData(() => socialApi.directory(social.spaceId), [social.spaceId]);
+  const { data: directory } = useAsyncData(
+    () => (features.explore ? socialApi.directory(social.spaceId) : Promise.resolve(null)),
+    [social.spaceId, features.explore],
+  );
   const suggested = directory?.items.filter((p) => !p.isMine && !p.isFollowing).slice(0, 6) ?? [];
 
   const loadMore = async () => {
@@ -59,23 +64,25 @@ export default function FeedPage() {
   return (
     <div className="feed-layout">
       <div className="feed-main">
-        <PageHeader title="קהילה" action="סטורי" onAction={() => openDialog('story')} />
-        {me && <StoriesBar onAdd={() => openDialog('story')} version={dataVersion} />}
+        <PageHeader title="קהילה" action={features.stories && 'סטורי'} onAction={() => openDialog('story')} />
+        {features.stories && me && <StoriesBar onAdd={() => openDialog('story')} version={dataVersion} />}
 
-        <div className="tabs feed-tabs" role="tablist">
-          {TABS.map((t) => (
-            <button
-              key={t.value}
-              type="button"
-              role="tab"
-              aria-selected={tab === t.value}
-              className={tab === t.value ? 'on' : undefined}
-              onClick={() => showTab(t.value)}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        {features.explore && (
+          <div className="tabs feed-tabs" role="tablist">
+            {TABS.map((t) => (
+              <button
+                key={t.value}
+                type="button"
+                role="tab"
+                aria-selected={tab === t.value}
+                className={tab === t.value ? 'on' : undefined}
+                onClick={() => showTab(t.value)}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {me?.visibility === 'private' && (
           <p className="privacy-hint">
@@ -103,10 +110,14 @@ export default function FeedPage() {
           (tab === 'following' ? (
             <EmptyState icon="users" card>
               עוד אין כאן כלום. עקבו אחרי פרופילים, והחוויות שהם משתפים יופיעו כאן.
-              <br />
-              <button type="button" className="btn small empty-cta" onClick={() => showTab('explore')}>
-                לפרופילים שכדאי להכיר
-              </button>
+              {features.explore && (
+                <>
+                  <br />
+                  <button type="button" className="btn small empty-cta" onClick={() => showTab('explore')}>
+                    לפרופילים שכדאי להכיר
+                  </button>
+                </>
+              )}
             </EmptyState>
           ) : (
             <EmptyState icon="globe" card>

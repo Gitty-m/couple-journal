@@ -1,12 +1,14 @@
 import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import { spaceTitle } from '../components/layout/navigation.js';
+import { listed } from '../utils/text.js';
 
 /** Everything that isn't in the bottom bar, by area: the rest of our space, the community, and the account. */
-const sections = (isPrivate, isPaired) => [
+const sections = (isPrivate, isPaired, features) => [
   {
     title: spaceTitle(isPrivate),
     items: [
@@ -24,8 +26,19 @@ const sections = (isPrivate, isPaired) => [
     title: 'קהילה',
     tone: 'g-violet',
     items: [
-      { to: '/feed', icon: 'globe', title: 'קהילה', sub: 'הפיד, סטוריז ופרופילים שכדאי להכיר' },
-      { to: '/notifications', icon: 'bell', title: 'התראות', sub: 'עוקבים, לייקים, תגובות ותיוגים', badge: true },
+      {
+        to: '/feed',
+        icon: 'globe',
+        title: 'קהילה',
+        sub: listed(['הפיד', features.stories && 'סטוריז', features.explore && 'פרופילים שכדאי להכיר']),
+      },
+      {
+        to: '/notifications',
+        icon: 'bell',
+        title: 'התראות',
+        sub: listed(['עוקבים', 'לייקים', 'תגובות', features.tags && 'תיוגים']),
+        badge: true,
+      },
       { to: '/profile', icon: 'user', title: 'הפרופיל', sub: 'איך אחרים רואים אתכם' },
       { to: '/privacy', icon: 'shield', title: 'מרכז הפרטיות', sub: 'מה משותף, מי עוקב, חסימות' },
     ],
@@ -39,10 +52,11 @@ const sections = (isPrivate, isPaired) => [
 export default function MorePage() {
   const unread = useSocial()?.unread ?? 0;
   const { isPrivate, coupleSpace } = useSpace();
+  const { features } = useAuth();
   return (
     <>
       <PageHeader title="עוד" />
-      {sections(isPrivate, Boolean(coupleSpace)).map((section) => (
+      {sections(isPrivate, Boolean(coupleSpace), features).map((section) => (
         <section key={section.title}>
           <h2 className="section-title">{section.title}</h2>
           <div className="list list-grid menu-list">

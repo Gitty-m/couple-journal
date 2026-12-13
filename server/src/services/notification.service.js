@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { config } from '../config/index.js';
 import { Memory, Notification, Profile, Story, Tag } from '../models/index.js';
 import { audienceService } from './audience.service.js';
 import { photoService } from './photo.service.js';
@@ -9,13 +10,17 @@ const EXCERPT_LENGTH = 120;
 /** Repeating these (unlike and like again, unfollow and follow again) shouldn't notify twice. */
 const ONCE_TYPES = new Set(['follow', 'like', 'comment_like']);
 
-/** The profile's notifications that it may still see: nothing from blocked profiles, in the trash or hidden. */
+/**
+ * The profile's notifications that it may still see: nothing from blocked profiles, in the trash or hidden, and
+ * nothing about a part of the community that is switched off.
+ */
 const shownTo = (viewer, me) => ({
   recipientProfileId: me.id,
   actorProfileId: audienceService.notBlocked(viewer),
   memoryId: { [Op.and]: [audienceService.notInTrash(), audienceService.notHidden(viewer, 'memories')] },
-  storyId: audienceService.notHidden(viewer, 'stories'),
+  storyId: config.features.stories ? audienceService.notHidden(viewer, 'stories') : null,
   commentId: audienceService.notHidden(viewer, 'memory_comments'),
+  ...(!config.features.tags && { type: { [Op.ne]: 'tag' } }),
 });
 
 export const notificationService = {

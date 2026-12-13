@@ -30,6 +30,9 @@ Object.assign(process.env, {
   MAP_TILES: 'off',
   GEOCODING: 'off',
   ANTHROPIC_API_KEY: '',
+  FEATURE_STORIES: '',
+  FEATURE_TAGS: '',
+  FEATURE_EXPLORE: '',
   GOOGLE_CLIENT_ID: '',
 });
 

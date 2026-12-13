@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { memoriesApi } from '../../api/memories.api.js';
 import { storiesApi } from '../../api/stories.api.js';
 import { STORY_BACKGROUNDS, STORY_KINDS } from '../../constants/stories.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
@@ -33,6 +34,7 @@ const KIND_OPTIONS = STORY_KINDS.map((k) => ({
  */
 export default function StoryComposer({ onDone }) {
   const social = useSocial();
+  const { features } = useAuth();
   const { currentSpace } = useSpace();
   const isCouple = currentSpace.type === 'couple';
   const [kind, setKind] = useState('photo');
@@ -74,6 +76,10 @@ export default function StoryComposer({ onDone }) {
       setImageError(new Error('לא הצלחנו לפתוח את התמונה (תמונות HEIC נפתחות רק באייפון)'));
     }
   };
+
+  // Recommending and tagging start with finding a profile, which is part of explore.
+  const kindOptions = features.explore ? KIND_OPTIONS : KIND_OPTIONS.filter((k) => k.value !== 'profile');
+  const canTag = features.tags && features.explore;
 
   const ready =
     (kind === 'photo' && image) ||
@@ -143,7 +149,7 @@ export default function StoryComposer({ onDone }) {
         if (ready) submit.run();
       }}
     >
-      <ChoiceChips name="story-kind" label="סוג הסטורי" options={KIND_OPTIONS} value={kind} onChange={setKind} />
+      <ChoiceChips name="story-kind" label="סוג הסטורי" options={kindOptions} value={kind} onChange={setKind} />
 
       <div className="story-composer-body">
         <div className="story-preview" aria-label="תצוגה מקדימה">
@@ -233,7 +239,7 @@ export default function StoryComposer({ onDone }) {
             onChange={setVisibility}
           />
 
-          {visibility === 'public' && (
+          {canTag && visibility === 'public' && (
             <div className="field">
               <label>תיוג (מופיע אחרי שהמתויגים מאשרים)</label>
               {tags.length > 0 && (

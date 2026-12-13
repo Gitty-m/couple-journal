@@ -65,6 +65,13 @@ export const config = Object.freeze({
     keep: Math.max(1, Number(process.env.BACKUP_KEEP) || 7),
   },
 
+  // Parts of the community, each on unless it's set to "off". Nothing stored changes: switched on again, all is back.
+  features: {
+    stories: process.env.FEATURE_STORIES !== 'off',
+    tags: process.env.FEATURE_TAGS !== 'off',
+    explore: process.env.FEATURE_EXPLORE !== 'off',
+  },
+
   // Optional: with an API key the photo import asks Claude to title and describe each moment.
   ai: {
     apiKey: process.env.ANTHROPIC_API_KEY || '',

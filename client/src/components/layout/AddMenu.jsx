@@ -1,3 +1,4 @@
+import { useAuth } from '../../context/AuthContext.jsx';
 import Icon from '../common/Icon.jsx';
 
 const OPTIONS = [
@@ -9,9 +10,11 @@ const OPTIONS = [
 ];
 
 export default function AddMenu({ onPick }) {
+  const { features } = useAuth();
+  const options = OPTIONS.filter((o) => o.kind !== 'story' || features.stories);
   return (
     <div className="list menu-list">
-      {OPTIONS.map((o) => (
+      {options.map((o) => (
         <button key={o.kind} type="button" className="row" onClick={() => onPick(o.kind)}>
           <span className={`badge ${o.tone}`}>
             <Icon name={o.icon} size={21} />

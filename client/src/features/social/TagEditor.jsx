@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { tagsApi } from '../../api/tags.api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
@@ -13,6 +14,7 @@ const MAX_TAGS = 10;
  * before they show to anyone else.
  */
 export default function TagEditor({ memory, onSaved }) {
+  const { features } = useAuth();
   const [tags, setTags] = useState(memory.tags);
   const remove = (id) => setTags((list) => list.filter((t) => t.id !== id));
   const add = (profile) => setTags((list) => [...list, { ...profile, status: 'new' }]);
@@ -50,7 +52,7 @@ export default function TagEditor({ memory, onSaved }) {
           ))}
         </ul>
       )}
-      {tags.length < MAX_TAGS && <ProfileSearch onPick={add} excludeIds={tags.map((t) => t.id)} />}
+      {features.explore && tags.length < MAX_TAGS && <ProfileSearch onPick={add} excludeIds={tags.map((t) => t.id)} />}
       <ErrorMessage error={save.error} />
       <button type="button" className="btn block" disabled={save.pending} onClick={save.run}>
         {save.pending ? 'שומר...' : 'שמירה'}

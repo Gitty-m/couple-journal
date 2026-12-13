@@ -12,13 +12,11 @@
 
 | | |
 |---|---|
-| **Next task** | `COM-002` · Community feature flags |
-| **Why first** | The last `READY` task in the execution order. |
-| **Prerequisites** | None |
-| **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Stories, tags or explore can be switched off without deleting anything |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § COM-002](OPUS_EXECUTION_PLAN.md#com-002) |
-| **Then** | Nothing is `READY`: the owner's open decisions below choose what comes next |
+| **Next task** | None. Every `READY` task is done |
+| **Why** | What is left is in `BACKLOG` (no full spec yet), waits for an owner decision below, or is `IN_REVIEW` and waits for the owner's check. |
+| **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI). Checks: `OPS-006`, `PWA-001`, `QA-003` |
+| **Ready?** | No. A planning session has to specify the next tasks |
+| **Can be specified without a decision** | `ACC-004`, `ACC-005`, `MEM-003`, `MEM-005`, `UX-005`, `LOOP-004`, `LOOP-006`, `PERF-002` |
 
 ## Owner decisions
 
@@ -112,7 +110,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ACC-005 | Export all my data | Backend | High | BACKLOG | QA-001 |
 | ACC-006 | Account deletion and safer disconnect | Product | High | BACKLOG | ACC-005, DEC-005 |
 | COM-001 | Report content and remove it | Security | High | DONE | DEC-001 |
-| COM-002 | Community feature flags | Architecture | Medium | READY | DEC-001, COM-001 |
+| COM-002 | Community feature flags | Architecture | Medium | DONE | DEC-001, COM-001 |
 | MEM-001 | Photos in the memory form | Frontend | High | DONE | SEC-002, QA-002 |
 | MEM-002 | Memory reading view | UX | High | DONE | QA-002 |
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
@@ -324,7 +322,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### COM-002 · Community feature flags
 - **Objective:** Environment flags switch stories, tags and explore on or off without deleting code. · **Spec:** [EXECUTION_PLAN § COM-002](OPUS_EXECUTION_PLAN.md#com-002)
 - **Affected (expected):** `config/index.js`, `/api/auth/config`, navigation · **Acceptance (draft):** With a flag off, the UI entry and the API both disappear.
-- **Verification:** API tests per flag. · **Notes:** All on by default. · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests per flag. · **Notes:** All on by default. · **Evidence:** 10 API tests and 2 browser tests; [reports/COM-002.md](reports/COM-002.md) · **Blockers:** —
 
 ### Stage 3 · The memory experience
 

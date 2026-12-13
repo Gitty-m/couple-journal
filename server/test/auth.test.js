@@ -107,7 +107,11 @@ describe('login and logout', () => {
   });
 
   test('without a client id, Google sign-in is off', async () => {
-    expect(await client.ok(null, 'GET', '/auth/config')).toEqual({ googleClientId: null, aiAvailable: false });
+    expect(await client.ok(null, 'GET', '/auth/config')).toEqual({
+      googleClientId: null,
+      aiAvailable: false,
+      features: { stories: true, tags: true, explore: true },
+    });
     const result = await client.api(null, 'POST', '/auth/google', { credential: 'x'.repeat(20) });
     expect(result.status).toBe(503);
   });

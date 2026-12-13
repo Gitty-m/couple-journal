@@ -1,4 +1,5 @@
 import { literal, Op } from 'sequelize';
+import { config } from '../config/index.js';
 import { Block, sequelize, Space, SpaceMember } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -59,7 +60,9 @@ function isListed(memory, owner) {
   return memory.visibility === 'public' && owner?.visibility === 'public' && isActive(owner);
 }
 
+/** While stories are switched off (`config.features`), they're seen by no one. */
 function canSeeStory(viewer, story, owner) {
+  if (!config.features.stories) return false;
   if (new Date(story.expiresAt) <= new Date() || !isActive(owner)) return false;
   if (isMember(viewer, owner.spaceId)) return true;
   if (story.hiddenAt || owner.hiddenAt) return false;

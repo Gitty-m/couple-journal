@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { spaceController } from '../controllers/space.controller.js';
 import { requireAuth } from '../middlewares/requireAuth.js';
+import { requireFeature } from '../middlewares/requireFeature.js';
 import { requireSpaceMember } from '../middlewares/requireSpaceMember.js';
 import eventRoutes from './event.routes.js';
 import memoryRoutes from './memory.routes.js';
@@ -39,8 +40,8 @@ router.use('/:spaceId/feed', feedRoutes);
 router.use('/:spaceId/follows', followRoutes);
 router.use('/:spaceId/likes', likeRoutes);
 router.use('/:spaceId/comments', commentRoutes);
-router.use('/:spaceId/tags', tagRoutes);
-router.use('/:spaceId/stories', storyRoutes);
+router.use('/:spaceId/tags', requireFeature('tags'), tagRoutes);
+router.use('/:spaceId/stories', requireFeature('stories'), storyRoutes);
 router.use('/:spaceId/notifications', notificationRoutes);
 router.use('/:spaceId/blocks', blockRoutes);
 router.use('/:spaceId/privacy', privacyRoutes);

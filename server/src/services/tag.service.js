@@ -1,4 +1,5 @@
 import { Op } from 'sequelize';
+import { config } from '../config/index.js';
 import { Memory, Profile, Story, Tag } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { audienceService } from './audience.service.js';
@@ -10,6 +11,7 @@ import { ACTIVE_PROFILE_INCLUDE, PROFILE_INCLUDE, profileService } from './profi
  * Tags of profiles in memories and stories. Privacy first: a tag starts pending, and shows on the post and on
  * the tagged profile only after the tagged profile approves it. Only public profiles can be tagged, and only in
  * content that's shared (a private memory or story can't carry tags).
+ * While tags are switched off (`config.features`) they stay as they are, and no answer carries them.
  */
 
 /** The requested profiles that the acting profile may tag. */
@@ -48,7 +50,7 @@ async function syncTags(viewer, subjectType, subjectId, profileIds, notifyAbout)
 /** Map subjectId → tags, loaded with their profiles. */
 async function tagsBySubject(subjectType, subjectIds, statuses) {
   const map = new Map();
-  if (subjectIds.length === 0) return map;
+  if (subjectIds.length === 0 || !config.features.tags) return map;
   const tags = await Tag.findAll({
     where: { subjectType, subjectId: { [Op.in]: subjectIds }, status: { [Op.in]: statuses } },
     include: { model: Profile, as: 'profile', include: PROFILE_INCLUDE },
@@ -65,6 +67,7 @@ async function tagsBySubject(subjectType, subjectIds, statuses) {
 const pendingFor = (viewer) => ({
   profileId: audienceService.actingProfile(viewer).id,
   status: 'pending',
+  ...(!config.features.stories && { subjectType: 'memory' }),
   taggedByProfileId: audienceService.notBlocked(viewer),
   subjectId: {
     [Op.and]: [
@@ -87,6 +90,7 @@ export const tagService = {
   },
 
   async setStoryTags(viewer, story, profileIds) {
+    if (!config.features.tags) return;
     await syncTags(viewer, 'story', story.id, profileIds, { storyId: story.id });
   },
 
@@ -115,7 +119,8 @@ export const tagService = {
   },
 
   /** How many tags wait for the acting profile's approval. */
-  countRequests(viewer) {
+  async countRequests(viewer) {
+    if (!config.features.tags) return 0;
     return Tag.count({ where: pendingFor(viewer) });
   },
 

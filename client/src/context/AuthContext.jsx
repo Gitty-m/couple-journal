@@ -7,12 +7,16 @@ import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
 
+/** The parts of the community the server can switch off. Until it says otherwise, they're on. */
+const ALL_FEATURES = { stories: true, tags: true, explore: true };
+
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [isNewUser, setIsNewUser] = useState(false);
   const [accountLinked, setAccountLinked] = useState(false);
   const [googleClientId, setGoogleClientId] = useState(null);
   const [aiAvailable, setAiAvailable] = useState(false);
+  const [features, setFeatures] = useState(ALL_FEATURES);
   const [initializing, setInitializing] = useState(true);
   const showToast = useToast();
   const signedIn = useRef(false);
@@ -41,6 +45,7 @@ export function AuthProvider({ children }) {
       if (cfg.status === 'fulfilled') {
         setGoogleClientId(cfg.value.googleClientId);
         setAiAvailable(cfg.value.aiAvailable);
+        setFeatures({ ...ALL_FEATURES, ...cfg.value.features });
       }
       setInitializing(false);
     });
@@ -99,6 +104,8 @@ export function AuthProvider({ children }) {
       googleClientId,
       /** The server can ask AI for the import's titles (only when the user chooses it, see PhotoPicker). */
       aiAvailable,
+      /** { stories, tags, explore }: what is off isn't shown at all. */
+      features,
       register,
       login,
       loginWithGoogle,
@@ -114,6 +121,7 @@ export function AuthProvider({ children }) {
       initializing,
       googleClientId,
       aiAvailable,
+      features,
       register,
       login,
       loginWithGoogle,

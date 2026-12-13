@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { socialApi } from '../api/social.api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
@@ -23,6 +24,7 @@ const toJournalMemory = (m) => ({ ...m, photos: m.photos.map((p) => ({ ...p, spa
 export default function MemoryPage() {
   const { id } = useParams();
   const social = useSocial();
+  const { features } = useAuth();
   const { openDialog, dataVersion } = useAppLayout();
   const [tagging, setTagging] = useState(false);
 
@@ -46,13 +48,16 @@ export default function MemoryPage() {
   }
   if (!memory) return <div className="card skeleton" aria-busy="true" aria-label="טוען" />;
 
+  // New tags are found through explore's search; without it, tags can only be taken off.
+  const canTag = features.tags && (features.explore || memory.tags.length > 0);
+
   return (
     <div className="memory-page">
       <FeedMemoryCard key={`${memory.id}-${memory.visibility}-${memory.tags.length}`} memory={memory} asPage>
         {memory.isMine && (
           <div className="owner-bar">
             <VisibilityPicker memory={memory} onChange={(visibility) => setMemory((m) => ({ ...m, visibility }))} />
-            {memory.visibility !== 'private' && (
+            {canTag && memory.visibility !== 'private' && (
               <button type="button" className="vis-chip" onClick={() => setTagging(true)}>
                 <Icon name="tag" size={15} />
                 תיוג

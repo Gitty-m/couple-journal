@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { blocksApi } from '../api/blocks.api.js';
 import { socialApi } from '../api/social.api.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
@@ -24,6 +25,7 @@ const TABS = [
 export default function ProfilePage() {
   const { handle } = useParams();
   const social = useSocial();
+  const { features } = useAuth();
   const { setMode } = useSpace();
   const navigate = useNavigate();
   const showToast = useToast();
@@ -92,8 +94,11 @@ export default function ProfilePage() {
       <EmptyState icon="lock" card>
         הפרופיל לא נמצא, או שהוא פרטי.
         <br />
-        <Link to={social ? '/feed?tab=explore' : '/register'} className="btn small empty-cta">
-          {social ? 'לפרופילים שכדאי להכיר' : 'הצטרפות ליומן זוגי'}
+        <Link
+          to={!social ? '/register' : features.explore ? '/feed?tab=explore' : '/feed'}
+          className="btn small empty-cta"
+        >
+          {!social ? 'הצטרפות ליומן זוגי' : features.explore ? 'לפרופילים שכדאי להכיר' : 'לפיד'}
         </Link>
       </EmptyState>
     );
@@ -164,20 +169,22 @@ export default function ProfilePage() {
         </div>
       )}
 
-      <div className="tabs profile-tabs" role="tablist">
-        {TABS.map((t) => (
-          <button
-            key={t.value}
-            type="button"
-            role="tab"
-            aria-selected={tab === t.value}
-            className={tab === t.value ? 'on' : undefined}
-            onClick={() => setTab(t.value)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {features.tags && (
+        <div className="tabs profile-tabs" role="tablist">
+          {TABS.map((t) => (
+            <button
+              key={t.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === t.value}
+              className={tab === t.value ? 'on' : undefined}
+              onClick={() => setTab(t.value)}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div className="memory-grid">
         {list.items?.map((m) => (

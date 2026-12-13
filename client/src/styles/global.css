@@ -947,6 +947,7 @@ a.profile-name:hover .pn-name { color: var(--link); }
 .profile-page .banner { margin-top: 16px; }
 .profile-tabs { margin-top: 20px; }
 .memory-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+.profile-header + .memory-grid { margin-top: 14px; } /* With no tabs between them */
 .memory-tile { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--grad); color: #fff; text-decoration: none; }
 .memory-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .5s var(--ease); }
 .memory-tile:hover img { transform: scale(1.04); }
@@ -1123,7 +1124,7 @@ h2 .cal-holiday { display: block; margin-top: 3px; }
   .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 28px; align-items: start; }
   .memory-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
   .memory-tile { border-radius: 16px; }
-  .privacy-numbers { grid-template-columns: repeat(4, 1fr); }
+  .privacy-numbers { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
   .story-composer-body { grid-template-columns: 190px minmax(0, 1fr); align-items: start; }
   .story-preview { width: 190px; }
   .profile-names h1 { font-size: 1.9rem; }

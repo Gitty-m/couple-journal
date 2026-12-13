@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { memoryController } from '../controllers/memory.controller.js';
 import { socialWriteLimiter } from '../middlewares/rateLimiters.js';
+import { requireFeature } from '../middlewares/requireFeature.js';
 import { uuidParam } from '../middlewares/uuidParam.js';
 import { validateBody } from '../middlewares/validate.js';
 import { loadActingProfile } from '../middlewares/viewer.js';
@@ -29,6 +30,7 @@ router.patch(
 );
 router.put(
   '/:id/tags',
+  requireFeature('tags'),
   loadActingProfile,
   socialWriteLimiter,
   validateBody(memoryTagsSchema),
