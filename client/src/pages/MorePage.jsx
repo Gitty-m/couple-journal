@@ -6,13 +6,18 @@ import PageHeader from '../components/common/PageHeader.jsx';
 import { spaceTitle } from '../components/layout/navigation.js';
 
 /** Everything that isn't in the bottom bar, by area: the rest of our space, the community, and the account. */
-const sections = (isPrivate) => [
+const sections = (isPrivate, isPaired) => [
   {
     title: spaceTitle(isPrivate),
     items: [
       { to: '/events', icon: 'calendar', title: 'אירועים', sub: 'תאריכים חשובים וספירה לאחור' },
       { to: '/ideas', icon: 'lightbulb', title: 'רעיונות', sub: 'דייטים, מתנות וברכות' },
-      { to: '/couple', icon: 'users', title: 'בן/בת הזוג', sub: 'חיבור ליומן משותף' },
+      {
+        to: '/couple',
+        icon: 'users',
+        title: 'אנחנו',
+        sub: isPaired ? 'הזמן שלכם ביחד, אבני דרך ומספרים' : 'חיבור ליומן משותף',
+      },
     ],
   },
   {
@@ -33,11 +38,11 @@ const sections = (isPrivate) => [
 
 export default function MorePage() {
   const unread = useSocial()?.unread ?? 0;
-  const { isPrivate } = useSpace();
+  const { isPrivate, coupleSpace } = useSpace();
   return (
     <>
       <PageHeader title="עוד" />
-      {sections(isPrivate).map((section) => (
+      {sections(isPrivate, Boolean(coupleSpace)).map((section) => (
         <section key={section.title}>
           <h2 className="section-title">{section.title}</h2>
           <div className="list list-grid menu-list">

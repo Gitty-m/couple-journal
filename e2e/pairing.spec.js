@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { day, expect, test } from './fixtures.js';
 
 test('one invites, the other joins by the link, and both are in the same journal', async ({
   page,
@@ -19,7 +19,8 @@ test('one invites, the other joins by the link, and both are in the same journal
   await expect(partner.locator('.hello:visible')).toHaveText('יואב & נועה');
 
   // The inviter's page notices by itself.
-  await expect(page.getByText('מחוברים עם יואב')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'אנחנו' })).toBeVisible();
+  await expect(page.locator('.couple-names')).toContainText('יואב');
   expect(user.id).toBeTruthy();
 });
 
@@ -40,4 +41,52 @@ test('the switch moves between our journal and mine', async ({ page, couple, cli
 
   await journal('שלנו').click();
   await expect(page.getByText('רק שלי')).toBeHidden();
+});
+
+test('"us": the time together, what is next and the numbers; disconnecting is only in the settings', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, yoav, spaceId } = couple;
+  await client.createMemoryWithPhoto(noa, spaceId, { title: 'טיול', latitude: 32.8, longitude: 35.5 });
+  await client.createMemory(yoav, spaceId, { title: 'ערב' });
+  await client.createMemory(noa, noa.spaceId, { title: 'רק שלי' });
+  await client.ok(noa.cookie, 'PATCH', '/couple', { relationshipStart: day(-990) });
+
+  await page.goto('/couple');
+  await page.locator('.space-switch:visible').getByRole('button', { name: 'שלי' }).click(); // Still about both
+  await expect(page.getByRole('heading', { name: 'נועה' })).toContainText('יואב');
+  await expect(page.locator('.couple-time dd')).toHaveText(['2', /^\d+$/, /^\d+$/]);
+  await expect(page.getByText('990 ימים בסך הכול')).toBeVisible();
+  await expect(page.locator('.row', { hasText: '1,000 ימים ביחד' })).toContainText('בעוד 10 ימים');
+  await expect(page.locator('.list .row')).toHaveText([/^שנתיים ביחד/, /^500 ימים/, /^שנה ביחד/, /^300 ימים/]);
+  await expect(page.locator('.couple-numbers dd')).toHaveText(['2', '1', '1']);
+  await expect(page.getByText('ניתוק')).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'עריכת השמות והתאריך' }).click();
+  await page.getByRole('button', { name: 'ניתוק היומן הזוגי' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'ניתוק' }).click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await expect(page.getByText('הזמינו את בן/בת הזוג')).toBeVisible(); // A journal of one again
+  await expect(page.getByRole('status')).toHaveText('היומן הזוגי נותק');
+  await page.goto('/couple');
+  await expect(page.getByRole('button', { name: 'יצירת קוד הזמנה' })).toBeVisible();
+  await expect(page.getByLabel('הקוד שקיבלת')).toBeVisible();
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { level: 1, name: 'הגדרות' })).toBeVisible();
+  await expect(page.getByText('אזור רגיש')).toHaveCount(0);
+});
+
+test('"us" with no date yet asks when it all started', async ({ page, couple, client }) => {
+  await client.ok(couple.noa.cookie, 'PATCH', '/couple', { relationshipStart: null });
+  await page.goto('/couple');
+  await page.getByRole('link', { name: 'מתי הכול התחיל?' }).click();
+  await page.getByLabel(/מתי התחלתם להיות יחד/).fill(day());
+  await page.getByRole('button', { name: 'שמירה' }).click();
+  await expect(page.getByRole('status')).toHaveText('נשמר');
+  await page.goto('/couple');
+  await expect(page.locator('.couple-time dd')).toHaveText(['0', '0', '0']);
+  await expect(page.locator('.row', { hasText: '100 ימים ביחד' })).toContainText('בעוד 100 ימים');
+  await expect(page.getByText('הדרך שלנו')).toHaveCount(0);
 });

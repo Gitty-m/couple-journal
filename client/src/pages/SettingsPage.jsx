@@ -1,12 +1,15 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import DisconnectCard from '../features/couple/DisconnectCard.jsx';
 import ProfileForm from '../features/profile/ProfileForm.jsx';
 import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
+  const { coupleSpace } = useSpace();
   const showToast = useToast();
   const navigate = useNavigate();
 
@@ -52,6 +55,8 @@ export default function SettingsPage() {
               <Icon name="chevron-left" size={18} className="chevron" />
             </Link>
           </div>
+
+          {coupleSpace && <DisconnectCard />}
         </section>
       </div>
     </>

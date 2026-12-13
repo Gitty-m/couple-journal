@@ -1,22 +1,30 @@
 import { useSearchParams } from 'react-router-dom';
 import { useSpace } from '../context/SpaceContext.jsx';
-import PartnerCard from '../features/couple/PartnerCard.jsx';
+import CoupleCard from '../features/couple/CoupleCard.jsx';
+import CoupleNumbers from '../features/couple/CoupleNumbers.jsx';
 import InviteCode from '../features/couple/InviteCode.jsx';
 import JoinCoupleForm from '../features/couple/JoinCoupleForm.jsx';
+import Milestones from '../features/couple/Milestones.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 
-/** Connect with the partner: send an invite code, or join with one (also reached via /couple?code=...). */
+/**
+ * "אנחנו": the couple, their time together, milestones and numbers. Before pairing, the way to connect: send an
+ * invite code, or join with one (also reached via /couple?code=...).
+ */
 export default function CouplePage() {
-  const { coupleSpace } = useSpace();
+  const { coupleSpace, relationshipStart } = useSpace();
   const [params] = useSearchParams();
   const code = params.get('code') ?? '';
 
   if (coupleSpace) {
     return (
       <>
-        <PageHeader title="בן/בת הזוג" backTo="/more" />
+        <PageHeader title="אנחנו" backTo="/more" />
         <div className="narrow">
-          <PartnerCard />
+          <CoupleCard />
+          {relationshipStart && <Milestones start={relationshipStart} />}
+          <CoupleNumbers />
+          <p className="muted small-note">שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.</p>
         </div>
       </>
     );

@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `UX-002` · "אנחנו" page replaces the partner page |
-| **Why first** | First `READY` task left in the execution order: the page about the relationship offers little but ending it. |
-| **Prerequisites** | None (`UX-003` is done) |
+| **Next task** | `SHARE-001` · Link previews (Open Graph) and `noindex` rules |
+| **Why first** | First `READY` task left in the execution order: a link sent to a friend shows neither a title nor a photo. |
+| **Prerequisites** | None (`config.client.dist` exists since `PERF-001`) |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A page that celebrates the couple: their time together, milestones and numbers |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § UX-002](OPUS_EXECUTION_PLAN.md#ux-002) |
-| **Then** | `SHARE-001`, `SEC-005`, and on by the execution order |
+| **Expected impact** | A shared link shows its photo and title in WhatsApp, and nothing private reaches a search engine |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § SHARE-001](OPUS_EXECUTION_PLAN.md#share-001) |
+| **Then** | `SEC-005`, `SEC-004`, and on by the execution order |
 
 ## Owner decisions
 
@@ -118,7 +118,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | MEM-004 | A place for memories without located photos | Product | Medium | BACKLOG | MEM-001 |
 | MEM-005 | Two voices: each partner's words and a heart | Product | High | BACKLOG | MEM-002 |
 | UX-001 | Event rows on phones | UI | Medium | DONE | — |
-| UX-002 | "אנחנו" page replaces the partner page | UX | High | READY | UX-003 |
+| UX-002 | "אנחנו" page replaces the partner page | UX | High | DONE | UX-003 |
 | UX-003 | One accessible dialog system | Accessibility | High | DONE | QA-002 |
 | UX-004 | Onboarding in three steps | UX | Medium | BACKLOG | UX-005 |
 | UX-005 | One-tap partner invitation | UX | Medium | BACKLOG | — |
@@ -364,7 +364,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** The couple page celebrates the relationship; disconnect moves to a sensitive area in settings.
 - **Spec:** [§ UX-002](OPUS_EXECUTION_PLAN.md#ux-002) · **Affected:** `CouplePage.jsx`, `PartnerCard.jsx`, new `Milestones.jsx`, new `utils/milestones.js`, `SettingsPage.jsx`, `navigation.js`, `MorePage.jsx`
 - **Acceptance (summary):** The page shows counters and milestones and has no disconnect button; disconnect works from settings with a confirm dialog.
-- **Verification:** Unit tests for milestones; e2e disconnect from settings. · **Notes:** Gap U5. · **Evidence:** — · **Blockers:** —
+- **Verification:** Unit tests for milestones; e2e disconnect from settings. · **Notes:** Gap U5. · **Evidence:** 6 unit tests and 2 browser tests; [reports/UX-002.md](reports/UX-002.md) · **Blockers:** —
 
 #### UX-003 · One accessible dialog system
 - **Objective:** `Modal` built on `<dialog>` with focus in, trap and restore; a `ConfirmDialog` replaces every `window.confirm`; closing a changed form asks first.

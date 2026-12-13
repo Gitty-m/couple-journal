@@ -15,7 +15,7 @@ export const SPACE_LINKS = [
   MEMORIES_LINK,
   { to: '/events', icon: 'calendar', label: 'אירועים' },
   { to: '/ideas', icon: 'lightbulb', label: 'רעיונות' },
-  { to: '/couple', icon: 'users', label: 'בן/בת הזוג' },
+  { to: '/couple', icon: 'users', label: 'אנחנו' },
 ];
 
 /** The community's pages, led by the feed. `badge: 'notifications'` shows the unread count. */

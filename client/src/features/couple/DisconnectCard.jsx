@@ -1,10 +1,10 @@
+import { useNavigate } from 'react-router-dom';
 import { coupleApi } from '../../api/couple.api.js';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import Icon from '../../components/common/Icon.jsx';
 
 const DISCONNECT = {
   title: 'לנתק את היומן הזוגי?',
@@ -13,28 +13,27 @@ const DISCONNECT = {
   tone: 'danger',
 };
 
-export default function PartnerCard() {
+/** Ends the shared journal (it's kept, see couple.service.js), and leads to what is left: the personal one. */
+export default function DisconnectCard() {
   const { partner, reloadSpaces } = useSpace();
   const showToast = useToast();
   const confirm = useConfirm();
+  const navigate = useNavigate();
 
   const disconnect = useSubmit(async () => {
     await coupleApi.disconnect();
     await reloadSpaces();
+    navigate('/');
     showToast('היומן הזוגי נותק');
   });
 
   return (
-    <div className="card stack">
-      <div className="row plain">
-        <span className="badge partner-badge">
-          <Icon name="heart" size={20} />
-        </span>
-        <span className="body">
-          <span className="title">מחוברים עם {partner?.name || 'בן/בת הזוג'}</span>
-          <span className="sub">שניכם רואים ומעדכנים את אותו יומן. מה שב"שלי" נשאר רק אצלך.</span>
-        </span>
-      </div>
+    <section className="card danger-zone">
+      <h2>אזור רגיש</h2>
+      <p className="muted">
+        היומן הזוגי מחובר עם {partner?.name || 'בן/בת הזוג'}. אחרי ניתוק הוא יוסתר משניכם אבל יישמר, ואם תתחברו שוב הכול
+        יחזור.
+      </p>
       <ErrorMessage error={disconnect.error} />
       <button
         type="button"
@@ -44,6 +43,6 @@ export default function PartnerCard() {
       >
         ניתוק היומן הזוגי
       </button>
-    </div>
+    </section>
   );
 }
