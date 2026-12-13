@@ -85,6 +85,12 @@ describe('the API', () => {
   });
 });
 
+test('the page never sends the browser to https for its own files, or Safari shows nothing on plain http', async () => {
+  const policy = (await get('/')).headers['content-security-policy'];
+  expect(policy).toContain("script-src 'self'");
+  expect(policy).not.toContain('upgrade-insecure-requests');
+});
+
 test('every answer switches off browser features the app never uses', async () => {
   for (const url of ['/', '/assets/index-a1b2c3.js', '/api/health', '/api/nothing-here']) {
     expect((await get(url)).headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=(), payment=()');

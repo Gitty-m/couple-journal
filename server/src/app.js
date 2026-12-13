@@ -44,6 +44,9 @@ export function createApp() {
           fontSrc: ["'self'"],
           // blob: previews of photos picked on the device before they're uploaded (stories, profile picture)
           imgSrc: ["'self'", 'data:', 'blob:', 'https://*.googleusercontent.com'],
+          // Off: everything above is this address or https already. On plain http, even localhost, Safari would look
+          // for the app's own files on https, and show an empty page.
+          upgradeInsecureRequests: null,
         },
       },
     }),
