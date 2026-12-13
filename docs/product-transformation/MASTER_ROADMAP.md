@@ -77,7 +77,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ID | Title | Category | Priority | Status | Depends on |
 |---|---|---|---|---|---|
 | QA-001 | API test harness and baseline API tests | Testing | Critical | DONE | — |
-| QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | READY | QA-001 |
+| QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | IN_PROGRESS | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | READY | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | READY | — |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
@@ -94,6 +94,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | FND-003 | App error boundary | Frontend | High | READY | — |
 | FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | READY | QA-002, MEM-002 |
 | FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | READY | QA-001 |
+| FND-006 | Saves at the same moment wait for each other instead of failing | Backend | Critical | DONE | OPS-002 |
 | PERF-001 | Compress responses, cache hashed assets, add Permissions-Policy | Performance | High | DONE | QA-001 |
 | PERF-002 | Route-level code splitting | Performance | Medium | BACKLOG | QA-002 |
 | PERF-003 | Responsive images (sizes, WebP, placeholders) | Performance | Medium | BACKLOG | SEC-002 |
@@ -249,6 +250,12 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Spec:** [§ FND-005](OPUS_EXECUTION_PLAN.md#fnd-005) · **Affected:** `validators/common.js`
 - **Acceptance (summary):** With the clock at 23:30 UTC, tomorrow's UTC date is accepted and the day after is rejected.
 - **Verification:** Unit test with a fake clock. · **Notes:** — · **Evidence:** — · **Blockers:** —
+
+#### FND-006 · Saves at the same moment wait for each other instead of failing
+- **Objective:** Two people saving at once never get a server error. Found by the first run of `QA-002`: pairing answered 500 (`SQLITE_BUSY`) while someone else signed up.
+- **Spec:** none · **Affected:** `config/database.js`
+- **Acceptance (summary):** Dozens of simultaneous sign-ups, pairings, imports, memories, likes, follows and blocks all succeed.
+- **Verification:** `server/test/concurrency.test.js`. · **Notes:** The same load also failed with the settings from before `OPS-002`. Transactions now take turns and begin as IMMEDIATE, and each connection runs one statement at a time. · **Evidence:** 2 tests that failed before the fix, full suite three times in a row · **Blockers:** —
 
 #### PERF-001 · Compress responses, cache hashed assets, add Permissions-Policy
 - **Objective:** Static assets and JSON are compressed; hashed assets are cached for a year as immutable; unused browser features are switched off by header.
@@ -547,5 +554,6 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
+| 2026-12-13 | Added `FND-006` (done). | The first browser tests found a server error when two people save at the same moment. |
 | 2026-12-13 | Added `SEC-007` (done) and `SEC-008` (backlog). | `npm audit` lists 7 vulnerable packages. 3 are fixed without a breaking change; tar, zod, and sequelize with its uuid need major versions. |
 | 2026-11-17 | Initial registry: 67 tasks (27 `READY`, 40 `BACKLOG`), 1 cancelled ID, 7 open owner decisions. | Planning cycle 1 |
