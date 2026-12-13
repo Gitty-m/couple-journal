@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `MEM-001` · Photos in the memory form |
-| **Why first** | A memory written by hand can't have a photo yet. It is the biggest thing missing from the journal itself. |
+| **Next task** | `FND-002` · Session-expired flow |
+| **Why first** | The fast track is done. What is left before everyday use on two phones is an address on the internet (`DEC-004`, the owner's decision). Until then, this is the next gap people would meet: today an expired session shows errors. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Adding a memory starts with its photos |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § MEM-001](OPUS_EXECUTION_PLAN.md#mem-001) |
-| **Then** | The execution order below |
+| **Expected impact** | Signing in again and going on from the same place |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-002](OPUS_EXECUTION_PLAN.md#fnd-002) |
+| **Then** | `SEC-003`, `QA-004`, `QA-003`, and on by the execution order |
 
 ## Owner decisions
 
@@ -52,7 +52,7 @@ Stages overlap. A stage does not have to finish before the next one starts; depe
 
 ## Execution order for READY tasks
 
-**Fast track (since 2026-12-13).** The owner's goal is a really working, comfortable app as fast as possible, so these come first, one after the other: `OPS-002` → `SEC-001` → `PWA-001` → `FND-001` → `PERF-001` → `QA-002` → `MEM-002` → `SEC-002` → `MEM-001`. Everything else keeps the order below and waits until after them.
+**Fast track (2026-12-13, done).** The owner's goal is a really working, comfortable app as fast as possible, so these come first, one after the other: `OPS-002` → `SEC-001` → `PWA-001` → `FND-001` → `PERF-001` → `QA-002` → `MEM-002` → `SEC-002` → `MEM-001`. Everything else keeps the order below.
 
 Work top to bottom. Tasks on the same line have no dependency on each other and may run in parallel sessions.
 
@@ -111,7 +111,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ACC-006 | Account deletion and safer disconnect | Product | High | BACKLOG | ACC-005, DEC-005 |
 | COM-001 | Report content and remove it | Security | High | BACKLOG | DEC-001 |
 | COM-002 | Community feature flags | Architecture | Medium | BACKLOG | DEC-001 |
-| MEM-001 | Photos in the memory form | Frontend | High | READY | SEC-002, QA-002 |
+| MEM-001 | Photos in the memory form | Frontend | High | DONE | SEC-002, QA-002 |
 | MEM-002 | Memory reading view | UX | High | DONE | QA-002 |
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
 | MEM-004 | A place for memories without located photos | Product | Medium | BACKLOG | MEM-001 |
@@ -328,7 +328,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Add, remove and reorder photos when creating or editing a memory, with date and place suggested from the first photo.
 - **Spec:** [§ MEM-001](OPUS_EXECUTION_PLAN.md#mem-001) · **Affected:** `MemoryForm.jsx`, new `PhotoField.jsx`, `memory.validator.js`, `memory.service.js`, `Photo` model (`position`), new migration
 - **Acceptance (summary):** A memory created by hand shows its photos on the card, the map and the reading view; removing a photo deletes its files.
-- **Verification:** API tests for attach and detach; e2e create with two photos. · **Notes:** Gap U1. · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests for attach and detach; e2e create with two photos. · **Notes:** Gap U1. · **Evidence:** 12 API tests and browser tests; [reports/MEM-001.md](reports/MEM-001.md) · **Blockers:** —
 
 #### MEM-002 · Memory reading view
 - **Objective:** A page at `/memories/:id` for reliving a memory; editing becomes a secondary action.
@@ -554,6 +554,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
+| 2026-12-13 | `MEM-001` done, and with it the fast track. | The journal itself is complete enough for everyday use. |
 | 2026-12-13 | `SEC-002` done. | Uploads were stored exactly as they came. |
 | 2026-12-13 | `MEM-002` done. Scrolling is remembered in the whole app. | Every page opened at the height the last one was left at. |
 | 2026-12-13 | `QA-002` done. It also found, and `005c688` fixed, an empty page in Safari over plain http. | First runs outside Chromium. |

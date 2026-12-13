@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
 import { Memory, Photo, Profile } from '../models/index.js';
+import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { audienceService } from './audience.service.js';
 import { engagementService } from './engagement.service.js';
@@ -19,7 +20,7 @@ async function photosFor(memoryIds) {
   const photos = await Photo.findAll({
     where: { memoryId: { [Op.in]: memoryIds } },
     attributes: ['id', 'memoryId', 'width', 'height'],
-    order: [['takenAt', 'ASC'], ['createdAt', 'ASC']],
+    order: PHOTO_ORDER,
   });
   for (const p of photos) {
     if (!map.has(p.memoryId)) map.set(p.memoryId, []);

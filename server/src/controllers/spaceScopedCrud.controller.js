@@ -14,7 +14,7 @@ export function createSpaceScopedCrudController(service) {
     },
 
     async update(req, res) {
-      res.json(await service.update(req.space, req.params.id, req.body));
+      res.json(await service.update(req.space, req.params.id, req.body, req.user.id));
     },
 
     async remove(req, res) {

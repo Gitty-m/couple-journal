@@ -12,8 +12,8 @@ import { spaceService } from './space.service.js';
  * Each row keeps its own spaceId, so updates and deletes go through the space it lives in.
  */
 export function createSpaceScopedCrudService(Model, { order = [['createdAt', 'DESC']], include, notFoundMessage } = {}) {
-  async function findInSpace(space, id) {
-    const row = await Model.findOne({ where: { id, spaceId: space.id } });
+  async function findInSpace(space, id, { transaction } = {}) {
+    const row = await Model.findOne({ where: { id, spaceId: space.id }, transaction });
     if (!row) throw AppError.notFound(notFoundMessage);
     return row;
   }

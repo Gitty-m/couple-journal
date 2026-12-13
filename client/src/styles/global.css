@@ -521,7 +521,33 @@ button.photo-thumb img { transition: transform .5s var(--ease); }
 button.photo-thumb:hover img { transform: scale(1.04); }
 button.photo-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .photo-more { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(30 20 26 / .45); color: #fff; font-weight: 800; font-size: 1.1rem; }
-.form > .photo-thumbs { margin-top: 0; }
+/* A memory's photos in its form: add, remove, choose the cover */
+.photo-field { display: flex; flex-direction: column; gap: 12px; }
+.photo-drop {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 96px;
+  border: 1.5px dashed #dfaebf; border-radius: var(--radius); background: var(--rose-soft); color: var(--accent-ink);
+  font-size: .95rem; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s;
+}
+.photo-drop:hover { border-color: var(--rose); background: #fbe2ea; }
+.photo-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.photo-item { position: relative; aspect-ratio: 1; overflow: hidden; border-radius: 12px; background: var(--bg-2); }
+.photo-item img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.photo-item.is-uploading img, .photo-item.is-failed img { opacity: .45; }
+.photo-busy { position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; border: 3px solid var(--line-2); border-top-color: var(--rose); border-radius: 50%; animation: photo-busy .8s linear infinite; }
+@keyframes photo-busy { to { transform: rotate(1turn); } }
+.photo-cover {
+  position: absolute; inset: auto 0 0; display: grid; place-items: center; min-height: 30px; padding: 2px 4px; border: 0;
+  background: rgb(30 20 26 / .62); color: #fff; font-size: .74rem; font-weight: 600; line-height: 1.2;
+}
+button.photo-cover { cursor: pointer; }
+button.photo-cover:hover { background: rgb(30 20 26 / .8); }
+span.photo-cover { background: var(--rose); }
+.photo-retry { position: absolute; inset: 0; padding: 30px 8px 8px; border: 0; background: rgb(255 255 255 / .6); color: var(--danger); font-size: .8rem; font-weight: 700; cursor: pointer; }
+/* The button is easy to hit, and the circle in it small */
+.photo-remove { position: absolute; top: 0; left: 0; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.photo-remove .icon { box-sizing: content-box; padding: 5px; border-radius: 50%; background: rgb(30 20 26 / .62); }
+.photo-remove:hover .icon { background: rgb(30 20 26 / .85); }
+.photo-item button:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
 /* A collage: one photo large, the next two beside it */
 .photo-mosaic { display: grid; gap: 3px; margin-top: 0; aspect-ratio: 16 / 10; overflow: hidden; }
 .photo-mosaic .photo-thumb { flex: none; aspect-ratio: auto; width: 100%; height: 100%; border-radius: 0; }

@@ -10,7 +10,9 @@ import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
-import PhotoThumbs from '../photos/PhotoThumbs.jsx';
+import PhotoField from '../photos/PhotoField.jsx';
+import { usePhotoField } from '../photos/usePhotoField.js';
+import { usePlaceOf } from '../photos/usePlaceOf.js';
 import VisibilityPicker from '../social/VisibilityPicker.jsx';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
@@ -18,26 +20,34 @@ const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 export default function MemoryForm({ memory = {}, onDone }) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const { isPrivate, isSharedItem, spaceIdForNew } = useSpace();
+  const { currentSpace, isPrivate, isSharedItem, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
+  // Where its photos wait until it's saved. The server moves them along if it's shared on the way.
+  const [photosSpaceId] = useState(memory.spaceId ?? currentSpace.id);
+  const photoField = usePhotoField(memory.photos, photosSpaceId);
+  const photoPlace = usePlaceOf(photoField.photos, photosSpaceId);
   const [shareWithCouple, setShareWithCouple] = useState(false);
   // Changes right away (it's its own action), not with "שמירה".
   const [visibility, setVisibility] = useState(memory.visibility ?? 'private');
   const [form, setForm] = useState({
     title: memory.title ?? '',
-    date: memory.date ?? toIsoDate(),
+    date: memory.date ?? null, // null: not chosen yet
     mood: memory.mood ?? MOODS[0],
     text: memory.text ?? '',
     place: memory.place ?? '',
   });
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  // Until a date is chosen: the day the first photo was taken, or today.
+  const date = form.date ?? photoField.photos.find((p) => p.takenOn)?.takenOn ?? toIsoDate();
 
   const save = useSubmit(async () => {
+    const data = { ...form, date, photoIds: photoField.photoIds };
     if (isEdit) {
-      await memoriesApi.update(memory.spaceId, memory.id, form);
+      await memoriesApi.update(memory.spaceId, memory.id, data);
     } else {
-      await memoriesApi.create(spaceIdForNew(shareWithCouple), form);
+      await memoriesApi.create(spaceIdForNew(shareWithCouple), data);
     }
+    photoField.keep();
     onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי' : 'החוויה נשמרה');
   });
   const remove = useSubmit(async () => {
@@ -59,7 +69,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
         save.run();
       }}
     >
-      <PhotoThumbs photos={memory.photos} max={8} zoomable caption={memory.title} />
+      <PhotoField field={photoField} />
       <FormField
         label="מה עשיתם?"
         required
@@ -68,8 +78,16 @@ export default function MemoryForm({ memory = {}, onDone }) {
         onChange={(e) => set({ title: e.target.value })}
         placeholder="למשל: שקיעה בחוף בית ינאי"
       />
-      <FormField label="מתי?" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
+      <FormField label="מתי?" type="date" required value={date} onChange={(e) => set({ date: e.target.value })} />
       <FormField label="איפה?" maxLength={120} value={form.place} onChange={(e) => set({ place: e.target.value })} />
+      {photoPlace && !form.place && (
+        <p className="muted hint">
+          צולם ב{photoPlace}.{' '}
+          <button type="button" className="link-btn" onClick={() => set({ place: photoPlace })}>
+            להשתמש
+          </button>
+        </p>
+      )}
       <ChoiceChips name="mood" label="איך היה?" options={MOOD_OPTIONS} value={form.mood} onChange={(mood) => set({ mood })} />
       <FormField
         label="כמה מילים לזכור"
@@ -91,8 +109,8 @@ export default function MemoryForm({ memory = {}, onDone }) {
         </div>
       )}
       <ErrorMessage error={save.error || remove.error} />
-      <button className="btn block" disabled={save.pending}>
-        {save.pending ? 'שומר...' : 'שמירה'}
+      <button className="btn block" disabled={save.pending || photoField.uploading}>
+        {photoField.uploading ? 'מעלה תמונות…' : save.pending ? 'שומר...' : 'שמירה'}
       </button>
       <ShareToCoupleButton item={memory} api={memoriesApi} onDone={onDone} />
       {isEdit && (

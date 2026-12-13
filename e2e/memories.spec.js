@@ -1,4 +1,8 @@
+import fs from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from './fixtures.js';
+
+const photo = (name) => fileURLToPath(new URL(`fixtures/photos/${name}.jpg`, import.meta.url));
 
 const card = (page, title) => page.locator('.timeline .memory', { hasText: title });
 
@@ -76,6 +80,63 @@ test("a photo opens large; a deleted memory leads to the list, and one from my j
   await expect(page).toHaveURL(/\/memories$/);
   await page.goto(`/memories/${mine.id}`);
   await expect(page.getByText('החוויה לא נמצאה')).toBeVisible();
+});
+
+test('a memory is written with its photos: their date, the cover, and one taken out later', async ({ page, couple, client }) => {
+  const saved = async () => (await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`))[0];
+  await page.route('**/photos/*/place', (route) => route.fulfill({ json: { place: 'צפת' } }));
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  let dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await dialog.getByLabel('מה עשיתם?').fill('טיול בגליל');
+  await dialog.locator('input[type=file]').setInputFiles(['galilee-1', 'galilee-2', 'galilee-3'].map(photo));
+  const photos = dialog.getByRole('list', { name: 'התמונות של החוויה' }).getByRole('listitem');
+  await expect(photos).toHaveCount(3);
+  await expect(dialog.getByLabel('מתי?')).toHaveValue('2026-05-08');
+  await expect(dialog.getByText('צולם בצפת.')).toBeVisible();
+  await dialog.getByRole('button', { name: 'להשתמש' }).click();
+  await expect(dialog.getByLabel('איפה?')).toHaveValue('צפת');
+  await dialog.getByRole('button', { name: 'להפוך לשער' }).last().click();
+  await dialog.getByRole('button', { name: 'שמירה' }).click();
+
+  await expect(card(page, 'טיול בגליל').locator('img')).toHaveCount(3);
+  const memory = await saved();
+  expect(memory).toMatchObject({ date: '2026-05-08', place: 'צפת' });
+  // The last one was made the cover, so they're no longer in the order they were taken.
+  const times = memory.photos.map((p) => p.takenAt);
+  expect(times[0]).toBe([...times].sort().at(-1));
+
+  await page.getByRole('link', { name: /טיול בגליל/ }).click();
+  await page.getByRole('button', { name: 'עריכה' }).click();
+  dialog = page.getByRole('dialog', { name: 'עריכת חוויה' });
+  await dialog.getByRole('button', { name: 'הסרת תמונה 1' }).click();
+  await dialog.getByRole('button', { name: 'שמירה' }).click();
+  await expect(page.getByRole('button', { name: /^הגדלת התמונה/ })).toHaveCount(2);
+  expect((await saved()).photos.map((p) => p.id)).toEqual(memory.photos.slice(1).map((p) => p.id));
+});
+
+test("photos that fail can be tried again, a chosen date stays, and closing without saving leaves nothing", async ({ page, couple }) => {
+  expect(couple.spaceId).toBeTruthy();
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await dialog.getByLabel('מתי?').fill('2026-01-02');
+  await page.route('**/photos', (route) => route.abort(), { times: 1 });
+  await dialog.locator('input[type=file]').setInputFiles([
+    { name: 'eilat-1.jpg', mimeType: 'image/jpeg', buffer: await fs.readFile(photo('eilat-1')) },
+    { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
+  ]);
+  await expect(dialog.getByText(/לא הצלחנו לפתוח תמונה אחת/)).toBeVisible();
+  const uploaded = page.waitForResponse((r) => r.url().endsWith('/photos') && r.request().method() === 'POST');
+  await dialog.getByRole('button', { name: 'נכשל, לנסות שוב' }).click();
+  const { id, spaceId } = await (await uploaded).json();
+  await expect(dialog.getByText('שער', { exact: true })).toBeVisible();
+  await expect(dialog.getByLabel('מתי?')).toHaveValue('2026-01-02');
+
+  const removed = page.waitForResponse((r) => r.url().endsWith(`/photos/${id}`) && r.request().method() === 'DELETE');
+  await page.keyboard.press('Escape');
+  expect((await removed).status()).toBe(204);
+  expect((await page.request.get(`/api/spaces/${spaceId}/photos/${id}/file`)).status()).toBe(404);
 });
 
 test('a lost connection keeps the memories on screen, and the bar goes when it returns', async ({ page, context, couple, client }) => {

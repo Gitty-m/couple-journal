@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isoDate, uuid } from './common.js';
-import { memoryFields } from './memory.validator.js';
+import { MAX_IMPORT_PHOTOS, memoryFields } from './memory.validator.js';
 
 /** Multipart fields arrive as strings; a missing or empty one means "unknown". */
 const blankToUndefined = (value) => (value === '' || value === 'null' ? undefined : value);
@@ -13,8 +13,6 @@ export const uploadPhotoSchema = z.object({
   latitude: optionalNumber(-90, 90),
   longitude: optionalNumber(-180, 180),
 });
-
-export const MAX_IMPORT_PHOTOS = 1000;
 
 const photoIds = (min) => z.array(uuid).min(min).max(MAX_IMPORT_PHOTOS);
 

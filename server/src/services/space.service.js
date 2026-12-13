@@ -58,6 +58,17 @@ export const spaceService = {
     });
   },
 
+  /** Ids of the user's active spaces. */
+  async activeIdsOf(userId, { transaction } = {}) {
+    const spaces = await Space.findAll({
+      where: { endedAt: null },
+      include: { model: SpaceMember, where: { userId }, attributes: [] },
+      attributes: ['id'],
+      transaction,
+    });
+    return spaces.map((space) => space.id);
+  },
+
   async getDto(spaceId) {
     const space = await Space.findByPk(spaceId, {
       include: { model: User, as: 'members', attributes: MEMBER_ATTRIBUTES, through: { attributes: [] } },

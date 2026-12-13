@@ -14,6 +14,10 @@ export const photoController = {
     res.sendFile(await photoService.filePath(req.space, req.params.id, size), FILE_OPTIONS);
   },
 
+  async place(req, res) {
+    res.json({ place: await photoService.placeName(req.space, req.params.id) });
+  },
+
   async remove(req, res) {
     await photoService.remove(req.space, req.params.id);
     res.status(204).end();

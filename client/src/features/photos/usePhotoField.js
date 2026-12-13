@@ -1,0 +1,143 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { photosApi } from '../../api/photos.api.js';
+import { preparePhoto } from './preparePhoto.js';
+
+/** Matches the server's MAX_MEMORY_PHOTOS. */
+export const MAX_PHOTOS = 50;
+/** Photos prepared and uploaded at the same time. */
+const UPLOAD_CONCURRENCY = 3;
+
+// Not crypto.randomUUID: browsers have it only on https, and a phone on the home network uses plain http.
+let lastKey = 0;
+const newKey = () => `new-${(lastKey += 1)}`;
+
+const fromMemory = (photo) => ({ ...photo, key: photo.id, status: 'ready', previewUrl: photosApi.fileUrl(photo, 'thumb') });
+
+/** Uploaded for this form and not part of a memory yet. */
+const isWaiting = (photo) => photo.file && photo.id;
+
+/**
+ * The photos of a memory being written. New ones are uploaded to the journal `spaceId` right away, and belong to
+ * the memory only when it's saved with `photoIds` (in order; the first is the cover). Leaving without saving deletes
+ * them: call `keep()` after saving.
+ * Each photo: { key, id, status: 'uploading' | 'ready' | 'failed', previewUrl, takenOn, latitude, longitude }.
+ */
+export function usePhotoField(initial, spaceId) {
+  const [photos, setPhotos] = useState(() => (initial ?? []).map(fromMemory));
+  const [changed, setChanged] = useState(false);
+  const [unopened, setUnopened] = useState(0);
+  const [tooMany, setTooMany] = useState(false);
+  const latest = useRef(photos);
+  const open = useRef(true); // false once the form is gone
+  const kept = useRef(false);
+
+  /** Changes the list now, so whatever runs next in the same moment sees it. */
+  const change = useCallback((update) => {
+    latest.current = update(latest.current);
+    setPhotos(latest.current);
+  }, []);
+  const patch = useCallback((key, changes) => change((list) => list.map((p) => (p.key === key ? { ...p, ...changes } : p))), [change]);
+  // The server deletes uploads nobody saved after a day, so a failure here leaves nothing behind for long.
+  const discard = useCallback((id) => photosApi.remove(spaceId, id).catch(() => {}), [spaceId]);
+
+  const send = useCallback(
+    async (key, file) => {
+      let prepared;
+      try {
+        prepared = await preparePhoto(file);
+      } catch {
+        change((list) => list.filter((p) => p.key !== key));
+        setUnopened((n) => n + 1);
+        return;
+      }
+      const stillHere = () => open.current && latest.current.some((p) => p.key === key);
+      if (!stillHere()) return;
+      patch(key, { ...prepared.meta, previewUrl: URL.createObjectURL(prepared.photo) });
+      try {
+        const { id } = await photosApi.upload(spaceId, prepared);
+        if (stillHere()) patch(key, { id, status: 'ready' });
+        else discard(id);
+      } catch (error) {
+        patch(key, { status: 'failed', error });
+      }
+    },
+    [change, patch, discard, spaceId],
+  );
+
+  const add = useCallback(
+    async (files) => {
+      const room = MAX_PHOTOS - latest.current.length;
+      const chosen = files.slice(0, Math.max(0, room)).map((file) => ({ key: newKey(), file, status: 'uploading' }));
+      setTooMany(files.length > chosen.length);
+      setUnopened(0);
+      if (chosen.length === 0) return;
+      setChanged(true);
+      change((list) => [...list, ...chosen]);
+      const waiting = [...chosen];
+      const worker = async () => {
+        for (let next = waiting.shift(); next; next = waiting.shift()) await send(next.key, next.file);
+      };
+      await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
+    },
+    [change, send],
+  );
+
+  const retry = useCallback(
+    ({ key, file, previewUrl }) => {
+      URL.revokeObjectURL(previewUrl);
+      patch(key, { status: 'uploading', error: null });
+      return send(key, file);
+    },
+    [patch, send],
+  );
+
+  const remove = useCallback(
+    (photo) => {
+      if (isWaiting(photo)) discard(photo.id);
+      if (photo.file && photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+      setChanged(true);
+      setTooMany(false);
+      change((list) => list.filter((p) => p.key !== photo.key));
+    },
+    [change, discard],
+  );
+
+  const makeCover = useCallback(
+    (photo) => {
+      setChanged(true);
+      change((list) => [list.find((p) => p.key === photo.key), ...list.filter((p) => p.key !== photo.key)]);
+    },
+    [change],
+  );
+
+  const leave = useRef(null);
+  leave.current = () => {
+    for (const photo of latest.current) {
+      if (photo.file && photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
+      if (isWaiting(photo) && !kept.current) discard(photo.id);
+    }
+  };
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      leave.current();
+    };
+  }, []);
+
+  return {
+    photos,
+    /** What to save, or undefined when the photos weren't touched (so a partner's change meanwhile isn't undone). */
+    photoIds: changed ? photos.filter((p) => p.status === 'ready').map((p) => p.id) : undefined,
+    uploading: photos.some((p) => p.status === 'uploading'),
+    unopened,
+    tooMany,
+    add,
+    retry,
+    remove,
+    makeCover,
+    keep: useCallback(() => {
+      kept.current = true;
+    }, []),
+  };
+}

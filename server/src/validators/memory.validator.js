@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isoDate, optionalText, requiredText } from './common.js';
+import { isoDate, optionalText, requiredText, uuid } from './common.js';
 
 export const MAX_MEMORY_TEXT = 5000;
 
@@ -11,6 +11,18 @@ export const memoryFields = {
   place: optionalText(120),
 };
 
-export const createMemorySchema = z.object(memoryFields);
+/** Photos one memory can get by hand. An import can make a larger one, and it stays editable. */
+export const MAX_MEMORY_PHOTOS = 50;
+export const MAX_IMPORT_PHOTOS = 1000;
+
+export const createMemorySchema = z.object({
+  ...memoryFields,
+  // All of the memory's photos, in order. Left out of an update, its photos stay as they are.
+  photoIds: z
+    .array(uuid)
+    .max(MAX_IMPORT_PHOTOS)
+    .refine((ids) => new Set(ids).size === ids.length, 'אותה תמונה הופיעה פעמיים')
+    .optional(),
+});
 
 export const updateMemorySchema = createMemorySchema.partial();

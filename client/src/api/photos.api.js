@@ -13,6 +13,12 @@ export const photosApi = {
     return http.post(base(spaceId), form);
   },
 
+  /** Deletes a photo (e.g. one uploaded for a memory that wasn't saved). */
+  remove: (spaceId, id) => http.delete(`${base(spaceId)}/${id}`),
+
+  /** { place }: a short name for where it was taken, or null. */
+  place: (spaceId, id) => http.get(`${base(spaceId)}/${id}/place`),
+
   /** Where to show a photo from. `photo` is { id, spaceId }; size is 'full' or 'thumb'. */
   fileUrl(photo, size = 'full') {
     return `/api${base(photo.spaceId)}/${photo.id}/file${size === 'thumb' ? '?size=thumb' : ''}`;

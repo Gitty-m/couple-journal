@@ -77,7 +77,11 @@ export const photoImportService = {
 
       for (const { photoIds, ...fields } of moments) {
         const memory = await Memory.create({ ...fields, spaceId: space.id, createdBy: userId }, { transaction });
-        await Photo.update({ memoryId: memory.id }, { where: { id: photoIds }, transaction });
+        // In the order they were taken.
+        const photos = staged.filter((photo) => photoIds.includes(photo.id));
+        for (const [position, photo] of photos.entries()) {
+          await photo.update({ memoryId: memory.id, position }, { transaction });
+        }
       }
       return moments.length;
     });

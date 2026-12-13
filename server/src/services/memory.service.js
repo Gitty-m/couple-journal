@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
-import { Memory, Photo, Story } from '../models/index.js';
+import { Memory, Photo, sequelize, Story } from '../models/index.js';
+import { PHOTO_ORDER } from '../models/Photo.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
 import { photoService } from './photo.service.js';
@@ -15,7 +16,7 @@ const ORDER = [
 const crud = createSpaceScopedCrudService(Memory, {
   order: [
     ...ORDER,
-    [{ model: Photo, as: 'photos' }, 'takenAt', 'ASC'],
+    ...PHOTO_ORDER.map((by) => [{ model: Photo, as: 'photos' }, ...by]),
   ],
   include: [
     {
@@ -55,6 +56,27 @@ export const memoryService = {
     const rows = await Memory.findAll({ where: await crud.shownIn(space, userId), attributes: ['id'], order: ORDER, raw: true });
     const index = rows.findIndex((row) => row.id === id);
     return { ...memory, previousId: rows[index - 1]?.id ?? null, nextId: rows[index + 1]?.id ?? null };
+  },
+
+  /** `photoIds`: photos uploaded for it, in order (see photoService.setForMemory). */
+  create(space, userId, { photoIds = [], ...data }) {
+    return sequelize.transaction(async (transaction) => {
+      const memory = await Memory.create({ ...data, spaceId: space.id, createdBy: userId }, { transaction });
+      await photoService.setForMemory(memory, photoIds, userId, transaction);
+      return memory;
+    });
+  },
+
+  /** With `photoIds`, its photos become exactly these, in this order: the others are deleted. */
+  async update(space, id, { photoIds, ...data }, userId) {
+    let removed = [];
+    const memory = await sequelize.transaction(async (transaction) => {
+      const row = await crud.find(space, id, { transaction });
+      if (photoIds) removed = await photoService.setForMemory(row, photoIds, userId, transaction);
+      return row.update(data, { transaction });
+    });
+    await photoService.removeFiles(removed);
+    return memory;
   },
 
   async remove(space, id) {

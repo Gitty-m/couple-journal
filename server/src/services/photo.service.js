@@ -1,9 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { Op } from 'sequelize';
 import { Photo } from '../models/index.js';
+import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
+import { MAX_MEMORY_PHOTOS } from '../validators/memory.validator.js';
+import { geocodingService } from './geocoding.service.js';
 import { imageService } from './image.service.js';
 import { photoStorage } from './photoStorage.service.js';
+import { spaceService } from './space.service.js';
 
 /** Staged photos (uploaded but never saved into a memory) are deleted after a day. */
 const STAGED_PHOTO_TTL_MS = 24 * 60 * 60 * 1000;
@@ -45,6 +49,48 @@ export const photoService = {
   async filePath(space, id, size) {
     const photo = await findInSpace(space, id);
     return photoStorage.pathFor(photo.id, size);
+  },
+
+  /** A short name for where the photo was taken, or null when it isn't known. */
+  async placeName(space, id) {
+    const { latitude, longitude } = await findInSpace(space, id);
+    return geocodingService.placeName(latitude, longitude);
+  },
+
+  /**
+   * Makes these the memory's photos, in this order. Each is already in it, or waiting (staged) since `userId` uploaded
+   * it to one of their spaces. Photos of the memory that aren't listed are deleted: their ids are returned, and the
+   * caller deletes the files (`removeFiles`) once the transaction is saved.
+   */
+  async setForMemory(memory, photoIds, userId, transaction) {
+    const current = await Photo.findAll({ where: { memoryId: memory.id }, transaction });
+    const added = photoIds.filter((id) => !current.some((photo) => photo.id === id));
+    if (added.length > 0) {
+      if (photoIds.length > MAX_MEMORY_PHOTOS) throw AppError.badRequest(`אפשר לצרף לחוויה עד ${MAX_MEMORY_PHOTOS} תמונות`);
+      const waiting = await Photo.count({
+        where: {
+          id: { [Op.in]: added },
+          purpose: 'memory',
+          memoryId: null,
+          createdBy: userId,
+          spaceId: { [Op.in]: await spaceService.activeIdsOf(userId, { transaction }) },
+        },
+        transaction,
+      });
+      if (waiting !== added.length) throw AppError.badRequest('חלק מהתמונות כבר לא זמינות, נסו לצרף אותן שוב');
+    }
+
+    const removed = current.filter((photo) => !photoIds.includes(photo.id)).map((photo) => photo.id);
+    await Photo.destroy({ where: { id: { [Op.in]: removed } }, transaction });
+    for (const [position, id] of photoIds.entries()) {
+      await Photo.update({ memoryId: memory.id, spaceId: memory.spaceId, position }, { where: { id }, transaction });
+    }
+    return removed;
+  },
+
+  /** Deletes the files of photos whose rows are gone. */
+  removeFiles(ids) {
+    return photoStorage.removeAll(ids);
   },
 
   async remove(space, id) {
@@ -119,13 +165,13 @@ export const photoService = {
     return result;
   },
 
-  /** The first photo of each memory (by when it was taken), as a Map memoryId → photo id. */
+  /** The cover (first photo) of each memory, as a Map memoryId → photo id. */
   async coversFor(memoryIds) {
     if (memoryIds.length === 0) return new Map();
     const photos = await Photo.findAll({
       where: { memoryId: { [Op.in]: memoryIds } },
       attributes: ['id', 'memoryId'],
-      order: [['takenAt', 'ASC'], ['createdAt', 'ASC']],
+      order: PHOTO_ORDER,
     });
     const covers = new Map();
     for (const photo of photos) if (!covers.has(photo.memoryId)) covers.set(photo.memoryId, photo.id);
