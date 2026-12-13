@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/index.js';
@@ -9,6 +10,9 @@ import { userService } from './user.service.js';
 
 const BCRYPT_ROUNDS = 12;
 const INVALID_CREDENTIALS = 'אימייל או סיסמה שגויים';
+
+/** What a login is compared with when there's no password to compare with. No one's password. */
+const nobodysHash = bcrypt.hash(randomUUID(), BCRYPT_ROUNDS);
 
 const googleClient = config.google.clientId ? new OAuth2Client(config.google.clientId) : null;
 
@@ -46,10 +50,11 @@ export const authService = {
     return userService.create({ email, passwordHash });
   },
 
+  /** Takes as long whether or not the email has an account, so the time doesn't tell who has one. */
   async login({ email, password }) {
     const user = await userService.findByEmail(email);
-    const valid = user?.passwordHash && (await bcrypt.compare(password, user.passwordHash));
-    if (!valid) throw AppError.unauthorized(INVALID_CREDENTIALS);
+    const matches = await bcrypt.compare(password, user?.passwordHash ?? (await nobodysHash));
+    if (!user?.passwordHash || !matches) throw AppError.unauthorized(INVALID_CREDENTIALS);
     return user;
   },
 

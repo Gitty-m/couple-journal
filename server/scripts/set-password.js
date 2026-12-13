@@ -6,7 +6,7 @@ import { sequelize } from '../src/config/database.js';
 import { User } from '../src/models/index.js';
 import { authService } from '../src/services/auth.service.js';
 import { userService } from '../src/services/user.service.js';
-import { registerSchema } from '../src/validators/auth.validator.js';
+import { MIN_PASSWORD_LENGTH, registerSchema } from '../src/validators/auth.validator.js';
 
 let hidden = false;
 const screen = new Writable({
@@ -48,7 +48,7 @@ async function askForPassword() {
     const password = await ask('New password (nothing shows while you type): ', { secret: true });
     const { length } = password;
     if (!registerSchema.shape.password.safeParse(password).success) {
-      console.log(`It has ${length} characters, and must have between 6 and 128.\n`);
+      console.log(`It has ${length} characters, and must have between ${MIN_PASSWORD_LENGTH} and 128.\n`);
     } else if (!/^[\x20-\x7e]+$/.test(password)) {
       console.log('It has letters that are not English. Switch the keyboard to English and try again.\n');
     } else if ((await ask('The same password again: ', { secret: true })) !== password) {

@@ -5,6 +5,9 @@ import FormField from '../common/FormField.jsx';
 import ErrorMessage from '../common/ErrorMessage.jsx';
 import GoogleSignInButton from './GoogleSignInButton.jsx';
 
+/** For new passwords. Matches the server's MIN_PASSWORD_LENGTH. */
+const MIN_PASSWORD_LENGTH = 8;
+
 /**
  * Email + password form plus "continue with Google".
  * After a successful sign-in the <GuestOnly> route guard handles the redirect.
@@ -42,9 +45,9 @@ export default function AuthForm({ mode }) {
           label="סיסמה"
           type="password"
           required
-          minLength={isRegister ? 6 : undefined}
+          minLength={isRegister ? MIN_PASSWORD_LENGTH : undefined}
           autoComplete={isRegister ? 'new-password' : 'current-password'}
-          placeholder={isRegister ? 'לפחות 6 תווים' : undefined}
+          placeholder={isRegister ? `לפחות ${MIN_PASSWORD_LENGTH} תווים` : undefined}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />

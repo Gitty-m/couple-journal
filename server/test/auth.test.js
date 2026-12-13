@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import bcrypt from 'bcryptjs';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { startApp } from './helpers/app.js';
 import { createClient, isoDay, PASSWORD } from './helpers/client.js';
 
@@ -47,6 +48,36 @@ describe('sign-up', () => {
 });
 
 describe('login and logout', () => {
+  test('a new password needs 8 characters; a shorter one from before still signs in', async () => {
+    const sign = (how, email, password) => client.api(null, 'POST', `/auth/${how}`, { email, password });
+    const short = await sign('register', 'short@example.com', '1234567');
+    expect(short.status).toBe(400);
+    expect(short.data.error.details.password).toEqual(['הסיסמה צריכה להכיל לפחות 8 תווים']);
+    expect((await sign('register', 'short@example.com', '12345678')).status).toBe(201);
+
+    const passwordHash = await bcrypt.hash('abc123', 4);
+    await app.models.User.update({ passwordHash }, { where: { email: 'short@example.com' } });
+    expect((await sign('login', 'short@example.com', 'abc123')).status).toBe(200);
+  });
+
+  test("every refused login does the same work, so its time doesn't tell whose email is registered", async () => {
+    const google = await client.register('only-google');
+    await app.models.User.update({ passwordHash: null, googleId: 'google-1' }, { where: { id: google.id } });
+    const known = await client.register('known');
+    const compare = vi.spyOn(bcrypt, 'compare');
+    try {
+      for (const email of ['stranger@example.com', google.email, known.email]) {
+        compare.mockClear();
+        const { status, data } = await client.api(null, 'POST', '/auth/login', { email, password: 'not-it-either' });
+        expect([status, data.error.message], email).toEqual([401, 'אימייל או סיסמה שגויים']);
+        expect(compare, email).toHaveBeenCalledTimes(1);
+        expect(bcrypt.getRounds(compare.mock.calls[0][1]), email).toBe(12);
+      }
+    } finally {
+      compare.mockRestore();
+    }
+  });
+
   test('the right password signs in; a wrong one and an unknown email get the same 401', async () => {
     const user = await client.register('login');
     const good = await client.api(null, 'POST', '/auth/login', { email: user.email, password: PASSWORD });

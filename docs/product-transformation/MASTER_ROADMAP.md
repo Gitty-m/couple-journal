@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `SEC-004` · Password minimum 8 and constant-time login |
+| **Next task** | `FND-005` · Accept the user's local "today" in past-date validation |
 | **Why first** | First `READY` task left in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Stronger new passwords, and a login that doesn't reveal who has an account |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § SEC-004](OPUS_EXECUTION_PLAN.md#sec-004) |
-| **Then** | `FND-005`, and then line 12 of the execution order, from `LOOP-001` |
+| **Expected impact** | Today's date is accepted right after midnight too |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § FND-005](OPUS_EXECUTION_PLAN.md#fnd-005) |
+| **Then** | Line 12 of the execution order, from `LOOP-001` |
 
 ## Owner decisions
 
@@ -85,7 +85,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | DONE | SEC-002 |
-| SEC-004 | Password minimum 8 and constant-time login | Security | Low | READY | QA-001 |
+| SEC-004 | Password minimum 8 and constant-time login | Security | Low | DONE | QA-001 |
 | SEC-005 | AI notice and per-import consent | Security | Medium | DONE | QA-002 |
 | SEC-006 | Privacy policy and terms pages | Product | Medium | BACKLOG | — |
 | SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
@@ -212,7 +212,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** New passwords need 8 characters; login takes the same time whether or not the email exists.
 - **Spec:** [§ SEC-004](OPUS_EXECUTION_PLAN.md#sec-004) · **Affected:** `auth.validator.js`, `auth.service.js`, sign-up form hint
 - **Acceptance (summary):** 7 characters rejected on sign-up; existing 6-character passwords still log in.
-- **Verification:** API tests. · **Notes:** Finding S12. · **Evidence:** — · **Blockers:** —
+- **Verification:** API tests. · **Notes:** Finding S12. · **Evidence:** 2 API tests; [reports/SEC-004.md](reports/SEC-004.md) · **Blockers:** —
 
 #### SEC-007 · Non-breaking security updates of dependencies
 - **Objective:** Install the fixes `npm audit` offers within the current version ranges: body-parser, react-router, react-router-dom.
