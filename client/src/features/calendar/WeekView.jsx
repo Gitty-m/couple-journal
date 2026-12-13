@@ -4,7 +4,7 @@ import Icon from '../../components/common/Icon.jsx';
 import CalendarEventChip from './CalendarEventChip.jsx';
 
 /** Seven days side by side on wide screens, stacked on phones. */
-export default function WeekView({ anchor, dayItems, showHebrew, onSelect, onOpen, onAdd }) {
+export default function WeekView({ anchor, dayItems, dayHoliday, showHebrew, onSelect, onOpen, onAdd }) {
   const today = startOfToday();
   const start = startOfWeek(anchor);
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
@@ -19,6 +19,7 @@ export default function WeekView({ anchor, dayItems, showHebrew, onSelect, onOpe
             {showHebrew && <span>{formatHebrewDay(day)}</span>}
           </button>
           <div className="cal-week-items">
+            {dayHoliday(day) && <span className="cal-holiday">{dayHoliday(day)}</span>}
             {dayItems(day).map((o) => (
               <CalendarEventChip key={o.event.id} occurrence={o} onOpen={onOpen} />
             ))}

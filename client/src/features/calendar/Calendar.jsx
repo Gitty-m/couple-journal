@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useHebrewCalendar } from '../../context/HebrewCalendarContext.jsx';
 import { groupByDay, occurrencesBetween, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { holidayOn } from '../../utils/holidays.js';
 import { CALENDAR_VIEWS, DEFAULT_VIEW } from './calendarViews.js';
 import CalendarToolbar from './CalendarToolbar.jsx';
 import DayAgenda from './DayAgenda.jsx';
@@ -45,9 +46,17 @@ export default function Calendar({ events, onOpen, onAdd }) {
     [events, start.getTime(), end.getTime()],
   );
   const dayItems = (date) => byDay.get(toIsoDate(date)) ?? [];
-  const viewProps = { anchor, dayItems, showHebrew, onOpen, onAdd };
+  const dayHoliday = (date) => (showHebrew ? holidayOn(date) : null);
+  const viewProps = { anchor, dayItems, dayHoliday, showHebrew, onOpen, onAdd };
   const agenda = (
-    <DayAgenda date={anchor} occurrences={dayItems(anchor)} showHebrew={showHebrew} onOpen={onOpen} onAdd={onAdd} />
+    <DayAgenda
+      date={anchor}
+      occurrences={dayItems(anchor)}
+      holiday={dayHoliday(anchor)}
+      showHebrew={showHebrew}
+      onOpen={onOpen}
+      onAdd={onAdd}
+    />
   );
 
   return (

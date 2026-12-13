@@ -9,9 +9,9 @@ export default function HebrewDatesSetting() {
       <div className="card">
         <label className="check">
           <input type="checkbox" checked={showHebrew} onChange={(e) => setShowHebrew(e.target.checked)} />
-          תאריכים עבריים
+          תאריכים עבריים וחגים
         </label>
-        <p className="muted hint">ליד התאריכים הלועזיים. הבחירה נשמרת במכשיר הזה.</p>
+        <p className="muted hint">בלוח השנה, ליד התאריכים הלועזיים. הבחירה נשמרת במכשיר הזה.</p>
       </div>
     </section>
   );

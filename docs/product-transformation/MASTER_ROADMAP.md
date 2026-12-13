@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `LOOP-007` · Hebrew calendar |
+| **Next task** | `COM-001` · Report content and remove it |
 | **Why first** | First `READY` task left in the execution order. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Hebrew dates, holidays, and events that return on their Hebrew date |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § LOOP-007](OPUS_EXECUTION_PLAN.md#loop-007) |
-| **Then** | The rest of line 12 of the execution order, from `COM-001` |
+| **Expected impact** | Harmful content in the community can be reported, and hidden from the owner's computer |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § COM-001](OPUS_EXECUTION_PLAN.md#com-001) |
+| **Then** | `COM-002`, the last `READY` task |
 
 ## Owner decisions
 
@@ -138,7 +138,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | LOOP-004 | Ideas become a wishlist: planned, done | Product | Medium | BACKLOG | LOOP-003 |
 | LOOP-005 | Email reminders for events | Backend | High | BACKLOG | ACC-001 |
 | LOOP-006 | "השנה שלנו" yearly recap | Product | Medium | BACKLOG | MEM-002, LOOP-002 |
-| LOOP-007 | Hebrew calendar | Product | Medium | IN_PROGRESS | LOOP-001, DEC-007 |
+| LOOP-007 | Hebrew calendar | Product | Medium | DONE | LOOP-001, DEC-007 |
 | LOOP-008 | Weekly question (hypothesis) | Product | Low | BACKLOG | MEM-005 |
 | LOOP-009 | Letters to the future (hypothesis) | Product | Low | BACKLOG | ACC-001 |
 | LOOP-010 | A small note for the partner (hypothesis) | Product | Low | BACKLOG | — |
@@ -464,7 +464,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### LOOP-007 · Hebrew calendar
 - **Objective:** Hebrew dates beside Gregorian ones, yearly events by Hebrew date, holidays in the calendar. · **Spec:** [EXECUTION_PLAN § LOOP-007](OPUS_EXECUTION_PLAN.md#loop-007)
 - **Affected (expected):** `utils/dates.js`, `Event` (`calendar` field), calendar views · **Acceptance (draft):** Existing events are unchanged.
-- **Verification:** Unit tests against known conversions, API and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification:** Unit tests against known conversions, API and e2e tests. · **Notes:** — · **Evidence:** 16 unit tests, 3 API tests and 3 browser tests; [reports/LOOP-007.md](reports/LOOP-007.md) · **Blockers:** —
 
 #### LOOP-008 · Weekly question (hypothesis)
 - **Objective:** One question a week; answers are revealed when both have answered. · **Spec:** not written. · **Notes:** Needs a Hebrew question bank and a success measure before any build. · **Evidence:** — · **Blockers:** Hypothesis not validated.

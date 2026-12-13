@@ -10,11 +10,12 @@ const MAX_CHIPS = 3;
 /** Narrower than this there's no room for names. The same width as the calendar's container queries in global.css. */
 const NAMES_FROM_PX = 480;
 
-/** "13 בדצמבר 2026, ג׳ בטבת תשפ״ז, 2 אירועים" */
-function dayLabel(day, count, showHebrew) {
+/** "8 בדצמבר 2026, כ״ח בכסלו תשפ״ז, חנוכה, 2 אירועים" */
+function dayLabel(day, { count, holiday, showHebrew }) {
   const parts = [
     formatDate(day),
     showHebrew && formatHebrew(day),
+    holiday,
     count > 0 && countLabel(count, 'אירוע אחד', 'אירועים'),
   ];
   return parts.filter(Boolean).join(', ');
@@ -23,8 +24,9 @@ function dayLabel(day, count, showHebrew) {
 /**
  * A month grid. Tapping a day selects it (its agenda shows below the grid). On wide screens
  * events show by name and open directly; on phones they're colored dots, too small to press: the day is the button.
+ * A holiday is its name there, and a thin line on phones (the agenda names it).
  */
-export default function MonthView({ anchor, dayItems, showHebrew, onSelect, onOpen }) {
+export default function MonthView({ anchor, dayItems, dayHoliday, showHebrew, onSelect, onOpen }) {
   const [ref, width] = useElementWidth();
   const compact = width < NAMES_FROM_PX;
   const today = startOfToday();
@@ -40,6 +42,7 @@ export default function MonthView({ anchor, dayItems, showHebrew, onSelect, onOp
       <div className="cal-grid">
         {days.map((day) => {
           const items = dayItems(day);
+          const holiday = dayHoliday(day);
           const selected = isSameDay(day, anchor);
           const className = [
             'cal-cell',
@@ -56,15 +59,20 @@ export default function MonthView({ anchor, dayItems, showHebrew, onSelect, onOp
                 type="button"
                 className="cal-day"
                 aria-pressed={selected}
-                aria-label={dayLabel(day, items.length, showHebrew)}
+                aria-label={dayLabel(day, { count: items.length, holiday, showHebrew })}
                 onClick={() => onSelect(day)}
               >
                 <span className="cal-num">{day.getDate()}</span>
               </button>
-              {/* Said in the button's name */}
+              {/* Both are said in the button's name */}
               {showHebrew && (
                 <span className="cal-hebrew-num" aria-hidden="true">
                   {hebrewNumeral(toHebrew(day).day)}
+                </span>
+              )}
+              {holiday && (
+                <span className={compact ? 'cal-holiday-line' : 'cal-holiday'} aria-hidden="true">
+                  {!compact && holiday}
                 </span>
               )}
               <div className={compact ? 'cal-dots' : 'cal-chips'} aria-hidden={compact || undefined}>

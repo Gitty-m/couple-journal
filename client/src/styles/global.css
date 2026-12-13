@@ -1032,6 +1032,11 @@ a.profile-name:hover .pn-name { color: var(--link); }
 /* The Hebrew day: under the number on phones, beside it where there's room. The button is behind it. */
 .cal-hebrew-num { position: relative; display: block; margin: -1px 0 3px; pointer-events: none; text-align: center; color: var(--ink-3); font-size: .66rem; line-height: 1; }
 .cal-cell.selected .cal-hebrew-num { color: var(--ink-2); } /* Darker, on the rose */
+/* A holiday: quiet text (a thin line in a narrow month), never pressed */
+.cal-holiday { color: var(--violet); font-size: .82rem; font-weight: 600; line-height: 1.25; }
+h2 .cal-holiday { display: block; margin-top: 3px; }
+.cal-cell .cal-holiday { position: relative; display: block; margin-bottom: 3px; padding: 0 2px; pointer-events: none; font-size: .72rem; }
+.cal-holiday-line { position: relative; display: block; width: 16px; height: 2px; margin: 0 auto 4px; border-radius: 2px; background: var(--violet); pointer-events: none; }
 .cal-chips { position: relative; display: flex; flex-direction: column; gap: 3px; }
 .cal-month .cal-chip { padding: 3px 6px; }
 .cal-dots { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; pointer-events: none; }
