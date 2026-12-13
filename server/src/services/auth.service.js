@@ -53,6 +53,15 @@ export const authService = {
   },
 
   /**
+   * Gives the account a new password without asking for the old one, and ends its open sessions. Only for whoever runs
+   * the server (scripts/set-password.js): no route may reach it.
+   */
+  async setPassword(user, password) {
+    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    return user.update({ passwordHash, tokenVersion: user.tokenVersion + 1 });
+  },
+
+  /**
    * Signs in with Google, linking to an existing account with the same verified email.
    * Signing up with a password doesn't prove the email is yours, so someone else may have opened that account.
    * Google does prove it: linking takes away the password, every open session and any invite code, and
