@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `QA-004` · ESLint and Prettier tooling |
-| **Why first** | Changes to `main` now reach the owner's real journal at its next start (`OPS-006`), so mistakes should be caught before they get there: first this, then `QA-003` (CI), which runs it on every push. |
+| **Next task** | `QA-003` · CI workflow |
+| **Why first** | Changes to `main` reach the owner's real journal at its next start (`OPS-006`), so every push should be checked by itself. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | Typical mistakes show at once, and the code stays in one style |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-004](OPUS_EXECUTION_PLAN.md#qa-004) |
-| **Then** | `QA-003`, and on by the execution order |
+| **Expected impact** | A mistake shows up on GitHub minutes after a push |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-003](OPUS_EXECUTION_PLAN.md#qa-003) |
+| **Then** | The first `READY` task in the execution order |
 
 ## Owner decisions
 
@@ -79,7 +79,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | QA-001 | API test harness and baseline API tests | Testing | Critical | DONE | — |
 | QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | DONE | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | READY | QA-001, QA-002, QA-004 |
-| QA-004 | ESLint and Prettier tooling | Infrastructure | High | READY | — |
+| QA-004 | ESLint and Prettier tooling | Infrastructure | High | DONE | — |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
@@ -178,7 +178,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Install and configure ESLint (flat config) and Prettier so the existing `.prettierrc` and `eslint-disable` comments mean something; add `lint` and `format:check` scripts.
 - **Spec:** [§ QA-004](OPUS_EXECUTION_PLAN.md#qa-004) · **Affected:** root `package.json`, new `eslint.config.js`, `.prettierignore`
 - **Acceptance (summary):** Both scripts exit 0; formatting-only changes are in their own commit.
-- **Verification:** `npm run lint && npm run format:check`. · **Notes:** No rule changes that force code rewrites. · **Evidence:** — · **Blockers:** —
+- **Verification:** `npm run lint && npm run format:check`. · **Notes:** No rule changes that force code rewrites. · **Evidence:** [reports/QA-004.md](reports/QA-004.md) · **Blockers:** —
 
 #### OPS-001 · Point CLAUDE.md at the transformation protocol
 - **Objective:** A short section in `CLAUDE.md` tells every future session to read `OPUS_INSTRUCTIONS.md` and this roadmap before working on a roadmap task.
@@ -560,6 +560,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-13 | `QA-004` done, without `eslint-plugin-react`. | It does not support ESLint 10, which no longer needs it. |
 | 2026-12-13 | `SEC-003` done. | Nothing limited what one account could store. |
 | 2026-12-13 | Added `OPS-006` (in review). `OPS-003`, `OPS-005` and `ARCH-003` stay in the backlog although `DEC-004` is decided. | The owner chose to start from their own computer, where a container, PostgreSQL and object storage aren't needed. |
 | 2026-12-13 | Fast track added above the execution order, with `OPS-002` before `SEC-001`, and `PWA-001`, `FND-001` and `PERF-001` right after. | The owner's goal: a working app as fast as possible. A backup comes before the first migration that reaches the real journal. |
