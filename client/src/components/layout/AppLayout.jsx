@@ -6,6 +6,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { useConnection } from '../../hooks/useConnection.js';
 import LoadingScreen from '../common/LoadingScreen.jsx';
+import ErrorBoundary from '../common/ErrorBoundary.jsx';
 import ErrorMessage from '../common/ErrorMessage.jsx';
 import Modal from '../common/Modal.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
@@ -38,7 +39,8 @@ const DIALOGS = {
 export default function AppLayout() {
   const showToast = useToast();
   const { currentSpace, coupleSpace, error: spacesError, reloadSpaces } = useSpace();
-  const inCommunity = areaOf(useLocation().pathname) === 'community';
+  const { pathname } = useLocation();
+  const inCommunity = areaOf(pathname) === 'community';
   const [dialog, setDialog] = useState(null); // { kind, item }
   const [dataVersion, setDataVersion] = useState(0);
 
@@ -109,7 +111,9 @@ export default function AppLayout() {
             {inCommunity && <CommunityNav />}
           </div>
           <main>
-            <Outlet context={outletContext} />
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet context={outletContext} />
+            </ErrorBoundary>
           </main>
         </div>
       </div>
@@ -118,11 +122,13 @@ export default function AppLayout() {
 
       {config && (
         <Modal title={config.title(dialog.item)} onClose={closeDialog}>
-          {config.Form ? (
-            <config.Form {...{ [config.prop]: { ...config.preset, ...dialog.item } }} onDone={handleSaved} />
-          ) : (
-            <AddMenu onPick={(kind) => openDialog(kind)} />
-          )}
+          <ErrorBoundary resetKey={dialog}>
+            {config.Form ? (
+              <config.Form {...{ [config.prop]: { ...config.preset, ...dialog.item } }} onDone={handleSaved} />
+            ) : (
+              <AddMenu onPick={(kind) => openDialog(kind)} />
+            )}
+          </ErrorBoundary>
         </Modal>
       )}
       <LinkedAccountNotice />

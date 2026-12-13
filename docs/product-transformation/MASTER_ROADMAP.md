@@ -12,13 +12,13 @@
 
 | | |
 |---|---|
-| **Next task** | `QA-003` · CI workflow |
-| **Why first** | Changes to `main` reach the owner's real journal at its next start (`OPS-006`), so every push should be checked by itself. |
+| **Next task** | `UX-003` · One accessible dialog system |
+| **Why first** | First `READY` task left in the execution order, and `A11Y-003` and `UX-002` wait for it. |
 | **Prerequisites** | None |
 | **Ready?** | Yes (`READY`, fully specified) |
-| **Expected impact** | A mistake shows up on GitHub minutes after a push |
-| **Spec** | [OPUS_EXECUTION_PLAN.md § QA-003](OPUS_EXECUTION_PLAN.md#qa-003) |
-| **Then** | The first `READY` task in the execution order |
+| **Expected impact** | Every dialog works the same with a keyboard and a screen reader |
+| **Spec** | [OPUS_EXECUTION_PLAN.md § UX-003](OPUS_EXECUTION_PLAN.md#ux-003) |
+| **Then** | `A11Y-003`, `A11Y-002`, `UX-001`, and on by the execution order |
 
 ## Owner decisions
 
@@ -80,7 +80,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | DONE | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | IN_REVIEW | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | DONE | — |
-| OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | READY | — |
+| OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | DONE | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | DONE | SEC-002 |
@@ -91,7 +91,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
 | FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | DONE | QA-001 |
 | FND-002 | Session-expired flow | Frontend | High | DONE | QA-002 |
-| FND-003 | App error boundary | Frontend | High | READY | — |
+| FND-003 | App error boundary | Frontend | High | DONE | — |
 | FND-004 | Trash: restore deleted memories and events for 30 days | Backend | High | READY | QA-002, MEM-002 |
 | FND-005 | Accept the user's local "today" in past-date validation | Backend | Low | READY | QA-001 |
 | FND-006 | Saves at the same moment wait for each other instead of failing | Backend | Critical | DONE | OPS-002 |
@@ -183,7 +183,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### OPS-001 · Point CLAUDE.md at the transformation protocol
 - **Objective:** A short section in `CLAUDE.md` tells every future session to read `OPUS_INSTRUCTIONS.md` and this roadmap before working on a roadmap task.
 - **Spec:** [§ OPS-001](OPUS_EXECUTION_PLAN.md#ops-001) · **Affected:** `CLAUDE.md`
-- **Acceptance (summary):** The section exists and is under 10 lines. · **Verification:** Read it. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Acceptance (summary):** The section exists and is under 10 lines. · **Verification:** Read it. · **Notes:** — · **Evidence:** [reports/OPS-001.md](reports/OPS-001.md) · **Blockers:** —
 
 ### Stage 1 · Correctness, security, resilience
 
@@ -238,7 +238,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** A render error shows a recovery screen instead of a blank page.
 - **Spec:** [§ FND-003](OPUS_EXECUTION_PLAN.md#fnd-003) · **Affected:** new `components/common/ErrorBoundary.jsx`, `App.jsx`, `AppLayout.jsx`
 - **Acceptance (summary):** A component that throws shows the recovery screen; navigation still works after "לרענן".
-- **Verification:** Component test with a throwing child. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification:** Component test with a throwing child. · **Notes:** — · **Evidence:** [reports/FND-003.md](reports/FND-003.md) · **Blockers:** —
 
 #### FND-004 · Trash: restore deleted memories and events for 30 days
 - **Objective:** Deleting a memory or event moves it to a trash both partners can see and restore from; files are removed only after 30 days.

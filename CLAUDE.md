@@ -80,6 +80,7 @@ Add a migration, a model (and its association in `models/index.js`), a validator
 - **features/<domain>/**: domain components (forms, rows, cards). **components/**: generic UI only (`common/`, `layout/`, `auth/`).
 - **State**: `AuthContext` (user, sign-in methods, `updateProfile`), `SpaceContext` (`currentSpace`, `personalSpace`, `coupleSpace`, `partner`, `relationshipStart`, `isPrivate`, `isSharedItem`, `spaceIdForNew`, `itemLabel`, `setMode`), `ToastContext`. Pages load content with `useAsyncData(loader, [currentSpace.id], { version: dataVersion })`: the array says what the data is of (changing it clears the screen at once, so one journal's items never show in the other), and `version` only refreshes it. Creating goes to `spaceIdForNew(shareWithCouple)` (with `ShareWithCoupleField` in the form), while editing or deleting always uses the item's own `spaceId`, since the personal journal also lists shared items. Copy says "שלנו" unless `isPrivate` ("שלי"). Forms use `useSubmit` for pending and error state.
 - **No connection**: a refresh that can't reach the server keeps what is on screen (the rules are in `hooks/asyncState.js`), and `OfflineBar` says so. Only a clear refusal (401, 403, 404) removes it. `http.js` reports every request to `api/connection.js`, and `AppLayout` refreshes once the connection is back. Load through `useAsyncData` rather than in an effect of your own, or the screen empties on a failed refresh.
+- **A screen that fails**: `ErrorBoundary` is around each page, the content of `AppLayout`'s dialogs and the whole app, so an error while rendering never leaves an empty page. It doesn't catch errors in events or requests: those go through `useSubmit` and `useAsyncData`.
 - **Session ended**: any 401 while signed in signs the user out in the app (`onUnauthorized` in `http.js`, `AuthContext`), and the guards lead to the login page and back. Don't handle 401 in pages.
 - **Dialogs**: `AppLayout` owns the add/edit modals. Pages call `openDialog(kind, item)` from `useAppLayout()`. After a save, `dataVersion` bumps and pages reload. `AppLayout` also refreshes on its own (`useAutoRefresh`, see "Partner sync").
 - **Dates**: always go through `utils/dates.js`. `YYYY-MM-DD` strings are parsed as local dates. Weeks start on Sunday. `occurrencesBetween` expands yearly events into each year (Feb 29 falls on Feb 28 in other years).
@@ -115,3 +116,12 @@ Add a migration, a model (and its association in `models/index.js`), a validator
 ## UI copy
 
 All user-facing text is in Hebrew. Keep the main interface minimal. Advanced options go under "עוד" (More).
+
+## Product transformation
+
+Work on the product roadmap is governed by `docs/product-transformation/`:
+- `MASTER_ROADMAP.md` is the single source of truth for tasks, their order and status.
+- `OPUS_INSTRUCTIONS.md` is the protocol for picking, implementing and closing a task. Read it before starting one.
+- `OPUS_EXECUTION_PLAN.md` holds the spec of every READY task.
+
+Requests from the owner that are not roadmap tasks follow this file as usual. If such a request overlaps a roadmap task, say so and update the roadmap.
