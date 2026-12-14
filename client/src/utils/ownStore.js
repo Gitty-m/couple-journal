@@ -6,8 +6,6 @@
 const PREFIX = 'zugi_own:';
 const nameOf = (userId, name) => `${PREFIX}${userId}:${name}`;
 
-const ownKeys = (start) => Object.keys(localStorage).filter((key) => key.startsWith(start));
-
 export const ownStore = {
   read(userId, name) {
     try {
@@ -34,12 +32,19 @@ export const ownStore = {
     }
   },
 
-  /** Everything this user kept here. */
-  clear(userId) {
+  /** What this user kept here, by name. */
+  names(userId, start = '') {
+    const prefix = nameOf(userId, '');
     try {
-      for (const key of ownKeys(nameOf(userId, ''))) localStorage.removeItem(key);
+      const keys = Object.keys(localStorage).filter((key) => key.startsWith(prefix + start));
+      return keys.map((key) => key.slice(prefix.length));
     } catch {
-      // Nothing could have been stored either
+      return [];
     }
+  },
+
+  /** Erases everything this user kept here. */
+  clear(userId) {
+    for (const name of this.names(userId)) this.remove(userId, name);
   },
 };

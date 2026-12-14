@@ -1,3 +1,5 @@
+const trimmed = (value) => (typeof value === 'string' ? value.trim() : value); // As the server stores it
+
 /**
  * What to do with a form whose item was saved by someone else since it was opened. `base`: the item when the form opened,
  * `mine`: the form now, `theirs`: the item as it is in the journal now, all three as the form's values.
@@ -11,7 +13,7 @@ export function mergeEdits({ base, mine, theirs, fields }) {
   const taken = [];
   const clashing = [];
   for (const field of fields) {
-    const same = (one, other) => field.keys.every((key) => one[key] === other[key]);
+    const same = (one, other) => isSame(one, other, [field]);
     if (same(base, theirs) || same(mine, theirs)) continue;
     if (same(base, mine)) {
       Object.assign(merged, valuesOf(field, theirs));
@@ -22,6 +24,10 @@ export function mergeEdits({ base, mine, theirs, fields }) {
   }
   return { merged, taken, clashing };
 }
+
+/** Whether two forms say the same in these fields. */
+export const isSame = (one, other, fields) =>
+  fields.every(({ keys }) => keys.every((key) => trimmed(one[key]) === trimmed(other[key])));
 
 /** The values of one field, out of a whole form. */
 export const valuesOf = ({ keys }, form) => Object.fromEntries(keys.map((key) => [key, form[key]]));

@@ -54,6 +54,16 @@ export default function PhotoField({ field }) {
         </ul>
       )}
 
+      {field.lost > 0 && (
+        <p className="err" role="alert">
+          {countLabel(
+            field.lost,
+            'תמונה אחת לא הספיקה לעלות, וצריך לבחור אותה שוב',
+            'תמונות לא הספיקו לעלות, וצריך לבחור אותן שוב',
+          )}
+          .
+        </p>
+      )}
       {field.failed.length > 0 && (
         <p className="err" role="alert">
           {countLabel(field.failed.length, 'תמונה אחת לא עלתה', 'תמונות לא עלו')}: {field.failed[0].error?.message}.

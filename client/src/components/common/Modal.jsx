@@ -2,7 +2,7 @@ import { useCallback, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useDialog } from '../../hooks/useDialog.js';
-import { DirtyContext } from '../../hooks/useDirtyGuard.js';
+import { CLEAN, DirtyContext } from '../../hooks/useDirtyGuard.js';
 import Icon from './Icon.jsx';
 
 const UNSAVED = {
@@ -18,13 +18,14 @@ export default function Modal({ title, onClose, children }) {
   const confirm = useConfirm();
   const titleId = useId();
   const heading = useRef(null);
-  const dirty = useRef(false);
-  const reportDirty = useCallback((value) => {
-    dirty.current = value;
+  const form = useRef(CLEAN);
+  const reportForm = useCallback((state) => {
+    form.current = state;
   }, []);
 
   const close = async () => {
-    if (dirty.current && !(await confirm(UNSAVED))) return;
+    if (form.current.dirty && !(await confirm(UNSAVED))) return;
+    form.current.leave();
     onClose();
   };
   const ref = useDialog(close);
@@ -44,7 +45,7 @@ export default function Modal({ title, onClose, children }) {
         <h2 ref={heading} id={titleId} tabIndex={-1}>
           {title}
         </h2>
-        <DirtyContext.Provider value={reportDirty}>{children}</DirtyContext.Provider>
+        <DirtyContext.Provider value={reportForm}>{children}</DirtyContext.Provider>
       </div>
     </dialog>,
     document.body,

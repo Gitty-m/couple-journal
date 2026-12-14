@@ -78,6 +78,7 @@ export function AuthProvider({ children }) {
     signedIn.current = false; // a refresh that is refused from here on is no surprise
     await authApi.logout().catch(() => {});
     if (user) ownStore.clear(user.id);
+    markSignedIn(); // the guards then lead to login, also when this session came from the cookie
     setUser(null);
     setAccountLinked(false);
   }, [user]);

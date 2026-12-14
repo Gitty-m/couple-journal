@@ -30,6 +30,8 @@ Memory.init(
     publishedAt: { type: DataTypes.DATE, allowNull: true },
     // The event it tells about, when it was written from one ("איך היה?"). For members only, and never a permission.
     eventId: { type: DataTypes.UUID, allowNull: true },
+    // The browser's own id for it, so one that is saved twice is there once (memoryService.create).
+    clientKey: { type: DataTypes.UUID, allowNull: true },
     // Raised by every edit. An edit says which one it was written over (spaceScopedCrud.service.js, findToEdit).
     revision: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
@@ -41,6 +43,11 @@ Memory.init(
     modelName: 'Memory',
     tableName: 'memories',
     paranoid: true,
-    indexes: [{ fields: ['space_id'] }, { fields: ['deleted_at'] }, { fields: ['event_id'] }],
+    indexes: [
+      { fields: ['space_id'] },
+      { fields: ['deleted_at'] },
+      { fields: ['event_id'] },
+      { fields: ['created_by', 'client_key'], unique: true },
+    ],
   },
 );

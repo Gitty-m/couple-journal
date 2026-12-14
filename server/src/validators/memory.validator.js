@@ -25,6 +25,11 @@ export const createMemorySchema = z.object({
     .optional(),
   // The event it tells about. Only when creating: editing never changes it.
   eventId: uuid.optional(),
+  // The browser's own id for it: saved again, because the answer was lost, it is the same memory.
+  clientKey: uuid.optional(),
 });
 
-export const updateMemorySchema = createMemorySchema.omit({ eventId: true }).partial().extend({ revision });
+export const updateMemorySchema = createMemorySchema
+  .omit({ eventId: true, clientKey: true })
+  .partial()
+  .extend({ revision });

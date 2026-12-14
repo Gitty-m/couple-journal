@@ -8,6 +8,7 @@ import { formatDate, relativeDayLabel, timeSince, toIsoDate, upcomingEvents } fr
 import { spaceTitle } from '../components/layout/navigation.js';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
+import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
 import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
@@ -61,6 +62,7 @@ export default function HomePage() {
 
       <MemoryMosaic memories={memories} />
 
+      <DraftPrompt />
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}
       <TodayStrip events={events} memories={memories} />

@@ -1,5 +1,6 @@
 import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
+import { AppError } from '../utils/AppError.js';
 import { audienceService } from './audience.service.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
@@ -46,6 +47,26 @@ async function withCounts(memories) {
   }));
 }
 
+/** The memory `userId` already saved with this key. */
+async function findSaved(userId, clientKey, transaction) {
+  if (!clientKey) return null;
+  const memory = await Memory.findOne({ where: { createdBy: userId, clientKey }, paranoid: false, transaction });
+  if (memory?.deletedAt) throw AppError.notFound('החוויה כבר נשמרה, והועברה לסל המחזור');
+  return memory;
+}
+
+/** Saves what a memory says now over what was saved with the same key, unless someone has edited it since. */
+async function saveAgain(memory, { photoIds, ...data }, userId, transaction) {
+  const photos = await Photo.findAll({ where: { memoryId: memory.id }, order: PHOTO_ORDER, transaction });
+  const isSame =
+    Object.entries(data).every(([key, value]) => (memory[key] ?? null) === (value ?? null)) &&
+    photos.map((photo) => photo.id).join() === photoIds.join();
+  if (isSame) return { saved: memory };
+  const row = await crud.findToEdit({ id: memory.spaceId }, memory.id, 1, { transaction });
+  const removed = await photoService.setForMemory(row, photoIds, userId, transaction);
+  return { saved: await row.set(data).save({ transaction }), removed };
+}
+
 /**
  * Memories carry their photos: they wait with it in the trash and are deleted with it for good,
  * and sharing it moves them along.
@@ -71,14 +92,21 @@ export const memoryService = {
     return { ...memory, previousId: rows[index - 1]?.id ?? null, nextId: rows[index + 1]?.id ?? null };
   },
 
-  /** `photoIds`: photos uploaded for it, in order (see photoService.setForMemory). `eventId`: the event it tells about. */
-  create(space, userId, { photoIds = [], ...data }) {
-    return sequelize.transaction(async (transaction) => {
+  /**
+   * `photoIds`: photos uploaded for it, in order (see photoService.setForMemory). `eventId`: the event it tells about.
+   * `clientKey`: one the user already saved with, when the answer never came back, is the same memory, with what it says now.
+   */
+  async create(space, userId, { photoIds = [], ...data }) {
+    const { saved, removed = [] } = await sequelize.transaction(async (transaction) => {
+      const earlier = await findSaved(userId, data.clientKey, transaction);
+      if (earlier) return saveAgain(earlier, { ...data, photoIds }, userId, transaction);
       if (data.eventId) await eventService.checkLinkable(userId, data.eventId, { transaction });
       const memory = await Memory.create({ ...data, spaceId: space.id, createdBy: userId }, { transaction });
       await photoService.setForMemory(memory, photoIds, userId, transaction);
-      return memory;
+      return { saved: memory };
     });
+    await photoService.removeFiles(removed);
+    return saved;
   },
 
   /**

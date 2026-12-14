@@ -150,6 +150,10 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .err { color: var(--danger); font-size: .86rem; min-height: 1.2em; }
 .err:empty { display: none; }
 
+/* A form that goes on from a draft, and where what was written is kept */
+.draft-notice { margin: 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-2); font-size: .9rem; line-height: 1.6; }
+.form .saving-state { margin: -6px 0 0; font-size: .85rem; line-height: 1.6; text-align: center; }
+
 /* The item was changed by someone else while this form was open */
 .edit-conflict { padding: 16px; border-radius: var(--radius); background: var(--gold-soft); font-size: .92rem; line-height: 1.6; outline: none; }
 .edit-conflict p { margin: 0; }

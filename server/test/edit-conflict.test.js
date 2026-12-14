@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { startApp } from './helpers/app.js';
 import { createClient } from './helpers/client.js';
@@ -94,6 +95,59 @@ describe('memories', () => {
     await client.ok(a.cookie, 'POST', `${own}/move`, { spaceId: couple.id });
     const { status } = await client.api(a.cookie, 'PATCH', path(memory.id), { title: 'אחר', revision: 1 });
     expect(status).toBe(200);
+  });
+});
+
+describe('a memory that is saved again because the answer was lost', () => {
+  const path = () => `/spaces/${couple.id}/memories`;
+  const write = (user, clientKey, body = {}) =>
+    client.api(user.cookie, 'POST', path(), { title: 'טיול', date: '2025-05-01', clientKey, ...body });
+  const all = () => client.ok(a.cookie, 'GET', path());
+
+  test('is there once, one after the other or at the same moment', async () => {
+    const before = (await all()).length;
+    const key = randomUUID();
+    const first = await write(a, key);
+    const again = await write(a, key);
+    expect([first.status, again.status]).toEqual([201, 201]);
+    expect(again.data).toMatchObject({ id: first.data.id, revision: 1 });
+    const other = randomUUID();
+    const answers = await Promise.all([1, 2, 3].map(() => write(a, other)));
+    expect(new Set(answers.map((answer) => answer.data.id)).size).toBe(1);
+    expect(await all()).toHaveLength(before + 2);
+  });
+
+  test('has what was written since, words and photos', async () => {
+    const key = randomUUID();
+    const [first, second] = [await client.uploadPhoto(a, couple.id), await client.uploadPhoto(a, couple.id)];
+    const { data } = await write(a, key, { photoIds: [first.id] });
+    const again = await write(a, key, { text: 'עוד משפט', photoIds: [second.id] });
+    expect(again.data).toMatchObject({ id: data.id, text: 'עוד משפט', revision: 2 });
+    const stored = (await all()).find((memory) => memory.id === data.id);
+    expect(stored).toMatchObject({ title: 'טיול', text: 'עוד משפט' });
+    expect(stored.photos.map((photo) => photo.id)).toEqual([second.id]);
+  });
+
+  test("doesn't run over what the partner did with it in between", async () => {
+    const key = randomUUID();
+    const { data } = await write(a, key);
+    await client.edit(b, `${path()}/${data.id}`, { title: 'של השני' });
+    const again = await write(a, key, { title: 'אחר' });
+    expect(again.status).toBe(409);
+    expect(again.data.error.details).toMatchObject({
+      code: 'edit_conflict',
+      current: { id: data.id, title: 'של השני' },
+    });
+    await client.ok(b.cookie, 'DELETE', `${path()}/${data.id}`);
+    expect((await write(a, key)).status).toBe(404);
+  });
+
+  test("a key is the writer's own: someone else's is another memory", async () => {
+    const key = randomUUID();
+    const mine = await write(a, key);
+    const theirs = await write(b, key);
+    expect(theirs.status).toBe(201);
+    expect(theirs.data.id).not.toBe(mine.data.id);
   });
 });
 

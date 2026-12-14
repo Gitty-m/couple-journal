@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { mergeEdits, valuesOf } from './mergeEdits.js';
+import { isSame, mergeEdits, valuesOf } from './mergeEdits.js';
 
 /**
  * Editing something the partner may edit at the same time. `item` is what the form was opened on, `formOf(item)` its
- * values, and `fields` what they are: [{ label, keys, show(form) }].
+ * values, and `fields` what they are: [{ label, keys, show(form) }]. `base` is the version that is being edited.
  *
  * `save(send)` calls `send(revision)`, and answers whether it was saved. If the item changed meanwhile nothing is saved:
  * the form takes in what only they changed, keeps what we wrote, and `conflict` says the rest (EditConflict shows it).
@@ -26,6 +26,9 @@ export function useConcurrentEdit({ item, formOf, fields, form, setForm, photoFi
         fields,
       });
       const newPhotos = photoField?.takeIn(base.photos, current.photos);
+      // What is there is what we wrote: an earlier try was saved, and only its answer was lost
+      if (!newPhotos && isSame(merged, formOf(current), fields) && photoField?.isSaved(current.photos) !== false)
+        return true;
       setForm(merged);
       setBase(current);
       setConflict({ taken: [...taken.map((f) => f.label), ...(newPhotos ? ['התמונות'] : [])], clashing, current });
@@ -43,5 +46,5 @@ export function useConcurrentEdit({ item, formOf, fields, form, setForm, photoFi
     }));
   }
 
-  return { save, conflict: conflict && { ...conflict, theirs: formOf(conflict.current) }, takeTheirs };
+  return { base, save, conflict: conflict && { ...conflict, theirs: formOf(conflict.current) }, takeTheirs };
 }

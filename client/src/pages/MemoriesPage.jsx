@@ -3,6 +3,7 @@ import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryCard from '../features/memories/MemoryCard.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
@@ -32,6 +33,7 @@ export default function MemoriesPage() {
         action="חוויה"
         onAction={() => openDialog('memory')}
       />
+      <DraftPrompt />
       {memories?.length < FEW && (
         <Link to="/memories/import" className="row import-cta">
           <span className="badge">

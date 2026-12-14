@@ -19,7 +19,19 @@ const fromMemory = (photo) => ({
 });
 
 /** Uploaded for this form and not part of a memory yet. */
-const isWaiting = (photo) => photo.file && photo.id;
+const isWaiting = (photo) => photo.isNew && photo.id;
+
+/** What a draft keeps of a photo: enough to show it and to save it. */
+const toDraft = ({ id, spaceId, isNew, takenOn, latitude, longitude }) => ({
+  id,
+  spaceId,
+  isNew,
+  takenOn,
+  latitude,
+  longitude,
+});
+
+const NO_NOTES = { unopened: 0, tooMany: false, refused: null };
 
 /** Sends these, a few at a time. Once the server takes no more, the ones still waiting are refused without trying. */
 async function sendAll(photos, send, refuse) {
@@ -46,21 +58,36 @@ function useRetryOnceOnline(photos, retry) {
   }, [photos, retry]);
 }
 
+/** The server keeps photos nobody saved for a day: tells `onGone(ids)` which of the draft's are no longer there. */
+function useDraftPhotos(draft, spaceId, onGone) {
+  const gone = useRef(onGone);
+  useEffect(() => {
+    const ids = (draft?.list ?? []).filter(isWaiting).map((photo) => photo.id);
+    if (ids.length === 0) return;
+    photosApi.waiting(spaceId, ids).then(
+      (waiting) => {
+        const missing = ids.filter((id) => !waiting.some((photo) => photo.id === id));
+        if (missing.length > 0) gone.current(missing);
+      },
+      () => {}, // Not known now. Saving would say
+    );
+  }, [draft, spaceId]);
+}
+
 /**
  * The photos of a memory being written. New ones are uploaded to the journal `spaceId` right away, and belong to
- * the memory only when it's saved with `photoIds` (in order; the first is the cover). Leaving without saving deletes
- * them: call `keep()` after saving.
- * Each photo: { key, id, status: 'uploading' | 'ready' | 'failed', previewUrl, takenOn, latitude, longitude }.
+ * the memory only when it's saved with `photoIds` (in order; the first is the cover). `leave()` deletes the ones that
+ * weren't saved. `draft`: the photos of a form that was left in the middle, from an earlier `toKeep`.
+ * Each photo: { key, id, isNew, status: 'uploading' | 'ready' | 'failed', previewUrl, takenOn, latitude, longitude }.
  */
-export function usePhotoField(initial, spaceId) {
-  const [photos, setPhotos] = useState(() => (initial ?? []).map(fromMemory));
-  const [changed, setChanged] = useState(false);
-  const [unopened, setUnopened] = useState(0);
-  const [tooMany, setTooMany] = useState(false);
-  const [refused, setRefused] = useState(null); // { message, count }: the server takes no more
+export function usePhotoField(initial, spaceId, draft = null) {
+  const [photos, setPhotos] = useState(() => (draft?.list ?? initial ?? []).map(fromMemory));
+  const [changed, setChanged] = useState(draft?.changed ?? false);
+  // What to say about the last photos that were picked. `refused`: { message, count }, when the server takes no more
+  const [notes, setNotes] = useState(NO_NOTES);
+  const [lost, setLost] = useState(draft?.pending ?? 0); // Of the draft's photos, the ones that have to be picked again
   const latest = useRef(photos);
   const open = useRef(true); // false once the form is gone
-  const kept = useRef(false);
 
   /** Changes the list now, so whatever runs next in the same moment sees it. */
   const change = useCallback((update) => {
@@ -79,7 +106,7 @@ export function usePhotoField(initial, spaceId) {
     (keys, { message }) => {
       for (const p of latest.current) if (keys.includes(p.key) && p.previewUrl) URL.revokeObjectURL(p.previewUrl);
       change((list) => list.filter((p) => !keys.includes(p.key)));
-      setRefused((before) => ({ message, count: (before?.count ?? 0) + keys.length }));
+      setNotes((n) => ({ ...n, refused: { message, count: (n.refused?.count ?? 0) + keys.length } }));
     },
     [change],
   );
@@ -92,7 +119,7 @@ export function usePhotoField(initial, spaceId) {
         prepared = await preparePhoto(file);
       } catch {
         change((list) => list.filter((p) => p.key !== key));
-        setUnopened((n) => n + 1);
+        setNotes((n) => ({ ...n, unopened: n.unopened + 1 }));
         return null;
       }
       const stillHere = () => open.current && latest.current.some((p) => p.key === key);
@@ -117,10 +144,14 @@ export function usePhotoField(initial, spaceId) {
   const add = useCallback(
     async (files) => {
       const room = MAX_PHOTOS - latest.current.length;
-      const chosen = files.slice(0, Math.max(0, room)).map((file) => ({ key: newUuid(), file, status: 'uploading' }));
-      setTooMany(files.length > chosen.length);
-      setUnopened(0);
-      setRefused(null);
+      const chosen = files.slice(0, Math.max(0, room)).map((file) => ({
+        key: newUuid(),
+        file,
+        isNew: true,
+        status: 'uploading',
+      }));
+      setNotes({ ...NO_NOTES, tooMany: files.length > chosen.length });
+      setLost(0);
       if (chosen.length === 0) return;
       setChanged(true);
       change((list) => [...list, ...chosen]);
@@ -133,7 +164,7 @@ export function usePhotoField(initial, spaceId) {
     ({ key, file, previewUrl }) => {
       URL.revokeObjectURL(previewUrl);
       patch(key, { status: 'uploading', error: null });
-      setRefused(null);
+      setNotes((n) => ({ ...n, refused: null }));
       return send(key, file);
     },
     [patch, send],
@@ -146,8 +177,7 @@ export function usePhotoField(initial, spaceId) {
       if (isWaiting(photo)) discard(photo.id);
       if (photo.file && photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
       setChanged(true);
-      setTooMany(false);
-      setRefused(null);
+      setNotes((n) => ({ ...n, tooMany: false, refused: null }));
       change((list) => list.filter((p) => p.key !== photo.key));
     },
     [change, discard],
@@ -169,42 +199,42 @@ export function usePhotoField(initial, spaceId) {
     return latest.current.map((p) => p.key).join() !== before;
   };
 
-  const leave = useRef(null);
-  leave.current = () => {
-    for (const photo of latest.current) {
-      if (photo.file && photo.previewUrl) URL.revokeObjectURL(photo.previewUrl);
-      if (isWaiting(photo) && !kept.current) discard(photo.id);
-    }
-  };
+  useDraftPhotos(draft, spaceId, (ids) => {
+    change((list) => list.filter((p) => !ids.includes(p.id)));
+    setLost((n) => n + ids.length);
+  });
   useEffect(() => {
     open.current = true;
     return () => {
       open.current = false;
-      leave.current();
+      for (const { file, previewUrl } of latest.current) if (file && previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, []);
 
+  const ready = photos.filter((p) => p.status === 'ready');
   return {
     photos,
     /** Photos were added, removed or reordered since the form opened. */
     changed,
     /** What to save, or undefined when the photos weren't touched (so a partner's change meanwhile isn't undone). */
-    photoIds: changed ? photos.filter((p) => p.status === 'ready').map((p) => p.id) : undefined,
+    photoIds: changed ? ready.map((p) => p.id) : undefined,
+    /** Whether the memory in the journal, with photos `saved`, has them all already. */
+    isSaved: (saved = []) => !changed || saved.map((p) => p.id).join() === ready.map((p) => p.id).join(),
+    /** For a draft: a reload keeps what the server has, and only counts the rest. */
+    toKeep: { list: ready.map(toDraft), changed, pending: photos.length - ready.length + lost },
     uploading: photos.some((p) => p.status === 'uploading'),
     /** The ones that didn't get to the server: they aren't in `photoIds`. */
     failed: photos.filter((p) => p.status === 'failed'),
     /** Of the photos added now, how many the server has: { done, total }. */
     progress: { done: photos.filter(isWaiting).length, total: photos.filter((p) => p.file).length },
-    unopened,
-    tooMany,
-    refused,
+    lost,
+    ...notes,
     add,
     retry,
     remove,
     makeCover,
     takeIn,
-    keep: useCallback(() => {
-      kept.current = true;
-    }, []),
+    /** The form is left without saving: what was uploaded for it goes. */
+    leave: () => latest.current.filter(isWaiting).forEach((photo) => discard(photo.id)),
   };
 }

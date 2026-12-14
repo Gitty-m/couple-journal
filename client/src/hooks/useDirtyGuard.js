@@ -1,14 +1,22 @@
-import { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 
-/** How a form tells the <Modal> around it whether it holds something unsaved. */
+/** How a form tells the <Modal> around it whether it holds something unsaved, and what to do when the user leaves it. */
 export const DirtyContext = createContext(null);
 
-/** While `dirty`, closing the dialog this form is in asks first. Saving isn't affected. */
-export function useDirtyGuard(dirty) {
+/** What the Modal knows without a form: nothing to ask about, and nothing to do. */
+export const CLEAN = Object.freeze({ dirty: false, leave: () => {} });
+
+/**
+ * While `dirty`, closing the dialog this form is in asks first. Saving isn't affected. `onLeave` runs when the user closes
+ * it, and not when the form goes for any other reason (a reload, a session that ended).
+ */
+export function useDirtyGuard(dirty, onLeave) {
   const report = useContext(DirtyContext);
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
   useEffect(() => {
-    report?.(dirty);
-    return () => report?.(false);
+    report?.({ dirty, leave: () => leave.current?.() });
+    return () => report?.(CLEAN);
   }, [report, dirty]);
 }
 
