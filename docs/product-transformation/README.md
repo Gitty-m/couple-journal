@@ -6,7 +6,7 @@
 
 **לבעלת המוצר:**
 1. [PRODUCT_VISION.md](PRODUCT_VISION.md): החזון, במה המוצר שונה, והשאלה האסטרטגית על הקהילה.
-2. הטבלה "Owner decisions" ב־[MASTER_ROADMAP.md](MASTER_ROADMAP.md): שבע החלטות שמחכות לך, עם המלצה לכל אחת.
+2. הטבלה "Owner decisions" ב־[MASTER_ROADMAP.md](MASTER_ROADMAP.md): ההחלטות שמחכות לך, עם המלצה לכל אחת.
 3. [PROJECT_AUDIT.md](PROJECT_AUDIT.md): תמונת המצב.
 
 **לסוכן הקוד:** [OPUS_INSTRUCTIONS.md](OPUS_INSTRUCTIONS.md), ואז [MASTER_ROADMAP.md](MASTER_ROADMAP.md).
@@ -24,6 +24,7 @@
 | [COMPATIBILITY_QUALITY.md](COMPATIBILITY_QUALITY.md) | דפדפנים, נגישות, ביצועים ועמידות | עברית |
 | [MASTER_ROADMAP.md](MASTER_ROADMAP.md) | **מקור האמת**: כל המשימות, הסדר והסטטוס | אנגלית |
 | [OPUS_EXECUTION_PLAN.md](OPUS_EXECUTION_PLAN.md) | מפרט מלא לכל משימה מוכנה | אנגלית |
+| [COMPLETION_PLAN.md](COMPLETION_PLAN.md) | תוכנית ההשלמה מ־14.12.2026: מה בפרומפט שהתקבל רלוונטי לנו, ומפרט לכל משימה ממנה | עברית ואנגלית |
 | [OPUS_INSTRUCTIONS.md](OPUS_INSTRUCTIONS.md) | נוהל העבודה של סוכן הקוד | אנגלית |
 | [VERIFICATION_PLAN.md](VERIFICATION_PLAN.md) | שערי איכות, בדיקות ושחרור | אנגלית |
 | [reference/BEHAVIOR_INVENTORY.md](reference/BEHAVIOR_INVENTORY.md) | ההתנהגויות שאסור שיישברו, בסיס לבדיקות | אנגלית |

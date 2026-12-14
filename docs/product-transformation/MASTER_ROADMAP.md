@@ -2,21 +2,21 @@
 
 **This file is the single source of truth** for the product transformation of יומן זוגי: which tasks exist, their priority, dependencies, order and status. Every other document in this folder supplies detail. If another document disagrees with this file about a task's status, priority or order, this file wins. If this file disagrees with the repository or test results, investigate and correct this file.
 
-- **Last updated:** 2026-12-13 (fast-track order, see the Change log; planning cycle 1 baseline was commit `85d1c8e`)
-- **Detailed specs:** [OPUS_EXECUTION_PLAN.md](OPUS_EXECUTION_PLAN.md)
+- **Last updated:** 2026-12-14 (the completion plan, see the Change log; planning cycle 1 baseline was commit `85d1c8e`)
+- **Detailed specs:** [OPUS_EXECUTION_PLAN.md](OPUS_EXECUTION_PLAN.md), and for line 13 of the execution order [COMPLETION_PLAN.md](COMPLETION_PLAN.md)
 - **How the coding agent works with this file:** [OPUS_INSTRUCTIONS.md](OPUS_INSTRUCTIONS.md)
 
-> **לבעלת המוצר:** זה המסמך שקובע מה נעשה ובאיזה סדר. החלק שדורש אותך הוא הטבלה "Owner decisions" מיד למטה: שבע החלטות, עם המלצה לכל אחת (ארבע כבר הוחלטו: `DEC-001`, `DEC-002`, `DEC-004`, `DEC-007`). כל עוד החלטה פתוחה, המשימות שתלויות בה מחכות. שאר המסמך כתוב באנגלית כי הוא חוזה העבודה של סוכן הקוד.
+> **לבעלת המוצר:** זה המסמך שקובע מה נעשה ובאיזה סדר. החלק שדורש אותך הוא הטבלה "Owner decisions" מיד למטה: שמונה החלטות, עם המלצה לכל אחת (ארבע כבר הוחלטו: `DEC-001`, `DEC-002`, `DEC-004`, `DEC-007`). כל עוד החלטה פתוחה, המשימות שתלויות בה מחכות. שאר המסמך כתוב באנגלית כי הוא חוזה העבודה של סוכן הקוד.
 
 ## Recommended next action
 
 | | |
 |---|---|
-| **Next task** | None. Every `READY` task is done |
-| **Why** | What is left is in `BACKLOG` (no full spec yet), waits for an owner decision below, or is `IN_REVIEW` and waits for the owner's check. |
-| **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI). Checks: `OPS-006`, `PWA-001`, `QA-003` |
-| **Ready?** | No. A planning session has to specify the next tasks |
-| **Can be specified without a decision** | `ACC-004`, `ACC-005`, `MEM-003`, `MEM-005`, `UX-005`, `LOOP-004`, `LOOP-006`, `PERF-002` |
+| **Next task** | `ARCH-002` |
+| **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
+| **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
+| **Ready?** | Yes |
+| **Can be specified without a decision** | `ACC-004`, `MEM-003`, `MEM-005`, `LOOP-004`, `LOOP-006`, `PERF-002` |
 
 ## Owner decisions
 
@@ -31,6 +31,7 @@ Open decisions block the tasks listed beside them. Record the answer in the Deci
 | DEC-005 | What happens to shared content on disconnect and on account deletion | Disconnect keeps a read-only export window of 30 days for both. Deleting an account leaves shared content to the partner, without the deleted user's name | `ACC-006` | OPEN |
 | DEC-006 | AI policy: which optional AI features are allowed, and their defaults | Opt-in per use, off by default, with a plain-language notice. No relationship advice | `AI-001` | OPEN |
 | DEC-007 | Hebrew calendar support (Hebrew dates, yearly events by Hebrew date, holidays) | Yes, after the core loop is complete | `LOOP-007` | DECIDED: yes, all three parts, after `LOOP-001` |
+| DEC-008 | Should the app exist in English too, with a language for each account | Not now. Every text, server message, date and the chat's rules would exist twice, and every later change too. Worth it once someone who doesn't read Hebrew uses it | `UX-011`, and the English part of `SEC-006` and `QA-005` | OPEN |
 
 ## Stages
 
@@ -66,6 +67,7 @@ Work top to bottom. Tasks on the same line have no dependency on each other and 
 10. `UX-002` ‖ `SHARE-001` ‖ `PWA-001` ‖ `SEC-005`
 11. `SEC-004` ‖ `FND-005` ‖ `UX-006` (small; fit them into any session with spare room)
 12. `LOOP-001` → `LOOP-003` → `LOOP-002` → `LOOP-007` → `COM-001` → `COM-002` (strict order: the first three share the home strip, and the private journal comes before the community)
+13. The completion plan (the owner's request of 2026-12-14): `ARCH-002` → `MEM-006` → `MEM-007` → `UX-007` → `PWA-004` → `UX-005` → `ACC-005` → `LOOP-011` → `OPS-007` → `SEC-006` → `A11Y-005` → `QA-005`
 
 **Strict sequencing:** `SEC-002` → `SEC-003` → `MEM-001`; `UX-003` → `A11Y-003`; `MEM-002` → `FND-004`. Two sessions must never edit `client/src/styles/global.css` or `CLAUDE.md` at the same time: rebase before committing.
 
@@ -79,13 +81,14 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | DONE | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | IN_REVIEW | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | DONE | — |
+| QA-005 | One continuous scenario with two people, and the closing table | Testing | High | READY | all of line 13 |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | DONE | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | DONE | SEC-002 |
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | DONE | QA-001 |
 | SEC-005 | AI notice and per-import consent | Security | Medium | DONE | QA-002 |
-| SEC-006 | Privacy policy and terms pages | Product | Medium | BACKLOG | — |
+| SEC-006 | Privacy policy and terms pages | Product | Medium | READY | — |
 | SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
 | SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
 | FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | DONE | QA-001 |
@@ -103,11 +106,12 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | OPS-004 | Structured logs and error reporting hook | Infrastructure | Medium | BACKLOG | — |
 | OPS-005 | PostgreSQL: support properly or drop the claim | Infrastructure | Low | BACKLOG | DEC-004 |
 | OPS-006 | Everyday use from the owner's computer, with Tailscale | Infrastructure | High | IN_REVIEW | OPS-002 |
+| OPS-007 | "דווח על בעיה": report a problem in the app | Product | Medium | READY | COM-001 |
 | ACC-001 | Email service | Backend | High | BACKLOG | DEC-003 |
 | ACC-002 | Password reset | Security | High | BACKLOG | ACC-001, SEC-001 |
 | ACC-003 | Email verification | Security | High | BACKLOG | ACC-001, SEC-001 |
 | ACC-004 | Change password and sign out everywhere | Security | High | BACKLOG | SEC-001 |
-| ACC-005 | Export all my data | Backend | High | BACKLOG | QA-001 |
+| ACC-005 | Export all my data | Backend | High | READY | QA-001 |
 | ACC-006 | Account deletion and safer disconnect | Product | High | BACKLOG | ACC-005, DEC-005 |
 | COM-001 | Report content and remove it | Security | High | DONE | DEC-001 |
 | COM-002 | Community feature flags | Architecture | Medium | DONE | DEC-001, COM-001 |
@@ -116,20 +120,24 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
 | MEM-004 | A place for memories without located photos | Product | Medium | BACKLOG | MEM-001 |
 | MEM-005 | Two voices: each partner's words and a heart | Product | High | BACKLOG | MEM-002 |
+| MEM-006 | Uploads that recover | Frontend | High | READY | MEM-001 |
+| MEM-007 | Drafts of a memory, and an honest saving state | Frontend | High | READY | MEM-006, ARCH-002 |
 | UX-001 | Event rows on phones | UI | Medium | DONE | — |
 | UX-002 | "אנחנו" page replaces the partner page | UX | High | DONE | UX-003 |
 | UX-003 | One accessible dialog system | Accessibility | High | DONE | QA-002 |
 | UX-004 | Onboarding in three steps | UX | Medium | BACKLOG | UX-005 |
-| UX-005 | One-tap partner invitation | UX | Medium | BACKLOG | — |
+| UX-005 | One-tap partner invitation | UX | Medium | READY | — |
 | UX-006 | Small polish: active community link in view, tablet feed width | UI | Low | DONE | — |
-| UX-007 | Loading, empty and error states | UX | Medium | BACKLOG | FND-001 |
+| UX-007 | Loading, empty and error states | UX | Medium | READY | FND-001 |
 | UX-008 | Full-screen map on phones | UX | Low | BACKLOG | — |
 | UX-009 | Motion polish | UI | Low | BACKLOG | MEM-002 |
 | UX-010 | Sharing from an edit form keeps what was typed | UX | Medium | BACKLOG | UX-003 |
+| UX-011 | The app in English | Product | Medium | BACKLOG | DEC-008 |
 | A11Y-001 | Dialog focus management | Accessibility | — | CANCELLED | — |
 | A11Y-002 | Contrast tokens | Accessibility | High | DONE | — |
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
+| A11Y-005 | Keyboard, large text and the phone's keyboard in the main flows | Accessibility | Medium | READY | MEM-007, LOOP-011 |
 | LOOP-001 | "היום לפני…" strip | Product | High | DONE | MEM-002, DEC-002 |
 | LOOP-002 | Relationship milestones | Product | Medium | DONE | UX-002, LOOP-001 |
 | LOOP-003 | "איך היה?" after an event | Product | High | DONE | MEM-001, LOOP-001, DEC-002 |
@@ -140,13 +148,15 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | LOOP-008 | Weekly question (hypothesis) | Product | Low | BACKLOG | MEM-005 |
 | LOOP-009 | Letters to the future (hypothesis) | Product | Low | BACKLOG | ACC-001 |
 | LOOP-010 | A small note for the partner (hypothesis) | Product | Low | BACKLOG | — |
+| LOOP-011 | "הפעילות שלי" and bookmarks | Product | Medium | READY | MEM-002 |
 | PRINT-001 | Printable book (hypothesis) | Product | Low | BACKLOG | ACC-005 |
 | AI-001 | "עזרו לי לנסח" (hypothesis) | Product | Low | BACKLOG | DEC-006, SEC-005 |
 | PWA-001 | Installable app: manifest, icons, iOS meta | Frontend | High | IN_REVIEW | — |
 | PWA-002 | Share photos into the app from the gallery | Frontend | Medium | BACKLOG | PWA-001, MEM-001 |
 | PWA-003 | Service worker and push notifications | Frontend | Low | BACKLOG | PWA-001, LOOP-005 |
+| PWA-004 | "גרסה חדשה זמינה" | Frontend | High | READY | MEM-007 |
 | ARCH-001 | TanStack Query for server state | Architecture | Medium | BACKLOG | QA-002, FND-001 |
-| ARCH-002 | Detect concurrent edits | Architecture | Low | BACKLOG | QA-001 |
+| ARCH-002 | Detect concurrent edits | Architecture | High | READY | QA-001 |
 | ARCH-003 | Object storage behind `photoStorage` | Architecture | Low | BACKLOG | DEC-004 |
 | SHARE-001 | Link previews (Open Graph) and `noindex` rules | Backend | High | DONE | QA-001 |
 
@@ -180,6 +190,10 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Spec:** [§ QA-004](OPUS_EXECUTION_PLAN.md#qa-004) · **Affected:** root `package.json`, new `eslint.config.js`, `.prettierignore`
 - **Acceptance (summary):** Both scripts exit 0; formatting-only changes are in their own commit.
 - **Verification:** `npm run lint && npm run format:check`. · **Notes:** No rule changes that force code rewrites. · **Evidence:** [reports/QA-004.md](reports/QA-004.md) · **Blockers:** —
+
+#### QA-005 · One continuous scenario with two people
+- **Objective:** Two people, two browsers, one story from the invitation to the bookmark, and a table of what was really checked. · **Spec:** [COMPLETION_PLAN.md § QA-005](COMPLETION_PLAN.md#qa-005).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
 
 #### OPS-001 · Point CLAUDE.md at the transformation protocol
 - **Objective:** A short section in `CLAUDE.md` tells every future session to read `OPUS_INSTRUCTIONS.md` and this roadmap before working on a roadmap task.
@@ -280,9 +294,9 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Verification:** API test with a stub describer; e2e toggle. · **Notes:** Finding S7. The wider AI policy is DEC-006. · **Evidence:** 6 API tests and a browser test; [reports/SEC-005.md](reports/SEC-005.md) · **Blockers:** —
 
 #### SEC-006 · Privacy policy and terms pages
-- **Objective:** Two public pages and a consent line on sign-up. · **Spec:** not written; needs the owner's legal text.
+- **Objective:** Two public pages and a consent line on sign-up. · **Spec:** [COMPLETION_PLAN.md § SEC-006](COMPLETION_PLAN.md#sec-006).
 - **Affected (expected):** new public routes, `AuthForm.jsx` · **Acceptance (draft):** Pages reachable signed out; sign-up links to them.
-- **Verification (draft):** e2e link check. · **Notes:** Finding S11. · **Evidence:** — · **Blockers:** Legal text from the owner.
+- **Verification (draft):** e2e link check. · **Notes:** Finding S11. · **Evidence:** — · **Blockers:** — (drafts first; the owner approves the text before it counts).
 
 #### ACC-001 · Email service
 - **Objective:** One `email.service.js` with templates in Hebrew; console transport in development, SMTP in production. · **Spec:** not written; see [TARGET_ARCHITECTURE.md § 4](TARGET_ARCHITECTURE.md).
@@ -305,7 +319,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Verification (draft):** API tests. · **Notes:** Uses `token_version` from `SEC-001`. · **Evidence:** — · **Blockers:** —
 
 #### ACC-005 · Export all my data
-- **Objective:** A ZIP with photos, a JSON data file and a readable HTML page, for the personal space and the couple space. · **Spec:** not written.
+- **Objective:** A ZIP with photos, a JSON data file and a readable HTML page, for the personal space and the couple space. · **Spec:** [COMPLETION_PLAN.md § ACC-005](COMPLETION_PLAN.md#acc-005).
 - **Affected (expected):** new export service and route, `SettingsPage.jsx` · **Acceptance (draft):** The archive opens offline and contains every memory, event, idea and photo the user can see.
 - **Verification (draft):** API test that unzips and counts. · **Notes:** Finding S5. · **Evidence:** — · **Blockers:** —
 
@@ -353,6 +367,14 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Affected (expected):** `memory_notes`, `memory_hearts`, reading view · **Acceptance (draft):** Notes are never included in public or link views.
 - **Verification (draft):** API tests through `audience.service.js`. · **Notes:** Product hypothesis; define the success measure before building. · **Evidence:** — · **Blockers:** —
 
+#### MEM-006 · Uploads that recover
+- **Objective:** A photo is never stored twice, never lost silently, and only what failed is sent again. · **Spec:** [COMPLETION_PLAN.md § MEM-006](COMPLETION_PLAN.md#mem-006).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+
+#### MEM-007 · Drafts of a memory
+- **Objective:** What was typed survives a reload, another app and a lost connection, and the form never claims more than is true. · **Spec:** [COMPLETION_PLAN.md § MEM-007](COMPLETION_PLAN.md#mem-007).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+
 #### UX-001 · Event rows on phones
 - **Objective:** Event rows no longer wrap the type icon and date awkwardly at 360–390px.
 - **Spec:** [§ UX-001](OPUS_EXECUTION_PLAN.md#ux-001) · **Affected:** `EventRow.jsx`, `.event-row` rules in `global.css`
@@ -377,7 +399,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Verification (draft):** e2e new-user flow. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
 #### UX-005 · One-tap partner invitation
-- **Objective:** Share the invite link through the phone's share sheet; a landing page names the inviter. · **Spec:** not written.
+- **Objective:** Share the invite link through the phone's share sheet; a landing page names the inviter. · **Spec:** [COMPLETION_PLAN.md § UX-005](COMPLETION_PLAN.md#ux-005).
 - **Affected (expected):** `InviteCode.jsx`, `CouplePage.jsx`, a public invite-info endpoint · **Acceptance (draft):** The endpoint reveals only the inviter's first name.
 - **Verification (draft):** API and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
@@ -388,7 +410,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Verification:** Two screenshots. · **Notes:** — · **Evidence:** A browser test; [reports/UX-006.md](reports/UX-006.md) · **Blockers:** —
 
 #### UX-007 · Loading, empty and error states
-- **Objective:** Content-shaped skeletons, single-action empty states, and a retry button on errors. · **Spec:** outline in [UX_UI_TRANSFORMATION.md § 13](UX_UI_TRANSFORMATION.md).
+- **Objective:** Content-shaped skeletons, single-action empty states, and a retry button on errors. · **Spec:** [COMPLETION_PLAN.md § UX-007](COMPLETION_PLAN.md#ux-007).
 - **Affected (expected):** pages that load lists, `EmptyState.jsx`, `ErrorMessage.jsx` · **Acceptance (draft):** No page shows a blank area while loading.
 - **Verification (draft):** e2e with a delayed API. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
@@ -406,6 +428,10 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** "שיתוף ביומן הזוגי" inside an edit form moves the item as it was saved, and closes the form without what was typed since. Save it first, or ask. · **Spec:** not written.
 - **Affected (expected):** `ShareToCoupleButton.jsx`, `EventForm.jsx`, `MemoryForm.jsx` · **Acceptance (draft):** Typing and then sharing loses nothing silently.
 - **Verification (draft):** e2e. · **Notes:** Found in `UX-003`. The same goes for "לדף החוויה" in the memory form. · **Evidence:** — · **Blockers:** —
+
+#### UX-011 · The app in English
+- **Objective:** A language for each account, with texts, dates, errors, invitations and documents in both. · **Spec:** [COMPLETION_PLAN.md § UX-011](COMPLETION_PLAN.md#ux-011).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** DEC-008
 
 #### A11Y-001 · Dialog focus management
 - **Status note:** `CANCELLED` on 2026-11-17 before any work started: merged into `UX-003`, which changes the same component. The ID is retired.
@@ -426,6 +452,10 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** In the calendar's year view on a phone each day is a button of about 21px. Make the month the target there, as the day is in the month view. · **Spec:** not written.
 - **Affected (expected):** `YearView.jsx`, `global.css` · **Acceptance (draft):** No target under 24px in the year view at 390px; a month opens with one tap.
 - **Verification (draft):** The size test in `e2e/a11y.spec.js`, with the year view among its screens. · **Notes:** Found in `A11Y-003`. · **Evidence:** — · **Blockers:** —
+
+#### A11Y-005 · Keyboard, large text and the phone's keyboard
+- **Objective:** The main flows work with a keyboard only, with text at 200% and with a phone's keyboard open. · **Spec:** [COMPLETION_PLAN.md § A11Y-005](COMPLETION_PLAN.md#a11y-005).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
 
 ### Stage 4 · Reasons to return
 
@@ -473,6 +503,10 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### LOOP-010 · A small note for the partner (hypothesis)
 - **Objective:** One sentence waiting on the partner's home page for a day. · **Spec:** not written. · **Notes:** Risk of drifting into chat; last in line. · **Evidence:** — · **Blockers:** Hypothesis not validated.
 
+#### LOOP-011 · "הפעילות שלי" and bookmarks
+- **Objective:** What I viewed, liked, shared and saved, for me only. · **Spec:** [COMPLETION_PLAN.md § LOOP-011](COMPLETION_PLAN.md#loop-011).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+
 #### PRINT-001 · Printable book (hypothesis)
 - **Objective:** A print-ready PDF of a year or a trip. · **Spec:** not written. · **Notes:** Build on the export from `ACC-005`. · **Evidence:** — · **Blockers:** Hypothesis not validated.
 
@@ -496,6 +530,10 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Objective:** Cache the app shell; later, push for reminders and partner activity. · **Spec:** not written.
 - **Affected (expected):** `vite-plugin-pwa`, push subscription storage · **Acceptance (draft):** No API response is cached by the service worker.
 - **Verification (draft):** e2e offline shell. · **Notes:** — · **Evidence:** — · **Blockers:** —
+
+#### PWA-004 · "גרסה חדשה זמינה"
+- **Objective:** An app that stayed open on an old version offers the new one, and never reloads in the middle of writing. · **Spec:** [COMPLETION_PLAN.md § PWA-004](COMPLETION_PLAN.md#pwa-004).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
 
 #### PERF-002 · Route-level code splitting
 - **Objective:** Pages load on demand; Leaflet ships only with the home page. · **Spec:** outline in [TARGET_ARCHITECTURE.md § 9](TARGET_ARCHITECTURE.md).
@@ -545,8 +583,12 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 - **Affected:** `server/scripts/home.js`, `server/scripts/homeRelease.js`, `start-journal.cmd`, `config/index.js`, `server.js`, [HOME_SERVER.md](../HOME_SERVER.md) · **Acceptance:** A double click runs the last finished version; only this computer reaches it directly; a guide covers the rest.
 - **Verification:** `home.test.js`, and a full start on a separate copy. · **Notes:** — · **Evidence:** [reports/OPS-006.md](reports/OPS-006.md) · **Blockers:** The owner's first start of the real journal, and Tailscale on both phones.
 
+#### OPS-007 · "דווח על בעיה"
+- **Objective:** A short description of a problem reaches the owner, with a preview of every detail that goes along. · **Spec:** [COMPLETION_PLAN.md § OPS-007](COMPLETION_PLAN.md#ops-007).
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+
 #### ARCH-002 · Detect concurrent edits
-- **Objective:** A `version` on memories and events; a stale save returns 409 and the client offers a choice. · **Spec:** outline in [TARGET_ARCHITECTURE.md § 8](TARGET_ARCHITECTURE.md).
+- **Objective:** A `version` on memories and events; a stale save returns 409 and the client offers a choice. · **Spec:** [COMPLETION_PLAN.md § ARCH-002](COMPLETION_PLAN.md#arch-002).
 - **Affected (expected):** models, CRUD service, forms · **Acceptance (draft):** Two simultaneous edits never lose one silently.
 - **Verification (draft):** API test with two clients. · **Notes:** — · **Evidence:** — · **Blockers:** —
 
@@ -574,6 +616,7 @@ Newest first. One line per change to priorities, order, scope or statuses that i
 
 | Date | Change | Reason |
 |---|---|---|
+| 2026-12-14 | Line 13 added to the execution order, with [COMPLETION_PLAN.md](COMPLETION_PLAN.md). `ARCH-002` (now High), `UX-007`, `UX-005`, `ACC-005` and `SEC-006` are specified and `READY`. Added `MEM-006`, `MEM-007`, `PWA-004`, `LOOP-011`, `OPS-007`, `A11Y-005`, `QA-005` (`READY`), `UX-011` (`BACKLOG`) and `DEC-008`. | The owner's request: check an outside plan against the project, sharpen it and carry it out. Sounds and quiet hours were left out, since the app has no sounds. |
 | 2026-12-13 | `LOOP-001`, `LOOP-002`, `LOOP-003`, `LOOP-007`, `COM-001` and `COM-002` are specified and `READY`, as line 12 of the execution order. | The owner decided `DEC-001`, `DEC-002` and `DEC-007`. |
 | 2026-12-13 | Added `A11Y-004` (backlog). | The year view wasn't in `A11Y-003`, and its days are too small to press on a phone. |
 | 2026-12-13 | Added `UX-010` (backlog). | `UX-003` protects unsaved text when a form is closed, but not when the item is shared from inside it. |
