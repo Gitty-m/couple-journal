@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
+import { DOCUMENTS } from '../features/documents/documents.js';
 import { problemUrl } from '../features/problems/problemDetails.js';
 import ProfileForm from '../features/profile/ProfileForm.jsx';
 import Icon from '../components/common/Icon.jsx';
@@ -73,7 +74,7 @@ export default function SettingsPage() {
 
           <ExportCard />
 
-          <h2 className="section-title">עזרה</h2>
+          <h2 className="section-title">עזרה ומסמכים</h2>
           <div className="list grouped menu-list">
             <Link to={problemUrl('/settings')} className="row">
               <span className="badge">
@@ -85,6 +86,17 @@ export default function SettingsPage() {
               </span>
               <Icon name="chevron-left" size={18} className="chevron" />
             </Link>
+            {DOCUMENTS.map(([path, title, icon]) => (
+              <Link key={path} to={path} className="row">
+                <span className="badge">
+                  <Icon name={icon} size={21} />
+                </span>
+                <span className="body">
+                  <span className="title">{title}</span>
+                </span>
+                <Icon name="chevron-left" size={18} className="chevron" />
+              </Link>
+            ))}
           </div>
 
           {coupleSpace && <DisconnectCard />}

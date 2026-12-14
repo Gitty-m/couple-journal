@@ -4,7 +4,8 @@ const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/reverse';
 // Nominatim's usage policy: at most one request per second, with an identifying User-Agent.
 const MIN_INTERVAL_MS = 1100;
 const TIMEOUT_MS = 6000;
-// zoom=10 asks for a city-level name; coordinates rounded to ~1 km share one lookup.
+// zoom=10 asks for a city-level name. Coordinates are rounded to ~1 km: that's enough for it, so nothing more exact
+// leaves the server, and photos taken near each other share one lookup.
 const ZOOM = 10;
 const roundCoord = (value) => value.toFixed(2);
 
@@ -23,14 +24,15 @@ function toPlaceName({ address } = {}) {
   return address.country_code === 'il' || !address.country ? local : `${local}, ${address.country}`;
 }
 
-async function lookup(latitude, longitude) {
+/** `lat`, `lon`: already rounded. */
+async function lookup(lat, lon) {
   const since = Date.now() - lastRequestAt;
   if (since < MIN_INTERVAL_MS) await wait(MIN_INTERVAL_MS - since);
   lastRequestAt = Date.now();
 
   const params = new URLSearchParams({
-    lat: String(latitude),
-    lon: String(longitude),
+    lat,
+    lon,
     format: 'jsonv2',
     zoom: String(ZOOM),
     'accept-language': 'he',
@@ -48,11 +50,12 @@ export const geocodingService = {
   placeName(latitude, longitude) {
     if (!config.geocoding.enabled || latitude == null || longitude == null) return Promise.resolve(null);
 
-    const key = `${roundCoord(latitude)},${roundCoord(longitude)}`;
+    const rounded = [roundCoord(latitude), roundCoord(longitude)];
+    const key = rounded.join();
     if (!cache.has(key)) {
       // Requests run one after another to respect the rate limit.
       const result = queue
-        .then(() => lookup(latitude, longitude))
+        .then(() => lookup(...rounded))
         .catch((err) => {
           console.warn('Geocoding failed:', err.message);
           cache.delete(key);

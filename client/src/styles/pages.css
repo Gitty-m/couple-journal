@@ -65,6 +65,19 @@
 .problem-details .check { align-items: flex-start; padding: 5px 0; overflow-wrap: anywhere; }
 .problem-details .check > span { min-width: 0; }
 .plain-page .form .hint { margin: 0; }
+.document-draft { margin: 0 0 22px; padding: 12px 14px; background: var(--gold-soft); border-radius: var(--radius); font-size: .92rem; line-height: 1.55; }
+.document { display: flex; flex-direction: column; gap: 26px; line-height: 1.65; }
+.document h2 { margin: 0 0 8px; font-size: 1.3rem; }
+.document p { margin: 0 0 8px; }
+.document ul { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; padding: 0; padding-inline-start: 20px; }
+.document li::marker { color: var(--accent); }
+.document dl { margin: 0 0 8px; }
+.document dt { font-weight: 600; }
+.document dd { margin: 0 0 12px; color: var(--ink-2); }
+.document a, .document-others a { color: var(--link); }
+.to-fill { padding: 1px 6px; background: var(--gold-soft); border-radius: var(--radius-sm); color: var(--ink); font-weight: 500; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.document-others { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--line-2); }
+.document-others a { display: inline-flex; align-items: center; min-height: 32px; }
 .site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding: 18px 16px 26px; font-size: .86rem; }
 .site-footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-2); text-decoration: none; }
 .site-footer a:hover { color: var(--link); text-decoration: underline; }

@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `SEC-006` |
+| **Next task** | `A11Y-005` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -88,7 +88,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | SEC-003 | Upload rate limit and storage quota | Security | Medium | DONE | SEC-002 |
 | SEC-004 | Password minimum 8 and constant-time login | Security | Low | DONE | QA-001 |
 | SEC-005 | AI notice and per-import consent | Security | Medium | DONE | QA-002 |
-| SEC-006 | Privacy policy and terms pages | Product | Medium | READY | — |
+| SEC-006 | Privacy policy and terms pages | Product | Medium | DONE | — |
 | SEC-007 | Non-breaking security updates of dependencies | Security | High | DONE | QA-001 |
 | SEC-008 | Major dependency updates that fix known vulnerabilities (zod, tar, sequelize/uuid) | Security | Medium | BACKLOG | QA-001 |
 | FND-001 | Keep the last good data when a refresh fails | Frontend | Critical | DONE | QA-001 |
@@ -296,7 +296,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### SEC-006 · Privacy policy and terms pages
 - **Objective:** Two public pages and a consent line on sign-up. · **Spec:** [COMPLETION_PLAN.md § SEC-006](COMPLETION_PLAN.md#sec-006).
 - **Affected (expected):** new public routes, `AuthForm.jsx` · **Acceptance (draft):** Pages reachable signed out; sign-up links to them.
-- **Verification (draft):** e2e link check. · **Notes:** Finding S11. · **Evidence:** — · **Blockers:** — (drafts first; the owner approves the text before it counts).
+- **Verification (draft):** e2e link check. · **Notes:** Finding S11. · **Evidence:** Three draft pages, linked from sign-in, sign-up and settings; exact photo locations no longer sent to OpenStreetMap; 267 server, 195 client, 174 browser tests passed; [reports/SEC-006.md](reports/SEC-006.md) · **Blockers:** — (drafts first; the owner approves the text before it counts).
 
 #### ACC-001 · Email service
 - **Objective:** One `email.service.js` with templates in Hebrew; console transport in development, SMTP in production. · **Spec:** not written; see [TARGET_ARCHITECTURE.md § 4](TARGET_ARCHITECTURE.md).

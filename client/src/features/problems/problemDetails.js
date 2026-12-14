@@ -5,7 +5,7 @@ import { lastError } from '../../utils/lastError.js';
 const KNOWN = new Set(
   (
     'login register welcome memories import events places ideas more couple settings trash activity feed profile edit ' +
-    'notifications privacy problem u m'
+    'notifications privacy problem accessibility privacy-policy terms u m'
   ).split(' '),
 );
 
