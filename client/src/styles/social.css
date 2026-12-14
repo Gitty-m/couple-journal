@@ -84,8 +84,9 @@ a.profile-name:hover .pn-name { color: var(--link); }
 .post-action.liked { color: var(--link); }
 .post-action.liked .icon { color: var(--accent); }
 .post-action.liked .icon { animation: beat .5s ease-out; }
-/* Reporting: quiet, at the end of the row */
-.post-report { margin-inline-start: auto; color: var(--ink-3); }
+/* Saving and reporting: quiet, at the end of the row */
+.post-end { margin-inline-start: auto; }
+.post-report { color: var(--ink-3); }
 .hidden-note { display: flex; align-items: center; gap: 6px; margin: 0 16px 12px; padding: 8px 12px; border-radius: 10px; background: var(--bg-2); color: var(--ink-2); font-size: .84rem; }
 .comment-body .hidden-note { margin: 8px 0 2px; padding: 6px 10px; background: var(--surface); }
 .owner-bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--line); background: var(--bg-2); }

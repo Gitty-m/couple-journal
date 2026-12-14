@@ -74,7 +74,10 @@ export const engagementService = {
   async like(viewer, memoryId) {
     const me = audienceService.actingProfile(viewer);
     const { memory, owner } = await visibleMemory(viewer, memoryId);
-    const [, created] = await MemoryLike.findOrCreate({ where: { profileId: me.id, memoryId: memory.id } });
+    const [, created] = await MemoryLike.findOrCreate({
+      where: { profileId: me.id, memoryId: memory.id },
+      defaults: { userId: viewer.userId },
+    });
     if (created && owner) {
       await notificationService.notify({
         recipientProfileId: owner.id,

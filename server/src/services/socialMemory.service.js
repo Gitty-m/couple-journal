@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import { Memory, Photo, Profile } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
+import { activityService } from './activity.service.js';
 import { audienceService } from './audience.service.js';
 import { engagementService } from './engagement.service.js';
 import { followService } from './follow.service.js';
@@ -53,10 +54,11 @@ export const socialMemoryService = {
   async serialize(memories, viewer, owners = null) {
     const ids = memories.map((m) => m.id);
     owners ??= await profileService.forSpaces([...new Set(memories.map((m) => m.spaceId))]);
-    const [photos, counts, tags] = await Promise.all([
+    const [photos, counts, tags, saved] = await Promise.all([
       photosFor(ids),
       engagementService.countsFor(ids, viewer),
       tagService.forViewer(viewer, 'memory', ids, { spaceIds: memories.map((m) => m.spaceId) }),
+      activityService.savedAmong(viewer.userId, ids),
     ]);
 
     return memories.map((m) => {
@@ -76,6 +78,7 @@ export const socialMemoryService = {
         likeCount: counts.likes.get(m.id) ?? 0,
         commentCount: counts.comments.get(m.id) ?? 0,
         likedByMe: counts.liked.has(m.id),
+        savedByMe: saved.has(m.id),
         tags: tags.get(m.id) ?? [],
         isMine,
         // Members can edit it: through the space it lives in, over the version they read.
@@ -143,11 +146,13 @@ export const socialMemoryService = {
     if (visibility === 'public' && profile.visibility !== 'public') {
       throw new AppError(409, 'כדי לפרסם לכולם, הפרופיל צריך להיות ציבורי', { code: 'profile_private' });
     }
+    const isShared = visibility !== 'private' && visibility !== memory.visibility;
     await memory.update({
       visibility,
       // Published once: making it private and public again doesn't push it back to the top of feeds.
       publishedAt: visibility === 'public' ? (memory.publishedAt ?? new Date()) : memory.publishedAt,
     });
+    if (isShared) await activityService.published(viewer.userId, memory.id);
     return { id: memory.id, visibility: memory.visibility, publishedAt: memory.publishedAt };
   },
 };

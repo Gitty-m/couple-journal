@@ -296,6 +296,7 @@ const PATHS = {
       <path d="m4.9 4.9 14.2 14.2" />
     </>
   ),
+  bookmark: <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />,
   clock: (
     <>
       <circle cx="12" cy="12" r="10" />

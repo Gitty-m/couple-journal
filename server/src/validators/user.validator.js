@@ -6,5 +6,6 @@ export const updateProfileSchema = z
     name: optionalText(50),
     partnerName: optionalText(50),
     relationshipStart: pastIsoDate.nullable().optional(),
+    keepViews: z.boolean().optional(),
   })
   .strict();

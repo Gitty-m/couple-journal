@@ -11,6 +11,7 @@ import { Profile } from './Profile.js';
 import { Follow } from './Follow.js';
 import { Block } from './Block.js';
 import { MemoryLike } from './MemoryLike.js';
+import { UserMemory } from './UserMemory.js';
 import { MemoryComment } from './MemoryComment.js';
 import { CommentLike } from './CommentLike.js';
 import { Story } from './Story.js';
@@ -62,6 +63,10 @@ Block.belongsTo(Profile, { foreignKey: 'blockedProfileId', as: 'blocked', onDele
 
 Memory.hasMany(MemoryLike, { foreignKey: 'memoryId', onDelete: 'CASCADE' });
 MemoryLike.belongsTo(Profile, { foreignKey: 'profileId', onDelete: 'CASCADE' });
+MemoryLike.belongsTo(User, { foreignKey: 'userId', onDelete: 'SET NULL' });
+Memory.hasMany(UserMemory, { foreignKey: 'memoryId', onDelete: 'CASCADE' });
+UserMemory.belongsTo(Memory, { foreignKey: 'memoryId' });
+UserMemory.belongsTo(User, { foreignKey: 'userId', onDelete: 'CASCADE' });
 Memory.hasMany(MemoryComment, { foreignKey: 'memoryId', as: 'comments', onDelete: 'CASCADE' });
 MemoryComment.belongsTo(Memory, { foreignKey: 'memoryId' });
 MemoryComment.belongsTo(Profile, { foreignKey: 'profileId', as: 'author', onDelete: 'CASCADE' });
@@ -104,6 +109,7 @@ export {
   Follow,
   Block,
   MemoryLike,
+  UserMemory,
   MemoryComment,
   CommentLike,
   Story,

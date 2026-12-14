@@ -9,6 +9,7 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
+import { useRecordView } from '../features/activity/useRecordView.js';
 import CommentsSection from '../features/social/CommentsSection.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
 import TagEditor from '../features/social/TagEditor.jsx';
@@ -32,6 +33,7 @@ export default function MemoryPage() {
     version: dataVersion,
   });
   const { data: memory, error, setData: setMemory } = loaded;
+  useRecordView(memory, social?.spaceId);
 
   if (error?.status === 404) {
     return (

@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
-import { mergeFeed } from './mergeFeed.js';
+import { mergePages } from './mergePages.js';
+
+const mergeFeed = mergePages('publishedAt');
 
 // Memories named by the minute they were published.
 const memory = (minute) => ({ id: `m${minute}`, publishedAt: `2026-05-01T10:${minute}:00.000Z` });

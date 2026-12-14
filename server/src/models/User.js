@@ -32,6 +32,9 @@ User.init(
     relationshipStart: { type: DataTypes.DATEONLY, allowNull: true },
     avatarUrl: { type: DataTypes.STRING(500), allowNull: true },
 
+    // Whether the memories they open are listed for them (activity.service.js)
+    keepViews: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: true },
+
     profileComplete: {
       type: DataTypes.VIRTUAL,
       get() {

@@ -4,7 +4,7 @@ import { expect, test } from './fixtures.js';
 
 /** What starts the app itself, and what only decorates it, goes on working: here it's the content that fails. */
 const CONTENT =
-  /\/api\/(idea-suggestions|social\/|spaces\/[^/]+\/(events|memories|ideas|trash|feed|stories|notifications$|privacy|tags))/;
+  /\/api\/(idea-suggestions|social\/|users\/me\/activity\/|spaces\/[^/]+\/(events|memories|ideas|trash|feed|stories|notifications$|privacy|tags))/;
 const fails = (page) =>
   page.route(CONTENT, (route) =>
     route.request().method() === 'GET' ? route.fulfill({ status: 500, json: {} }) : route.continue(),
@@ -18,6 +18,7 @@ const SCREENS = [
   { path: '/events', title: 'האירועים לא נטענו', empty: ['עוד לא הוספתם אירועים.'] },
   { path: '/ideas', title: 'ההצעות לא נטענו', empty: [] },
   { path: '/places', title: 'המקומות לא נטענו', empty: ['הדרכון עוד ריק.'] },
+  { path: '/activity', title: 'הרשימה לא נטענה', empty: ['חוויות שפתחת יופיעו כאן.'] },
   { path: '/trash', title: 'סל המחזור לא נטען', empty: ['הסל ריק.'] },
   { path: '/couple', title: 'המספרים לא נטענו', empty: ['במספרים'] },
   { path: '/feed', title: 'הפיד לא נטען', empty: ['הפיד ריק', 'כאן יופיעו הסטוריז'] },

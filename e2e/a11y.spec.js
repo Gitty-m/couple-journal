@@ -32,6 +32,7 @@ const SCREENS = [
   ['profile', '/profile'],
   ['settings', '/settings'],
   ['trash', '/trash'],
+  ['activity', '/activity?list=saved'],
   ['notifications', '/notifications'],
   ['more', '/more'],
   ['couple', '/couple'],
@@ -91,6 +92,7 @@ async function fillJournal(client, { noa, spaceId }) {
   await send('DELETE', `/events/${deletedEvent.id}`);
   await send('PATCH', '/profile', { visibility: 'public' });
   await send('PATCH', `/memories/${memory.id}/visibility`, { visibility: 'public' });
+  await client.ok(noa.cookie, 'PUT', `/users/me/activity/saved/${memory.id}`);
   await send('POST', '/stories', { kind: 'text', text: 'ערב טוב', visibility: 'private' });
   return memory;
 }

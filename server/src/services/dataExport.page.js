@@ -83,7 +83,7 @@ export function exportPage({ exportedAt, journals, missingPhotos }) {
 <main>
 <h1>יומן זוגי</h1>
 <p class="about">עותק מיום ${formatDate(exportedAt)}. הדף נפתח גם בלי אינטרנט, כל עוד הוא ליד התיקייה photos.</p>
-<p class="about">אין בו מה שבסל המחזור, סטוריז, תגובות ולייקים, ומה ששמור ביומן האישי של בן או בת הזוג.</p>
+<p class="about">אין בו מה שבסל המחזור, סטוריז, תגובות ולייקים, הרשימות של "הפעילות שלי", ומה ששמור ביומן האישי של בן או בת הזוג.</p>
 ${missing}
 ${journals.map(journalHtml).join('\n')}
 </main>

@@ -39,3 +39,18 @@
 .auth .switch a { color: var(--link); font-weight: 700; text-decoration: none; }
 .google-slot { display: flex; justify-content: center; min-height: 44px; width: 100%; }
 .skip { display: block; text-align: center; padding: 4px; }
+
+/* ---------- "הפעילות שלי": the user's own lists ---------- */
+.activity-private { margin: -6px 0 14px; }
+.activity-views { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 0 2px 14px; }
+.activity-row { position: relative; }
+.list.grouped > .activity-row .badge { width: 46px; height: 46px; }
+.activity-row:hover .title { color: var(--link); }
+.activity-open { color: inherit; text-decoration: none; }
+.activity-open::after { content: ""; position: absolute; inset: 0; }
+.activity-open:focus-visible { outline: none; }
+.activity-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--radius); }
+.activity-when { flex: none; color: var(--ink-3); font-size: .82rem; }
+.activity-row .bookmark { position: relative; z-index: 1; margin-inline-end: -8px; }
+.bookmark { color: var(--ink-3); }
+.bookmark.saved { color: var(--accent); }

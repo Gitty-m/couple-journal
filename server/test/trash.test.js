@@ -61,6 +61,8 @@ describe('a memory shared with the world', () => {
       'the unread count': (await ok(a, 'GET', inCouple('/notifications/unread-count'))).count === 3, // follow, like, comment
       'the tag request': (await ok(other, 'GET', own(other, '/tags/requests'))).length === 1,
       "the tag request's count": (await ok(other, 'GET', own(other, '/privacy'))).pendingTags === 1,
+      'what the friend saved': await listed(friend, '/users/me/activity/saved'),
+      'what the friend liked': await listed(friend, '/users/me/activity/liked'),
       'its neighbor in the journal': (await ok(b, 'GET', inCouple(`/memories/${memory.older}`))).previousId === id,
       'its like and comment': await status(null, `/social/memories/${id}`).then(async (there) => {
         const { data } = await call(null, 'GET', `/social/memories/${id}`);
@@ -84,6 +86,7 @@ describe('a memory shared with the world', () => {
     await ok(friend, 'POST', own(friend, `/tags/${request.id}/approve`));
     await ok(friend, 'POST', own(friend, `/follows/${profile.id}`));
     await ok(friend, 'POST', own(friend, `/likes/${memory.id}`));
+    await ok(friend, 'PUT', `/users/me/activity/saved/${memory.id}`);
     comment = await ok(friend, 'POST', own(friend, '/comments'), { memoryId: memory.id, text: 'איזה יופי' });
     await ok(a, 'POST', inCouple('/stories'), { kind: 'memory', refMemoryId: memory.id, visibility: 'public' });
   });
@@ -112,6 +115,8 @@ describe('a memory shared with the world', () => {
       [a, 'PUT', inCouple(`/memories/${memory.id}/tags`), { profileIds: [friendProfile.id] }],
       [a, 'POST', inCouple('/stories'), { kind: 'memory', refMemoryId: memory.id, visibility: 'private' }],
       [friend, 'POST', own(friend, `/likes/${memory.id}`)],
+      [friend, 'PUT', `/users/me/activity/saved/${memory.id}`],
+      [friend, 'POST', `/users/me/activity/viewed/${memory.id}`],
       [friend, 'POST', own(friend, '/comments'), { memoryId: memory.id, text: 'עוד אחת' }],
       [friend, 'POST', own(friend, `/comments/${comment.id}/like`)],
       [friend, 'DELETE', own(friend, `/comments/${comment.id}`)],

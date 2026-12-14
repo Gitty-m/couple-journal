@@ -65,6 +65,7 @@ async function everywhere() {
   const couplesNews = (await ok(a, 'GET', inCouple('/notifications'))).items;
   const friendProfile = await ok(guest, 'GET', as(guest, '/profiles/friendly'));
   const friendPrivacy = await ok(friend, 'GET', own(friend, '/privacy'));
+  const saved = await listed(friend, '/users/me/activity/saved');
   const tags = await listed(null, '/social/profiles/friendly/tagged');
   return {
     profile: {
@@ -83,6 +84,7 @@ async function everywhere() {
       following: following.includes(memory.id),
       'where the friend is tagged': tags.includes(memory.id),
       "the friend's notifications": friendsNews.some((n) => n.memory?.id === memory.id),
+      'what the friend saved': saved.includes(memory.id),
       'a story that shares it': bar.includes(story.about),
     },
     comment: {
@@ -130,6 +132,7 @@ beforeAll(async () => {
   const [tag] = await ok(friend, 'GET', own(friend, '/tags/requests'));
   await ok(friend, 'POST', own(friend, `/tags/${tag.id}/approve`));
 
+  await ok(friend, 'PUT', `/users/me/activity/saved/${memory.id}`);
   comment = await ok(friend, 'POST', own(friend, '/comments'), { memoryId: memory.id, text: 'תגובה ראשונה' });
   reply = await ok(guest, 'POST', own(guest, '/comments'), {
     memoryId: memory.id,
@@ -349,7 +352,8 @@ test('undoing the migration shows everything again and keeps the rest as it was'
 test('reading the community is limited for each address, and photos are not counted', async () => {
   const read = () => status(null, '/social/profiles/dana');
   let answer = await read();
-  for (let i = 0; i < 300 && answer === 200; i++) answer = await read();
+  // Twice the limit: the minute that is counted may begin again in the middle
+  for (let i = 0; i < 600 && answer === 200; i++) answer = await read();
   expect(answer).toBe(429);
   expect(await status(null, `/social/photos/${dana.avatarPhotoId}/file`)).toBe(200);
   expect((await client.api(a.cookie, 'GET', inCouple('/memories'))).status).toBe(200);

@@ -5,6 +5,7 @@ import { MEMORY_VISIBILITY } from '../../constants/visibility.js';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { formatDate, timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
+import BookmarkButton from '../activity/BookmarkButton.jsx';
 import Avatar from './Avatar.jsx';
 import HiddenNote from './HiddenNote.jsx';
 import PhotoCarousel from './PhotoCarousel.jsx';
@@ -116,6 +117,7 @@ export default function FeedMemoryCard({ memory, asPage = false, children }) {
         <Link to={`/m/${memory.id}`} className="post-action">
           <Icon name="message" size={20} /> {memory.commentCount} <span className="sr-only">תגובות</span>
         </Link>
+        {social && <BookmarkButton memory={memory} isSaved={memory.savedByMe} className="icon-btn post-end" />}
         {!memory.isMine && memory.profile && (
           <ReportButton
             targetType="memory"

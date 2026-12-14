@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `LOOP-011` |
+| **Next task** | `OPS-007` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -148,7 +148,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | LOOP-008 | Weekly question (hypothesis) | Product | Low | BACKLOG | MEM-005 |
 | LOOP-009 | Letters to the future (hypothesis) | Product | Low | BACKLOG | ACC-001 |
 | LOOP-010 | A small note for the partner (hypothesis) | Product | Low | BACKLOG | — |
-| LOOP-011 | "הפעילות שלי" and bookmarks | Product | Medium | READY | MEM-002 |
+| LOOP-011 | "הפעילות שלי" and bookmarks | Product | Medium | DONE | MEM-002 |
 | PRINT-001 | Printable book (hypothesis) | Product | Low | BACKLOG | ACC-005 |
 | AI-001 | "עזרו לי לנסח" (hypothesis) | Product | Low | BACKLOG | DEC-006, SEC-005 |
 | PWA-001 | Installable app: manifest, icons, iOS meta | Frontend | High | IN_REVIEW | — |
@@ -505,7 +505,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 
 #### LOOP-011 · "הפעילות שלי" and bookmarks
 - **Objective:** What I viewed, liked, shared and saved, for me only. · **Spec:** [COMPLETION_PLAN.md § LOOP-011](COMPLETION_PLAN.md#loop-011).
-- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** 16 API tests, 4 browser tests in four engines; [reports/LOOP-011.md](reports/LOOP-011.md) · **Blockers:** —
 
 #### PRINT-001 · Printable book (hypothesis)
 - **Objective:** A print-ready PDF of a year or a trip. · **Spec:** not written. · **Notes:** Build on the export from `ACC-005`. · **Evidence:** — · **Blockers:** Hypothesis not validated.

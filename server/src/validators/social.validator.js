@@ -22,6 +22,9 @@ export const directoryQuerySchema = z.object({
 /** ?as=<spaceId>: which of the signed-in user's profiles is looking (likes, follows, blocks). */
 export const viewerQuerySchema = z.object({ as: uuid.optional() }).passthrough();
 
+/** A page of the user's own lists, looking as one of their profiles. */
+export const activityQuerySchema = z.object({ as: uuid.optional(), before });
+
 export const memoryVisibilitySchema = z.object({ visibility: z.enum(MEMORY_VISIBILITIES) });
 
 export const memoryTagsSchema = z.object({

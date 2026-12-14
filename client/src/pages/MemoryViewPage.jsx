@@ -12,6 +12,8 @@ import { forLightbox } from '../features/photos/forLightbox.js';
 import MemoryMeta from '../features/memories/MemoryMeta.jsx';
 import MemoryNeighbors from '../features/memories/MemoryNeighbors.jsx';
 import PhotoLightbox from '../features/photos/PhotoLightbox.jsx';
+import BookmarkButton from '../features/activity/BookmarkButton.jsx';
+import { useRecordView } from '../features/activity/useRecordView.js';
 import PhotoCarousel from '../features/social/PhotoCarousel.jsx';
 import VisibilityPicker from '../features/social/VisibilityPicker.jsx';
 
@@ -27,6 +29,8 @@ export default function MemoryViewPage() {
     version: dataVersion,
   });
   const { data: memory, error, setData: setMemory } = loaded;
+
+  useRecordView(memory, currentSpace.id);
 
   // The journal the memory was last shown in, to tell "not in this journal" from "gone".
   const shownIn = useRef(null);
@@ -90,6 +94,7 @@ export default function MemoryViewPage() {
               לדף המשותף
             </Link>
           )}
+          <BookmarkButton memory={memory} isSaved={memory.savedByMe} />
         </div>
 
         <MemoryNeighbors memory={memory} />

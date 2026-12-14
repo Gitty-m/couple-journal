@@ -1,6 +1,7 @@
 import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
+import { activityService } from './activity.service.js';
 import { audienceService } from './audience.service.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
@@ -34,16 +35,18 @@ const crud = createSpaceScopedCrudService(Memory, {
   },
 });
 
-/** The memories as JSON, with how many likes and comments each has. */
-async function withCounts(memories) {
-  const { likes, comments } = await engagementService.countsFor(
-    memories.map((m) => m.id),
-    audienceService.anonymous(), // As others see them
-  );
+/** The memories as JSON, with how many likes and comments each has, and whether `userId` saved it. */
+async function withCounts(memories, userId) {
+  const ids = memories.map((m) => m.id);
+  const [{ likes, comments }, saved] = await Promise.all([
+    engagementService.countsFor(ids, audienceService.anonymous()), // As others see them
+    activityService.savedAmong(userId, ids),
+  ]);
   return memories.map((m) => ({
     ...m.toJSON(),
     likeCount: likes.get(m.id) ?? 0,
     commentCount: comments.get(m.id) ?? 0,
+    savedByMe: saved.has(m.id),
   }));
 }
 
@@ -76,12 +79,12 @@ export const memoryService = {
   ...crud,
 
   async list(space, userId, where) {
-    return withCounts(await crud.list(space, userId, where));
+    return withCounts(await crud.list(space, userId, where), userId);
   },
 
   /** One memory, and the ones before and after it in the journal's list (null at its ends). */
   async get(space, userId, id) {
-    const [memory] = await withCounts([await crud.get(space, userId, id)]);
+    const [memory] = await withCounts([await crud.get(space, userId, id)], userId);
     const rows = await Memory.findAll({
       where: await crud.shownIn(space, userId),
       attributes: ['id'],
@@ -134,6 +137,8 @@ export const memoryService = {
   async move(userId, space, id, targetSpaceId) {
     const memory = await crud.move(userId, space, id, targetSpaceId);
     await Photo.update({ spaceId: memory.spaceId }, { where: { memoryId: memory.id } });
+    const isShared = space.type === 'personal' && memory.spaceId !== space.id;
+    if (isShared) await activityService.shared(userId, memory.id);
     return memory;
   },
 };

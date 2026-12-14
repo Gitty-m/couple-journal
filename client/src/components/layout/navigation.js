@@ -29,7 +29,10 @@ export const COMMUNITY_LINKS = [
   { to: '/privacy', icon: 'shield', label: 'מרכז הפרטיות' },
 ];
 
-export const ACCOUNT_LINKS = [{ to: '/settings', icon: 'settings', label: 'הגדרות' }];
+export const ACCOUNT_LINKS = [
+  { to: '/activity', icon: 'clock', label: 'הפעילות שלי' },
+  { to: '/settings', icon: 'settings', label: 'הגדרות' },
+];
 
 // Profiles and memories opened by their link are community screens too.
 const AREA_PATHS = {

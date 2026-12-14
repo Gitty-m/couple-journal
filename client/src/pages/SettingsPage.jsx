@@ -46,8 +46,18 @@ export default function SettingsPage() {
 
           <HebrewDatesSetting />
 
-          <h2 className="section-title">מה שנמחק</h2>
-          <div className="list menu-list">
+          <h2 className="section-title">הפעילות והסל</h2>
+          <div className="list grouped menu-list">
+            <Link to="/activity" className="row">
+              <span className="badge">
+                <Icon name="clock" size={21} />
+              </span>
+              <span className="body">
+                <span className="title">הפעילות שלי</span>
+                <span className="sub">מה שצפית, אהבת, שיתפת ושמרת. רק לעיניך</span>
+              </span>
+              <Icon name="chevron-left" size={18} className="chevron" />
+            </Link>
             <Link to="/trash" className="row">
               <span className="badge">
                 <Icon name="trash" size={21} />
