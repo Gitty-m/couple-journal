@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `ARCH-002` |
+| **Next task** | `MEM-006` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -156,7 +156,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | PWA-003 | Service worker and push notifications | Frontend | Low | BACKLOG | PWA-001, LOOP-005 |
 | PWA-004 | "גרסה חדשה זמינה" | Frontend | High | READY | MEM-007 |
 | ARCH-001 | TanStack Query for server state | Architecture | Medium | BACKLOG | QA-002, FND-001 |
-| ARCH-002 | Detect concurrent edits | Architecture | High | READY | QA-001 |
+| ARCH-002 | Detect concurrent edits | Architecture | High | DONE | QA-001 |
 | ARCH-003 | Object storage behind `photoStorage` | Architecture | Low | BACKLOG | DEC-004 |
 | SHARE-001 | Link previews (Open Graph) and `noindex` rules | Backend | High | DONE | QA-001 |
 
@@ -590,7 +590,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### ARCH-002 · Detect concurrent edits
 - **Objective:** A `version` on memories and events; a stale save returns 409 and the client offers a choice. · **Spec:** [COMPLETION_PLAN.md § ARCH-002](COMPLETION_PLAN.md#arch-002).
 - **Affected (expected):** models, CRUD service, forms · **Acceptance (draft):** Two simultaneous edits never lose one silently.
-- **Verification (draft):** API test with two clients. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification (draft):** API test with two clients. · **Notes:** — · **Evidence:** 10 API tests, 7 unit tests and 4 browser flows in four browsers; [reports/ARCH-002.md](reports/ARCH-002.md) · **Blockers:** —
 
 #### ARCH-003 · Object storage behind `photoStorage`
 - **Objective:** An S3-compatible implementation of `photoStorage.service.js`, selected by configuration. · **Spec:** not written.

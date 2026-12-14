@@ -9,6 +9,9 @@ import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import { formatDate } from '../../utils/dates.js';
+import EditConflict from '../edits/EditConflict.jsx';
+import { useConcurrentEdit } from '../edits/useConcurrentEdit.js';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 import { useMoveToTrash } from '../trash/useMoveToTrash.js';
@@ -23,6 +26,24 @@ const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({
     </>
   ),
 }));
+
+/** How an event returns, in words. */
+const returns = ({ yearly, calendar }) => {
+  if (!yearly) return '';
+  return calendar === 'hebrew' ? ', כל שנה לפי התאריך העברי' : ', כל שנה';
+};
+
+/** What a partner's edit may change too (useConcurrentEdit). */
+const FIELDS = [
+  { label: 'סוג האירוע', keys: ['type'], show: (form) => EVENT_TYPES[form.type].label },
+  { label: 'שם האירוע', keys: ['title'], show: (form) => form.title },
+  {
+    label: 'התאריך',
+    keys: ['date', 'yearly', 'calendar', 'afterSunset'],
+    show: (form) => `${formatDate(form.date)}${returns(form)}`,
+  },
+  { label: 'הערות', keys: ['notes'], show: (form) => form.notes },
+];
 
 function formOf({ type = 'anniversary', ...event }) {
   return {
@@ -46,11 +67,13 @@ export default function EventForm({ event = {}, onDone }) {
 
   const [form, setForm] = useState(() => formOf(event));
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const edit = useConcurrentEdit({ item: event, formOf, fields: FIELDS, form, setForm });
   useDirtyGuard(useChanged(form));
 
   const save = useSubmit(async () => {
     if (isEdit) {
-      await eventsApi.update(event.spaceId, event.id, form);
+      const send = (revision) => eventsApi.update(event.spaceId, event.id, { ...form, revision });
+      if (!(await edit.save(send))) return;
     } else {
       await eventsApi.create(spaceIdForNew(shareWithCouple), form);
     }
@@ -103,6 +126,7 @@ export default function EventForm({ event = {}, onDone }) {
           suggest={EVENT_TYPES[form.type].couple}
         />
       )}
+      <EditConflict edit={edit} />
       <ErrorMessage error={save.error || trash.error} />
       <button className="btn block" disabled={save.pending}>
         {save.pending ? 'שומר...' : 'שמירה'}

@@ -1,7 +1,7 @@
 import { eventsApi } from '../../api/events.api.js';
 import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
-import { addDays, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { addDays, nextOccurrence, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
 import { SHOWN, dayName, onDay, onceSure } from './answerParts.js';
 import { findDates, plainText } from './dateWords.js';
 import { matchingEvents } from './matching.js';
@@ -113,12 +113,30 @@ export function eventAnswers(journal, answer) {
     });
   }
 
+  /** Saves the event's date. If someone changed it since it was shown here, what to say instead (`changedMeanwhile`). */
+  async function saveDate(event, date) {
+    try {
+      return { moved: await eventsApi.update(event.spaceId, event.id, { date, revision: event.revision }) };
+    } catch (err) {
+      if (err.details?.code !== 'edit_conflict') throw err;
+      journal.refreshData();
+      const { current } = err.details;
+      const next = nextOccurrence(current) ?? parseIsoDate(current.date);
+      const changedMeanwhile = (again) => ({
+        text: `האירוע השתנה בינתיים: "${current.title}", ${dayName(next)}. להעביר אותו בכל זאת?`,
+        buttons: [{ label: 'כן, להעביר', run: () => again({ ...current, next }) }],
+      });
+      return { changedMeanwhile };
+    }
+  }
+
   async function moveEvent(event, date) {
-    const update = (iso) => eventsApi.update(event.spaceId, event.id, { date: iso });
-    const moved = await update(toIsoDate(date));
+    const { moved, changedMeanwhile } = await saveDate(event, toIsoDate(date));
+    if (changedMeanwhile) return changedMeanwhile((current) => moveEvent(current, date));
     changed(date);
     const undo = async () => {
-      await update(event.date);
+      const back = await saveDate(moved, event.date);
+      if (back.changedMeanwhile) return back.changedMeanwhile((current) => moveEvent(current, event.next));
       changed(event.next);
       return { text: 'האירוע חזר לתאריך הקודם.' };
     };

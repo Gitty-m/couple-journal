@@ -30,6 +30,8 @@ Memory.init(
     publishedAt: { type: DataTypes.DATE, allowNull: true },
     // The event it tells about, when it was written from one ("איך היה?"). For members only, and never a permission.
     eventId: { type: DataTypes.UUID, allowNull: true },
+    // Raised by every edit. An edit says which one it was written over (spaceScopedCrud.service.js, findToEdit).
+    revision: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
     // Hidden after a report, from everyone but its space's members (audience.service.js).
     hiddenAt: { type: DataTypes.DATE, allowNull: true },

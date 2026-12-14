@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { Event } from '../models/index.js';
+import { Event, sequelize } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { spaceService } from './space.service.js';
@@ -22,11 +22,14 @@ export const eventService = {
     return crud.create(space, userId, { ...data, ...calendarOf(data) });
   },
 
-  async update(space, id, data) {
-    const event = await crud.find(space, id);
-    event.set(data);
-    event.set(calendarOf(event));
-    return event.save();
+  /** `revision`: the version that was edited (findToEdit). */
+  update(space, id, { revision, ...data }) {
+    return sequelize.transaction(async (transaction) => {
+      const event = await crud.findToEdit(space, id, revision, { transaction });
+      event.set(data);
+      event.set(calendarOf(event));
+      return event.save({ transaction });
+    });
   },
 
   /**

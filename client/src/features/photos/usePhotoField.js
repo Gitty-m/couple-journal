@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
+import { mergePhotos } from '../edits/mergeEdits.js';
 import { preparePhoto } from './preparePhoto.js';
 import { stopsUploads } from './uploadErrors.js';
 
@@ -21,6 +22,20 @@ const fromMemory = (photo) => ({
 
 /** Uploaded for this form and not part of a memory yet. */
 const isWaiting = (photo) => photo.file && photo.id;
+
+/** Sends these, a few at a time. Once the server takes no more, the ones still waiting are refused without trying. */
+async function sendAll(photos, send, refuse) {
+  const waiting = [...photos];
+  const worker = async () => {
+    for (let next = waiting.shift(); next; next = waiting.shift()) {
+      const stop = await send(next.key, next.file);
+      if (!stop) continue;
+      const left = waiting.splice(0).map((p) => p.key);
+      refuse(left, stop);
+    }
+  };
+  await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
+}
 
 /**
  * The photos of a memory being written. New ones are uploaded to the journal `spaceId` right away, and belong to
@@ -100,18 +115,7 @@ export function usePhotoField(initial, spaceId) {
       if (chosen.length === 0) return;
       setChanged(true);
       change((list) => [...list, ...chosen]);
-      const waiting = [...chosen];
-      const worker = async () => {
-        for (let next = waiting.shift(); next; next = waiting.shift()) {
-          const stop = await send(next.key, next.file);
-          if (stop)
-            refuse(
-              waiting.splice(0).map((p) => p.key),
-              stop,
-            );
-        }
-      };
-      await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
+      await sendAll(chosen, send, refuse);
     },
     [change, refuse, send],
   );
@@ -146,6 +150,14 @@ export function usePhotoField(initial, spaceId) {
     [change],
   );
 
+  /** The memory was saved by someone else meanwhile: `theirs` are its photos now. Answers whether ours changed by it. */
+  const takeIn = (base = [], theirs = []) => {
+    const before = latest.current.map((p) => p.key).join();
+    const mine = latest.current;
+    change(() => mergePhotos({ base, mine, theirs: theirs.map(fromMemory), touched: changed }));
+    return latest.current.map((p) => p.key).join() !== before;
+  };
+
   const leave = useRef(null);
   leave.current = () => {
     for (const photo of latest.current) {
@@ -175,6 +187,7 @@ export function usePhotoField(initial, spaceId) {
     retry,
     remove,
     makeCover,
+    takeIn,
     keep: useCallback(() => {
       kept.current = true;
     }, []),

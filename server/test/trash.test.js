@@ -105,7 +105,7 @@ describe('a memory shared with the world', () => {
   test('in the trash, nothing can be done to it but restoring it', async () => {
     await ok(a, 'DELETE', inCouple(`/memories/${memory.id}`));
     const refused = [
-      [a, 'PATCH', inCouple(`/memories/${memory.id}`), { title: 'אחר' }],
+      [a, 'PATCH', inCouple(`/memories/${memory.id}`), { title: 'אחר', revision: memory.revision }],
       [a, 'DELETE', inCouple(`/memories/${memory.id}`)],
       [a, 'POST', inCouple(`/memories/${memory.id}/move`), { spaceId: a.spaceId }],
       [a, 'PATCH', inCouple(`/memories/${memory.id}/visibility`), { visibility: 'link' }],

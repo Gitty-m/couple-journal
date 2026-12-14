@@ -89,5 +89,12 @@ export function createClient(baseUrl, { headers = {} } = {}) {
     return memories.find((m) => m.photos.some((p) => p.id === photo.id));
   }
 
-  return { api, ok, spaces, register, pair, photoForm, uploadPhoto, createMemory, createMemoryWithPhoto };
+  /** Edits a memory or an event (`path`: its own) over its version as it is now, as a form that was just opened does. */
+  async function edit(user, path, change) {
+    const [list, id] = [path.slice(0, path.lastIndexOf('/')), path.slice(path.lastIndexOf('/') + 1)];
+    const { revision } = (await ok(user.cookie, 'GET', list)).find((row) => row.id === id);
+    return ok(user.cookie, 'PATCH', path, { ...change, revision });
+  }
+
+  return { api, ok, spaces, register, pair, photoForm, uploadPhoto, createMemory, createMemoryWithPhoto, edit };
 }

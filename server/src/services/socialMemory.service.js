@@ -78,8 +78,9 @@ export const socialMemoryService = {
         likedByMe: counts.liked.has(m.id),
         tags: tags.get(m.id) ?? [],
         isMine,
-        // Members can edit it, which goes through the space it lives in.
+        // Members can edit it: through the space it lives in, over the version they read.
         spaceId: isMine ? m.spaceId : null,
+        revision: isMine ? m.revision : null,
         // Hidden after a report: only its members still get it.
         hidden: Boolean(m.hiddenAt),
       };

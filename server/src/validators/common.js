@@ -34,4 +34,11 @@ export const pastIsoDate = isoDate.refine(
 export const requiredText = (max, message = 'שדה חובה') =>
   z.string({ required_error: message }).trim().min(1, message).max(max, `עד ${max} תווים`);
 
+/**
+ * The version an edit was written over. Without it the app that sends it is an old one, still open since before an
+ * update: it must not overwrite what someone else wrote.
+ */
+const OLD_APP = 'היומן התעדכן מאז שהמסך הזה נפתח. צריך לרענן את הדף ולשמור שוב';
+export const revision = z.number({ required_error: OLD_APP, invalid_type_error: OLD_APP }).int().positive();
+
 export const uuid = z.string().uuid('מזהה לא תקין');

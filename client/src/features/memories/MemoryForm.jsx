@@ -5,10 +5,12 @@ import { MOODS } from '../../constants/ideas.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
-import { toIsoDate } from '../../utils/dates.js';
+import { formatDate, toIsoDate } from '../../utils/dates.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import EditConflict from '../edits/EditConflict.jsx';
+import { useConcurrentEdit } from '../edits/useConcurrentEdit.js';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 import PhotoField from '../photos/PhotoField.jsx';
@@ -18,6 +20,15 @@ import { useMoveToTrash } from '../trash/useMoveToTrash.js';
 import MemoryAudience from './MemoryAudience.jsx';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
+
+/** What a partner's edit may change too (useConcurrentEdit). */
+const FIELDS = [
+  { label: 'מה עשיתם', keys: ['title'], show: (form) => form.title },
+  { label: 'התאריך', keys: ['date'], show: (form) => formatDate(form.date) },
+  { label: 'המקום', keys: ['place'], show: (form) => form.place },
+  { label: 'איך היה', keys: ['mood'], show: (form) => form.mood },
+  { label: 'הטקסט', keys: ['text'], show: (form) => form.text },
+];
 
 function formOf(memory) {
   return {
@@ -43,6 +54,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
   const [form, setForm] = useState(() => formOf(memory));
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const formChanged = useChanged(form);
+  const edit = useConcurrentEdit({ item: memory, formOf, fields: FIELDS, form, setForm, photoField });
   useDirtyGuard(formChanged || photoField.changed);
   // Until a date is chosen: the day the first photo was taken, or today.
   const date = form.date ?? photoField.photos.find((p) => p.takenOn)?.takenOn ?? toIsoDate();
@@ -50,7 +62,8 @@ export default function MemoryForm({ memory = {}, onDone }) {
   const save = useSubmit(async () => {
     const data = { ...form, date, photoIds: photoField.photoIds };
     if (isEdit) {
-      await memoriesApi.update(memory.spaceId, memory.id, data);
+      const send = (revision) => memoriesApi.update(memory.spaceId, memory.id, { ...data, revision });
+      if (!(await edit.save(send))) return;
     } else {
       await memoriesApi.create(spaceIdForNew(shareWithCouple), { ...data, eventId: memory.eventId });
     }
@@ -115,6 +128,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
       />
       {!isEdit && <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />}
       {isEdit && <MemoryAudience memory={memory} onLeave={onDone} />}
+      <EditConflict edit={edit} />
       <ErrorMessage error={save.error || trash.error} />
       <button className="btn block" disabled={save.pending || photoField.uploading}>
         {photoField.uploading ? 'מעלה תמונות…' : saveLabel}

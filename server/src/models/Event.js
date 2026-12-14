@@ -34,6 +34,8 @@ Event.init(
     notes: { type: DataTypes.TEXT, allowNull: false, defaultValue: '' },
     // When a partner answered "לא הפעם" to "איך היה?": neither is asked about it again.
     recapDismissedAt: { type: DataTypes.DATE, allowNull: true },
+    // Raised by every edit. An edit says which one it was written over (spaceScopedCrud.service.js, findToEdit).
+    revision: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
   },
   {

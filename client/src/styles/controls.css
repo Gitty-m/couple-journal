@@ -150,6 +150,16 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .err { color: var(--danger); font-size: .86rem; min-height: 1.2em; }
 .err:empty { display: none; }
 
+/* The item was changed by someone else while this form was open */
+.edit-conflict { padding: 16px; border-radius: var(--radius); background: var(--gold-soft); font-size: .92rem; line-height: 1.6; outline: none; }
+.edit-conflict p { margin: 0; }
+.edit-conflict p + p, .edit-conflict p + dl, .edit-conflict dl + p { margin-top: 10px; }
+.edit-conflict dl { margin-bottom: 0; }
+.edit-conflict dl > div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 10px 0; border-top: 1px solid #e9c98f; }
+.edit-conflict dt { grid-column: 1; font-size: .82rem; font-weight: 600; color: var(--ink-2); }
+.edit-conflict dd { grid-column: 1; margin: 0; white-space: pre-line; overflow-wrap: anywhere; }
+.edit-conflict dl .btn { grid-column: 2; grid-row: 1 / span 2; }
+
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips label {
   position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer;

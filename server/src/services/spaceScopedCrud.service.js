@@ -62,7 +62,7 @@ function createTrash(Model, { shownIn, order, include = [], notFoundMessage, bef
 }
 
 /**
- * Builds the standard list/create/update/remove/move operations for a model whose rows
+ * Builds the standard list/create/remove/move operations for a model whose rows
  * belong to a space. Callers pass a `space` already checked by spaceService.getForMember
  * (the requireSpaceMember middleware does this), and every query is scoped by its id.
  *
@@ -70,7 +70,7 @@ function createTrash(Model, { shownIn, order, include = [], notFoundMessage, bef
  * shows everything the user can see, while the couple journal shows only what's shared.
  * Each row keeps its own spaceId, so updates and deletes go through the space it lives in.
  *
- * A `paranoid` model also gets a trash (createTrash).
+ * Editing is the service's own, over `findToEdit`. A `paranoid` model also gets a trash (createTrash).
  */
 export function createSpaceScopedCrudService(
   Model,
@@ -79,6 +79,20 @@ export function createSpaceScopedCrudService(
   async function findInSpace(space, id, { transaction } = {}) {
     const row = await Model.findOne({ where: { id, spaceId: space.id }, transaction });
     if (!row) throw AppError.notFound(notFoundMessage);
+    return row;
+  }
+
+  /**
+   * The row, to be edited by someone who read its version `revision`. If it was edited since, nothing is saved, and the
+   * answer carries the row as it is now. Must run in the transaction that saves it: one edit at a time.
+   */
+  async function findToEdit(space, id, revision, { transaction }) {
+    const row = await findInSpace(space, id, { transaction });
+    if (row.revision !== revision) {
+      const current = await Model.findOne({ where: { id, spaceId: space.id }, order, include, transaction });
+      throw AppError.conflict('מישהו שינה את זה בזמן שכתבתם', { code: 'edit_conflict', current });
+    }
+    row.revision += 1;
     return row;
   }
 
@@ -93,6 +107,7 @@ export function createSpaceScopedCrudService(
   return {
     ...(hasTrash && createTrash(Model, { shownIn, order, include, notFoundMessage, beforePurge })),
     find: findInSpace,
+    findToEdit,
     shownIn,
 
     async list(space, userId, where = {}) {
@@ -108,11 +123,6 @@ export function createSpaceScopedCrudService(
 
     create(space, userId, data) {
       return Model.create({ ...data, spaceId: space.id, createdBy: userId });
-    },
-
-    async update(space, id, data) {
-      const row = await findInSpace(space, id);
-      return row.update(data);
     },
 
     async remove(space, id, userId) {

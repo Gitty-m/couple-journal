@@ -53,7 +53,7 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
     expect(await ids(a, a.spaceId)).toContain(created.data.id);
 
     if (change) {
-      await client.ok(a.cookie, 'PATCH', path(a.spaceId, created.data.id), change);
+      await client.edit(a, path(a.spaceId, created.data.id), change);
       const rows = await client.ok(a.cookie, 'GET', path(a.spaceId));
       // Fields that weren't sent keep their values (they don't go back to their defaults).
       expect(rows.find((row) => row.id === created.data.id)).toMatchObject({ ...valid, ...change });
@@ -96,8 +96,9 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
     const shared = await client.ok(a.cookie, 'POST', path(couple.id), valid);
     expect((await client.api(a.cookie, 'DELETE', path(a.spaceId, shared.id))).status).toBe(404);
     if (change) {
-      expect((await client.api(a.cookie, 'PATCH', path(a.spaceId, shared.id), change)).status).toBe(404);
-      expect((await client.api(b.cookie, 'PATCH', path(couple.id, shared.id), change)).status).toBe(200);
+      const edit = { ...change, revision: shared.revision };
+      expect((await client.api(a.cookie, 'PATCH', path(a.spaceId, shared.id), edit)).status).toBe(404);
+      expect((await client.api(b.cookie, 'PATCH', path(couple.id, shared.id), edit)).status).toBe(200);
     }
     expect((await client.api(b.cookie, 'DELETE', path(couple.id, shared.id))).status).toBe(204);
   });
@@ -118,10 +119,11 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
 
   test('no one else reads, changes or deletes it, not even through their own space', async () => {
     const row = await client.ok(a.cookie, 'POST', path(a.spaceId), valid);
+    const edit = { ...change, revision: row.revision };
     for (const other of [b, stranger]) {
       expect((await client.api(other.cookie, 'GET', path(a.spaceId))).status).toBe(404);
       for (const spaceId of [a.spaceId, other.spaceId]) {
-        if (change) expect((await client.api(other.cookie, 'PATCH', path(spaceId, row.id), change)).status).toBe(404);
+        if (change) expect((await client.api(other.cookie, 'PATCH', path(spaceId, row.id), edit)).status).toBe(404);
         expect((await client.api(other.cookie, 'DELETE', path(spaceId, row.id))).status).toBe(404);
       }
     }
@@ -199,7 +201,7 @@ describe('yearly events by the Hebrew date', () => {
   const path = (id = '') => `/spaces/${a.spaceId}/events${id && `/${id}`}`;
   const create = (data) =>
     client.ok(a.cookie, 'POST', path(), { type: 'anniversary', title: 'חתונה', date: '2026-03-02', ...data });
-  const change = (id, data) => client.ok(a.cookie, 'PATCH', path(id), data);
+  const change = (id, data) => client.edit(a, path(id), data);
   const regular = { calendar: 'gregorian', afterSunset: false };
   const hebrew = { yearly: true, calendar: 'hebrew', afterSunset: true };
 

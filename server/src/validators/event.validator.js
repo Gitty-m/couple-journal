@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EVENT_CALENDARS, EVENT_TYPES } from '../models/Event.js';
-import { isoDate, requiredText } from './common.js';
+import { isoDate, requiredText, revision } from './common.js';
 
 export const createEventSchema = z.object({
   type: z.enum(EVENT_TYPES, { errorMap: () => ({ message: 'סוג אירוע לא תקין' }) }),
@@ -12,4 +12,4 @@ export const createEventSchema = z.object({
   notes: z.string().trim().max(1000).default(''),
 });
 
-export const updateEventSchema = createEventSchema.partial();
+export const updateEventSchema = createEventSchema.partial().extend({ revision });

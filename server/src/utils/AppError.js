@@ -23,8 +23,8 @@ export class AppError extends Error {
     return new AppError(404, message);
   }
 
-  static conflict(message) {
-    return new AppError(409, message);
+  static conflict(message, details) {
+    return new AppError(409, message, details);
   }
 
   static unavailable(message) {

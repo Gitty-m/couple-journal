@@ -44,7 +44,7 @@ test('another cover, a photo added and a photo removed are one change; the remov
   const [first, second, third, late] = await upload(a, a.spaceId, 4);
   const memory = await client.createMemory(a, a.spaceId, { photoIds: [first, second, third] });
 
-  await client.ok(a.cookie, 'PATCH', path(a.spaceId, memory.id), {
+  await client.edit(a, path(a.spaceId, memory.id), {
     title: 'פיקניק בפארק',
     photoIds: [third, first, late],
   });
@@ -54,9 +54,9 @@ test('another cover, a photo added and a photo removed are one change; the remov
   expect(await filesOf(first)).toHaveLength(2);
 
   // Photos that aren't mentioned stay, and an empty list leaves none.
-  await client.ok(a.cookie, 'PATCH', path(a.spaceId, memory.id), { title: 'שם אחר' });
+  await client.edit(a, path(a.spaceId, memory.id), { title: 'שם אחר' });
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual([third, first, late]);
-  await client.ok(a.cookie, 'PATCH', path(a.spaceId, memory.id), { photoIds: [] });
+  await client.edit(a, path(a.spaceId, memory.id), { photoIds: [] });
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual([]);
 });
 
@@ -68,7 +68,7 @@ test('photos uploaded in the personal journal go along when the memory is writte
 
   // The partner can change it too.
   const [theirs] = await upload(b, couple.id, 1);
-  await client.ok(b.cookie, 'PATCH', path(couple.id, memory.id), { photoIds: [theirs, photoIds[1]] });
+  await client.edit(b, path(couple.id, memory.id), { photoIds: [theirs, photoIds[1]] });
   expect(await photosOf(a, couple.id, memory.id)).toEqual([theirs, photoIds[1]]);
 });
 
@@ -88,7 +88,13 @@ describe('photos that are not for this memory are refused, and nothing changes',
 
     const photoIds = [waiting, id];
     expect(
-      (await client.api(a.cookie, 'PATCH', path(a.spaceId, memory.id), { title: 'לא יישמר', photoIds })).status,
+      (
+        await client.api(a.cookie, 'PATCH', path(a.spaceId, memory.id), {
+          title: 'לא יישמר',
+          photoIds,
+          revision: memory.revision,
+        })
+      ).status,
     ).toBe(400);
     expect((await client.api(a.cookie, 'POST', path(a.spaceId), { ...FIELDS, photoIds })).status).toBe(400);
 
@@ -122,7 +128,7 @@ test('fifty photos at most are added by hand, and a larger memory from an import
   const moments = [{ ...FIELDS, title: 'טיול ארוך', photoIds: ids }];
   await client.ok(a.cookie, 'POST', `/spaces/${a.spaceId}/photo-import`, { moments });
   const memory = await app.models.Memory.findOne({ where: { title: 'טיול ארוך' } });
-  await client.ok(a.cookie, 'PATCH', path(a.spaceId, memory.id), { photoIds: ids.slice(1) });
+  await client.edit(a, path(a.spaceId, memory.id), { photoIds: ids.slice(1) });
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual(ids.slice(1));
 });
 

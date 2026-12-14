@@ -32,7 +32,7 @@ test('a memory keeps the event it tells about, from either of the two journals, 
   expect((await client.createMemory(a, a.spaceId, { eventId: shared.id })).eventId).toBe(shared.id);
   expect((await client.createMemory(a, couple.id, { eventId: personal.id })).eventId).toBe(personal.id);
 
-  await ok(b, 'PATCH', inCouple(`/memories/${memory.id}`), { title: 'ערב', eventId: personal.id });
+  await client.edit(b, inCouple(`/memories/${memory.id}`), { title: 'ערב', eventId: personal.id });
   expect(await ok(b, 'GET', inCouple(`/memories/${memory.id}`))).toMatchObject({ title: 'ערב', eventId: shared.id });
   expect((await client.createMemory(a, couple.id)).eventId ?? null).toBe(null);
 });

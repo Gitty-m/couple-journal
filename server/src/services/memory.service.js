@@ -81,13 +81,17 @@ export const memoryService = {
     });
   },
 
-  /** With `photoIds`, its photos become exactly these, in this order: the others are deleted. */
-  async update(space, id, { photoIds, ...data }, userId) {
+  /**
+   * With `photoIds`, its photos become exactly these, in this order: the others are deleted. `revision`: the version
+   * that was edited (findToEdit).
+   */
+  async update(space, id, { photoIds, revision, ...data }, userId) {
     let removed = [];
     const memory = await sequelize.transaction(async (transaction) => {
-      const row = await crud.find(space, id, { transaction });
+      const row = await crud.findToEdit(space, id, revision, { transaction });
       if (photoIds) removed = await photoService.setForMemory(row, photoIds, userId, transaction);
-      return row.update(data, { transaction });
+      // Not row.update(data): it would leave out the revision, which findToEdit changed
+      return row.set(data).save({ transaction });
     });
     await photoService.removeFiles(removed);
     return memory;
