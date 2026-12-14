@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { STORY_BACKGROUNDS } from '../../constants/stories.js';
+import LoadStatus from '../../components/common/LoadStatus.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import { preparePhoto } from '../photos/preparePhoto.js';
@@ -68,7 +69,8 @@ function ProfileFields({ fields: { refProfile }, set }) {
   );
 }
 
-function MemoryFields({ fields, set, memories }) {
+function MemoryFields({ fields, set, loaded, memories }) {
+  if (loaded.error) return <LoadStatus of={loaded} title="החוויות לא נטענו" compact />;
   return (
     <div className="field">
       <label htmlFor="story-memory">איזו חוויה?</label>
@@ -96,5 +98,5 @@ const FIELDS = { photo: PhotoFields, text: TextFields, profile: ProfileFields, m
 /** What each kind of story asks for, beside its words. `draft` is what `useStoryDraft` returns. */
 export default function StoryKindFields({ draft }) {
   const Fields = FIELDS[draft.fields.kind];
-  return <Fields fields={draft.fields} set={draft.set} memories={draft.memories} />;
+  return <Fields fields={draft.fields} set={draft.set} loaded={draft.loaded} memories={draft.memories} />;
 }

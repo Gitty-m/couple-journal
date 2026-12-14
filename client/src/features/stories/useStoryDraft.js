@@ -16,7 +16,7 @@ const EMPTY = {
 
 /**
  * A story being written. `fields` is what was chosen so far, also for the kinds that aren't shown now, `story` is how it
- * would look, and `request()` what the server gets. `memories`: those it can be about, or null until they're loaded.
+ * would look, and `request()` what the server gets. `memories`: those it can be about, or null until they're `loaded`.
  */
 export function useStoryDraft(spaceId) {
   const [fields, setFields] = useState(EMPTY);
@@ -27,14 +27,15 @@ export function useStoryDraft(spaceId) {
   useDirtyGuard(Boolean(image || text.trim() || refProfile || refMemoryId || fields.tags.length));
   useEffect(() => () => image && URL.revokeObjectURL(image.url), [image]);
 
-  const { data } = useAsyncData(
+  const loaded = useAsyncData(
     () => (kind === 'memory' ? memoriesApi.list(spaceId) : Promise.resolve(null)),
     [kind, spaceId],
   );
   // A story belongs to this journal's profile, so it can share this journal's memories;
   // a public story only ones that are shared already (its viewers must be able to open them).
   const memories =
-    data?.filter((m) => m.spaceId === spaceId && (visibility === 'private' || m.visibility !== 'private')) ?? null;
+    loaded.data?.filter((m) => m.spaceId === spaceId && (visibility === 'private' || m.visibility !== 'private')) ??
+    null;
   const refMemory = memories?.find((m) => m.id === refMemoryId);
 
   const chosen = { photo: image, text: text.trim(), profile: refProfile, memory: refMemory }[kind];
@@ -65,5 +66,5 @@ export function useStoryDraft(spaceId) {
     tagProfileIds: tags.map((t) => t.id),
   });
 
-  return { fields, set, memories, story, ready: Boolean(chosen), request };
+  return { fields, set, loaded, memories, story, ready: Boolean(chosen), request };
 }

@@ -8,6 +8,7 @@ import { useSubmit } from '../hooks/useSubmit.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ChoiceChips from '../components/common/ChoiceChips.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import FormField from '../components/common/FormField.jsx';
 import { preparePhoto } from '../features/photos/preparePhoto.js';
@@ -143,8 +144,8 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
 
 /** Editing the current journal's profile: picture, name, @handle, a few words, and who can find it. */
 export default function ProfileEditPage() {
-  const { spaceId, profile, setProfile } = useSocial();
-  if (!profile || profile.spaceId !== spaceId) return null;
+  const { spaceId, profile, loadedProfile, setProfile } = useSocial();
+  if (!profile) return <LoadStatus of={loadedProfile} title="הפרופיל לא נטען" shape="page" asPage />;
   // A fresh form per profile: switching journals while here never saves one profile's details onto the other.
   return <ProfileEditor key={profile.id} spaceId={spaceId} profile={profile} setProfile={setProfile} />;
 }

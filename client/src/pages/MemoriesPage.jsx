@@ -7,7 +7,7 @@ import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryCard from '../features/memories/MemoryCard.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 
 /** Until there are this many, building the journal from photos is what the page offers first. */
@@ -17,9 +17,8 @@ export default function MemoriesPage() {
   const navigate = useNavigate();
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, isPrivate } = useSpace();
-  const { data: memories, error } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
-    version: dataVersion,
-  });
+  const loaded = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], { version: dataVersion });
+  const memories = loaded.data;
 
   const surprise = () => {
     const { id } = memories[Math.floor(Math.random() * memories.length)];
@@ -46,7 +45,7 @@ export default function MemoriesPage() {
           <Icon name="chevron-left" size={18} className="chevron" />
         </Link>
       )}
-      <ErrorMessage error={error} />
+      <LoadStatus of={loaded} title="החוויות לא נטענו" shape="cards" />
 
       {memories?.length > 1 && (
         <div className="memories-tools">

@@ -4,7 +4,7 @@ import EmptyState from '../../components/common/EmptyState.jsx';
 import CalendarEventRow from './CalendarEventRow.jsx';
 
 /** Everything happening on one day, with a shortcut to add an event on it. */
-export default function DayAgenda({ date, occurrences, holiday, showHebrew, onOpen, onAdd }) {
+export default function DayAgenda({ date, loading, occurrences, holiday, showHebrew, onOpen, onAdd }) {
   return (
     <section className="cal-agenda">
       <div className="section-title">
@@ -21,7 +21,7 @@ export default function DayAgenda({ date, occurrences, holiday, showHebrew, onOp
         {occurrences.map((o) => (
           <CalendarEventRow key={o.event.id} occurrence={o} onOpen={onOpen} />
         ))}
-        {occurrences.length === 0 && <EmptyState>אין אירועים ביום הזה</EmptyState>}
+        {!loading && occurrences.length === 0 && <EmptyState>אין אירועים ביום הזה</EmptyState>}
       </div>
     </section>
   );

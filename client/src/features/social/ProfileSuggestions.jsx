@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react';
-import { socialApi } from '../../api/social.api.js';
-import { useSocial } from '../../context/SocialContext.jsx';
+import { useState } from 'react';
 import ProfileCard from './ProfileCard.jsx';
+import { useProfileSearch } from './useProfileSearch.js';
 
 const MAX_RESULTS = 8;
 
@@ -10,30 +9,10 @@ const MAX_RESULTS = 8;
  * while it has text. `row` lays the cards side by side (phones); otherwise they stack (the desktop column).
  */
 export default function ProfileSuggestions({ suggested, row = false }) {
-  const social = useSocial();
   const [q, setQ] = useState('');
-  const [results, setResults] = useState(null);
-  const term = q.trim().replace(/^@/, '');
+  const { found, notice, isSearching } = useProfileSearch(q);
 
-  useEffect(() => {
-    if (!term) {
-      setResults(null);
-      return undefined;
-    }
-    let active = true;
-    const timer = setTimeout(() => {
-      socialApi
-        .directory(social.spaceId, { q: term })
-        .then((page) => active && setResults(page.items.filter((p) => !p.isMine).slice(0, MAX_RESULTS)))
-        .catch(() => active && setResults([]));
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [term, social.spaceId]);
-
-  const shown = term ? (results ?? []) : suggested;
+  const shown = isSearching ? found.slice(0, MAX_RESULTS) : suggested;
   const title = suggested.length > 0 ? 'פרופילים שכדאי להכיר' : 'חיפוש פרופילים';
 
   return (
@@ -54,7 +33,9 @@ export default function ProfileSuggestions({ suggested, row = false }) {
           ))}
         </div>
       )}
-      {term && results?.length === 0 && <p className="muted small-note">לא נמצאו פרופילים ציבוריים בשם הזה</p>}
+      <p className="muted small-note" role="status">
+        {notice}
+      </p>
     </section>
   );
 }

@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { engagementApi } from '../../api/engagement.api.js';
 import { socialApi } from '../../api/social.api.js';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
+import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import LoadStatus from '../../components/common/LoadStatus.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import Avatar from './Avatar.jsx';
 import CommentItem from './CommentItem.jsx';
@@ -125,14 +127,10 @@ export default function CommentsSection({ memoryId }) {
   const confirm = useConfirm();
   const navigate = useNavigate();
   const location = useLocation();
-  const [threads, setThreads] = useState(null);
-  const [error, setError] = useState(null);
+  const loaded = useAsyncData(() => socialApi.comments(memoryId, social?.spaceId), [memoryId, social?.spaceId]);
+  const { data: threads, setData: setThreads } = loaded;
   // The comment being answered, and the thread it's in.
   const [replying, setReplying] = useState(null);
-
-  useEffect(() => {
-    socialApi.comments(memoryId, social?.spaceId).then(setThreads, setError);
-  }, [memoryId, social?.spaceId]);
 
   const like = async (comment) => {
     if (!social) {
@@ -172,7 +170,8 @@ export default function CommentsSection({ memoryId }) {
 
   const addComment = async (text) => {
     const comment = await engagementApi.comment(social.spaceId, memoryId, text);
-    setThreads((list) => [...list, comment]);
+    if (threads) setThreads((list) => [...list, comment]);
+    else loaded.reload();
   };
 
   const sendReply = async (threadId, to, text) => {
@@ -186,7 +185,7 @@ export default function CommentsSection({ memoryId }) {
   return (
     <section className="comments">
       <h2 className="section-title">תגובות {count > 0 && `(${count})`}</h2>
-      <ErrorMessage error={error} />
+      <LoadStatus of={loaded} title="התגובות לא נטענו" compact />
       {threads?.length === 0 && <p className="muted">עוד אין תגובות{social ? '. היו הראשונים!' : '.'}</p>}
       <ul className="comment-list">
         {threads?.map((thread) => (

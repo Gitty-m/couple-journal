@@ -6,14 +6,13 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { useConnection } from '../../hooks/useConnection.js';
-import LoadingScreen from '../common/LoadingScreen.jsx';
 import ErrorBoundary from '../common/ErrorBoundary.jsx';
-import ErrorMessage from '../common/ErrorMessage.jsx';
 import Modal from '../common/Modal.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
 import TopBar from './TopBar.jsx';
 import BottomNav from './BottomNav.jsx';
 import Sidebar from './Sidebar.jsx';
+import StartScreen from './StartScreen.jsx';
 import SkipLink, { skipTarget } from './SkipLink.jsx';
 import AddMenu from './AddMenu.jsx';
 import CommunityNav from './CommunityNav.jsx';
@@ -96,16 +95,7 @@ export default function AppLayout() {
   const config = dialog && DIALOGS[dialog.kind];
 
   if (!currentSpace) {
-    return spacesError ? (
-      <div className="shell">
-        <ErrorMessage error={spacesError} />
-        <button type="button" className="btn" onClick={reloadSpaces}>
-          נסו שוב
-        </button>
-      </div>
-    ) : (
-      <LoadingScreen />
-    );
+    return <StartScreen error={spacesError} onRetry={reloadSpaces} />;
   }
 
   // The social identity (profile, notifications) follows the journal switch, like everything else here.

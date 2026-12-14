@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `UX-007` |
+| **Next task** | `PWA-004` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -128,7 +128,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | UX-004 | Onboarding in three steps | UX | Medium | BACKLOG | UX-005 |
 | UX-005 | One-tap partner invitation | UX | Medium | READY | — |
 | UX-006 | Small polish: active community link in view, tablet feed width | UI | Low | DONE | — |
-| UX-007 | Loading, empty and error states | UX | Medium | READY | FND-001 |
+| UX-007 | Loading, empty and error states | UX | Medium | DONE | FND-001 |
 | UX-008 | Full-screen map on phones | UX | Low | BACKLOG | — |
 | UX-009 | Motion polish | UI | Low | BACKLOG | MEM-002 |
 | UX-010 | Sharing from an edit form keeps what was typed | UX | Medium | BACKLOG | UX-003 |
@@ -412,7 +412,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### UX-007 · Loading, empty and error states
 - **Objective:** Content-shaped skeletons, single-action empty states, and a retry button on errors. · **Spec:** [COMPLETION_PLAN.md § UX-007](COMPLETION_PLAN.md#ux-007).
 - **Affected (expected):** pages that load lists, `EmptyState.jsx`, `ErrorMessage.jsx` · **Acceptance (draft):** No page shows a blank area while loading.
-- **Verification (draft):** e2e with a delayed API. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification (draft):** e2e with a delayed API. · **Notes:** — · **Evidence:** 13 failing screens, loading, a failed refresh and an offline start, in four browsers; [reports/UX-007.md](reports/UX-007.md) · **Blockers:** —
 
 #### UX-008 · Full-screen map on phones
 - **Objective:** A button expands the photo map to the whole screen, where one finger pans. · **Spec:** not written.

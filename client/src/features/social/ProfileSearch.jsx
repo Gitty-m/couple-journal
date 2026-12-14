@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react';
-import { socialApi } from '../../api/social.api.js';
-import { useSocial } from '../../context/SocialContext.jsx';
+import { useState } from 'react';
 import Avatar from './Avatar.jsx';
 import ProfileName from './ProfileName.jsx';
+import { useProfileSearch } from './useProfileSearch.js';
 
 const MAX_RESULTS = 6;
 
@@ -16,30 +15,9 @@ export default function ProfileSearch({
   suggest = false,
   placeholder = 'חיפוש לפי שם או @שם משתמש',
 }) {
-  const social = useSocial();
   const [q, setQ] = useState('');
-  const [results, setResults] = useState([]);
-
-  useEffect(() => {
-    const term = q.trim().replace(/^@/, '');
-    if (!term && !suggest) {
-      setResults([]);
-      return undefined;
-    }
-    let active = true;
-    const timer = setTimeout(() => {
-      socialApi
-        .directory(social?.spaceId, { q: term })
-        .then((r) => active && setResults(r.items.filter((p) => !p.isMine)))
-        .catch(() => {});
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [q, suggest, social?.spaceId]);
-
-  const shown = results.filter((p) => !excludeIds.includes(p.id)).slice(0, MAX_RESULTS);
+  const { found, notice } = useProfileSearch(q, { suggest });
+  const shown = found.filter((p) => !excludeIds.includes(p.id)).slice(0, MAX_RESULTS);
 
   return (
     <div className="profile-search">
@@ -75,7 +53,9 @@ export default function ProfileSearch({
           ))}
         </ul>
       )}
-      {q.trim() && shown.length === 0 && <p className="muted small-note">לא נמצאו פרופילים ציבוריים בשם הזה</p>}
+      <p className="muted small-note" role="status">
+        {notice}
+      </p>
     </div>
   );
 }

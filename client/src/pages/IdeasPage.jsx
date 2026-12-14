@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Tabs from '../components/common/Tabs.jsx';
 import IdeaRow from '../features/ideas/IdeaRow.jsx';
@@ -19,14 +20,14 @@ export default function IdeasPage() {
   const [tab, setTab] = useState('dates');
   const [picked, setPicked] = useState(null);
 
-  const { data: suggestions } = useAsyncData(() => ideasApi.getSuggestions(), []);
-  const { data: mine } = useAsyncData(() => ideasApi.list(currentSpace.id, tab), [currentSpace.id, tab], {
+  const suggested = useAsyncData(() => ideasApi.getSuggestions(), []);
+  const loaded = useAsyncData(() => ideasApi.list(currentSpace.id, tab), [currentSpace.id, tab], {
     version: dataVersion,
   });
 
   const category = IDEA_CATEGORIES[tab];
-  const builtIn = suggestions?.[tab] ?? [];
-  const own = mine ?? [];
+  const builtIn = suggested.data?.[tab] ?? [];
+  const own = loaded.data ?? [];
 
   const shuffle = () => {
     const pool = [...builtIn, ...own.map((i) => i.text)];
@@ -81,6 +82,7 @@ export default function IdeasPage() {
         </div>
 
         <div>
+          <LoadStatus of={loaded} title="הרעיונות שהוספתם לא נטענו" shape={null} compact />
           {own.length > 0 && (
             <>
               <h2 className="section-title">{isPrivate ? 'שלי' : 'שלנו'}</h2>
@@ -105,6 +107,7 @@ export default function IdeasPage() {
               {isPrivate ? '+ רעיון משלי' : '+ רעיון משלנו'}
             </button>
           </div>
+          <LoadStatus of={suggested} title="ההצעות לא נטענו" />
           <div className="list grouped">
             {builtIn.map((text) => (
               <IdeaRow key={text} text={text} onCopy={onCopy && (() => onCopy(text))} />

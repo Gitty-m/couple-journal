@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { notificationsApi } from '../api/notifications.api.js';
 import { profileApi } from '../api/profile.api.js';
+import { useAsyncData } from '../hooks/useAsyncData.js';
 import { useAutoRefresh } from '../hooks/useAutoRefresh.js';
 import { useSpace } from './SpaceContext.jsx';
 
@@ -16,14 +17,17 @@ const UNREAD_REFRESH_MS = 30_000;
 export function SocialProvider({ children }) {
   const { currentSpace } = useSpace();
   const spaceId = currentSpace?.id ?? null;
-  const [profile, setProfile] = useState(null);
+  const loadedProfile = useAsyncData(() => profileApi.get(spaceId), [spaceId]);
+  const { data: profile, setData } = loadedProfile;
   const [unread, setUnread] = useState(0);
+
+  const setProfile = useCallback((next) => setData(() => next), [setData]);
 
   const reloadProfile = useCallback(async () => {
     const fresh = await profileApi.get(spaceId);
     setProfile(fresh);
     return fresh;
-  }, [spaceId]);
+  }, [spaceId, setProfile]);
 
   const refreshUnread = useCallback(async () => {
     try {
@@ -35,12 +39,7 @@ export function SocialProvider({ children }) {
 
   useEffect(() => {
     let active = true;
-    setProfile(null);
     setUnread(0);
-    profileApi.get(spaceId).then(
-      (p) => active && setProfile(p),
-      () => {},
-    );
     notificationsApi.unreadCount(spaceId).then(
       (r) => active && setUnread(r.count),
       () => {},
@@ -53,8 +52,8 @@ export function SocialProvider({ children }) {
   useAutoRefresh(refreshUnread, { intervalMs: UNREAD_REFRESH_MS });
 
   const value = useMemo(
-    () => ({ spaceId, profile, setProfile, reloadProfile, unread, setUnread, refreshUnread }),
-    [spaceId, profile, reloadProfile, unread, refreshUnread],
+    () => ({ spaceId, profile, loadedProfile, setProfile, reloadProfile, unread, setUnread, refreshUnread }),
+    [spaceId, profile, loadedProfile, setProfile, reloadProfile, unread, refreshUnread],
   );
   return <SocialContext.Provider value={value}>{children}</SocialContext.Provider>;
 }

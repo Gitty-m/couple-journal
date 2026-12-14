@@ -10,8 +10,8 @@ export default function ProfileMissing() {
   const [to, label] = wayOn(isSignedIn, features.explore);
   return (
     <EmptyState icon="lock" card>
-      הפרופיל לא נמצא, או שהוא פרטי.
-      <br />
+      <h1 className="empty-title">הפרופיל לא נמצא</h1>
+      <p>אולי הכתובת השתנתה, או שהוא פרטי.</p>
       <Link to={to} className="btn small empty-cta">
         {label}
       </Link>

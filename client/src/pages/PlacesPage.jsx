@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { memoriesApi } from '../api/memories.api.js';
 import EmptyState from '../components/common/EmptyState.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
@@ -16,14 +16,13 @@ const Journey = lazy(() => import('../features/places/Journey.jsx'));
 export default function PlacesPage() {
   const { dataVersion } = useAppLayout();
   const { currentSpace } = useSpace();
-  const { data: memories, error } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
-    version: dataVersion,
-  });
+  const loaded = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], { version: dataVersion });
+  const memories = loaded.data;
 
   return (
     <>
       <PageHeader title="מקומות שביקרתם" backTo="/more" />
-      <ErrorMessage error={error} />
+      <LoadStatus of={loaded} title="המקומות לא נטענו" shape="page" />
       {memories?.some(placeOf) && (
         <Suspense fallback={<div className="globe" />}>
           <Journey key={currentSpace.id} memories={memories} />

@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
 import { blocksApi } from '../api/blocks.api.js';
 import { followsApi } from '../api/follows.api.js';
 import { privacyApi } from '../api/privacy.api.js';
 import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import LockdownCard from '../features/privacy/LockdownCard.jsx';
 import PrivacyNumbers from '../features/privacy/PrivacyNumbers.jsx';
 import ProfileRows from '../features/privacy/ProfileRows.jsx';
@@ -18,13 +18,8 @@ export default function PrivacyPage() {
   const { spaceId } = useSocial();
   const showToast = useToast();
   const confirm = useConfirm();
-  const [summary, setSummary] = useState(null);
-  const [error, setError] = useState(null);
-
-  const load = useCallback(() => privacyApi.summary(spaceId).then(setSummary, setError), [spaceId]);
-  useEffect(() => {
-    load();
-  }, [load]);
+  const loaded = useAsyncData(() => privacyApi.summary(spaceId), [spaceId]);
+  const { data: summary, reload: load, setData: setSummary } = loaded;
 
   const removeFollower = async (profile) => {
     const title = `להסיר את ${profile.displayName} מהעוקבים?`;
@@ -39,12 +34,19 @@ export default function PrivacyPage() {
     load();
   };
 
-  if (!summary) return <ErrorMessage error={error} />;
+  if (!summary)
+    return (
+      <div className="narrow">
+        <PageHeader title="מרכז הפרטיות" backTo="/more" />
+        <LoadStatus of={loaded} title="מרכז הפרטיות לא נטען" />
+      </div>
+    );
   const isCouple = summary.profile.kind === 'couple';
 
   return (
     <div className="narrow privacy-page">
       <PageHeader title="מרכז הפרטיות" backTo="/more" />
+      <LoadStatus of={loaded} />
       <ProfileVisibilityCard profile={summary.profile} onChange={load} />
       <PrivacyNumbers summary={summary} />
 
@@ -63,7 +65,7 @@ export default function PrivacyPage() {
         link={false}
       />
 
-      <LockdownCard isCouple={isCouple} onDone={setSummary} />
+      <LockdownCard isCouple={isCouple} onDone={(fresh) => setSummary(() => fresh)} />
     </div>
   );
 }

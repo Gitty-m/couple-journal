@@ -13,6 +13,7 @@ import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
 import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
 import Chat from '../features/chat/Chat.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 
 const REMINDER_DAYS = 7;
@@ -24,12 +25,13 @@ const REMINDER_DAYS = 7;
 export default function HomePage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, coupleSpace, isPrivate, relationshipStart } = useSpace();
-  const { data: events } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], {
+  const loadedEvents = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], { version: dataVersion });
+  const loadedMemories = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
     version: dataVersion,
   });
-  const { data: memories } = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], {
-    version: dataVersion,
-  });
+  const events = loadedEvents.data;
+  const memories = loadedMemories.data;
+  const allLoaded = !loadedEvents.error && !loadedMemories.error;
 
   const soon = upcomingEvents(events ?? []).filter((e) => e.daysLeft <= REMINDER_DAYS);
   const daysTogether = relationshipStart && timeSince(relationshipStart).totalDays;
@@ -60,13 +62,15 @@ export default function HomePage() {
         </button>
       </div>
 
-      <MemoryMosaic memories={memories} />
+      <LoadStatus of={loadedMemories} title="החוויות לא נטענו" shape={null} />
+      {!loadedMemories.error && <MemoryMosaic memories={memories} />}
 
       <DraftPrompt />
       {!relationshipStart && <CompleteProfileCard />}
       {!coupleSpace && <InvitePartnerCard />}
       <TodayStrip events={events} memories={memories} />
-      <Chat key={currentSpace.id} events={events} memories={memories} />
+      {/* It answers from both, so without one of them it would say things that aren't so */}
+      {allLoaded && <Chat key={currentSpace.id} events={events} memories={memories} />}
 
       <section className="calendar-block">
         <div className="section-title">
@@ -90,11 +94,14 @@ export default function HomePage() {
           </p>
         )}
 
-        <Calendar
-          events={events ?? []}
-          onOpen={(event) => openDialog('event', event)}
-          onAdd={(date) => openDialog('event', { date: toIsoDate(date), type: 'other' })}
-        />
+        <LoadStatus of={loadedEvents} title="האירועים לא נטענו" shape={null} />
+        {!loadedEvents.error && (
+          <Calendar
+            events={events}
+            onOpen={(event) => openDialog('event', event)}
+            onAdd={(date) => openDialog('event', { date: toIsoDate(date), type: 'other' })}
+          />
+        )}
       </section>
     </>
   );

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { storiesApi } from '../../api/stories.api.js';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import LoadStatus from '../../components/common/LoadStatus.jsx';
 import Avatar from '../social/Avatar.jsx';
 import StoryViewer from './StoryViewer.jsx';
 
@@ -41,10 +42,11 @@ export default function StoriesBar({ onAdd, version = 0 }) {
   const social = useSocial();
   const [openAt, setOpenAt] = useState(null);
   const [timesWatched, setTimesWatched] = useState(0);
-  const { data: groups } = useAsyncData(() => storiesApi.feed(social.spaceId), [social.spaceId], {
+  const loaded = useAsyncData(() => storiesApi.feed(social.spaceId), [social.spaceId], {
     version: `${version}-${timesWatched}`,
   });
 
+  const groups = loaded.data;
   const mine = groups?.find((g) => g.profile.id === social.profile?.id);
   const others = groups?.filter((g) => g !== mine) ?? [];
   const ordered = mine ? [mine, ...others] : others;
@@ -63,6 +65,7 @@ export default function StoriesBar({ onAdd, version = 0 }) {
         </div>
       ))}
 
+      <LoadStatus of={loaded} title="הסטוריז לא נטענו" shape={null} compact />
       {groups && others.length === 0 && !mine && (
         <p className="stories-hint muted">כאן יופיעו הסטוריז של מי שאתם עוקבים אחריו, ל־24 שעות.</p>
       )}

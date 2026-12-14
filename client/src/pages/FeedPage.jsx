@@ -6,6 +6,7 @@ import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Tabs from '../components/common/Tabs.jsx';
 import Avatar from '../features/social/Avatar.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
@@ -43,7 +44,8 @@ export default function FeedPage() {
   const [params, setParams] = useSearchParams();
   const tab = features.explore && params.get('tab') === 'explore' ? 'explore' : 'following';
   const showTab = (value) => setParams(value === 'explore' ? { tab: 'explore' } : {}, { replace: true });
-  const { feed, error, loadingMore, loadMore } = useFeed(social.spaceId, tab, dataVersion);
+  const { loaded, more } = useFeed(social.spaceId, tab, dataVersion);
+  const feed = loaded.data;
   const { data: directory } = useAsyncData(
     () => (features.explore ? socialApi.directory(social.spaceId) : Promise.resolve(null)),
     [social.spaceId, features.explore],
@@ -63,8 +65,7 @@ export default function FeedPage() {
 
         {tab === 'explore' && directory && <ProfileSuggestions suggested={suggested} row />}
 
-        <ErrorMessage error={error} />
-        {!feed && !error && <div className="card skeleton" aria-busy="true" aria-label="טוען" />}
+        <LoadStatus of={loaded} title="הפיד לא נטען" shape="page" />
 
         <div className="feed-list">
           {feed?.items.map((m) => (
@@ -76,9 +77,10 @@ export default function FeedPage() {
           <EmptyFeed tab={tab} onExplore={features.explore ? () => showTab('explore') : null} />
         )}
 
+        <ErrorMessage error={more.error} />
         {feed?.nextBefore && (
-          <button type="button" className="btn ghost block" disabled={loadingMore} onClick={loadMore}>
-            {loadingMore ? 'טוען...' : 'עוד חוויות'}
+          <button type="button" className="btn ghost block" disabled={more.pending} onClick={more.run}>
+            {more.pending ? 'טוען...' : 'עוד חוויות'}
           </button>
         )}
       </div>

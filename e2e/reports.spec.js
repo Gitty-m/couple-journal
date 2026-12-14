@@ -62,7 +62,7 @@ test('a memory, a comment, a story and a profile can be reported', async ({ page
   await dialog.getByRole('button', { name: 'שליחה' }).click();
   await expect(page).toHaveURL(/\/feed$/);
   await page.goto(`/u/${profile.handle}`);
-  await expect(page.getByText('הפרופיל לא נמצא, או שהוא פרטי.')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'הפרופיל לא נמצא' })).toBeVisible();
 });
 
 test('reporting a comment and blocking its writer takes away what they wrote', async ({

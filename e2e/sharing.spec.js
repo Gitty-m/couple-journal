@@ -23,6 +23,6 @@ test('a memory made public opens for anyone, and a private one for nobody', asyn
   await expect(visitor).toHaveURL(/\/register/);
   await expect(visitor).toHaveTitle('יומן זוגי');
   await visitor.goto(`/m/${secret.id}`);
-  await expect(visitor.getByText('החוויה לא נמצאה, או שהיא פרטית.')).toBeVisible();
+  await expect(visitor.getByRole('heading', { name: 'החוויה לא נמצאה' })).toBeVisible();
   await expect(visitor.getByText('רק שלי')).toBeHidden();
 });

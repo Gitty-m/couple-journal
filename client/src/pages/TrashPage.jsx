@@ -6,7 +6,7 @@ import { useAsyncData } from '../hooks/useAsyncData.js';
 import TrashRow from '../features/trash/TrashRow.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 
 const LISTS = [
   ['memories', 'חוויות'],
@@ -18,9 +18,8 @@ export default function TrashPage() {
   const { refreshData, dataVersion } = useAppLayout();
   const { currentSpace } = useSpace();
   const showToast = useToast();
-  const { data: trash, error } = useAsyncData(() => trashApi.list(currentSpace.id), [currentSpace.id], {
-    version: dataVersion,
-  });
+  const loaded = useAsyncData(() => trashApi.list(currentSpace.id), [currentSpace.id], { version: dataVersion });
+  const trash = loaded.data;
 
   const handleChanged = (message) => {
     refreshData();
@@ -32,7 +31,7 @@ export default function TrashPage() {
   return (
     <div className="narrow">
       <PageHeader title="סל המחזור" backTo="/settings" />
-      <ErrorMessage error={error} />
+      <LoadStatus of={loaded} title="סל המחזור לא נטען" />
       {trash && lists.length === 0 && (
         <EmptyState icon="trash" card>
           הסל ריק. מה שנמחק מחכה כאן 30 יום.

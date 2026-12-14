@@ -6,7 +6,7 @@ import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import EmptyState from '../components/common/EmptyState.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import { forLightbox } from '../features/photos/forLightbox.js';
 import MemoryMeta from '../features/memories/MemoryMeta.jsx';
@@ -23,11 +23,10 @@ export default function MemoryViewPage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace } = useSpace();
   const [zoomed, setZoomed] = useState(null);
-  const {
-    data: memory,
-    error,
-    setData: setMemory,
-  } = useAsyncData(() => memoriesApi.get(currentSpace.id, id), [currentSpace.id, id], { version: dataVersion });
+  const loaded = useAsyncData(() => memoriesApi.get(currentSpace.id, id), [currentSpace.id, id], {
+    version: dataVersion,
+  });
+  const { data: memory, error, setData: setMemory } = loaded;
 
   // The journal the memory was last shown in, to tell "not in this journal" from "gone".
   const shownIn = useRef(null);
@@ -40,16 +39,15 @@ export default function MemoryViewPage() {
     if (switchedJournal) return <Navigate to="/memories" replace />;
     return (
       <EmptyState icon="image" card>
-        החוויה לא נמצאה
-        <br />
+        <h1 className="empty-title">החוויה לא נמצאה</h1>
+        <p>אולי היא נמחקה, או שהיא ביומן אחר.</p>
         <Link to="/memories" className="btn small empty-cta">
           לכל החוויות
         </Link>
       </EmptyState>
     );
   }
-  if (error) return <ErrorMessage error={error} />;
-  if (!memory) return <div className="card skeleton" aria-busy="true" aria-label="טוען" />;
+  if (!memory) return <LoadStatus of={loaded} title="החוויה לא נטענה" shape="page" asPage />;
 
   const { photos } = memory;
 

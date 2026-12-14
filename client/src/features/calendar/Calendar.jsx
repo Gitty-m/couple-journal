@@ -11,7 +11,7 @@ import WeekView from './WeekView.jsx';
 import YearView from './YearView.jsx';
 
 /**
- * The events on a calendar, by day, week, month or year.
+ * The events on a calendar, by day, week, month or year. `events` is null while loading.
  * Its layout follows the width it's given (container queries), not the screen's.
  */
 export default function Calendar({ events, onOpen, onAdd }) {
@@ -21,7 +21,7 @@ export default function Calendar({ events, onOpen, onAdd }) {
 
   const [start, end] = config.range(anchor);
   const byDay = useMemo(
-    () => groupByDay(occurrencesBetween(events, start, end)),
+    () => groupByDay(occurrencesBetween(events ?? [], start, end)),
     // Dates are rebuilt every render; their values are what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, start.getTime(), end.getTime()],
@@ -31,6 +31,7 @@ export default function Calendar({ events, onOpen, onAdd }) {
   const viewProps = { anchor, dayItems, dayHoliday, showHebrew, onOpen, onAdd };
   const agenda = (
     <DayAgenda
+      loading={!events}
       date={anchor}
       occurrences={dayItems(anchor)}
       holiday={dayHoliday(anchor)}
@@ -41,7 +42,7 @@ export default function Calendar({ events, onOpen, onAdd }) {
   );
 
   return (
-    <div className="calendar">
+    <div className="calendar" aria-busy={!events}>
       <CalendarToolbar
         view={view}
         title={config.title(anchor)}

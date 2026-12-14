@@ -8,6 +8,7 @@ import CoupleNumbers from '../features/couple/CoupleNumbers.jsx';
 import InviteCode from '../features/couple/InviteCode.jsx';
 import JoinCoupleForm from '../features/couple/JoinCoupleForm.jsx';
 import Milestones from '../features/couple/Milestones.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 
 /**
@@ -50,9 +51,8 @@ export default function CouplePage() {
 function Us() {
   const { dataVersion } = useAppLayout();
   const { coupleSpace, relationshipStart } = useSpace();
-  const { data: memories } = useAsyncData(() => memoriesApi.list(coupleSpace.id), [coupleSpace.id], {
-    version: dataVersion,
-  });
+  const loaded = useAsyncData(() => memoriesApi.list(coupleSpace.id), [coupleSpace.id], { version: dataVersion });
+  const memories = loaded.data;
 
   return (
     <>
@@ -60,6 +60,7 @@ function Us() {
       <div className="couple-layout">
         <div>
           <CoupleCard />
+          <LoadStatus of={loaded} title="המספרים לא נטענו" shape={null} compact />
           {memories && <CoupleNumbers memories={memories} />}
         </div>
         <div>

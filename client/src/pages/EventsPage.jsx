@@ -6,14 +6,13 @@ import { pastEvents, upcomingEvents } from '../utils/dates.js';
 import EventRow from '../features/events/EventRow.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 
 export default function EventsPage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace } = useSpace();
-  const { data: events, error } = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], {
-    version: dataVersion,
-  });
+  const loaded = useAsyncData(() => eventsApi.list(currentSpace.id), [currentSpace.id], { version: dataVersion });
+  const events = loaded.data;
 
   const upcoming = upcomingEvents(events ?? []);
   const past = pastEvents(events ?? []);
@@ -21,7 +20,7 @@ export default function EventsPage() {
   return (
     <>
       <PageHeader title="אירועים ותאריכים" action="הוספה" onAction={() => openDialog('event')} />
-      <ErrorMessage error={error} />
+      <LoadStatus of={loaded} title="האירועים לא נטענו" />
 
       <div className="list list-grid">
         {upcoming.map((e) => (

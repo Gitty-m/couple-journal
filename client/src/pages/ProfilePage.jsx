@@ -3,6 +3,8 @@ import { useParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
+import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Tabs from '../components/common/Tabs.jsx';
 import MemoryTile from '../features/social/MemoryTile.jsx';
@@ -29,18 +31,19 @@ export default function ProfilePage() {
   const social = useSocial();
   const { features } = useAuth();
   const [tab, setTab] = useState('memories');
-  const { profile, error, list, loadMore, stories, openStories, closeStories, setFollowing } = useProfile(
+  const { loaded, list, more, stories, openStories, closeStories, setFollowing } = useProfile(
     handle,
     social?.spaceId,
     tab,
   );
+  const profile = loaded.data;
 
-  if (error) return <ProfileMissing />;
-  if (!profile) return <div className="card profile-header skeleton" aria-busy="true" aria-label="טוען" />;
+  if (loaded.error?.status === 404) return <ProfileMissing />;
+  if (!profile) return <LoadStatus of={loaded} title="הפרופיל לא נטען" shape="page" asPage />;
 
   return (
     <div className="profile-page">
-      <ProfileHeader profile={profile} onOpenStories={openStories}>
+      <ProfileHeader profile={profile} onOpenStories={openStories.run}>
         <ProfileActions profile={profile} onFollow={setFollowing} />
       </ProfileHeader>
 
@@ -65,16 +68,18 @@ export default function ProfilePage() {
 
       {features.tags && <Tabs options={TABS} value={tab} onChange={setTab} className="profile-tabs" />}
 
+      <LoadStatus of={list} title={tab === 'memories' ? 'החוויות לא נטענו' : 'התיוגים לא נטענו'} shape="cards" />
       <div className="memory-grid">
-        {list.items?.map((m) => (
+        {list.data?.items.map((m) => (
           <MemoryTile key={m.id} memory={m} />
         ))}
       </div>
-      {list.items?.length === 0 && (
+      {list.data?.items.length === 0 && (
         <EmptyState icon={tab === 'memories' ? 'image' : 'tag'}>{nothingIn(tab, profile.isMine)}</EmptyState>
       )}
-      {tab === 'memories' && list.nextBefore && (
-        <button type="button" className="btn ghost block" onClick={loadMore}>
+      <ErrorMessage error={more.error || openStories.error} />
+      {tab === 'memories' && list.data?.nextBefore && (
+        <button type="button" className="btn ghost block" disabled={more.pending} onClick={more.run}>
           עוד חוויות
         </button>
       )}

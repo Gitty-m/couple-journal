@@ -90,7 +90,8 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .empty-icon { width: 60px; height: 60px; display: grid; place-items: center; border-radius: var(--radius); background: var(--red-soft); color: var(--red); }
 .empty .em { font-size: 2rem; line-height: 1; }
 .empty-cta { margin-top: 6px; }
-.empty h2.empty-title { margin: 0 0 4px; padding: 0; color: var(--ink); font-size: 1.3rem; } /* also over a dialog's own h2 */
+.empty p + .empty-cta { margin-top: 14px; }
+.empty :is(h1, h2).empty-title { margin: 0 0 4px; padding: 0; color: var(--ink); font-size: 1.3rem; } /* also over a dialog's own h2 */
 .empty p { margin: 0; }
 .crash-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
 .crash-page { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
@@ -108,12 +109,17 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 }
 .public-shell .offline-bar { top: 72px; } /* below its sticky header */
 
-.skeleton {
-  min-height: 320px; border-color: transparent; box-shadow: none;
-  background: linear-gradient(90deg, var(--bg-deep) 0%, #f7dfd7 50%, var(--bg-deep) 100%);
-  background-size: 200% 100%; animation: shimmer 1.3s linear infinite;
-}
-@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+/* While loading: the shape of what will come. It shows after a moment, so quick loads don't flicker */
+.skeletons { animation: skeletons-in .2s .25s both; }
+.skeleton { display: block; width: 100%; border-radius: var(--radius); background: var(--bg-deep); animation: breathe 1.6s ease-in-out infinite alternate; }
+.skeleton-rows { height: 72px; }
+.skeleton-cards { height: 240px; }
+.skeleton-page { height: 320px; }
+@keyframes skeletons-in { from { opacity: 0; } }
+@keyframes breathe { to { opacity: .55; } }
+
+/* One quiet line about a part that didn't load, or wasn't refreshed */
+.load-line { margin: 12px 0; color: var(--ink-2); font-size: .88rem; line-height: 1.6; }
 
 /* ---------- Tabs: a segmented control ---------- */
 .tabs { display: flex; gap: 3px; padding: 3px; margin-bottom: 16px; background: var(--bg-deep); border-radius: var(--radius); }

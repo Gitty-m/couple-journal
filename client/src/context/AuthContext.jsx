@@ -19,6 +19,7 @@ export function AuthProvider({ children }) {
   const [aiAvailable, setAiAvailable] = useState(false);
   const [features, setFeatures] = useState(ALL_FEATURES);
   const [initializing, setInitializing] = useState(true);
+  const [startError, setStartError] = useState(null);
   const showToast = useToast();
   const signedIn = useRef(false);
 
@@ -40,17 +41,26 @@ export function AuthProvider({ children }) {
     [showToast],
   );
 
-  useEffect(() => {
-    Promise.allSettled([usersApi.getMe(), authApi.getConfig()]).then(([me, cfg]) => {
-      if (me.status === 'fulfilled') setUser(me.value.user);
-      if (cfg.status === 'fulfilled') {
-        setGoogleClientId(cfg.value.googleClientId);
-        setAiAvailable(cfg.value.aiAvailable);
-        setFeatures({ ...ALL_FEATURES, ...cfg.value.features });
-      }
-      setInitializing(false);
-    });
+  /** Who is signed in here. Only "nobody" (401) is an answer: anything else isn't known yet, and the guards say so. */
+  const start = useCallback(async () => {
+    const [me, cfg] = await Promise.allSettled([usersApi.getMe(), authApi.getConfig()]);
+    if (me.status === 'rejected' && me.reason.status !== 401) {
+      setStartError(me.reason);
+      return;
+    }
+    if (me.status === 'fulfilled') setUser(me.value.user);
+    if (cfg.status === 'fulfilled') {
+      setGoogleClientId(cfg.value.googleClientId);
+      setAiAvailable(cfg.value.aiAvailable);
+      setFeatures({ ...ALL_FEATURES, ...cfg.value.features });
+    }
+    setStartError(null);
+    setInitializing(false);
   }, []);
+
+  useEffect(() => {
+    start();
+  }, [start]);
 
   /**
    * Each sign-in method resolves to { user, isNewUser, linked }. Setting the user makes the
@@ -104,6 +114,9 @@ export function AuthProvider({ children }) {
       accountLinked,
       dismissAccountLinked,
       initializing,
+      /** Why it isn't known who is signed in (no connection), and how to ask again. */
+      startError,
+      start,
       googleClientId,
       /** The server can ask AI for the import's titles (only when the user chooses it, see PhotoPicker). */
       aiAvailable,
@@ -122,6 +135,8 @@ export function AuthProvider({ children }) {
       accountLinked,
       dismissAccountLinked,
       initializing,
+      startError,
+      start,
       googleClientId,
       aiAvailable,
       features,

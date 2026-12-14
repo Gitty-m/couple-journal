@@ -6,7 +6,7 @@ import { useSocial } from '../context/SocialContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import EmptyState from '../components/common/EmptyState.jsx';
-import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
 import CommentsSection from '../features/social/CommentsSection.jsx';
@@ -28,25 +28,23 @@ export default function MemoryPage() {
   const { openDialog, dataVersion } = useAppLayout();
   const [tagging, setTagging] = useState(false);
 
-  const {
-    data: memory,
-    error,
-    setData: setMemory,
-  } = useAsyncData(() => socialApi.memory(id, social?.spaceId), [id, social?.spaceId], { version: dataVersion });
+  const loaded = useAsyncData(() => socialApi.memory(id, social?.spaceId), [id, social?.spaceId], {
+    version: dataVersion,
+  });
+  const { data: memory, error, setData: setMemory } = loaded;
 
-  if (error && error.status !== 404) return <ErrorMessage error={error} />;
-  if (error) {
+  if (error?.status === 404) {
     return (
       <EmptyState icon="lock" card>
-        החוויה לא נמצאה, או שהיא פרטית.
-        <br />
+        <h1 className="empty-title">החוויה לא נמצאה</h1>
+        <p>אולי היא נמחקה, או שהיא פרטית.</p>
         <Link to={social ? '/feed' : '/register'} className="btn small empty-cta">
           {social ? 'לפיד' : 'הצטרפות ליומן זוגי'}
         </Link>
       </EmptyState>
     );
   }
-  if (!memory) return <div className="card skeleton" aria-busy="true" aria-label="טוען" />;
+  if (!memory) return <LoadStatus of={loaded} title="החוויה לא נטענה" shape="page" asPage />;
 
   // New tags are found through explore's search; without it, tags can only be taken off.
   const canTag = features.tags && (features.explore || memory.tags.length > 0);
