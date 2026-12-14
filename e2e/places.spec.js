@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { day, expect, test } from './fixtures.js';
 
 test('places we visited: the globe, the passport, and the memories of a place', async ({ page, couple, client }) => {
   const { noa, spaceId } = couple;
@@ -27,6 +27,29 @@ test('places we visited: the globe, the passport, and the memories of a place', 
   await expect(page.getByRole('img', { name: /גלובוס/ })).toBeInViewport();
   await memory.click();
   await expect(page).toHaveURL(new RegExp(`/memories/${paris.id}$`));
+});
+
+test('the tour goes through the hops in the order they happened, and can be stopped', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, spaceId } = couple;
+  const places = [
+    { title: 'שקיעה בנמל', date: day(-30), latitude: 32.05, longitude: 34.75 },
+    { title: 'קרואסון בבוקר', date: day(-20), latitude: 48.86, longitude: 2.35 },
+    { title: 'פיצה ברומא', date: day(-10), latitude: 41.9, longitude: 12.5 },
+  ];
+  for (const place of places) await client.createMemoryWithPhoto(noa, spaceId, place);
+  await page.goto('/places');
+
+  await page.getByRole('button', { name: 'לצאת למסע' }).click();
+  const now = page.getByRole('region', { name: 'עכשיו במסע' });
+  await expect(now.getByRole('link', { name: /קרואסון בבוקר/ })).toBeVisible();
+  await expect(now.getByRole('link', { name: /פיצה ברומא/ })).toBeVisible({ timeout: 15_000 });
+  await page.getByRole('button', { name: 'עצירה' }).click();
+  await expect(now).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'לצאת למסע' })).toBeVisible();
 });
 
 test('with no places yet, the passport is empty and leads to the photos', async ({ page, couple, client }) => {

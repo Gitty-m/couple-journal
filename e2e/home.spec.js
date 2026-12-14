@@ -17,7 +17,7 @@ test('our space: the title, then all our memories at a glance, then the calendar
   const title = page.getByRole('heading', { level: 1, name: 'המרחב שלנו' });
   const mosaic = page.getByRole('region', { name: 'כל החוויות' });
   const calendar = page.getByRole('heading', { name: 'לוח השנה שלנו' });
-  await expect(page.getByText(/ביחד מאז 14 ביוני 2019/)).toBeVisible();
+  await expect(page.getByText(/ימים ביחד, מאז 14 ביוני 2019/)).toBeVisible();
   const trip = mosaic.getByRole('link', { name: /^טיול בצפון/ });
   const coffee = mosaic.getByRole('link', { name: /^קפה/ });
   await expect(coffee).toBeVisible();

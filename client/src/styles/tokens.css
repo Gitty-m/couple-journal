@@ -1,60 +1,63 @@
 /* =====================================================================
- * יומן זוגי: the design system, "Warm Morning"
- * A light, calm social-network look: a warm cream page, white cards with soft shadows, photos front and center,
- * and gentle rose and violet for what matters. Heebo throughout, heavy for titles and numbers.
- * One light theme for everyone. Phone styles are the default; tablet (768px+) and desktop (1024px+) at the bottom.
+ * יומן זוגי: the design system, "פלקט" (Poster)
+ * Made of two people's two inks on a pink sheet: tomato red and deep petrol. Words in large poster letters (Karantina),
+ * everything that is read in a plain, warm face (IBM Plex Sans Hebrew), and the photos bring all the other colors.
+ * Flat color only: no gradients, no glows, and shadows only under what floats over the page.
+ * One light theme for everyone. Phone styles are the default; tablet (768px+) and desktop (1024px+) in wide.css.
  * ===================================================================== */
 
 :root {
   color-scheme: light;
-  --font-ui: 'Heebo Variable', 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-ui: 'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Karantina', 'IBM Plex Sans Hebrew', Impact, sans-serif; /* narrow and tall: 1.4rem and up only */
 
-  /* The page and its cards */
-  --bg: #f6f2ee;                        /* warm cream */
-  --surface: #fff;                      /* cards, bars, sheets */
-  --bg-2: rgb(60 38 50 / .05);          /* a quiet fill on any surface: hovers, tracks, placeholders */
-  --raised: #fff;                       /* a control lifted from its track (the active tab) */
-  --solid: #fff;                        /* rings around avatars and badges */
-  --ink: #2b2329;
-  --ink-2: #5c5259;
-  --ink-3: #766b73;
-  --line: #ebe4dd;
-  --line-2: #ddd3ca;
+  /* The page and its sheets */
+  --bg: #f8e4dd;                        /* poster pink */
+  --bg-deep: #f2d2c8;                   /* the same pink, a step down: the sidebar, tracks */
+  --surface: #fffaf8;                   /* cards, bars, sheets */
+  --bg-2: rgb(168 50 20 / .07);          /* a quiet fill on any surface: hovers, placeholders */
+  --raised: #fffaf8;                    /* a control lifted from its track (the active tab) */
+  --solid: #fffaf8;                     /* rings around avatars and badges */
+  --ink: #10333a;                       /* petrol, for every word */
+  --ink-2: #33525a;
+  --ink-3: #4c666b;
+  --line: #f0dbd4;
+  --line-2: #dfc3ba;
+  --line-3: #c39c90;
 
-  /* Accents: rose, and violet beside it */
-  --rose: #c8406c;
-  --rose-strong: #ad3059;
-  --rose-soft: #fcebf0;
-  --violet: #7153c4;
-  --violet-soft: #f0ebfb;
-  --grad: linear-gradient(135deg, #e0628c, #9a64d6);   /* small marks only: the logo, story rings, a memory without photos */
-  --accent: var(--rose);
-  --accent-ink: #a8335a;
+  /* The two inks */
+  --red: #cf3219;
+  --red-strong: #a82411;
+  --red-soft: #fddcd3;
+  --red-line: #efa797;
+  --petrol: #10333a;
+  --petrol-soft: #d9e6e4;
+  --accent: var(--red);
+  --accent-ink: #a82411;
   --link: var(--accent-ink); /* text in the accent's color; --accent itself is for icons and fills */
-  --gold: #ad5f0b;
-  --gold-soft: #fdf1df;
+  --gold: #8f5a00;
+  --gold-soft: #fdebc8;
 
-  --success: #1d8463;
-  --danger: #c13a4c;
-  --danger-soft: #fdecee;
+  --success: #1b6e50;
+  --danger: #b3261a;
+  --danger-soft: #fde3dd;
 
   /* Each event type has a tone: its color (dots, icons, text) and a tint of it (tiles, badges) */
-  --tone-anniversary: #c4386a;
-  --tone-birthday: #ad5f0b;
-  --tone-met: #7153c4;
-  --tone-date: #b23e8e;
-  --tone-trip: #17806f;
-  --tone-other: #646a80;
+  --tone-anniversary: #cf3219;
+  --tone-birthday: #a86a00;
+  --tone-met: #1f6f86;
+  --tone-date: #b2336b;
+  --tone-trip: #2d7a4b;
+  --tone-other: #5d6b6e;
 
-  --radius-md: 12px;
-  --radius: 18px;
-  --radius-lg: 24px;
+  --radius-sm: 6px;   /* photos and tiles */
+  --radius-md: 9px;   /* controls */
+  --radius: 12px;     /* cards */
+  --radius-lg: 18px;  /* dialogs */
 
-  --shadow-xs: 0 1px 2px rgb(60 38 50 / .05);
-  --shadow-sm: 0 1px 2px rgb(60 38 50 / .04), 0 4px 16px -8px rgb(60 38 50 / .1);
-  --shadow-md: 0 2px 6px rgb(60 38 50 / .05), 0 14px 30px -14px rgb(60 38 50 / .18);
-  --shadow-lg: 0 24px 60px -18px rgb(60 38 50 / .3);
-  --ring: 0 0 0 4px rgb(200 64 108 / .15);
+  --shadow-md: 0 6px 20px -8px rgb(12 38 44 / .35);
+  --shadow-lg: 0 24px 60px -18px rgb(12 38 44 / .45);
+  --ring: 0 0 0 3px rgb(209 52 28 / .22);
   --ease: cubic-bezier(.2, .7, .2, 1);
-  --hit: 44px; /* the least a finger needs (see "Touch" at the end) */
+  --hit: 44px; /* the least a finger needs (see touch.css) */
 }

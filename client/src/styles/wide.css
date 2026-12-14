@@ -17,18 +17,19 @@
 
 @media (min-width: 768px) {
   .shell { max-width: 760px; padding-top: 28px; }
-  .page-header h1 { font-size: 2.2rem; }
+  .page-header h1 { font-size: 4.4rem; }
   .event-row { display: flex; align-items: center; gap: 14px; }
   .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
   .timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; align-items: start; }
   .columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 0 28px; align-items: start; }
   .memory-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-  .memory-tile { border-radius: 16px; }
+  .memory-tile { border-radius: var(--radius-sm); }
   .story-composer-body { grid-template-columns: 190px minmax(0, 1fr); align-items: start; }
   .story-preview { width: 190px; }
-  .profile-names h1 { font-size: 1.9rem; }
+  .profile-names h1 { font-size: 3rem; }
   .profile-cover { height: 160px; }
-  .globe { height: 480px; }
+  .globe { height: 500px; }
+  .journey-scene { margin: 0; border-radius: var(--radius-lg); }
 }
 
 @media (min-width: 768px) and (max-width: 1023px) {
@@ -44,32 +45,31 @@
   .import-actions { bottom: 0; }
   .toast { bottom: 32px; }
 
-  /* Sidebar (on the right, since the page is RTL): a white panel */
+  /* Sidebar (on the right, since the page is RTL), a darker step of the page's pink */
   .sidebar {
     display: flex; flex-direction: column; gap: 20px; position: sticky; top: 0; height: 100vh; overflow-y: auto;
-    padding: 28px 18px 24px; background: var(--surface); border-inline-end: 1px solid var(--line);
+    padding: 30px 18px 24px; background: var(--bg-deep);
   }
   .sidebar .topbar { flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 8px; }
-  .sidebar .brand { font-size: 1.3rem; }
+  .sidebar .brand { font-size: 2.3rem; }
   .sidebar .hello { padding-inline-start: 42px; }
   .sidebar .space-switch { margin: 0; }
-  /* Two areas, each led by its entry: our space in rose, the community in violet. The area the user is in is
-     tinted, and the page they're on is a white pill in it */
+  /* Two areas, each led by its entry: our space in red, the community in petrol. The page the user
+     is on is a light strip */
   .side-nav { display: flex; flex-direction: column; gap: 8px; }
-  .side-area { --area: var(--rose); --area-soft: var(--rose-soft); display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: 18px; transition: background .2s; }
-  .side-area.community { --area: var(--violet); --area-soft: var(--violet-soft); }
-  .side-area.here { background: var(--area-soft); }
+  .side-area { --area: var(--red); --area-soft: var(--red-soft); display: flex; flex-direction: column; gap: 2px; }
+  .side-area.community { --area: var(--petrol); --area-soft: var(--petrol-soft); }
   .side-area-head, .side-links a {
-    position: relative; display: flex; align-items: center; gap: 12px; border-radius: 12px;
+    position: relative; display: flex; align-items: center; gap: 12px; border-radius: var(--radius-md);
     color: var(--ink-2); text-decoration: none; transition: background .2s, color .2s, box-shadow .2s;
   }
   .side-area-top { position: relative; display: flex; align-items: center; }
   .side-area-head { flex: 1; padding: 7px 8px; color: var(--ink); font-size: 1.02rem; font-weight: 800; }
-  .area-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--area-soft); color: var(--area); transition: background .2s, color .2s; }
+  .area-icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-md); background: var(--surface); color: var(--area); transition: background .2s, color .2s; }
   .side-area.here .area-icon { background: var(--area); color: #fff; }
   .side-links { display: flex; flex-direction: column; gap: 2px; }
   /* Beside "קהילה": something new is waiting, and the arrow that lists its pages (only when it's wanted) */
-  .side-dot { position: absolute; inset-inline-end: 40px; width: 8px; height: 8px; border-radius: 50%; background: var(--rose); pointer-events: none; }
+  .side-dot { position: absolute; inset-inline-end: 40px; width: 8px; height: 8px; border-radius: 50%; background: var(--red); pointer-events: none; }
   .side-toggle { position: absolute; inset-inline-end: 8px; display: grid; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 9px; background: none; color: var(--ink-3); cursor: pointer; opacity: 0; transition: opacity .2s, transform .2s; }
   .side-area-top:hover .side-toggle, .side-toggle:focus-visible, .side-toggle.open { opacity: 1; }
   .side-toggle:hover { background: var(--bg-2); color: var(--ink); }
@@ -77,25 +77,31 @@
   /* The pages' icons line up under their area's icon */
   .side-links a { padding: 9px 12px; padding-inline-start: 15px; font-size: .95rem; font-weight: 500; }
   .side-area-head:hover, .side-links a:hover { background: var(--bg-2); color: var(--ink); }
-  .side-area-head.on, .side-links a.on { background: var(--surface); color: var(--area); box-shadow: var(--shadow-xs); }
+  .side-area-head.on, .side-links a.on { background: var(--surface); color: var(--area); }
   .side-links a.on { font-weight: 700; }
-  .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); }
-  .side-foot a.on { color: var(--accent-ink); background: var(--rose-soft); box-shadow: none; }
+  .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line-2); }
 
   /* Page chrome: the sidebar already links everywhere, so "back" links aren't needed */
   .back-link { display: none; }
   .page-header { margin: 0 2px 26px; }
-  .page-header h1 { font-size: 2.4rem; }
+  .page-header h1 { font-size: 5rem; }
   .columns > section > .section-title:first-child { margin-top: 0; }
   .narrow { max-width: 560px; }
   .couple-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
   .couple-layout > div > section:first-child > .section-title { margin-top: 0; }
 
-  /* Places: the globe stays in view beside the passport */
-  .journey { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(320px, 1fr); gap: 40px; align-items: start; }
-  .globe { height: min(620px, calc(100vh - 200px)); }
-  .journey-stage { position: sticky; top: 40px; }
-  .journey-rank { margin-top: 0; }
+  /* Places: the globe fills the scene, with the words of the journey beside it and the picked memories over it */
+  .journey-scene { margin: 0; padding: 0; border-radius: var(--radius-lg); }
+  .globe { height: min(680px, calc(100vh - 210px)); min-height: 440px; }
+  /* From close the ground is under the words too, so space comes in behind them */
+  .globe::after { content: ''; position: absolute; inset-block: 0; right: 0; width: 62%; background: linear-gradient(to left, #061a1f 38%, rgb(6 26 31 / .82) 55%, rgb(6 26 31 / .36) 78%, transparent); opacity: 0; pointer-events: none; transition: opacity .5s var(--ease); }
+  .globe.close::after { opacity: .94; }
+  .journey-words { position: absolute; inset-block: 0; inset-inline-start: 0; align-content: center; gap: 26px; width: 36%; padding: 0 44px 0 0; pointer-events: none; }
+  .journey-words > * { pointer-events: auto; }
+  .journey-rank b { font-size: clamp(5rem, 7.6vw, 8rem); line-height: .84; }
+  .journey-numbers dd { font-size: 3rem; }
+  .journey-picked { inset: auto auto 20px 20px; max-width: 60%; padding: 0; }
+  .journey-picked > .row, .journey-picked > .row:only-child { flex: 0 0 270px; }
   .calendar-block > .section-title { margin-top: 36px; }
 
   /* Ideas: categories and "inspire me" stay in view beside the lists */
@@ -115,7 +121,7 @@
   .memory-view.with-photos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 44px; align-items: start; max-width: 1080px; }
   .memory-view-media { margin: 0 0 24px; }
   .memory-view.with-photos .memory-view-media { position: sticky; top: 40px; margin: 0; }
-  .memory-view h1 { font-size: 2rem; }
+  .memory-view h1 { font-size: 4.2rem; }
 
   /* Sign in: big words beside the form */
   .auth { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 64px; max-width: 1120px; margin: 0 auto; align-items: center; justify-items: stretch; }
@@ -123,9 +129,9 @@
   .auth .head .logo { display: none; } /* the introduction already shows it */
   .auth-aside { display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 20px 0; }
   .auth-aside .logo { width: 64px; height: 64px; }
-  .auth-aside h2 { font-size: 3.5rem; font-weight: 900; line-height: 1.1; letter-spacing: -.03em; }
+  .auth-aside h2 { font-size: 7.4rem; line-height: .86; }
   .auth-aside > p { margin: -6px 0 0; font-size: 1.1rem; color: var(--ink-2); max-width: 460px; }
   .auth-aside ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
   .auth-aside li { display: flex; align-items: center; gap: 12px; font-size: .95rem; font-weight: 500; }
-  .auth-aside li .icon-wrap { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; }
+  .auth-aside li .icon-wrap { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--radius-md); background: var(--surface); color: var(--red); }
 }

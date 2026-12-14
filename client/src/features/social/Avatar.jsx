@@ -3,15 +3,8 @@ import Icon from '../../components/common/Icon.jsx';
 
 const SIZES = { xs: 24, sm: 36, md: 56, lg: 96 };
 
-/** Soft, warm gradients for profiles without a picture; the handle picks one, so a profile keeps its color. */
-const FALLBACKS = [
-  'linear-gradient(135deg, #ee7f9f, #cf4f7d)',
-  'linear-gradient(135deg, #f2b064, #dc7552)',
-  'linear-gradient(135deg, #a991ec, #7458cc)',
-  'linear-gradient(135deg, #5cc4ad, #2f8aa3)',
-  'linear-gradient(135deg, #e886bd, #b354b8)',
-  'linear-gradient(135deg, #7fadea, #5f6dcc)',
-];
+/** Flat inks for profiles without a picture; the handle picks one, so a profile keeps its color. */
+const FALLBACKS = ['#cf3219', '#9a5b00', '#10333a', '#1f6f86', '#a52c60', '#2d6e46'];
 
 function colorFor(text = '') {
   let hash = 0;
@@ -20,7 +13,7 @@ function colorFor(text = '') {
 }
 
 /**
- * A profile's picture, or its first letter on a gradient. ring: 'unseen' (new stories), 'seen', 'own' (our
+ * A profile's picture, or its first letter on a color. ring: 'unseen' (new stories), 'seen', 'own' (our
  * stories), or none. A <span>, so it can sit inside buttons and links.
  */
 export default function Avatar({ profile, size = 'sm', ring = 'none' }) {

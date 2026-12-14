@@ -5,9 +5,9 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const PUBLIC = new URL('../public/', import.meta.url);
-const BACKGROUND = '#f6f2ee'; // --bg
+const BACKGROUND = '#f8e4dd'; // --bg
 /** Where the heart sits in the 64×64 favicon. */
-const HEART = { centerX: 32, centerY: 35, width: 40 };
+const HEART = { centerX: 32, centerY: 33.5, width: 51 };
 
 /**
  * `heart`: its width, out of the icon's. `radius`: rounded corners, for launchers that show the image as it is.

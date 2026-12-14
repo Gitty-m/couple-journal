@@ -1,7 +1,7 @@
 import { formatDate } from '../../utils/dates.js';
 import { countLabel } from '../../utils/text.js';
 
-const INKS = ['rose', 'violet', 'mint', 'amber', 'sky'];
+const INKS = ['red', 'petrol', 'mint', 'amber', 'sky'];
 
 /** The places as stamps in a passport, the most visited first. `picked`: the one whose memories show. */
 export default function PassportStamps({ places, picked, onPick }) {

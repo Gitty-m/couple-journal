@@ -5,7 +5,7 @@
 .memory .date { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--ink-3); font-size: .8rem; font-weight: 600; }
 .memory .date > span { display: inline-flex; align-items: center; gap: 4px; }
 .memory .date .icon { color: var(--accent); }
-.memory .title { margin: 6px 0 4px; font-size: 1.2rem; font-weight: 700; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); }
+.memory .title { margin: 6px 0 5px; font-size: 2rem; color: var(--ink); }
 .memory .mood { margin-inline-start: 6px; font-size: 1rem; }
 .memory .text {
   color: var(--ink-2); font-size: .94rem; line-height: 1.65; white-space: pre-wrap;
@@ -26,14 +26,14 @@
 .memory .photo-thumb { pointer-events: auto; }
 .memory .photo-mosaic { margin: -18px -18px 16px; border-radius: var(--radius) var(--radius) 0 0; }
 .memories-tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-.import-cta { margin-bottom: 18px; border-color: #f1cfda; background: linear-gradient(135deg, var(--rose-soft), var(--violet-soft)); }
-.import-cta .badge { color: #fff; background: var(--rose); }
+.import-cta { margin-bottom: 18px; background: var(--red-soft); }
+.import-cta .badge { color: #fff; background: var(--red); }
 
 /* One memory to read: its photos edge to edge on phones, then the story; side by side on computers */
 .memory-view-media { margin: -2px -16px 18px; overflow: hidden; }
-.memory-view-blank { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--grad); font-size: 3rem; }
+.memory-view-blank { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--red); font-size: 3rem; }
 .memory-view .back-link { margin-bottom: 10px; }
-.memory-view h1 { font-size: 1.5rem; font-weight: 800; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.memory-view h1 { font-size: 3.2rem; line-height: .95; overflow-wrap: anywhere; }
 .memory-view-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; color: var(--ink-3); font-size: .9rem; font-weight: 600; }
 .memory-view-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .memory-view-meta .icon { color: var(--accent); }

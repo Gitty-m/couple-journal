@@ -7,7 +7,7 @@ export default function NextMilestone({ milestone }) {
   const { date, daysLeft } = milestone;
   return (
     <>
-      <span className="badge g-rose" aria-hidden="true">
+      <span className="badge" aria-hidden="true">
         <Icon name="sparkles" size={21} />
       </span>
       <span className="body">

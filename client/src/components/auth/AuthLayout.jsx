@@ -2,10 +2,10 @@ import Icon from '../common/Icon.jsx';
 import Logo from '../common/Logo.jsx';
 
 const HIGHLIGHTS = [
-  { icon: 'calendar', tone: 'g-amber', text: 'ימי הולדת, ימי נישואין ותזכורות' },
-  { icon: 'image', tone: 'g-rose', text: 'החוויות שלכם, יחד במקום אחד' },
-  { icon: 'lock', tone: 'g-violet', text: 'וגם יומן אישי, רק שלך' },
-  { icon: 'shield', tone: 'g-mint', text: 'כל מה שתשתפו פרטי, עד שתבחרו אחרת' },
+  { icon: 'calendar', text: 'ימי הולדת, ימי נישואין ותזכורות' },
+  { icon: 'image', text: 'החוויות שלכם, יחד במקום אחד' },
+  { icon: 'lock', text: 'וגם יומן אישי, רק שלך' },
+  { icon: 'shield', text: 'כל מה שתשתפו פרטי, עד שתבחרו אחרת' },
 ];
 
 /** Sign-in and welcome screens. On desktop big words introduce the app next to the form. */
@@ -23,7 +23,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         <ul>
           {HIGHLIGHTS.map((h) => (
             <li key={h.text}>
-              <span className={`icon-wrap ${h.tone}`}>
+              <span className="icon-wrap">
                 <Icon name={h.icon} size={18} />
               </span>
               {h.text}

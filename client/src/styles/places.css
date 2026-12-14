@@ -1,35 +1,47 @@
-/* ---------- Places: the globe (drawn by features/places/globe.js) and the passport ---------- */
-.globe { position: relative; height: 380px; overflow: hidden; border-radius: var(--radius-lg); background: radial-gradient(circle at 50% 35%, #fff, var(--violet-soft) 130%); border: 1px solid var(--line); box-shadow: var(--shadow-sm); }
+/* ---------- Places: the Earth (drawn by features/places/globe.js) and the passport ---------- */
+/* Space, the one dark place in the journal: the globe, and the words of the journey on it. Under it on phones, beside it on computers */
+.journey-scene { position: relative; margin-inline: -16px; padding-bottom: 22px; overflow: hidden; background: #061a1f; color: #fff4ef; }
+.journey-view { position: relative; scroll-margin-top: 12px; }
+.globe { position: relative; height: 350px; overflow: hidden; }
+.globe-missing { display: grid; place-items: center; height: auto; margin: 0; padding: 60px 30px 30px; text-align: center; }
 .globe canvas { display: block; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } /* A finger sideways turns it, up and down scrolls the page */
 .globe canvas:active { cursor: grabbing; }
+.globe canvas:focus-visible { outline-offset: -3px; }
 .globe.close canvas { touch-action: none; }
-.globe-pin { position: absolute; top: 0; left: 0; width: 44px; height: 50px; padding: 0 0 6px; border: 0; background: none; cursor: pointer; }
+.globe-pin { position: absolute; top: 0; left: 0; width: 46px; height: 54px; padding: 0 0 8px; border: 0; background: none; cursor: pointer; }
 .globe-pin[hidden] { display: none; }
-.globe-pin::before { content: ''; position: absolute; bottom: 1px; left: calc(50% - 6px); width: 12px; height: 12px; background: #fff; transform: rotate(45deg); box-shadow: var(--shadow-md); }
-.globe-pin img { position: relative; display: block; width: 44px; height: 44px; border: 3px solid #fff; border-radius: 14px; object-fit: cover; background: var(--rose-soft); box-shadow: var(--shadow-md); transition: transform .2s var(--ease); }
+.globe-pin::before { content: ''; position: absolute; bottom: 3px; left: calc(50% - 6px); width: 12px; height: 12px; background: var(--surface); transform: rotate(45deg); }
+.globe-pin img { position: relative; display: block; width: 46px; height: 46px; border: 3px solid var(--surface); border-radius: var(--radius-md); object-fit: cover; background: var(--red-soft); box-shadow: 0 6px 18px rgb(0 0 0 / .45); transition: transform .2s var(--ease); }
 .globe-pin:hover { z-index: 1; }
-.globe-pin:hover img { transform: scale(1.12); }
-.globe-pin:not([data-count=''])::after { content: attr(data-count); position: absolute; top: -7px; right: -7px; min-width: 22px; padding: 0 6px; border: 2px solid #fff; border-radius: 999px; background: var(--rose); color: #fff; font-size: .72rem; font-weight: 800; line-height: 18px; }
-.globe-tools { position: absolute; bottom: 12px; left: 12px; display: grid; gap: 8px; }
-.globe-tools .icon-btn { background: var(--surface); box-shadow: var(--shadow-sm); }
-.journey-rank { display: grid; margin: 18px 2px 14px; line-height: 1.25; }
-.journey-rank b { font-size: 1.7rem; font-weight: 800; letter-spacing: -.02em; }
-.journey-rank span { color: var(--ink-3); font-size: .88rem; }
+.globe-pin:hover img { transform: scale(1.14); }
+.globe-pin:not([data-count=''])::after { content: attr(data-count); position: absolute; top: -8px; right: -8px; min-width: 24px; padding: 2px 6px 0; border-radius: var(--radius-sm); background: var(--red); color: #fff; font: 700 1.05rem/20px var(--font-display); }
+.globe-tools { position: absolute; top: 14px; left: 14px; display: grid; gap: 8px; }
+.globe-tools .icon-btn { border-radius: var(--radius-md); background: rgb(38 66 72 / .86); color: #fff4ef; }
+.globe-tools .icon-btn:hover { background: #fff4ef; color: var(--ink); }
+.journey-words { position: relative; display: grid; gap: 16px; padding: 4px 20px 0; }
+.journey-rank { display: grid; margin: 0; }
+.journey-rank b { font-size: 4.2rem; line-height: .88; text-wrap: balance; }
+.journey-rank span { margin-bottom: 6px; color: #ffc2b4; font-size: .95rem; }
+.journey-numbers { display: flex; gap: 26px; }
+.journey-numbers > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.journey-numbers dd { font: 700 2.5rem/1 var(--font-display); text-align: right; }
+.journey-numbers dt { color: #c5d6d6; font-size: .84rem; }
+.journey-play { justify-self: start; }
+/* Over the globe's foot, so nothing moves when it comes */
+.journey-picked { position: absolute; inset: auto 0 12px; display: flex; gap: 10px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.journey-picked > .row { flex: 0 0 min(280px, 84%); margin: 0; scroll-snap-align: start; animation: rise .35s var(--ease); }
+.journey-picked > .row:only-child { flex-basis: 100%; }
 .stamps { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 0; padding: 4px 2px; list-style: none; }
-.stamp { --ink-color: var(--rose); display: grid; justify-items: center; min-width: 104px; max-width: 170px; padding: 10px 16px; border: 2px solid var(--ink-color); outline: 1px dashed var(--ink-color); outline-offset: -7px; border-radius: 14px; background: var(--surface); color: var(--ink-color); line-height: 1.35; cursor: pointer; transform: rotate(-2.5deg); transition: transform .2s var(--ease), background .2s, color .2s; }
+.stamp { --ink-color: var(--red); display: grid; justify-items: center; min-width: 104px; max-width: 170px; padding: 10px 16px; border: 2px solid var(--ink-color); outline: 1px dashed var(--ink-color); outline-offset: -7px; border-radius: 14px; background: var(--surface); color: var(--ink-color); line-height: 1.35; cursor: pointer; transform: rotate(-2.5deg); transition: transform .2s var(--ease), background .2s, color .2s; }
 li:nth-child(3n + 2) > .stamp { border-radius: 999px; padding-inline: 24px; transform: rotate(2deg); }
 li:nth-child(4n) > .stamp { transform: rotate(-.8deg); }
 .stamp:hover, .stamp.on { transform: rotate(0) scale(1.04); }
 .stamp.on { background: var(--ink-color); color: #fff; outline-color: #fff; }
 .stamp:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-.stamp b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem; font-weight: 800; }
+.stamp b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1.6rem; }
 .stamp span { font-size: .8rem; font-weight: 600; }
 .stamp small { font-size: .74rem; }
-.ink-violet { --ink-color: var(--violet); }
+.ink-petrol { --ink-color: var(--petrol); }
 .ink-mint { --ink-color: #17806f; }
 .ink-amber { --ink-color: #ad5f0b; }
 .ink-sky { --ink-color: #2f68ad; }
-.journey-stage { min-width: 0; scroll-margin-top: 12px; }
-.journey-picked { display: flex; gap: 10px; margin-top: 12px; padding: 2px 2px 8px; overflow-x: auto; scroll-snap-type: x proximity; }
-.journey-picked > .row { flex: 0 0 min(280px, 84%); margin: 0; scroll-snap-align: start; }
-.journey-picked > .row:only-child { flex-basis: 100%; }

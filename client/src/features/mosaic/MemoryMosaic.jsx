@@ -17,7 +17,7 @@ const NAME_FROM = { width: 80, height: 58 };
 const DETAILS_FROM = { width: 150, height: 104 };
 /** A preview is 480px on its long side. A tile larger than this takes the photo itself. */
 const PREVIEW_UP_TO_PX = 260;
-const TINTS = ['g-rose', 'g-amber', 'g-violet', 'g-mint', 'g-sky'];
+const TINTS = ['g-red', 'g-amber', 'g-petrol', 'g-mint', 'g-sky'];
 
 const fits = (tile, from) => tile.width >= from.width && tile.height >= from.height;
 const place = ({ x, y, width, height }) => ({ insetInlineStart: x, top: y, width, height });
@@ -72,7 +72,7 @@ export default function MemoryMosaic({ memories }) {
   if (memories?.length === 0) {
     return (
       <Link to="/memories/import" className="row mosaic-empty">
-        <span className="badge g-rose">
+        <span className="badge">
           <Icon name="image-plus" size={21} />
         </span>
         <span className="body">

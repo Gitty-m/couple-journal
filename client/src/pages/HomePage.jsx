@@ -42,13 +42,14 @@ export default function HomePage() {
             {/* A calm heart that swells and settles without a pause (still when motion is reduced) */}
             {!isPrivate && (
               <span className="heartbeat" aria-hidden="true">
-                <Icon name="heart" size={24} filled />
+                <Icon name="heart" size={34} filled />
               </span>
             )}
           </h1>
           {!isPrivate && relationshipStart && (
             <p className="space-since">
-              ביחד מאז {formatDate(relationshipStart)} · {daysTogether.toLocaleString('he-IL')} ימים
+              <b className="poster-number">{daysTogether.toLocaleString('he-IL')}</b>
+              <span>ימים ביחד, מאז {formatDate(relationshipStart)}</span>
             </p>
           )}
         </div>
