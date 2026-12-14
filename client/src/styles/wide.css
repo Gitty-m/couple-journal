@@ -17,7 +17,7 @@
 
 @media (min-width: 768px) {
   .shell { max-width: 760px; padding-top: 28px; }
-  .page-header h1 { font-size: 4.4rem; }
+  .page-header h1 { font-size: 2.8rem; }
   .event-row { display: flex; align-items: center; gap: 14px; }
   .list-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
   .timeline { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; align-items: start; }
@@ -26,7 +26,7 @@
   .memory-tile { border-radius: var(--radius-sm); }
   .story-composer-body { grid-template-columns: 190px minmax(0, 1fr); align-items: start; }
   .story-preview { width: 190px; }
-  .profile-names h1 { font-size: 3rem; }
+  .profile-names h1 { font-size: 1.9rem; }
   .profile-cover { height: 160px; }
   .globe { height: 500px; }
   .journey-scene { margin: 0; border-radius: var(--radius-lg); }
@@ -51,7 +51,7 @@
     padding: 30px 18px 24px; background: var(--bg-deep);
   }
   .sidebar .topbar { flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 8px; }
-  .sidebar .brand { font-size: 2.3rem; }
+  .sidebar .brand { font-size: 1.45rem; }
   .sidebar .hello { padding-inline-start: 42px; }
   .sidebar .space-switch { margin: 0; }
   /* Two areas, each led by its entry: our space in red, the community in petrol. The page the user
@@ -84,7 +84,7 @@
   /* Page chrome: the sidebar already links everywhere, so "back" links aren't needed */
   .back-link { display: none; }
   .page-header { margin: 0 2px 26px; }
-  .page-header h1 { font-size: 5rem; }
+  .page-header h1 { font-size: 3.2rem; }
   .columns > section > .section-title:first-child { margin-top: 0; }
   .narrow { max-width: 560px; }
   .couple-layout { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 36px; align-items: start; }
@@ -98,8 +98,8 @@
   .globe.close::after { opacity: .94; }
   .journey-words { position: absolute; inset-block: 0; inset-inline-start: 0; align-content: center; gap: 26px; width: 36%; padding: 0 44px 0 0; pointer-events: none; }
   .journey-words > * { pointer-events: auto; }
-  .journey-rank b { font-size: clamp(5rem, 7.6vw, 8rem); line-height: .84; }
-  .journey-numbers dd { font-size: 3rem; }
+  .journey-rank b { font-size: clamp(3.2rem, 4.9vw, 5.1rem); line-height: 1.1; }
+  .journey-numbers dd { font-size: 1.9rem; }
   .journey-picked { inset: auto auto 20px 20px; max-width: 60%; padding: 0; }
   .journey-picked > .row, .journey-picked > .row:only-child { flex: 0 0 270px; }
   .calendar-block > .section-title { margin-top: 36px; }
@@ -121,7 +121,7 @@
   .memory-view.with-photos { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 44px; align-items: start; max-width: 1080px; }
   .memory-view-media { margin: 0 0 24px; }
   .memory-view.with-photos .memory-view-media { position: sticky; top: 40px; margin: 0; }
-  .memory-view h1 { font-size: 4.2rem; }
+  .memory-view h1 { font-size: 2.7rem; }
 
   /* Sign in: big words beside the form */
   .auth { grid-template-columns: minmax(0, 1fr) minmax(0, 440px); gap: 64px; max-width: 1120px; margin: 0 auto; align-items: center; justify-items: stretch; }
@@ -129,7 +129,7 @@
   .auth .head .logo { display: none; } /* the introduction already shows it */
   .auth-aside { display: flex; flex-direction: column; justify-content: center; gap: 26px; padding: 20px 0; }
   .auth-aside .logo { width: 64px; height: 64px; }
-  .auth-aside h2 { font-size: 7.4rem; line-height: .86; }
+  .auth-aside h2 { font-size: 4.75rem; line-height: 1.1; }
   .auth-aside > p { margin: -6px 0 0; font-size: 1.1rem; color: var(--ink-2); max-width: 460px; }
   .auth-aside ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; }
   .auth-aside li { display: flex; align-items: center; gap: 12px; font-size: .95rem; font-weight: 500; }

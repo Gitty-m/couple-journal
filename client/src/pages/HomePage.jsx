@@ -48,7 +48,7 @@ export default function HomePage() {
           </h1>
           {!isPrivate && relationshipStart && (
             <p className="space-since">
-              <b className="poster-number">{daysTogether.toLocaleString('he-IL')}</b>
+              <b className="big-number">{daysTogether.toLocaleString('he-IL')}</b>
               <span>ימים ביחד, מאז {formatDate(relationshipStart)}</span>
             </p>
           )}

@@ -5,7 +5,7 @@
   background: var(--tone-soft, var(--red-soft)); color: var(--tone-ink, var(--accent-ink)); border-radius: var(--radius-sm);
 }
 .date-tile .dt-month { display: block; padding: 6px 0 0; font-size: .7rem; font-weight: 700; }
-.date-tile b { display: block; padding-top: 1px; font-size: 2.3rem; line-height: .9; }
+.date-tile b { display: block; padding-top: 1px; font-size: 1.45rem; line-height: 1.1; }
 .date-tile .dt-day { display: block; padding: 1px 0 6px; font-size: .66rem; }
 
 .days-pill {

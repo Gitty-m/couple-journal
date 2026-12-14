@@ -9,17 +9,17 @@
   background: var(--red); color: #fff;
 }
 .idea-pick-icon { width: 56px; height: 56px; display: grid; place-items: center; border-radius: var(--radius); background: #fff; color: var(--red); }
-.idea-pick h2 { min-height: 1em; font-size: 2.5rem; }
+.idea-pick h2 { min-height: 1em; font-size: 1.6rem; }
 .idea-pick .btn { background: #fff; color: var(--accent-ink); }
 .idea-pick .btn:hover { background: var(--ink); color: #fff; }
 
 /* ---------- Couple ---------- */
 .couple-card { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 20px 22px; text-align: center; }
 .couple-card p { margin: 0; }
-.couple-names { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; font-size: 3.4rem; overflow-wrap: anywhere; }
+.couple-names { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 16px; font-size: 2.2rem; overflow-wrap: anywhere; }
 .couple-time { display: flex; justify-content: center; gap: 34px; margin: 18px 0 8px; }
 .couple-time > div { display: flex; flex-direction: column-reverse; min-width: 56px; }
-.couple-time dd { margin: 0; font-size: 4.6rem; line-height: .9; color: var(--red); }
+.couple-time dd { margin: 0; font-size: 2.95rem; line-height: 1.1; color: var(--red); }
 .couple-time dt { font-size: .86rem; color: var(--ink-3); }
 .couple-card .link-btn { margin-top: 12px; }
 .invite-code {
@@ -33,7 +33,7 @@
 .auth .card { width: 100%; max-width: 420px; padding: 34px 26px 28px; border-radius: var(--radius-lg); }
 .auth .head { text-align: center; margin-bottom: 26px; }
 .auth .head .logo { width: 56px; height: 56px; }
-.auth .head h1 { margin-top: 12px; font-size: 3.2rem; line-height: .95; }
+.auth .head h1 { margin-top: 12px; font-size: 2.05rem; line-height: 1.1; }
 .auth .head p { margin: 6px 0 0; color: var(--ink-3); }
 .auth .switch { margin-top: 18px; text-align: center; font-size: .9rem; color: var(--ink-3); }
 .auth .switch a { color: var(--link); font-weight: 700; text-decoration: none; }

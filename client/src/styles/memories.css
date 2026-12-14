@@ -5,7 +5,7 @@
 .memory .date { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; color: var(--ink-3); font-size: .8rem; font-weight: 600; }
 .memory .date > span { display: inline-flex; align-items: center; gap: 4px; }
 .memory .date .icon { color: var(--accent); }
-.memory .title { margin: 6px 0 5px; font-size: 2rem; color: var(--ink); }
+.memory .title { margin: 6px 0 5px; font-size: 1.3rem; color: var(--ink); }
 .memory .mood { margin-inline-start: 6px; font-size: 1rem; }
 .memory .text {
   color: var(--ink-2); font-size: .94rem; line-height: 1.65; white-space: pre-wrap;
@@ -33,7 +33,7 @@
 .memory-view-media { margin: -2px -16px 18px; overflow: hidden; }
 .memory-view-blank { display: grid; place-items: center; aspect-ratio: 16 / 9; background: var(--red); font-size: 3rem; }
 .memory-view .back-link { margin-bottom: 10px; }
-.memory-view h1 { font-size: 3.2rem; line-height: .95; overflow-wrap: anywhere; }
+.memory-view h1 { font-size: 2.05rem; line-height: 1.1; overflow-wrap: anywhere; }
 .memory-view-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; color: var(--ink-3); font-size: .9rem; font-weight: 600; }
 .memory-view-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .memory-view-meta .icon { color: var(--accent); }

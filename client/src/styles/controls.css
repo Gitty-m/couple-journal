@@ -90,7 +90,7 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .empty-icon { width: 60px; height: 60px; display: grid; place-items: center; border-radius: var(--radius); background: var(--red-soft); color: var(--red); }
 .empty .em { font-size: 2rem; line-height: 1; }
 .empty-cta { margin-top: 6px; }
-.empty h2.empty-title { margin: 0 0 4px; padding: 0; color: var(--ink); font-size: 2rem; } /* also over a dialog's own h2 */
+.empty h2.empty-title { margin: 0 0 4px; padding: 0; color: var(--ink); font-size: 1.3rem; } /* also over a dialog's own h2 */
 .empty p { margin: 0; }
 .crash-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
 .crash-page { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }

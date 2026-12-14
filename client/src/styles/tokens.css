@@ -1,15 +1,15 @@
 /* =====================================================================
  * יומן זוגי: the design system, "פלקט" (Poster)
- * Made of two people's two inks on a pink sheet: tomato red and deep petrol. Words in large poster letters (Karantina),
- * everything that is read in a plain, warm face (IBM Plex Sans Hebrew), and the photos bring all the other colors.
+ * Made of two people's two inks on a pink sheet: tomato red and deep petrol. Titles in round, soft letters (Fredoka), so
+ * the page speaks gently; everything that is read in Rubik, and the photos bring all the other colors.
  * Flat color only: no gradients, no glows, and shadows only under what floats over the page.
  * One light theme for everyone. Phone styles are the default; tablet (768px+) and desktop (1024px+) in wide.css.
  * ===================================================================== */
 
 :root {
   color-scheme: light;
-  --font-ui: 'IBM Plex Sans Hebrew', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Karantina', 'IBM Plex Sans Hebrew', Impact, sans-serif; /* narrow and tall: 1.4rem and up only */
+  --font-ui: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fredoka Variable', 'Rubik Variable', system-ui, sans-serif; /* round and soft, for titles and large numbers */
 
   /* The page and its sheets */
   --bg: #f8e4dd;                        /* poster pink */
