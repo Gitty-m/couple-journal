@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { authApi } from '../api/auth.api.js';
 import { onUnauthorized } from '../api/http.js';
 import { usersApi } from '../api/users.api.js';
+import { ownStore } from '../utils/ownStore.js';
 import { markSignedIn } from '../utils/returningVisitor.js';
 import { useToast } from './ToastContext.jsx';
 
@@ -76,9 +77,10 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     signedIn.current = false; // a refresh that is refused from here on is no surprise
     await authApi.logout().catch(() => {});
+    if (user) ownStore.clear(user.id);
     setUser(null);
     setAccountLinked(false);
-  }, []);
+  }, [user]);
 
   const updateProfile = useCallback(async (profile) => {
     const { user: updated } = await usersApi.updateMe(profile);

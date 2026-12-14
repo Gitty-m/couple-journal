@@ -15,6 +15,12 @@ export default function DoneStep({ flow }) {
       {leftOut > 0 && (
         <p className="muted">{countLabel(leftOut, 'רגע אחד בלי אתכם לא נכנס', 'רגעים בלי אתכם לא נכנסו')}.</p>
       )}
+      {flow.unopened.length > 0 && (
+        <p className="muted">
+          {countLabel(flow.unopened.length, 'תמונה אחת לא נפתחה', 'תמונות לא נפתחו')} (למשל HEIC במחשב):{' '}
+          <bdi>{flow.unopened.slice(0, 5).join(', ')}</bdi>.
+        </p>
+      )}
       <Link to="/memories" className="btn block">
         לראות ביומן
       </Link>

@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `MEM-006` |
+| **Next task** | `MEM-007` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -120,7 +120,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | MEM-003 | Timeline: grouping, search, pagination | Frontend | High | BACKLOG | MEM-002 |
 | MEM-004 | A place for memories without located photos | Product | Medium | BACKLOG | MEM-001 |
 | MEM-005 | Two voices: each partner's words and a heart | Product | High | BACKLOG | MEM-002 |
-| MEM-006 | Uploads that recover | Frontend | High | READY | MEM-001 |
+| MEM-006 | Uploads that recover | Frontend | High | DONE | MEM-001 |
 | MEM-007 | Drafts of a memory, and an honest saving state | Frontend | High | READY | MEM-006, ARCH-002 |
 | UX-001 | Event rows on phones | UI | Medium | DONE | — |
 | UX-002 | "אנחנו" page replaces the partner page | UX | High | DONE | UX-003 |
@@ -369,7 +369,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 
 #### MEM-006 · Uploads that recover
 - **Objective:** A photo is never stored twice, never lost silently, and only what failed is sent again. · **Spec:** [COMPLETION_PLAN.md § MEM-006](COMPLETION_PLAN.md#mem-006).
-- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** 3 API tests and 5 browser flows in four browsers; [reports/MEM-006.md](reports/MEM-006.md) · **Blockers:** —
 
 #### MEM-007 · Drafts of a memory
 - **Objective:** What was typed survives a reload, another app and a lost connection, and the form never claims more than is true. · **Spec:** [COMPLETION_PLAN.md § MEM-007](COMPLETION_PLAN.md#mem-007).

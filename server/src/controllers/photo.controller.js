@@ -9,6 +9,10 @@ export const photoController = {
     res.status(201).json(await photoService.create(req.space, req.user.id, req.image, req.body));
   },
 
+  async staged(req, res) {
+    res.json(await photoService.findWaiting(req.space, req.user.id, req.body.photoIds));
+  },
+
   async file(req, res) {
     const size = Object.hasOwn(PHOTO_SIZES, req.query.size ?? '') ? req.query.size : 'full';
     res.sendFile(await photoService.filePath(req.space, req.params.id, size), FILE_OPTIONS);

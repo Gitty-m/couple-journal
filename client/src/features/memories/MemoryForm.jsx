@@ -2,10 +2,12 @@ import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
 import { MOODS } from '../../constants/ideas.js';
+import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { formatDate, toIsoDate } from '../../utils/dates.js';
+import { countLabel } from '../../utils/text.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -43,6 +45,7 @@ function formOf(memory) {
 /** A new memory can come filled in: `title`, `date`, the `eventId` it tells about, and `shareWithCouple`. */
 export default function MemoryForm({ memory = {}, onDone }) {
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const { pathname } = useLocation();
   const { currentSpace, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
@@ -70,6 +73,19 @@ export default function MemoryForm({ memory = {}, onDone }) {
     photoField.keep();
     onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי' : 'החוויה נשמרה');
   });
+  /** Never leaves photos out without saying so. */
+  const submit = async () => {
+    const missing = photoField.failed.length;
+    const yes =
+      missing === 0 ||
+      (await confirm({
+        title: `${countLabel(missing, 'תמונה אחת לא עלתה', 'תמונות לא עלו')}. לשמור בלי זה?`,
+        body: 'החוויה תישמר עם מה שכן עלה. את השאר אפשר לצרף אחר כך.',
+        confirmLabel: 'לשמור בלי זה',
+        cancelLabel: 'לחזור לטופס',
+      }));
+    if (yes) save.run();
+  };
   const trash = useMoveToTrash({
     kind: 'memories',
     item: memory,
@@ -90,7 +106,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
       className="form"
       onSubmit={(e) => {
         e.preventDefault();
-        save.run();
+        submit();
       }}
     >
       <PhotoField field={photoField} />
@@ -131,7 +147,9 @@ export default function MemoryForm({ memory = {}, onDone }) {
       <EditConflict edit={edit} />
       <ErrorMessage error={save.error || trash.error} />
       <button className="btn block" disabled={save.pending || photoField.uploading}>
-        {photoField.uploading ? 'מעלה תמונות…' : saveLabel}
+        {photoField.uploading
+          ? `מעלה תמונות: ${photoField.progress.done} מתוך ${photoField.progress.total}`
+          : saveLabel}
       </button>
       <ShareToCoupleButton item={memory} api={memoriesApi} onDone={onDone} />
       {isEdit && (

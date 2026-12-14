@@ -3,6 +3,7 @@ import { usePhotoImport } from '../features/photos/usePhotoImport.js';
 import PhotoPicker from '../features/photos/PhotoPicker.jsx';
 import DoneStep from '../features/photos/import/DoneStep.jsx';
 import ImportProgress from '../features/photos/import/ImportProgress.jsx';
+import LeftoverNotice from '../features/photos/import/LeftoverNotice.jsx';
 import ReviewStep from '../features/photos/import/ReviewStep.jsx';
 import StoppedStep from '../features/photos/import/StoppedStep.jsx';
 import WhoStep from '../features/photos/import/WhoStep.jsx';
@@ -28,16 +29,17 @@ export default function PhotoImportPage() {
     <div className="narrow">
       <PageHeader title="ייבוא מתמונות" backTo="/memories" />
 
+      {flow.step === 'pick' && flow.leftover && <LeftoverNotice flow={flow} />}
       {flow.step === 'pick' && <PhotoPicker onPick={flow.start} error={flow.error} />}
 
       {flow.step === 'upload' && (
         <ImportProgress icon="image-plus" title="מעלים את התמונות" value={flow.done} max={flow.total}>
           {flow.done} מתוך {flow.total}
-          {flow.failed > 0 && ` · ${flow.failed} לא נפתחו`}
+          {flow.unopened.length > 0 && ` · ${flow.unopened.length} לא נפתחו`}
         </ImportProgress>
       )}
 
-      {flow.step === 'stopped' && <StoppedStep flow={flow} />}
+      {flow.step === 'stopped' && <StoppedStep flow={flow} onCancel={cancel} />}
 
       {flow.step === 'plan' && (
         <ImportProgress icon="sparkles" title="מסדרים את התמונות לרגעים" busy>

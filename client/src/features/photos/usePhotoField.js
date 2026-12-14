@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
+import { connection } from '../../api/connection.js';
+import { newUuid } from '../../utils/uuid.js';
 import { mergePhotos } from '../edits/mergeEdits.js';
 import { preparePhoto } from './preparePhoto.js';
 import { stopsUploads } from './uploadErrors.js';
@@ -8,10 +10,6 @@ import { stopsUploads } from './uploadErrors.js';
 export const MAX_PHOTOS = 50;
 /** Photos prepared and uploaded at the same time. */
 const UPLOAD_CONCURRENCY = 3;
-
-// Not crypto.randomUUID: browsers have it only on https, and a phone on the home network uses plain http.
-let lastKey = 0;
-const newKey = () => `new-${(lastKey += 1)}`;
 
 const fromMemory = (photo) => ({
   ...photo,
@@ -35,6 +33,17 @@ async function sendAll(photos, send, refuse) {
     }
   };
   await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
+}
+
+/** Photos cut off by a lost connection are sent again once there is one. The server knows one it already has by its key. */
+function useRetryOnceOnline(photos, retry) {
+  useEffect(() => {
+    const onChange = () => {
+      const cutOff = connection.isOnline() ? photos.current.filter((p) => p.error?.status === 0) : [];
+      cutOff.forEach(retry);
+    };
+    return connection.subscribe(onChange);
+  }, [photos, retry]);
 }
 
 /**
@@ -90,7 +99,7 @@ export function usePhotoField(initial, spaceId) {
       if (!stillHere()) return null;
       patch(key, { ...prepared.meta, previewUrl: URL.createObjectURL(prepared.photo) });
       try {
-        const { id } = await photosApi.upload(spaceId, prepared);
+        const { id } = await photosApi.upload(spaceId, { ...prepared, uploadKey: key });
         if (stillHere()) patch(key, { id, status: 'ready' });
         else discard(id);
       } catch (error) {
@@ -108,7 +117,7 @@ export function usePhotoField(initial, spaceId) {
   const add = useCallback(
     async (files) => {
       const room = MAX_PHOTOS - latest.current.length;
-      const chosen = files.slice(0, Math.max(0, room)).map((file) => ({ key: newKey(), file, status: 'uploading' }));
+      const chosen = files.slice(0, Math.max(0, room)).map((file) => ({ key: newUuid(), file, status: 'uploading' }));
       setTooMany(files.length > chosen.length);
       setUnopened(0);
       setRefused(null);
@@ -129,6 +138,8 @@ export function usePhotoField(initial, spaceId) {
     },
     [patch, send],
   );
+
+  useRetryOnceOnline(latest, retry);
 
   const remove = useCallback(
     (photo) => {
@@ -180,6 +191,10 @@ export function usePhotoField(initial, spaceId) {
     /** What to save, or undefined when the photos weren't touched (so a partner's change meanwhile isn't undone). */
     photoIds: changed ? photos.filter((p) => p.status === 'ready').map((p) => p.id) : undefined,
     uploading: photos.some((p) => p.status === 'uploading'),
+    /** The ones that didn't get to the server: they aren't in `photoIds`. */
+    failed: photos.filter((p) => p.status === 'failed'),
+    /** Of the photos added now, how many the server has: { done, total }. */
+    progress: { done: photos.filter(isWaiting).length, total: photos.filter((p) => p.file).length },
     unopened,
     tooMany,
     refused,

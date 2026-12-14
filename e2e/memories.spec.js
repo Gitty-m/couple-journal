@@ -136,14 +136,16 @@ test('photos that fail can be tried again, a chosen date stays, and closing with
   await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
   const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
   await dialog.getByLabel('מתי?').fill('2026-01-02');
-  await page.route('**/photos', (route) => route.abort(), { times: 1 });
+  await page.route('**/photos', (route) => route.fulfill({ status: 500, json: {} }), { times: 1 });
   await dialog.locator('input[type=file]').setInputFiles([
     { name: 'eilat-1.jpg', mimeType: 'image/jpeg', buffer: await fs.readFile(photo('eilat-1')) },
     { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
   ]);
   await expect(dialog.getByText(/לא הצלחנו לפתוח תמונה אחת/)).toBeVisible();
+  const retry = dialog.getByRole('button', { name: 'נכשל, לנסות שוב' });
+  await expect(retry).toBeVisible();
   const uploaded = page.waitForResponse((r) => r.url().endsWith('/photos') && r.request().method() === 'POST');
-  await dialog.getByRole('button', { name: 'נכשל, לנסות שוב' }).click();
+  await retry.click();
   const { id, spaceId } = await (await uploaded).json();
   await expect(dialog.getByText('שער', { exact: true })).toBeVisible();
   await expect(dialog.getByLabel('מתי?')).toHaveValue('2026-01-02');

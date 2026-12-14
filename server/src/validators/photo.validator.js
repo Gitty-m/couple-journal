@@ -15,9 +15,12 @@ export const uploadPhotoSchema = z.object({
   takenOn: z.preprocess(blankToUndefined, isoDate.optional()),
   latitude: optionalNumber(-90, 90),
   longitude: optionalNumber(-180, 180),
+  uploadKey: z.preprocess(blankToUndefined, uuid.optional()),
 });
 
 const photoIds = (min) => z.array(uuid).min(min).max(MAX_IMPORT_PHOTOS);
+
+export const stagedPhotosSchema = z.object({ photoIds: photoIds(0) });
 
 export const planPhotoImportSchema = z.object({
   photoIds: photoIds(1),

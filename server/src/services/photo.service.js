@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Op } from 'sequelize';
+import { Op, UniqueConstraintError } from 'sequelize';
 import { config } from '../config/index.js';
 import { Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
@@ -30,6 +30,10 @@ function createWithinQuota(data) {
   });
 }
 
+/** The photo this user already sent with this key, if its answer was lost on the way back. */
+const findSent = (space, userId, uploadKey) =>
+  uploadKey ? Photo.findOne({ where: { spaceId: space.id, createdBy: userId, uploadKey } }) : null;
+
 /** Deletes photo rows and their files. */
 async function destroyAll(photos) {
   if (photos.length === 0) return;
@@ -57,10 +61,13 @@ async function cleanOne(photo, write) {
 export const photoService = {
   /**
    * Stores an uploaded image in the space, cleaned (imageService). `meta` says when and where it was taken.
-   * A memory photo starts staged (no memory yet); `storyId` attaches a story's image.
+   * A memory photo starts staged (no memory yet); `storyId` attaches a story's image. Sent again with the same
+   * `meta.uploadKey`, it is the same photo: nothing is stored twice.
    */
   async create(space, userId, image, meta = {}, { purpose = 'memory', storyId = null } = {}) {
     if (!image) throw AppError.badRequest('לא התקבלה תמונה');
+    const sent = await findSent(space, userId, meta.uploadKey);
+    if (sent) return sent;
     const { full, thumb, width, height } = await imageService.process(image);
 
     const id = randomUUID();
@@ -80,6 +87,9 @@ export const photoService = {
       });
     } catch (err) {
       await photoStorage.removeAll([id]);
+      // Both copies came at once, and the other one was first
+      const first = err instanceof UniqueConstraintError && (await findSent(space, userId, meta.uploadKey));
+      if (first) return first;
       throw err;
     }
   },
@@ -159,6 +169,14 @@ export const photoService = {
       where: { id: { [Op.in]: ids }, spaceId: space.id, purpose: 'memory', memoryId: null },
       order: [['takenAt', 'ASC']],
       transaction,
+    });
+  },
+
+  /** Of these, the ones `userId` uploaded and didn't save into a memory yet, to go on from where they stopped. */
+  findWaiting(space, userId, ids) {
+    return Photo.findAll({
+      where: { id: { [Op.in]: ids }, spaceId: space.id, createdBy: userId, purpose: 'memory', memoryId: null },
+      attributes: ['id', 'spaceId', 'width', 'height', 'takenAt', 'takenOn', 'latitude', 'longitude'],
     });
   },
 

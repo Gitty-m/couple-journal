@@ -27,7 +27,8 @@ export default function ReviewStep({ flow, onCancel }) {
         {!flow.aiEnabled && ' השמות נבנו מהמקום והתאריך.'}
         {flow.undatedPhotoIds.length > 0 &&
           ` ${countLabel(flow.undatedPhotoIds.length, 'תמונה אחת בלי תאריך צילום לא נכללה', 'תמונות בלי תאריך צילום לא נכללו')}.`}
-        {flow.failed > 0 && ` ${countLabel(flow.failed, 'תמונה אחת לא נפתחה', 'תמונות לא נפתחו')} (למשל HEIC במחשב).`}
+        {flow.unopened.length > 0 &&
+          ` ${countLabel(flow.unopened.length, 'תמונה אחת לא נפתחה', 'תמונות לא נפתחו')} (למשל HEIC במחשב).`}
       </p>
 
       {flow.people.length > 0 && (

@@ -29,12 +29,7 @@ export default function PhotoField({ field }) {
               {photo.previewUrl && <img src={photo.previewUrl} alt="" />}
               {photo.status === 'uploading' && <span className="photo-busy" role="status" aria-label="מעלה תמונה" />}
               {photo.status === 'failed' && (
-                <button
-                  type="button"
-                  className="photo-retry"
-                  onClick={() => field.retry(photo)}
-                  title={photo.error?.message}
-                >
+                <button type="button" className="photo-retry" onClick={() => field.retry(photo)}>
                   נכשל, לנסות שוב
                 </button>
               )}
@@ -59,6 +54,12 @@ export default function PhotoField({ field }) {
         </ul>
       )}
 
+      {field.failed.length > 0 && (
+        <p className="err" role="alert">
+          {countLabel(field.failed.length, 'תמונה אחת לא עלתה', 'תמונות לא עלו')}: {field.failed[0].error?.message}.
+          {field.failed[0].error?.status === 0 && ' כשהחיבור יחזור ננסה שוב לבד.'}
+        </p>
+      )}
       {field.unopened > 0 && (
         <p className="muted hint" role="status">
           לא הצלחנו לפתוח {countLabel(field.unopened, 'תמונה אחת', 'תמונות')} (למשל HEIC במחשב).

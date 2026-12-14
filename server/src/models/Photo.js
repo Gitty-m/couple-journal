@@ -30,6 +30,8 @@ Photo.init(
     },
     memoryId: { type: DataTypes.UUID, allowNull: true },
     storyId: { type: DataTypes.UUID, allowNull: true },
+    // The browser's own id for it, so one that is sent twice is stored once (photoService.create).
+    uploadKey: { type: DataTypes.UUID, allowNull: true },
     position: { type: DataTypes.INTEGER, allowNull: true }, // in its memory
     width: { type: DataTypes.INTEGER, allowNull: true },
     height: { type: DataTypes.INTEGER, allowNull: true },
@@ -43,6 +45,10 @@ Photo.init(
     sequelize,
     modelName: 'Photo',
     tableName: 'photos',
-    indexes: [{ fields: ['space_id'] }, { fields: ['memory_id'] }],
+    indexes: [
+      { fields: ['space_id'] },
+      { fields: ['memory_id'] },
+      { fields: ['space_id', 'created_by', 'upload_key'], unique: true },
+    ],
   },
 );

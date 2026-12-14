@@ -56,7 +56,7 @@ In execution order. Every task: API tests for server rules, a browser test for t
 ### MEM-006
 
 **Uploads that recover.**
-- The browser gives each picked photo a `uploadKey` (UUID), kept across retries. A second upload with the same key in the same space by the same user answers with the photo already stored, and stores no second copy.
+- The browser gives each picked photo an `uploadKey` (UUID), kept across retries. A second upload with the same key in the same space by the same user answers with the photo already stored, and stores no second copy.
 - Saving a memory while a photo is uploading waits; while one failed, the form says how many did not go up and offers to retry or to save without them. Never a silent partial success.
 - The import lists what failed by file, and "לנסות שוב" sends only those.
 - After a reload, photos that were stored come back with the draft (`MEM-007`); ones that were not are named as needing to be picked again.

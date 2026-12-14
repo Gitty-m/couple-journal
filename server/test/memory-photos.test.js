@@ -1,7 +1,8 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { startApp } from './helpers/app.js';
-import { createClient } from './helpers/client.js';
+import { createClient, fixture } from './helpers/client.js';
 
 // Photos joined to a memory by hand: which ones, in what order, and whose.
 let app, client, a, b, stranger, couple;
@@ -130,6 +131,53 @@ test('fifty photos at most are added by hand, and a larger memory from an import
   const memory = await app.models.Memory.findOne({ where: { title: 'טיול ארוך' } });
   await client.edit(a, path(a.spaceId, memory.id), { photoIds: ids.slice(1) });
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual(ids.slice(1));
+});
+
+describe('a photo that is sent again', () => {
+  const send = async (user, spaceId, uploadKey) =>
+    client.api(
+      user.cookie,
+      'POST',
+      `/spaces/${spaceId}/photos`,
+      client.photoForm(await fixture('with-gps.jpg'), { uploadKey, takenOn: '2025-05-01' }),
+    );
+  const count = (spaceId) => app.models.Photo.count({ where: { spaceId } });
+
+  test('with the same key is the photo already stored, one after the other or at once', async () => {
+    const key = randomUUID();
+    const allFiles = async () => (await fs.readdir(app.config.uploads.dir)).length;
+    const [before, files] = [await count(a.spaceId), await allFiles()];
+    const first = await send(a, a.spaceId, key);
+    expect(first.status).toBe(201);
+    expect((await send(a, a.spaceId, key)).data.id).toBe(first.data.id);
+    expect(await count(a.spaceId)).toBe(before + 1);
+
+    const both = randomUUID();
+    const answers = await Promise.all([1, 2, 3].map(() => send(a, a.spaceId, both)));
+    expect(new Set(answers.map((answer) => answer.data.id)).size).toBe(1);
+    expect(await count(a.spaceId)).toBe(before + 2);
+    expect(await allFiles()).toBe(files + 4); // Two photos, each with its preview
+  });
+
+  test('a key says nothing about the photos of someone else', async () => {
+    const key = randomUUID();
+    const mine = await send(a, couple.id, key);
+    const theirs = await send(b, couple.id, key);
+    expect(theirs.status).toBe(201);
+    expect(theirs.data.id).not.toBe(mine.data.id);
+    expect((await send(a, a.spaceId, 'nope')).status).toBe(400);
+  });
+
+  test('which photos still wait is told only to whoever uploaded them', async () => {
+    const [waiting, saved] = await upload(a, couple.id, 2);
+    await client.createMemory(a, couple.id, { photoIds: [saved] });
+    const ask = async (user, spaceId) =>
+      client.api(user.cookie, 'POST', `/spaces/${spaceId}/photos/staged`, { photoIds: [waiting, saved] });
+    expect((await ask(a, couple.id)).data.map((photo) => photo.id)).toEqual([waiting]);
+    expect((await ask(b, couple.id)).data).toEqual([]);
+    expect((await ask(a, a.spaceId)).data).toEqual([]);
+    expect((await ask(stranger, couple.id)).status).toBe(404);
+  });
 });
 
 test("the place's name is for the journal's members, and empty when places aren't looked up", async () => {

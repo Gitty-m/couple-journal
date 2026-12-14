@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { photoImportApi } from '../../api/photoImport.api.js';
-import { photosApi } from '../../api/photos.api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { findPeople, prepareFaceRecognition, showsAnyOf } from './coupleFaces.js';
-import { preparePhoto } from './preparePhoto.js';
-import { stopsUploads } from './uploadErrors.js';
-
-/** Photos prepared and uploaded at the same time. */
-const UPLOAD_CONCURRENCY = 3;
+import { importUploads } from './importUploads.js';
 
 const INITIAL = {
   step: 'pick',
@@ -14,9 +10,11 @@ const INITIAL = {
   useAi: false,
   done: 0,
   total: 0,
-  failed: 0,
+  unopened: [], // names of files the browser can't open
   spaceId: null,
   uploadedIds: [],
+  missing: [], // files the server doesn't have yet
+  leftover: null, // { choices, photoIds }: what an earlier import uploaded and never saved
   moments: [],
   undatedPhotoIds: [],
   aiEnabled: false,
@@ -37,15 +35,37 @@ function withCouple(moments, people, couple) {
   });
 }
 
+/** Saves the chosen moments; everything left out is deleted. */
+function saveMoments(spaceId, moments, undatedPhotoIds) {
+  const chosen = moments.filter((m) => m.include);
+  const leftOut = moments.filter((m) => !m.include).flatMap((m) => m.photoIds);
+  return photoImportApi.save(spaceId, {
+    moments: chosen.map(({ title, date, place, text, mood, photoIds }) => ({
+      title,
+      date,
+      place,
+      text,
+      mood,
+      photoIds,
+    })),
+    discardPhotoIds: [...leftOut, ...undatedPhotoIds],
+  });
+}
+
+/** The people in the photos and who of them the couple seems to be, or nobody when recognition fails: then nothing is left out. */
+const recognize = (photos, onProgress) => findPeople(photos, onProgress).catch(() => ({ people: [], guess: [] }));
+
 /**
- * The photo import flow: pick → upload (prepare + send each photo; when the server takes no more, 'stopped' offers to go
- * on with what was uploaded) → plan (the server groups them into moments)
+ * The photo import flow: pick → upload (prepare + send each photo; when some didn't get there, 'stopped' offers to send
+ * those again, or to go on with what was uploaded) → plan (the server groups them into moments)
  * → faces (finding the couple in the browser), and either
  * - mode 'auto': who (confirm who the couple is) → saved → done, or
  * - mode 'review': review (the user edits and chooses; moments without the couple start unchecked) → save.
- * Uploaded photos stay "staged" on the server until save or cancel.
+ * Uploaded photos stay "staged" on the server until save or cancel. The device remembers which ones got there
+ * (importUploads), so after a reload the import goes on from where it stopped (`leftover`).
  */
 export function usePhotoImport() {
+  const userId = useAuth().user.id;
   const [state, setState] = useState(INITIAL);
   const patch = (changes) => setState((s) => ({ ...s, ...changes }));
 
@@ -54,36 +74,37 @@ export function usePhotoImport() {
   useEffect(() => () => void runRef.current++, []);
   const newRun = () => ++runRef.current;
   const isCurrent = (run) => runRef.current === run;
+  const [uploads] = useState(() => importUploads(userId));
 
-  // These three use nothing that changes between renders (the run number and setState), so the callbacks below may keep
-  // the first ones they got.
-  const saveMoments = async (spaceId, moments, undatedPhotoIds) => {
-    const chosen = moments.filter((m) => m.include);
-    const discardPhotoIds = [...moments.filter((m) => !m.include).flatMap((m) => m.photoIds), ...undatedPhotoIds];
-    return photoImportApi.save(spaceId, {
-      moments: chosen.map(({ title, date, place, text, mood, photoIds }) => ({
-        title,
-        date,
-        place,
-        text,
-        mood,
-        photoIds,
-      })),
-      discardPhotoIds,
-    });
+  useEffect(() => {
+    const run = runRef.current;
+    uploads.leftover().then((leftover) => leftover && isCurrent(run) && patch({ leftover }));
+  }, [uploads]);
+
+  // These use nothing that changes between renders (the run number, the uploads and setState), so the callbacks below may
+  // keep the first ones they got.
+  const finish = async (spaceId, moments, undatedPhotoIds) => {
+    const result = await saveMoments(spaceId, moments, undatedPhotoIds);
+    uploads.forget();
+    return result;
   };
 
-  const autoSave = async (run, spaceId, moments, undatedPhotoIds) => {
+  /** Back to the start, offering to go on with the photos that are already on the server. */
+  const stopWith = (run, error, photoIds, { spaceId, mode, useAi }) =>
+    isCurrent(run) && patch({ step: 'pick', error, leftover: { choices: { spaceId, mode, useAi }, photoIds } });
+
+  const autoSave = async (run, moments, undatedPhotoIds, choices) => {
     patch({ step: 'saving' });
     try {
-      const { created } = await saveMoments(spaceId, moments, undatedPhotoIds);
+      const { created } = await finish(choices.spaceId, moments, undatedPhotoIds);
       if (isCurrent(run)) patch({ step: 'done', created });
     } catch (error) {
-      if (isCurrent(run)) patch({ step: 'pick', error });
+      stopWith(run, error, [...moments.flatMap((m) => m.photoIds), ...undatedPhotoIds], choices);
     }
   };
 
-  const planImport = async (run, photoIds, { spaceId, mode, useAi }) => {
+  const planImport = async (run, photoIds, choices) => {
+    const { spaceId, mode, useAi } = choices;
     if (!isCurrent(run)) return;
     if (photoIds.length === 0) {
       patch({ step: 'pick', error: new Error('לא הצלחנו להעלות אף תמונה') });
@@ -94,8 +115,7 @@ export function usePhotoImport() {
     try {
       plan = await photoImportApi.plan(spaceId, { photoIds, useAi });
     } catch (error) {
-      // The photos stay staged and the server deletes them after a day.
-      if (isCurrent(run)) patch({ step: 'pick', error });
+      stopWith(run, error, photoIds, choices);
       return;
     }
     if (!isCurrent(run)) return;
@@ -110,60 +130,62 @@ export function usePhotoImport() {
       aiEnabled: plan.aiEnabled,
     });
 
-    let people = [];
-    let couple = [];
-    try {
-      ({ people, guess: couple } = await findPeople(photos, (done) => isCurrent(run) && patch({ done })));
-    } catch {
-      // Without recognition every moment is kept; nothing else changes.
-    }
+    const { people, guess: couple } = await recognize(photos, (done) => isCurrent(run) && patch({ done }));
     if (!isCurrent(run)) return;
     moments = withCouple(moments, people, couple);
     patch({ moments, people, couple });
 
     if (mode === 'review') patch({ step: 'review' });
     else if (couple.length > 0) patch({ step: 'who' });
-    else await autoSave(run, spaceId, moments, plan.undatedPhotoIds);
+    else await autoSave(run, moments, plan.undatedPhotoIds, choices);
+  };
+
+  /** Sends what the server doesn't have of `files`, and goes on to the plan once it's all there. */
+  const send = async (run, files, choices) => {
+    const ifCurrent = (change) => isCurrent(run) && setState(change);
+    const countStored = () => ifCurrent((s) => ({ ...s, done: uploads.photoIds().length }));
+    countStored();
+    const { missing, error } = await uploads.send(files, choices, {
+      isCurrent: () => isCurrent(run),
+      onStored: countStored,
+      onUnopened: (file) => ifCurrent((s) => ({ ...s, unopened: [...s.unopened, file.name] })),
+    });
+    if (!isCurrent(run)) return;
+    if (missing.length > 0) patch({ step: 'stopped', error, uploadedIds: uploads.photoIds(), missing });
+    else await planImport(run, uploads.photoIds(), choices);
   };
 
   /** `choices`: { spaceId, mode, useAi }, as picked on the first step. */
   const start = useCallback(async (files, choices) => {
-    const { spaceId } = choices;
     const run = newRun();
     setState({ ...INITIAL, ...choices, step: 'upload', total: files.length });
     prepareFaceRecognition().catch(() => {});
-
-    const photoIds = [];
-    let next = 0;
-    let refusal = null;
-    const worker = async () => {
-      while (next < files.length && !refusal && isCurrent(run)) {
-        const file = files[next++];
-        try {
-          const { id } = await photosApi.upload(spaceId, await preparePhoto(file));
-          photoIds.push(id);
-        } catch (error) {
-          if (stopsUploads(error)) {
-            refusal = error;
-            return;
-          }
-          setState((s) => ({ ...s, failed: s.failed + 1 }));
-        }
-        setState((s) => ({ ...s, done: s.done + 1 }));
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(UPLOAD_CONCURRENCY, files.length) }, worker));
-    if (!isCurrent(run)) return;
-    if (!refusal) await planImport(run, photoIds, choices);
-    else if (photoIds.length === 0) patch({ step: 'pick', error: refusal });
-    else patch({ step: 'stopped', error: refusal, uploadedIds: photoIds });
+    await uploads.begin(files, choices);
+    if (isCurrent(run)) await send(run, files, choices);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** After the server stopped taking photos: goes on with the ones it has. */
+  /** Sends again only what didn't get there. */
+  const retry = useCallback(async () => {
+    const { missing, spaceId, mode, useAi } = state;
+    patch({ step: 'upload', error: null, missing: [] });
+    await send(newRun(), missing, { spaceId, mode, useAi });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  /** Goes on with the photos the server has, without the rest. */
   const goOn = useCallback(async () => {
     patch({ error: null });
-    await planImport(runRef.current, state.uploadedIds, state);
+    await planImport(newRun(), state.uploadedIds, state);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
+
+  /** The same for an earlier import that was cut off. */
+  const goOnWithLeftover = useCallback(async () => {
+    const { choices, photoIds } = state.leftover;
+    const run = newRun();
+    setState({ ...INITIAL, ...choices, total: photoIds.length });
+    await planImport(run, photoIds, choices);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
@@ -178,30 +200,36 @@ export function usePhotoImport() {
 
   /** Auto mode, after confirming who the couple is: saves their moments. */
   const build = useCallback(async () => {
-    await autoSave(runRef.current, state.spaceId, state.moments, state.undatedPhotoIds);
+    await autoSave(runRef.current, state.moments, state.undatedPhotoIds, state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   /** Review mode: saves the included moments; everything else (unchecked moments, undated photos) is deleted. */
   const save = useCallback(async () => {
-    const result = await saveMoments(state.spaceId, state.moments, state.undatedPhotoIds);
+    const result = await finish(state.spaceId, state.moments, state.undatedPhotoIds);
     setState(INITIAL);
     return result;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
   /** Drops the whole import (stopping any upload or wait) and deletes the photos uploaded so far for review. */
   const cancel = useCallback(async () => {
     newRun();
-    const { spaceId, moments, undatedPhotoIds } = state;
-    const all = [...moments.flatMap((m) => m.photoIds), ...undatedPhotoIds];
+    const { spaceId, moments, undatedPhotoIds, uploadedIds, leftover } = state;
+    const planned = [...moments.flatMap((m) => m.photoIds), ...undatedPhotoIds];
+    const all = [...new Set([...planned, ...uploadedIds, ...(leftover?.photoIds ?? [])])];
     setState(INITIAL);
-    if (all.length > 0) await photoImportApi.save(spaceId, { moments: [], discardPhotoIds: all }).catch(() => {});
-  }, [state]);
+    uploads.forget();
+    if (all.length > 0)
+      await photoImportApi
+        .save(spaceId ?? leftover.choices.spaceId, { moments: [], discardPhotoIds: all })
+        .catch(() => {});
+  }, [state, uploads]);
 
   const reset = useCallback(() => {
     newRun();
     setState(INITIAL);
   }, []);
 
-  return { ...state, start, goOn, setCouple, updateMoment, build, save, cancel, reset };
+  return { ...state, start, retry, goOn, goOnWithLeftover, setCouple, updateMoment, build, save, cancel, reset };
 }
