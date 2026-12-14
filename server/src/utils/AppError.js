@@ -19,8 +19,13 @@ export class AppError extends Error {
     return new AppError(403, message);
   }
 
-  static notFound(message = 'הפריט לא נמצא') {
-    return new AppError(404, message);
+  static notFound(message = 'הפריט לא נמצא', details) {
+    return new AppError(404, message, details);
+  }
+
+  /** It was here once, and isn't any more. */
+  static gone(message, details) {
+    return new AppError(410, message, details);
   }
 
   static conflict(message, details) {

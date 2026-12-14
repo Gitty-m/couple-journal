@@ -69,21 +69,6 @@ export default function MemoryMosaic({ memories }) {
     [memories, width, height],
   );
 
-  if (memories?.length === 0) {
-    return (
-      <Link to="/memories/import" className="row mosaic-empty">
-        <span className="badge">
-          <Icon name="image-plus" size={21} />
-        </span>
-        <span className="body">
-          <span className="title">כאן יופיעו כל החוויות שלכם</span>
-          <span className="sub">אפשר להתחיל מהתמונות שכבר יש לכם</span>
-        </span>
-        <Icon name="chevron-left" size={18} className="chevron" />
-      </Link>
-    );
-  }
-
   return (
     <section ref={ref} className="mosaic" aria-label="כל החוויות" style={{ height }}>
       {tiles.map((tile, i) => (

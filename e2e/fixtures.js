@@ -86,6 +86,8 @@ export const test = base.extend({
   onPhone: async ({ isMobile }, use) => use(Boolean(isMobile)),
 });
 
-/** Today, `days` later, as YYYY-MM-DD in the tests' own time zone. */
-export const day = (days = 0) =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(Date.now() + days * 86_400_000);
+/** Today, `days` later, as YYYY-MM-DD in the tests' own time zone. Counted in days and not in hours: the clock moves twice a year. */
+export function day(days = 0) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jerusalem' }).format(Date.now());
+  return new Date(Date.parse(today) + days * 86_400_000).toISOString().slice(0, 10);
+}

@@ -5,6 +5,8 @@ import { AppError } from '../utils/AppError.js';
 import { spaceService } from './space.service.js';
 
 const INVITE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+/** An invitation that ended is remembered this long, to say what happened to it. */
+const ENDED_KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 const CODE_LENGTH = 8;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I look-alikes
 
@@ -55,34 +57,52 @@ async function gatherCoupleFacts(space, inviterId, joinerId, transaction) {
   }
 }
 
+const isOpen = (createdBy) => ({ createdBy, endedAt: null, expiresAt: { [Op.gt]: new Date() } });
+
+const toDto = (invite) => invite && { code: invite.code, expiresAt: invite.expiresAt };
+
+/** The invitation with this code, if it still gives access. Otherwise it says why not, and never whose it was. */
+async function findOpenInvite(code, transaction) {
+  const invite = await CoupleInvite.findOne({ where: { code: code.trim().toUpperCase() }, transaction });
+  if (!invite) throw AppError.notFound('אין הזמנה עם הקוד הזה', { code: 'invite_unknown' });
+  if (invite.endedAs === 'used') throw AppError.gone('ההזמנה כבר נוצלה', { code: 'invite_used' });
+  if (invite.endedAt) throw AppError.gone('ההזמנה בוטלה', { code: 'invite_cancelled' });
+  if (invite.expiresAt <= new Date()) throw AppError.gone('ההזמנה פגה', { code: 'invite_expired' });
+  return invite;
+}
+
 export const coupleService = {
+  /** The invitation this user sent and that still waits, or null. */
+  async getInvite(userId) {
+    return toDto(await CoupleInvite.findOne({ where: isOpen(userId), order: [['createdAt', 'DESC']] }));
+  },
+
   /** Creates a fresh invite code, replacing any earlier one from the same user. */
   async createInvite(userId) {
     if (await spaceService.findActiveCouple(userId)) throw AppError.conflict(ALREADY_PAIRED);
 
     await this.cancelInvites(userId);
+    const longAgo = new Date(Date.now() - ENDED_KEPT_MS);
+    await CoupleInvite.destroy({ where: { createdBy: userId, expiresAt: { [Op.lt]: longAgo } } });
     const invite = await CoupleInvite.create({
       code: generateCode(),
       createdBy: userId,
       expiresAt: new Date(Date.now() + INVITE_TTL_MS),
     });
-    return { code: invite.code, expiresAt: invite.expiresAt };
+    return toDto(invite);
   },
 
-  /** Makes every code this user has given out useless. */
-  async cancelInvites(userId) {
-    await CoupleInvite.destroy({ where: { createdBy: userId } });
+  /** Makes every code these users have given out useless. */
+  async cancelInvites(userIds, transaction) {
+    const where = { createdBy: userIds, endedAt: null };
+    await CoupleInvite.update({ endedAt: new Date(), endedAs: 'cancelled' }, { where, transaction });
   },
 
   /** Joins the inviter's couple space. Reactivates their old one if these two were paired before. */
   async join(userId, code) {
-    const invite = await CoupleInvite.findOne({
-      where: { code: code.trim().toUpperCase(), expiresAt: { [Op.gt]: new Date() } },
-    });
-    if (!invite) throw AppError.notFound('הקוד לא נמצא או שפג תוקפו');
-    if (invite.createdBy === userId) throw AppError.badRequest('זה הקוד שלך — שלחו אותו לבן/בת הזוג');
-
     const spaceId = await sequelize.transaction(async (transaction) => {
+      const invite = await findOpenInvite(code, transaction);
+      if (invite.createdBy === userId) throw AppError.badRequest('זה הקוד שלך. שלחו אותו לבן או בת הזוג');
       const [mine, theirs] = await Promise.all([
         spaceService.findActiveCouple(userId, { transaction }),
         spaceService.findActiveCouple(invite.createdBy, { transaction }),
@@ -105,7 +125,8 @@ export const coupleService = {
       }
 
       await gatherCoupleFacts(space, invite.createdBy, userId, transaction);
-      await CoupleInvite.destroy({ where: { createdBy: { [Op.in]: [userId, invite.createdBy] } }, transaction });
+      await invite.update({ endedAt: new Date(), endedAs: 'used' }, { transaction });
+      await this.cancelInvites([userId, invite.createdBy], transaction);
       return space.id;
     });
 

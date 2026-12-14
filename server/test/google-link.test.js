@@ -65,7 +65,7 @@ describe('linking Google to an account that was opened with a password', () => {
     const { code } = await client.ok(before.cookie, 'POST', '/couple/invite');
     await google(before.email);
     const stranger = await client.register('stranger');
-    expect((await client.api(stranger.cookie, 'POST', '/couple/join', { code })).status).toBe(404);
+    expect((await client.api(stranger.cookie, 'POST', '/couple/join', { code })).status).toBe(410);
   });
 
   test('keeps the content and the couple journal, and the owner can disconnect it', async () => {

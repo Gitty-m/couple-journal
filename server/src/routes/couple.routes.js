@@ -8,7 +8,9 @@ import { joinCoupleSchema, updateCoupleSchema } from '../validators/couple.valid
 const router = Router();
 
 router.use(requireAuth);
+router.get('/invite', coupleController.getInvite);
 router.post('/invite', coupleController.createInvite);
+router.delete('/invite', coupleController.cancelInvite);
 router.post('/join', authLimiter, validateBody(joinCoupleSchema), coupleController.join);
 router.patch('/', validateBody(updateCoupleSchema), coupleController.update);
 router.delete('/', coupleController.disconnect);

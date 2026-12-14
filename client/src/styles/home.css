@@ -26,6 +26,13 @@
 .mosaic-tile.plain:has(.mosaic-name:not(.sr-only)) .mosaic-mood { margin-bottom: 20px; }
 .mosaic-rest { display: grid; place-items: center; background: var(--surface); color: var(--link); font-size: 1rem; }
 
+/* A journal with no memories yet: how to begin, where the mosaic will be */
+.first-steps { padding: 26px 22px; text-align: center; }
+.first-steps h2 { margin: 0 0 16px; font-size: 1.3rem; }
+.first-steps-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.first-steps p { margin: 14px 0 0; color: var(--ink-2); font-size: .9rem; }
+.first-steps a:not(.btn) { color: var(--link); font-weight: 600; }
+
 /* Prompts to finish setting up (names and date, the partner), under the mosaic */
 .prompt-row { margin-top: 14px; background: var(--red-soft); }
 .prompt-row .badge { color: #fff; background: var(--red); }

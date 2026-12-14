@@ -9,41 +9,6 @@ beforeAll(async () => {
 });
 afterAll(() => app.close());
 
-const join = (user, code) => client.api(user.cookie, 'POST', '/couple/join', { code });
-
-describe('inviting and joining', () => {
-  test('the code is 8 clear characters and works in lower case, once', async () => {
-    const [a, b, c] = [await client.register('a1'), await client.register('b1'), await client.register('c1')];
-    const invite = await client.ok(a.cookie, 'POST', '/couple/invite');
-    expect(invite.code).toMatch(/^[A-HJ-NP-Z2-9]{8}$/);
-
-    const joined = await join(b, invite.code.toLowerCase());
-    expect(joined.status).toBe(201);
-    expect(joined.data.type).toBe('couple');
-    expect(joined.data.members.map((m) => m.id).sort()).toEqual([a.id, b.id].sort());
-
-    expect((await join(c, invite.code)).status).toBe(404);
-  });
-
-  test('your own code, an unknown code and an expired one are refused', async () => {
-    const [a, b] = [await client.register('a2'), await client.register('b2')];
-    const { code } = await client.ok(a.cookie, 'POST', '/couple/invite');
-    expect((await join(a, code)).status).toBe(400);
-    expect((await join(b, 'ZZZZZZZZ')).status).toBe(404);
-
-    await app.models.CoupleInvite.update({ expiresAt: new Date(Date.now() - 1000) }, { where: { code } });
-    expect((await join(b, code)).status).toBe(404);
-  });
-
-  test('a paired user can neither invite nor join a third person', async () => {
-    const [a, b, c] = [await client.register('a3'), await client.register('b3'), await client.register('c3')];
-    await client.pair(a, b);
-    const { code } = await client.ok(c.cookie, 'POST', '/couple/invite');
-    expect((await client.api(a.cookie, 'POST', '/couple/invite')).status).toBe(409);
-    expect((await join(b, code)).status).toBe(409);
-  });
-});
-
 describe('what the couple shares', () => {
   test("the inviter's start date wins, and only a missing name is filled in", async () => {
     const a = await client.register('a4', { name: 'דנה', partnerName: 'יואב', relationshipStart: '2020-01-01' });

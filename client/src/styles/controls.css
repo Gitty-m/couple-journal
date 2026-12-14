@@ -156,6 +156,11 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .err { color: var(--danger); font-size: .86rem; min-height: 1.2em; }
 .err:empty { display: none; }
 
+/* An invitation that gives no access, and the way to one that does */
+.invite-problem { padding: 14px 16px; border-radius: var(--radius-md); background: var(--red-soft); font-size: .92rem; line-height: 1.6; }
+.invite-problem p { margin: 2px 0 12px; }
+.invite-problem p:last-child { margin: 10px 0 0; font-size: .86rem; color: var(--ink-2); }
+
 /* A form that goes on from a draft, and where what was written is kept */
 .draft-notice { margin: 0; padding: 12px 14px; border-radius: var(--radius-md); background: var(--bg-2); font-size: .9rem; line-height: 1.6; }
 .form .saving-state { margin: -6px 0 0; font-size: .85rem; line-height: 1.6; text-align: center; }

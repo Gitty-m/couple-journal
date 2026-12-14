@@ -10,6 +10,7 @@ import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
 import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
+import FirstSteps from '../features/home/FirstSteps.jsx';
 import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
 import Chat from '../features/chat/Chat.jsx';
@@ -63,11 +64,12 @@ export default function HomePage() {
       </div>
 
       <LoadStatus of={loadedMemories} title="החוויות לא נטענו" shape={null} />
-      {!loadedMemories.error && <MemoryMosaic memories={memories} />}
+      {memories?.length === 0 && <FirstSteps />}
+      {!loadedMemories.error && memories?.length !== 0 && <MemoryMosaic memories={memories} />}
 
       <DraftPrompt />
       {!relationshipStart && <CompleteProfileCard />}
-      {!coupleSpace && <InvitePartnerCard />}
+      {!coupleSpace && memories?.length > 0 && <InvitePartnerCard />}
       <TodayStrip events={events} memories={memories} />
       {/* It answers from both, so without one of them it would say things that aren't so */}
       {allLoaded && <Chat key={currentSpace.id} events={events} memories={memories} />}

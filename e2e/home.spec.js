@@ -36,11 +36,32 @@ test('our space: the title, then all our memories at a glance, then the calendar
   await expect(page.getByRole('heading', { level: 1, name: 'טיול בצפון' })).toBeVisible();
 });
 
-test('an empty journal says where the memories will be, and leads to the photos', async ({ page, couple }) => {
+test('a new journal offers the two things to begin with, and building it from the photos', async ({ page, user }) => {
+  expect(user.spaceId).toBeTruthy();
+  await page.goto('/');
+  const start = page.getByRole('region', { name: 'איך מתחילים' });
+  await start.getByRole('link', { name: 'להזמין בן או בת זוג' }).click();
+  await expect(page.getByRole('button', { name: 'יצירת קוד הזמנה' })).toBeVisible();
+  await page.goBack();
+  await start.getByRole('link', { name: 'היומן יכול להיבנות מהן' }).click();
+  await expect(page).toHaveURL(/\/memories\/import$/);
+  await page.goBack();
+
+  await start.getByRole('button', { name: 'לכתוב חוויה ראשונה' }).click();
+  const form = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await form.getByLabel('מה עשיתם?').fill('הפיקניק הראשון');
+  await form.getByRole('button', { name: 'שמירה' }).click();
+  await expect(page.getByRole('region', { name: 'כל החוויות' })).toContainText('הפיקניק הראשון');
+  await expect(start).toBeHidden();
+  await expect(page.getByText('הזמינו את בן/בת הזוג')).toBeVisible(); // Still waits, in its quiet place
+});
+
+test('an empty journal of two has nobody to invite', async ({ page, couple }) => {
   expect(couple.spaceId).toBeTruthy();
   await page.goto('/');
-  await page.getByRole('link', { name: /כאן יופיעו כל החוויות שלכם/ }).click();
-  await expect(page).toHaveURL(/\/memories\/import$/);
+  const start = page.getByRole('region', { name: 'איך מתחילים' });
+  await expect(start.getByRole('button', { name: 'לכתוב חוויה ראשונה' })).toBeVisible();
+  await expect(start.getByRole('link', { name: 'להזמין בן או בת זוג' })).toHaveCount(0);
 });
 
 test('a memory from this day a year ago waits between the memories and the calendar, and only on its day', async ({

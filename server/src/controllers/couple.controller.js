@@ -1,8 +1,17 @@
 import { coupleService } from '../services/couple.service.js';
 
 export const coupleController = {
+  async getInvite(req, res) {
+    res.json({ invite: await coupleService.getInvite(req.user.id) });
+  },
+
   async createInvite(req, res) {
     res.status(201).json(await coupleService.createInvite(req.user.id));
+  },
+
+  async cancelInvite(req, res) {
+    await coupleService.cancelInvites(req.user.id);
+    res.status(204).end();
   },
 
   async join(req, res) {

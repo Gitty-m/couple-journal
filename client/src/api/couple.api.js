@@ -1,6 +1,9 @@
 import { http } from './http.js';
 
 export const coupleApi = {
+  /** { invite }: the one that still waits, or null. */
+  getInvite: () => http.get('/couple/invite'),
+  cancelInvite: () => http.delete('/couple/invite'),
   createInvite: () => http.post('/couple/invite'),
   join: (code) => http.post('/couple/join', { code }),
   update: (profile) => http.patch('/couple', profile),

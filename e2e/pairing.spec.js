@@ -1,4 +1,5 @@
-import { day, expect, test } from './fixtures.js';
+import { randomUUID } from 'node:crypto';
+import { day, expect, PASSWORD, test } from './fixtures.js';
 
 test('one invites, the other joins by the link, and both are in the same journal', async ({
   page,
@@ -25,6 +26,55 @@ test('one invites, the other joins by the link, and both are in the same journal
   await expect(page.getByRole('heading', { level: 1, name: 'אנחנו' })).toBeVisible();
   await expect(page.locator('.couple-names')).toContainText('יואב');
   expect(user.id).toBeTruthy();
+});
+
+test('an invitation that was sent waits on its page, and once cancelled it explains itself and how to get another', async ({
+  page,
+  user,
+  newUser,
+  openAs,
+}) => {
+  expect(user.id).toBeTruthy();
+  await page.goto('/couple');
+  await page.getByRole('button', { name: 'יצירת קוד הזמנה' }).click();
+  const code = (await page.locator('.invite-code').textContent()).trim();
+  await page.reload();
+  await expect(page.locator('.invite-code')).toHaveText(code);
+  await page.getByRole('button', { name: 'ביטול ההזמנה' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'לבטל את ההזמנה' }).click();
+  await expect(page.getByRole('button', { name: 'יצירת קוד הזמנה' })).toBeVisible();
+
+  const partner = await openAs(await newUser('יואב'));
+  await partner.goto(`/couple?code=${code}`);
+  await partner.getByRole('button', { name: 'הצטרפות' }).click();
+  const problem = partner.getByRole('alert').filter({ hasText: 'ההזמנה בוטלה' });
+  await expect(problem.getByRole('button', { name: 'לבקש קוד חדש' })).toBeVisible();
+  await expect(partner.getByText('נועה')).toHaveCount(0); // Not a word about whose it was
+  await partner.getByRole('button', { name: 'יצירת קוד הזמנה' }).click(); // The other way on
+  await expect(partner.locator('.invite-code')).toHaveText(/^[A-Z2-9]{8}$/);
+});
+
+test('someone new opens the link, signs up, and lands in the journal of both', async ({ client, newUser, openAs }) => {
+  const inviter = await newUser('נועה');
+  const { code } = await client.ok(inviter.cookie, 'POST', '/couple/invite');
+  const page = await openAs();
+  await page.goto(`/couple?code=${code}`);
+  await expect(page.getByText('הוזמנתם ליומן זוגי. נרשמים, ומצטרפים אליו')).toBeVisible();
+  await page.getByRole('link', { name: 'התחברות' }).click(); // And back: the invitation isn't lost on the way
+  await expect(page.getByText('הוזמנתם ליומן זוגי. נכנסים, ומצטרפים אליו')).toBeVisible();
+  await page.getByRole('link', { name: 'הרשמה' }).click();
+  await expect(page.getByText('הוזמנתם ליומן זוגי. נרשמים, ומצטרפים אליו')).toBeVisible();
+  await page.getByLabel('אימייל').fill(`e2e-${randomUUID()}@example.com`);
+  await page.getByLabel('סיסמה').fill(PASSWORD);
+  await page.getByRole('button', { name: 'הרשמה' }).click();
+  await page.getByRole('link', { name: 'אדלג בינתיים' }).click();
+  await expect(page.getByLabel('הקוד שקיבלת')).toHaveValue(code);
+  await page.getByRole('button', { name: 'הצטרפות' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'המרחב שלנו' })).toBeVisible();
+  await expect(page.locator('.space-switch:visible').getByRole('button', { name: 'שלנו' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });
 
 test('the switch moves between our journal and mine', async ({ page, couple, client }) => {

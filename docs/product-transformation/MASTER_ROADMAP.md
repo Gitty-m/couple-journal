@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `UX-005` |
+| **Next task** | `ACC-005` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -126,7 +126,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | UX-002 | "אנחנו" page replaces the partner page | UX | High | DONE | UX-003 |
 | UX-003 | One accessible dialog system | Accessibility | High | DONE | QA-002 |
 | UX-004 | Onboarding in three steps | UX | Medium | BACKLOG | UX-005 |
-| UX-005 | One-tap partner invitation | UX | Medium | READY | — |
+| UX-005 | One-tap partner invitation | UX | Medium | DONE | — |
 | UX-006 | Small polish: active community link in view, tablet feed width | UI | Low | DONE | — |
 | UX-007 | Loading, empty and error states | UX | Medium | DONE | FND-001 |
 | UX-008 | Full-screen map on phones | UX | Low | BACKLOG | — |
@@ -401,7 +401,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### UX-005 · One-tap partner invitation
 - **Objective:** Share the invite link through the phone's share sheet; a landing page names the inviter. · **Spec:** [COMPLETION_PLAN.md § UX-005](COMPLETION_PLAN.md#ux-005).
 - **Affected (expected):** `InviteCode.jsx`, `CouplePage.jsx`, a public invite-info endpoint · **Acceptance (draft):** The endpoint reveals only the inviter's first name.
-- **Verification (draft):** API and e2e tests. · **Notes:** — · **Evidence:** — · **Blockers:** —
+- **Verification (draft):** API and e2e tests. · **Notes:** — · **Evidence:** API tests of every ending, and the whole way in from a link in four browsers; [reports/UX-005.md](reports/UX-005.md) · **Blockers:** —
 
 #### UX-006 · Small polish: active community link in view, tablet feed width
 - **Objective:** The active link in `CommunityNav` scrolls into view; the feed column is capped at 640px between 768px and 1023px.

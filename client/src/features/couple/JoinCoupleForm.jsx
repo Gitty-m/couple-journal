@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import InviteProblem, { isInviteProblem } from './InviteProblem.jsx';
 
 export default function JoinCoupleForm({ initialCode = '' }) {
   const { refreshUser } = useAuth();
@@ -41,7 +42,7 @@ export default function JoinCoupleForm({ initialCode = '' }) {
         value={code}
         onChange={(e) => setCode(e.target.value.toUpperCase())}
       />
-      <ErrorMessage error={join.error} />
+      {isInviteProblem(join.error) ? <InviteProblem error={join.error} /> : <ErrorMessage error={join.error} />}
       <button className="btn block" disabled={join.pending}>
         {join.pending ? 'מתחבר...' : 'הצטרפות'}
       </button>

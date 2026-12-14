@@ -5,6 +5,7 @@ import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { copyText } from '../utils/copyText.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
@@ -35,8 +36,7 @@ export default function IdeasPage() {
   };
 
   const copy = async (text) => {
-    await navigator.clipboard?.writeText(text);
-    showToast('הברכה הועתקה');
+    showToast((await copyText(text)) ? 'הברכה הועתקה' : 'הדפדפן לא הרשה להעתיק');
   };
 
   const remove = async (idea) => {
