@@ -1,7 +1,6 @@
-const APP_NAME = 'יומן זוגי';
+import { escapeHtml } from './html.js';
 
-const ENTITIES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escapeHtml = (text) => String(text).replace(/[&<>"']/g, (character) => ENTITIES[character]);
+const APP_NAME = 'יומן זוגי';
 
 const meta = (key, name, content) => `<meta ${key}="${name}" content="${escapeHtml(content)}" />`;
 

@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `ACC-005` |
+| **Next task** | `LOOP-011` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -111,7 +111,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | ACC-002 | Password reset | Security | High | BACKLOG | ACC-001, SEC-001 |
 | ACC-003 | Email verification | Security | High | BACKLOG | ACC-001, SEC-001 |
 | ACC-004 | Change password and sign out everywhere | Security | High | BACKLOG | SEC-001 |
-| ACC-005 | Export all my data | Backend | High | READY | QA-001 |
+| ACC-005 | Export all my data | Backend | High | DONE | QA-001 |
 | ACC-006 | Account deletion and safer disconnect | Product | High | BACKLOG | ACC-005, DEC-005 |
 | COM-001 | Report content and remove it | Security | High | DONE | DEC-001 |
 | COM-002 | Community feature flags | Architecture | Medium | DONE | DEC-001, COM-001 |
@@ -321,12 +321,12 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 #### ACC-005 · Export all my data
 - **Objective:** A ZIP with photos, a JSON data file and a readable HTML page, for the personal space and the couple space. · **Spec:** [COMPLETION_PLAN.md § ACC-005](COMPLETION_PLAN.md#acc-005).
 - **Affected (expected):** new export service and route, `SettingsPage.jsx` · **Acceptance (draft):** The archive opens offline and contains every memory, event, idea and photo the user can see.
-- **Verification (draft):** API test that unzips and counts. · **Notes:** Finding S5. · **Evidence:** — · **Blockers:** —
+- **Verification (draft):** API test that unzips and counts. · **Notes:** Finding S5. · **Evidence:** 6 API tests that open the archive, 2 browser tests in four engines; [reports/ACC-005.md](reports/ACC-005.md) · **Blockers:** —
 
 #### ACC-006 · Account deletion and safer disconnect
 - **Objective:** Delete an account after a waiting period; disconnect offers export first. · **Spec:** not written.
 - **Affected (expected):** user and couple services, `SettingsPage.jsx` · **Acceptance (draft):** Per DEC-005.
-- **Verification (draft):** API tests for both partners' views. · **Notes:** Finding S5, S6. · **Evidence:** — · **Blockers:** DEC-005.
+- **Verification (draft):** API tests for both partners' views. · **Notes:** Finding S5, S6. The part that needs no decision is done with `ACC-005`: the full explanation before disconnecting, and a copy to download first. · **Evidence:** — · **Blockers:** DEC-005.
 
 #### COM-001 · Report content and remove it
 - **Objective:** Report a memory, comment, story or profile; whoever runs the server can hide reported content. · **Spec:** [EXECUTION_PLAN § COM-001](OPUS_EXECUTION_PLAN.md#com-001)

@@ -2,6 +2,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import ExportCard from '../features/account/ExportCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
 import ProfileForm from '../features/profile/ProfileForm.jsx';
@@ -59,6 +60,7 @@ export default function SettingsPage() {
             </Link>
           </div>
 
+          <ExportCard />
           {coupleSpace && <DisconnectCard />}
         </section>
       </div>

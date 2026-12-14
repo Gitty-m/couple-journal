@@ -41,6 +41,16 @@ export const photoUploadLimiter = rateLimit({
   message: { error: { message: 'העליתם הרבה תמונות בשעה האחרונה, נסו שוב מאוחר יותר' } },
 });
 
+/** A copy of both journals reads every photo in them. */
+export const exportLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'הורדת כמה עותקים בשעה האחרונה. אפשר לנסות שוב מאוחר יותר' } },
+});
+
 /** Each photo import plan can call the AI model many times, so keep repeats in check. */
 export const photoImportLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

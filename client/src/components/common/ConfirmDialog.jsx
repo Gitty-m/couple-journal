@@ -23,9 +23,9 @@ export default function ConfirmDialog({ title, body, confirmLabel, cancelLabel, 
       <div className="modal-card">
         <h2 id={`${id}-title`}>{title}</h2>
         {body && (
-          <p id={`${id}-body`} className="confirm-body">
+          <div id={`${id}-body`} className="confirm-body">
             {body}
-          </p>
+          </div>
         )}
         <div className="confirm-actions">
           <button

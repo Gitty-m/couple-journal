@@ -21,7 +21,7 @@ test('the chat stands between the memories and the calendar, and sets, moves and
 }) => {
   await page.goto('/');
   const { chat, log, say, press } = chatOf(page);
-  const memories = page.getByRole('link', { name: /כל החוויות שלכם/ });
+  const memories = page.getByRole('region', { name: 'איך מתחילים' }); // Where they will be
   await expect(memories).toBeVisible();
   const { y, height } = await chat.boundingBox();
   expect(y).toBeGreaterThan((await memories.boundingBox()).y);
