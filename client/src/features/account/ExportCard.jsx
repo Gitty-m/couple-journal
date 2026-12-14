@@ -40,6 +40,8 @@ export default function ExportCard() {
           ZIP אחד. יש בו דף שאפשר לקרוא בכל מכשיר, גם בלי אינטרנט.
         </p>
         <LoadStatus of={loaded} title="לא הצלחנו לבדוק מה יש ביומן" shape={null} compact />
+        {/* A line from the start: what is below doesn't move away from under a finger once it's known */}
+        {loaded.loading && !summary && <p className="muted">בודקים כמה יש ביומן...</p>}
         {summary && (
           <p className="muted">
             {countLabel(summary.memories, 'חוויה אחת', 'חוויות')}, {countLabel(summary.photos, 'תמונה אחת', 'תמונות')},{' '}

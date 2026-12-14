@@ -5,8 +5,9 @@ html, body { margin: 0; }
 body {
   min-height: 100vh;
   font-family: var(--font-ui);
-  font-size: 16px;
+  font-size: 1rem; /* never in pixels: whoever asks the browser for larger text gets it */
   line-height: 1.6;
+  overflow-wrap: break-word; /* a long email never makes the page wider than the screen */
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -62,6 +63,8 @@ html { scroll-padding-bottom: 96px; }
 .page-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 8px 2px 22px; }
 .page-header h1 { font-size: 2.35rem; line-height: 1.1; }
 .page-action { flex: none; }
+/* Very large text (the width here is counted in letters): the button goes under the title */
+@media (max-width: 19em) { .page-header { flex-wrap: wrap; } }
 .back-link { display: inline-flex; align-items: center; gap: 2px; color: var(--ink-2); font-size: .9rem; text-decoration: none; }
 .back-link:hover { color: var(--ink); }
 

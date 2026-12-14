@@ -5,10 +5,10 @@
   margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden;
 }
 dialog::backdrop { background: none; }
-.modal { display: grid; align-items: end; justify-items: center; }
+.modal { display: grid; grid-template-rows: 100%; align-items: end; justify-items: center; } /* the row: what the card's height is a part of */
 .modal-backdrop { position: absolute; inset: 0; background: rgb(12 38 44 / .42); animation: fade .25s ease-out; }
 .modal-card {
-  position: relative; width: 100%; max-width: 560px; max-height: 92vh; overflow: auto;
+  position: relative; width: 100%; max-width: 560px; max-height: 92%; overflow: auto;
   padding: 28px 20px calc(28px + env(safe-area-inset-bottom));
   background: var(--surface); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-lg);
   animation: sheet-up .35s var(--ease);

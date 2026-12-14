@@ -123,7 +123,7 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .load-line { margin: 12px 0; color: var(--ink-2); font-size: .88rem; line-height: 1.6; }
 
 /* ---------- Tabs: a segmented control ---------- */
-.tabs { display: flex; gap: 3px; padding: 3px; margin-bottom: 16px; background: var(--bg-deep); border-radius: var(--radius); }
+.tabs { display: flex; flex-wrap: wrap; gap: 3px; padding: 3px; margin-bottom: 16px; background: var(--bg-deep); border-radius: var(--radius); }
 .tabs button {
   flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   padding: 8px 10px; border: 0; border-radius: var(--radius-md); background: none; color: var(--ink-2);
@@ -132,6 +132,8 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .tabs button:hover { color: var(--ink); }
 .tabs button.on { background: var(--raised); color: var(--ink); font-weight: 700; }
 .tabs button.on .icon { color: var(--accent); }
+/* Four of them on a narrow phone: the words are enough */
+@media (max-width: 23em) { .tabs:has(button:nth-child(4)) .icon { display: none; } }
 
 /* ---------- Forms ---------- */
 .form { display: flex; flex-direction: column; gap: 16px; }

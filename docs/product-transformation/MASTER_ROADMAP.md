@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `A11Y-005` |
+| **Next task** | `QA-005` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -137,7 +137,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | A11Y-002 | Contrast tokens | Accessibility | High | DONE | — |
 | A11Y-003 | Touch targets, accessible names, landmarks | Accessibility | High | DONE | UX-003 |
 | A11Y-004 | The year view on phones: days smaller than a finger | Accessibility | Low | BACKLOG | A11Y-003 |
-| A11Y-005 | Keyboard, large text and the phone's keyboard in the main flows | Accessibility | Medium | READY | MEM-007, LOOP-011 |
+| A11Y-005 | Keyboard, large text and the phone's keyboard in the main flows | Accessibility | Medium | DONE | MEM-007, LOOP-011 |
 | LOOP-001 | "היום לפני…" strip | Product | High | DONE | MEM-002, DEC-002 |
 | LOOP-002 | Relationship milestones | Product | Medium | DONE | UX-002, LOOP-001 |
 | LOOP-003 | "איך היה?" after an event | Product | High | DONE | MEM-001, LOOP-001, DEC-002 |
@@ -455,7 +455,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 
 #### A11Y-005 · Keyboard, large text and the phone's keyboard
 - **Objective:** The main flows work with a keyboard only, with text at 200% and with a phone's keyboard open. · **Spec:** [COMPLETION_PLAN.md § A11Y-005](COMPLETION_PLAN.md#a11y-005).
-- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** Main flows by keyboard only, 17 screens at 200% text and at 320px, dialogs stay above the phone's keyboard; VoiceOver and a real iPhone wait for the owner (docs/IPHONE_CHECK.md); [reports/A11Y-005.md](reports/A11Y-005.md) · **Blockers:** —
 
 ### Stage 4 · Reasons to return
 

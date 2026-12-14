@@ -1,5 +1,31 @@
 import { useLayoutEffect, useRef } from 'react';
 
+/** The least a phone's keyboard takes, in pixels. Less than that is the browser's own bars coming and going. */
+const KEYBOARD = 120;
+
+/**
+ * A phone's keyboard covers the bottom of the page without making it smaller, and the button that saves is there. While
+ * it's open the dialog takes only what is left above it, so all of it can be scrolled to. Returns how to stop.
+ */
+function keepAboveKeyboard(dialog) {
+  const seen = window.visualViewport;
+  if (!seen) return () => {};
+  const fit = () => {
+    const wasOpen = dialog.style.height !== '';
+    const isOpen = seen.scale === 1 && window.innerHeight - seen.height > KEYBOARD; // A page that was zoomed isn't one
+    dialog.style.height = isOpen ? `${seen.height}px` : '';
+    dialog.style.top = isOpen ? `${seen.offsetTop}px` : '';
+    if (isOpen && !wasOpen && dialog.contains(document.activeElement))
+      document.activeElement.scrollIntoView({ block: 'nearest' });
+  };
+  seen.addEventListener('resize', fit);
+  seen.addEventListener('scroll', fit);
+  return () => {
+    seen.removeEventListener('resize', fit);
+    seen.removeEventListener('scroll', fit);
+  };
+}
+
 /** Open dialogs, innermost last: keys belong to the top one, and the page scrolls again when all are closed. */
 const layers = [];
 
@@ -41,7 +67,9 @@ export function useDialog(onClose, { onKeyDown } = {}) {
     dialog.addEventListener('cancel', onCancel);
     dialog.addEventListener('close', onClosed);
     document.addEventListener('keydown', onKey);
+    const stopFitting = keepAboveKeyboard(dialog);
     return () => {
+      stopFitting();
       dialog.removeEventListener('cancel', onCancel);
       dialog.removeEventListener('close', onClosed);
       document.removeEventListener('keydown', onKey);

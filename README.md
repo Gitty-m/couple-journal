@@ -73,7 +73,7 @@ npm run dev
 
 ### שימוש יומיומי, גם מהטלפונים
 
-לחיצה כפולה על `start-journal.cmd` (או `npm run home`) מפעילה במחשב הזה את הגרסה האחרונה שהושלמה, על היומן האמיתי. המדריך לחיבור שני הטלפונים, בחינם, עם Tailscale: [docs/HOME_SERVER.md](docs/HOME_SERVER.md).
+לחיצה כפולה על `start-journal.cmd` (או `npm run home`) מפעילה במחשב הזה את הגרסה האחרונה שהושלמה, על היומן האמיתי. המדריך לחיבור שני הטלפונים, בחינם, עם Tailscale: [docs/HOME_SERVER.md](docs/HOME_SERVER.md). מה לבדוק באייפון אמיתי: [docs/IPHONE_CHECK.md](docs/IPHONE_CHECK.md).
 
 ### בדיקות
 
