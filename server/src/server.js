@@ -4,6 +4,7 @@ import { prepareDatabase } from './config/database.js';
 import { sequelize } from './models/index.js';
 import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
+import { problemService } from './services/problem.service.js';
 import { reportService } from './services/report.service.js';
 import { storyService } from './services/story.service.js';
 import { trashService } from './services/trash.service.js';
@@ -24,7 +25,7 @@ async function start() {
   await prepareDatabase();
   await runMigrations();
   await cleanUp();
-  const openReports = await reportService.countOpen();
+  const [openReports, problems] = await Promise.all([reportService.countOpen(), problemService.count()]);
 
   const server = createApp().listen(config.port, config.host, (err) => {
     if (err) {
@@ -35,6 +36,7 @@ async function start() {
     console.log(`✓ Server running on http://localhost:${config.port} (${config.env})`);
     if (openReports > 0)
       console.log(`  Reports waiting in the community: ${openReports}. Double-click reports.cmd to go over them.`);
+    if (problems > 0) console.log(`  Problems people wrote about: ${problems}. Double-click reports.cmd to read them.`);
   });
   const cleanupTimer = setInterval(
     () => cleanUp().catch((err) => console.error('Cleanup failed:', err)),

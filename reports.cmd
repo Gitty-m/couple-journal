@@ -1,5 +1,5 @@
 @echo off
-rem Goes over what was reported in the community: hide it from everyone, or leave it.
+rem Reads the problems people wrote about, and goes over what was reported in the community: hide it, or leave it.
 title Zugi - reports
 chcp 65001 >nul
 cd /d "%~dp0server"

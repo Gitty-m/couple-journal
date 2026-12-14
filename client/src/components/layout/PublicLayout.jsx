@@ -4,6 +4,7 @@ import { ConfirmProvider } from '../../context/ConfirmContext.jsx';
 import ErrorBoundary from '../common/ErrorBoundary.jsx';
 import Logo from '../common/Logo.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
+import SiteFooter from './SiteFooter.jsx';
 import SkipLink, { skipTarget } from './SkipLink.jsx';
 
 /**
@@ -47,6 +48,7 @@ export default function PublicLayout() {
           </ConfirmProvider>
         </ErrorBoundary>
       </main>
+      <SiteFooter />
     </div>
   );
 }

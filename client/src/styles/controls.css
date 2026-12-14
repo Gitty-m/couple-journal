@@ -94,6 +94,7 @@ button.row:hover, a.row:hover, button.card:hover, a.card:hover { border-color: v
 .empty :is(h1, h2).empty-title { margin: 0 0 4px; padding: 0; color: var(--ink); font-size: 1.3rem; } /* also over a dialog's own h2 */
 .empty p { margin: 0; }
 .crash-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 18px; }
+.empty .crash-report { display: flex; align-items: center; justify-content: center; width: fit-content; margin: 12px auto 0; font-size: .88rem; }
 .crash-page { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
 
 .banner {

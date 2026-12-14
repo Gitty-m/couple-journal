@@ -33,6 +33,7 @@ const SCREENS = [
   ['settings', '/settings'],
   ['trash', '/trash'],
   ['activity', '/activity?list=saved'],
+  ['a problem', '/problem?page=/settings&error=a1b2c3d4'],
   ['notifications', '/notifications'],
   ['more', '/more'],
   ['couple', '/couple'],

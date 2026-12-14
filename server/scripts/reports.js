@@ -1,21 +1,25 @@
-// CLI: a double click on reports.cmd. Goes over what was reported in the community, on the computer the journal runs
-// from: hide it from everyone but the people it belongs to, or leave it. Works while the journal is running.
+// CLI: a double click on reports.cmd, on the computer the journal runs from. Goes over the problems people wrote about,
+// and over what was reported in the community: hide it from everyone but the people it belongs to, or leave it. Works
+// while the journal is running.
 import { sequelize } from '../src/config/database.js';
+import { problemService } from '../src/services/problem.service.js';
 import { reportService } from '../src/services/report.service.js';
 import { createPrompt } from './prompt.js';
 
 const KINDS = { memory: 'Memory', comment: 'Comment', story: 'Story', profile: 'Profile' };
+const DETAILS = { page: 'Page', error: 'Error', browser: 'Browser', screen: 'Screen', version: 'Version' };
 const MAX_TEXT = 300;
+const MAX_PROBLEM = 1000;
 
 const prompt = createPrompt();
 const things = (n) => (n === 1 ? '1 thing is' : `${n} things are`);
 
 /** What people wrote, on one line and without anything that could control the window or turn its text around. */
-function plain(text) {
+function plain(text, max = MAX_TEXT) {
   // eslint-disable-next-line no-control-regex
   const line = text.replace(/[\u0000-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]+/g, ' ').trim();
   const characters = [...line];
-  return characters.length > MAX_TEXT ? `${characters.slice(0, MAX_TEXT).join('')}…` : line;
+  return characters.length > max ? `${characters.slice(0, max).join('')}…` : line;
 }
 
 function print({ targetType, handle, text, path, photoFiles, reports }) {
@@ -35,6 +39,23 @@ async function askWhatToDo() {
     if (!choice) return null;
     if (choice === 'h' || choice === 'l') return choice;
   }
+}
+
+async function goOverProblems() {
+  const problems = await problemService.list();
+  if (problems.length === 0) return;
+  console.log(`${problems.length === 1 ? '1 problem was' : `${problems.length} problems were`} written about.`);
+  for (const { id, text, details, createdAt } of problems) {
+    console.log(`\nProblem, ${createdAt.toLocaleString('en-GB')}`);
+    console.log(`  ${plain(text, MAX_PROBLEM)}`);
+    for (const [key, label] of Object.entries(DETAILS))
+      if (details[key]) console.log(`  ${`${label}:`.padEnd(9)}${plain(details[key])}`);
+    const answer = await prompt.ask('d = done (deletes it), Enter = keep it: ');
+    if (answer?.trim().toLowerCase() !== 'd') continue;
+    await problemService.remove(id);
+    console.log('Deleted.');
+  }
+  console.log('');
 }
 
 async function goOverReports() {
@@ -73,6 +94,7 @@ async function goOverHidden() {
 }
 
 try {
+  await goOverProblems();
   await goOverReports();
   await goOverHidden();
 } catch (error) {

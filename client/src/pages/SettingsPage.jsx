@@ -5,6 +5,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
+import { problemUrl } from '../features/problems/problemDetails.js';
 import ProfileForm from '../features/profile/ProfileForm.jsx';
 import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
@@ -71,6 +72,21 @@ export default function SettingsPage() {
           </div>
 
           <ExportCard />
+
+          <h2 className="section-title">עזרה</h2>
+          <div className="list grouped menu-list">
+            <Link to={problemUrl('/settings')} className="row">
+              <span className="badge">
+                <Icon name="alert" size={21} />
+              </span>
+              <span className="body">
+                <span className="title">דיווח על בעיה</span>
+                <span className="sub">משהו לא עובד או לא ברור</span>
+              </span>
+              <Icon name="chevron-left" size={18} className="chevron" />
+            </Link>
+          </div>
+
           {coupleSpace && <DisconnectCard />}
         </section>
       </div>

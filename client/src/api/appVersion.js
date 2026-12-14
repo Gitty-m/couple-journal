@@ -15,6 +15,8 @@ function change(next) {
 }
 
 export const appVersion = {
+  opened,
+
   /** Asks the server. Answers whether there is a newer version, as far as can be known. */
   async check() {
     if (!opened) return false; // Development: there's nothing to update

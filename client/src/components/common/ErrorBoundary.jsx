@@ -1,4 +1,6 @@
 import { Component } from 'react';
+import { problemUrl } from '../../features/problems/problemDetails.js';
+import { lastError } from '../../utils/lastError.js';
 import EmptyState from './EmptyState.jsx';
 
 /**
@@ -11,6 +13,11 @@ export default class ErrorBoundary extends Component {
 
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+
+  componentDidCatch(error) {
+    lastError.remember(lastError.placeOf(error));
+    this.forceUpdate(); // The link below says which error it was
   }
 
   static getDerivedStateFromProps({ resetKey }, state) {
@@ -32,6 +39,9 @@ export default class ErrorBoundary extends Component {
             לדף הבית
           </a>
         </div>
+        <a href={problemUrl()} className="link-btn crash-report">
+          לדווח על הבעיה
+        </a>
       </EmptyState>
     );
     return this.props.fullPage ? <main className="crash-page">{notice}</main> : notice;

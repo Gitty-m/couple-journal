@@ -25,6 +25,7 @@ import ProfileEditPage from '../pages/ProfileEditPage.jsx';
 import MemoryPage from '../pages/MemoryPage.jsx';
 import NotificationsPage from '../pages/NotificationsPage.jsx';
 import PrivacyPage from '../pages/PrivacyPage.jsx';
+import ProblemPage from '../pages/ProblemPage.jsx';
 import NotFoundPage from '../pages/NotFoundPage.jsx';
 
 export default function AppRouter() {
@@ -66,6 +67,9 @@ export default function AppRouter() {
           <Route path="/privacy" element={<PrivacyPage />} />
         </Route>
       </Route>
+
+      {/* For anyone, and on their own: the problem may be with signing in, or with the app's own frame */}
+      <Route path="/problem" element={<ProblemPage />} />
 
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

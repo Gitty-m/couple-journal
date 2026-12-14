@@ -19,6 +19,7 @@ import { StoryView } from './StoryView.js';
 import { Tag } from './Tag.js';
 import { Notification } from './Notification.js';
 import { Report } from './Report.js';
+import { Problem } from './Problem.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -117,4 +118,5 @@ export {
   Tag,
   Notification,
   Report,
+  Problem,
 };

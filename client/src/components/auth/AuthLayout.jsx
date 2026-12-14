@@ -1,3 +1,4 @@
+import SiteFooter from '../layout/SiteFooter.jsx';
 import Icon from '../common/Icon.jsx';
 import Logo from '../common/Logo.jsx';
 
@@ -40,6 +41,7 @@ export default function AuthLayout({ title, subtitle, children, footer }) {
         {children}
         {footer && <div className="switch">{footer}</div>}
       </main>
+      <SiteFooter />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import spaceRoutes from './space.routes.js';
 import coupleRoutes from './couple.routes.js';
 import ideaSuggestionRoutes from './ideaSuggestion.routes.js';
 import socialRoutes from './social.routes.js';
+import problemRoutes from './problem.routes.js';
 
 const router = Router();
 
@@ -19,5 +20,6 @@ router.use('/spaces', spaceRoutes); // content and social actions live under /sp
 router.use('/couple', coupleRoutes);
 router.use('/idea-suggestions', ideaSuggestionRoutes);
 router.use('/social', socialRoutes); // public reads: profiles, shared memories, their photos
+router.use('/problems', problemRoutes);
 
 export default router;

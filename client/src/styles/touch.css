@@ -18,6 +18,8 @@
   .comment-actions { margin-block: -4px -8px; }
   .post-head > a { padding: 4px; margin: -4px; }
   .privacy-number-link a { display: grid; place-items: center; min-width: var(--hit); min-height: var(--hit); margin-block: -6px; }
+  .site-footer a, .public-bar .brand, .problem-details .check { min-height: var(--hit); }
+  .problem-details .check { align-items: center; padding-block: 0; }
   .tag-chip { padding-block: 0; }
   .tag-chip .icon-btn { width: var(--hit); height: var(--hit); margin-inline-end: -4px; }
   /* Too small a corner of our story's bubble to press; "סטורי" at the top of the page does the same */

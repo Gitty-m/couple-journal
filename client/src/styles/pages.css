@@ -29,7 +29,7 @@
 }
 
 /* ---------- Sign in ---------- */
-.auth { min-height: 100vh; display: grid; place-items: center; padding: 32px 16px; }
+.auth { min-height: 100vh; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 32px 16px; }
 .auth .card { width: 100%; max-width: 420px; padding: 34px 26px 28px; border-radius: var(--radius-lg); }
 .auth .head { text-align: center; margin-bottom: 26px; }
 .auth .head .logo { width: 56px; height: 56px; }
@@ -54,3 +54,18 @@
 .activity-row .bookmark { position: relative; z-index: 1; margin-inline-end: -8px; }
 .bookmark { color: var(--ink-3); }
 .bookmark.saved { color: var(--accent); }
+
+/* ---------- Pages that stand on their own, for anyone: writing about a problem ---------- */
+.public-bar .plain-back { display: inline-flex; margin-block: 0; }
+.shell.plain-page { max-width: 640px; }
+.plain-page h1 { margin: 14px 0 10px; font-size: 2.05rem; line-height: 1.15; }
+.plain-page > .muted { margin: 0 0 18px; }
+.problem-details { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; border: 0; }
+.problem-details legend { margin-bottom: 8px; padding: 0; font-size: .88rem; font-weight: 600; color: var(--ink-2); }
+.problem-details .check { align-items: flex-start; padding: 5px 0; overflow-wrap: anywhere; }
+.problem-details .check > span { min-width: 0; }
+.plain-page .form .hint { margin: 0; }
+.site-footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 20px; padding: 18px 16px 26px; font-size: .86rem; }
+.site-footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-2); text-decoration: none; }
+.site-footer a:hover { color: var(--link); text-decoration: underline; }
+.auth .site-footer { grid-column: 1 / -1; align-self: end; padding-bottom: 0; }

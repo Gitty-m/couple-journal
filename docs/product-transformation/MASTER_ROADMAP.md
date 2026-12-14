@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `OPS-007` |
+| **Next task** | `SEC-006` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -106,7 +106,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | OPS-004 | Structured logs and error reporting hook | Infrastructure | Medium | BACKLOG | — |
 | OPS-005 | PostgreSQL: support properly or drop the claim | Infrastructure | Low | BACKLOG | DEC-004 |
 | OPS-006 | Everyday use from the owner's computer, with Tailscale | Infrastructure | High | IN_REVIEW | OPS-002 |
-| OPS-007 | "דווח על בעיה": report a problem in the app | Product | Medium | READY | COM-001 |
+| OPS-007 | "דווח על בעיה": report a problem in the app | Product | Medium | DONE | COM-001 |
 | ACC-001 | Email service | Backend | High | BACKLOG | DEC-003 |
 | ACC-002 | Password reset | Security | High | BACKLOG | ACC-001, SEC-001 |
 | ACC-003 | Email verification | Security | High | BACKLOG | ACC-001, SEC-001 |
@@ -585,7 +585,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 
 #### OPS-007 · "דווח על בעיה"
 - **Objective:** A short description of a problem reaches the owner, with a preview of every detail that goes along. · **Spec:** [COMPLETION_PLAN.md § OPS-007](COMPLETION_PLAN.md#ops-007).
-- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** 6 API tests, 3 unit tests, 4 browser tests in four engines; [reports/OPS-007.md](reports/OPS-007.md) · **Blockers:** —
 
 #### ARCH-002 · Detect concurrent edits
 - **Objective:** A `version` on memories and events; a stale save returns 409 and the client offers a choice. · **Spec:** [COMPLETION_PLAN.md § ARCH-002](COMPLETION_PLAN.md#arch-002).

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useConnection } from '../../hooks/useConnection.js';
+import { problemUrl } from '../../features/problems/problemDetails.js';
 import EmptyState from './EmptyState.jsx';
 import Skeleton from './Skeleton.jsx';
 
@@ -72,6 +73,11 @@ export default function LoadStatus({ of, title, shape = 'rows', compact = false,
         <Heading className="empty-title">{title}</Heading>
         <p>{explain(error)}</p>
         {button('btn small empty-cta')}
+        {error.status >= 500 && (
+          <a href={problemUrl()} className="link-btn crash-report">
+            לדווח על הבעיה
+          </a>
+        )}
       </EmptyState>
     </div>
   );

@@ -41,6 +41,15 @@ export const photoUploadLimiter = rateLimit({
   message: { error: { message: 'העליתם הרבה תמונות בשעה האחרונה, נסו שוב מאוחר יותר' } },
 });
 
+/** Problems with the app, which anyone can write about. */
+export const problemLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'נשלחו כמה דיווחים בשעה האחרונה. אפשר לנסות שוב מאוחר יותר' } },
+});
+
 /** A copy of both journals reads every photo in them. */
 export const exportLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

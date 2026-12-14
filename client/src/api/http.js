@@ -1,11 +1,14 @@
+import { lastError } from '../utils/lastError.js';
 import { connection } from './connection.js';
 
 export class ApiError extends Error {
-  constructor(message, status, details) {
+  /** `id`: what the server's log calls an unexpected error, for whoever writes about it. */
+  constructor(message, status, details, id = null) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
     this.details = details;
+    this.id = id;
   }
 }
 
@@ -40,7 +43,9 @@ async function request(method, path, body) {
 
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(data?.error?.message || 'משהו השתבש, נסו שוב', response.status, data?.error?.details);
+    const { message = 'משהו השתבש, נסו שוב', details, id } = data?.error ?? {};
+    if (id) lastError.remember(id);
+    throw new ApiError(message, response.status, details, id);
   }
   return data;
 }
