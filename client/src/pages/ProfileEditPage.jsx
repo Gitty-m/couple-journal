@@ -4,6 +4,7 @@ import { profileApi } from '../api/profile.api.js';
 import { PROFILE_VISIBILITY } from '../constants/visibility.js';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { useChanged, useDirtyGuard } from '../hooks/useDirtyGuard.js';
 import { useSubmit } from '../hooks/useSubmit.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import ChoiceChips from '../components/common/ChoiceChips.jsx';
@@ -37,6 +38,8 @@ function ProfileEditor({ spaceId, profile, setProfile }) {
   const [handleOk, setHandleOk] = useState(true);
   const fileInput = useRef(null);
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+
+  useDirtyGuard(useChanged(form));
 
   const save = useSubmit(async () => {
     const updated = await profileApi.update(spaceId, form);

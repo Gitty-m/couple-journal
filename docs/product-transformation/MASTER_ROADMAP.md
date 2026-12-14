@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `PWA-004` |
+| **Next task** | `UX-005` |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -154,7 +154,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | PWA-001 | Installable app: manifest, icons, iOS meta | Frontend | High | IN_REVIEW | — |
 | PWA-002 | Share photos into the app from the gallery | Frontend | Medium | BACKLOG | PWA-001, MEM-001 |
 | PWA-003 | Service worker and push notifications | Frontend | Low | BACKLOG | PWA-001, LOOP-005 |
-| PWA-004 | "גרסה חדשה זמינה" | Frontend | High | READY | MEM-007 |
+| PWA-004 | "גרסה חדשה זמינה" | Frontend | High | DONE | MEM-007 |
 | ARCH-001 | TanStack Query for server state | Architecture | Medium | BACKLOG | QA-002, FND-001 |
 | ARCH-002 | Detect concurrent edits | Architecture | High | DONE | QA-001 |
 | ARCH-003 | Object storage behind `photoStorage` | Architecture | Low | BACKLOG | DEC-004 |
@@ -533,7 +533,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 
 #### PWA-004 · "גרסה חדשה זמינה"
 - **Objective:** An app that stayed open on an old version offers the new one, and never reloads in the middle of writing. · **Spec:** [COMPLETION_PLAN.md § PWA-004](COMPLETION_PLAN.md#pwa-004).
-- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** two real builds behind one address, two tabs and a draft, in four browsers; [reports/PWA-004.md](reports/PWA-004.md) · **Blockers:** —
 
 #### PERF-002 · Route-level code splitting
 - **Objective:** Pages load on demand; Leaflet ships only with the home page. · **Spec:** outline in [TARGET_ARCHITECTURE.md § 9](TARGET_ARCHITECTURE.md).

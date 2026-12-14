@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { photoImportApi } from '../../api/photoImport.api.js';
+import { useUnsaved } from '../../hooks/useUnsaved.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { findPeople, prepareFaceRecognition, showsAnyOf } from './coupleFaces.js';
 import { importUploads } from './importUploads.js';
@@ -67,6 +68,8 @@ const recognize = (photos, onProgress) => findPeople(photos, onProgress).catch((
 export function usePhotoImport() {
   const userId = useAuth().user.id;
   const [state, setState] = useState(INITIAL);
+  // From the first upload until it's saved. A reload would stop it, and lose what was chosen in the review
+  useUnsaved(state.step !== 'pick' && state.step !== 'done');
   const patch = (changes) => setState((s) => ({ ...s, ...changes }));
 
   // Each run gets a number; cancelling or leaving the page bumps it, which stops loops of an older run.

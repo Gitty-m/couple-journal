@@ -27,6 +27,7 @@ function useRetry({ loading, reload }) {
  * useAsyncData returned. While there is nothing to show: a skeleton (`shape`, see Skeleton; null for none), or what went
  * wrong with a way to try again. Over content that couldn't be refreshed, one quiet line. Otherwise nothing.
  * An empty state belongs to the page, and only once there is data.
+ * An error may come with a way out of its own (`action`: { label, run }) instead of trying again.
  * - `title`: what didn't load, e.g. "החוויות לא נטענו".
  * - `compact`: one line, for a part of a page. `asPage`: it stands instead of the whole page, with its title.
  */
@@ -42,9 +43,10 @@ export default function LoadStatus({ of, title, shape = 'rows', compact = false,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [online]);
 
+  const action = error?.action ?? { label, run: retry };
   const button = (className) => (
-    <button type="button" className={className} onClick={retry}>
-      {label}
+    <button type="button" className={className} onClick={action.run}>
+      {action.label}
     </button>
   );
 

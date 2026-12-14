@@ -7,10 +7,11 @@ const meta = (key, name, content) => `<meta ${key}="${name}" content="${escapeHt
 
 /**
  * The app's page with a head for this address: the title and picture a link to it shows elsewhere (`preview`, see
- * sharePreview.service.js), and `noindex` unless search engines may list it. `url` is its full address.
+ * sharePreview.service.js), and `noindex` unless search engines may list it. `url` is its full address, and
+ * `version` is what the open app compares with the server's, to know that there is a newer one.
  */
-export function withHead(html, { preview, url }) {
-  const tags = [];
+export function withHead(html, { preview, url, version }) {
+  const tags = [meta('name', 'app-version', version)];
   if (!preview?.indexable) tags.push(meta('name', 'robots', 'noindex'));
   if (preview) {
     tags.push(

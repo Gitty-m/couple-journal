@@ -56,6 +56,19 @@ describe('the built app', () => {
     expect(headers['cache-control']).toBe('no-cache');
   });
 
+  test('the page says which version it is, and the server which one it would give now', async () => {
+    const versionOf = (html) => String(html).match(/<meta name="app-version" content="(\w+)" \/>/)[1];
+    const asked = async () => JSON.parse((await get('/api/version')).body).version;
+    const opened = versionOf((await get('/')).body);
+    expect(await asked()).toBe(opened);
+
+    await fs.writeFile(path.join(dist, 'index.html'), PAGE.replace('root', 'root2'));
+    expect(await asked()).not.toBe(opened);
+    expect(versionOf((await get('/memories')).body)).toBe(await asked());
+    await fs.writeFile(path.join(dist, 'index.html'), PAGE);
+    expect(await asked()).toBe(opened);
+  });
+
   test('a script from an older version is 404, not a page', async () => {
     const { status, headers } = await get('/assets/index-old.js');
     expect(status).toBe(404);

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { toIsoDate } from '../../utils/dates.js';
 import FormField from '../../components/common/FormField.jsx';
@@ -18,16 +19,24 @@ export default function ProfileForm({ submitLabel = 'שמירה', onSaved, child
     partnerName: user.partnerName ?? '',
     relationshipStart: relationshipStart ?? '',
   });
-  const set = (patch) => setForm((f) => ({ ...f, ...patch }));
+  const [saved, setSaved] = useState(false);
+  const set = (patch) => {
+    setSaved(false);
+    setForm((f) => ({ ...f, ...patch }));
+  };
+
+  useDirtyGuard(useChanged(form) && !saved);
 
   const save = useSubmit(async () => {
     const start = form.relationshipStart || null;
     if (coupleSpace) {
       await updateCoupleProfile({ relationshipStart: start });
-      onSaved?.(await updateProfile({ name: form.name }));
+      await updateProfile({ name: form.name });
     } else {
-      onSaved?.(await updateProfile({ ...form, relationshipStart: start }));
+      await updateProfile({ ...form, relationshipStart: start });
     }
+    setSaved(true);
+    onSaved?.();
   });
 
   return (

@@ -36,10 +36,12 @@ async function open(address, headers = {}) {
   const response = await fetch(`${site}${address}`, { headers });
   return { status: response.status, html: await response.text(), headers: response.headers };
 }
-/** The meta tags of the page, as { name: content }, still escaped. */
+/** The meta tags of the page, as { name: content }, still escaped; without the app's version, which is on every page. */
 const metaOf = (html) =>
   Object.fromEntries(
-    [...html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)" \/>/g)].map((m) => m.slice(1)),
+    [...html.matchAll(/<meta (?:name|property)="(?!app-version)([^"]+)" content="([^"]*)" \/>/g)].map((m) =>
+      m.slice(1),
+    ),
   );
 
 async function share(data, visibility, { photo = true } = {}) {

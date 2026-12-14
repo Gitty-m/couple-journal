@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { clientPageService } from '../services/clientPage.service.js';
 import authRoutes from './auth.routes.js';
 import userRoutes from './user.routes.js';
 import spaceRoutes from './space.routes.js';
@@ -9,6 +10,8 @@ import socialRoutes from './social.routes.js';
 const router = Router();
 
 router.get('/health', (_req, res) => res.json({ status: 'ok' }));
+// The version of the app this server gives out, so one that is open can tell that there is a newer one.
+router.get('/version', async (_req, res) => res.json({ version: await clientPageService.version() }));
 
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);

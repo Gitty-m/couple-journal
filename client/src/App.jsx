@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext.jsx';
 import { HebrewCalendarProvider } from './context/HebrewCalendarContext.jsx';
 import { SpaceProvider } from './context/SpaceContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+import UpdateBar from './components/layout/UpdateBar.jsx';
 import AppRouter from './router/AppRouter.jsx';
 
 export default function App() {
@@ -15,6 +16,7 @@ export default function App() {
             <SpaceProvider>
               <HebrewCalendarProvider>
                 <AppRouter />
+                <UpdateBar />
               </HebrewCalendarProvider>
             </SpaceProvider>
           </AuthProvider>

@@ -44,6 +44,7 @@
   .community-nav { justify-content: center; margin: -8px 0 28px; padding: 2px 0; }
   .import-actions { bottom: 0; }
   .toast { bottom: 32px; }
+  .update-bar { bottom: 24px; margin-inline: auto 0; }
 
   /* Sidebar (on the right, since the page is RTL), a darker step of the page's pink */
   .sidebar {

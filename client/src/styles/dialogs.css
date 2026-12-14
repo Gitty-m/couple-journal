@@ -47,3 +47,12 @@ dialog::backdrop { background: none; }
 
 .loading-screen { min-height: 100vh; display: grid; place-items: center; }
 .loading-screen .pulse { animation: beat 1.8s ease-in-out infinite; }
+
+/* ---------- A newer version of the app: over the page, under an open dialog ---------- */
+.update-bar {
+  position: fixed; z-index: 50; inset-inline: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); max-width: 420px; margin-inline: auto;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 14px 16px;
+  border: 1.5px solid var(--ink); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-lg); animation: fade .3s var(--ease);
+}
+.update-bar p { flex: 1 1 150px; margin: 0; font-weight: 500; }
+.update-actions { display: flex; gap: 8px; }

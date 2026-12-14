@@ -5,6 +5,7 @@ import { socialApi } from '../../api/social.api.js';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -28,6 +29,7 @@ const updateIn = (threads, id, change) =>
 function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSend, onCancel }) {
   const social = useSocial();
   const [text, setText] = useState(initial);
+  useDirtyGuard(text.trim() !== initial.trim());
   const send = useSubmit(async () => {
     await onSend(text);
     setText('');
