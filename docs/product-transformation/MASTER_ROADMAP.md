@@ -12,7 +12,7 @@
 
 | | |
 |---|---|
-| **Next task** | `QA-005` |
+| **Next task** | None. Line 13 is done |
 | **Why** | First in line 13 of the execution order: the owner's completion plan, where privacy and data integrity come first. |
 | **Waiting for the owner** | `DEC-003` (email), `DEC-005` (content on disconnect and deletion), `DEC-006` (AI), `DEC-008` (English). Checks: `OPS-006`, `PWA-001`, `QA-003` |
 | **Ready?** | Yes |
@@ -81,7 +81,7 @@ Statuses: `BACKLOG` identified, not ready · `READY` fully specified · `IN_PROG
 | QA-002 | End-to-end harness (Playwright) and smoke flows | Testing | High | DONE | QA-001 |
 | QA-003 | CI workflow | Infrastructure | High | IN_REVIEW | QA-001, QA-002, QA-004 |
 | QA-004 | ESLint and Prettier tooling | Infrastructure | High | DONE | — |
-| QA-005 | One continuous scenario with two people, and the closing table | Testing | High | READY | all of line 13 |
+| QA-005 | One continuous scenario with two people, and the closing table | Testing | High | DONE | all of line 13 |
 | OPS-001 | Point CLAUDE.md at the transformation protocol | Infrastructure | High | DONE | — |
 | SEC-001 | Harden Google account linking; add session revocation | Security | Critical | DONE | QA-001 |
 | SEC-002 | Server-side image pipeline (validate, strip, resize) | Security | High | DONE | QA-001 |
@@ -193,7 +193,7 @@ Each entry carries the registry fields. For `READY` tasks the binding detail is 
 
 #### QA-005 · One continuous scenario with two people
 - **Objective:** Two people, two browsers, one story from the invitation to the bookmark, and a table of what was really checked. · **Spec:** [COMPLETION_PLAN.md § QA-005](COMPLETION_PLAN.md#qa-005).
-- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** — · **Blockers:** —
+- **Affected · Acceptance · Verification:** in the spec. · **Notes:** The owner's request of 2026-12-14. · **Evidence:** whole-story.spec.js (two engines, three people) passed 4 of 4; the whole browser suite: 550 passed (19.1m), none failed; closing table in the report; [reports/QA-005.md](reports/QA-005.md) · **Blockers:** —
 
 #### OPS-001 · Point CLAUDE.md at the transformation protocol
 - **Objective:** A short section in `CLAUDE.md` tells every future session to read `OPUS_INSTRUCTIONS.md` and this roadmap before working on a roadmap task.

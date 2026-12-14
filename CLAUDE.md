@@ -12,7 +12,7 @@ The owner wants every change to keep a professional, consistent, layered structu
 - `npm run home` (or a double click on `start-journal.cmd`) — the owner's everyday journal on their own computer, on the real data: never run it yourself
 - `npm test` — server API tests, then client unit tests (Vitest). `npm run test:watch -w server` (or `-w client`) reruns on change
 - `npm run lint` — finds mistakes, and functions that grew too long or complicated (ESLint; warnings fail too): split those by meaning rather than raise a limit. `npm run format` puts the code in its one style (Prettier), and `npm run format:check` only checks. Run both before a commit
-- `npm run e2e` — browser tests of the built app in Chromium, WebKit (Safari) and Firefox, phone and desktop (about 3 minutes). Once per machine first: `npx playwright install`. `npm run e2e -- memories --project=webkit-phone` runs part of them
+- `npm run e2e` — browser tests of the built app in Chromium, WebKit (Safari) and Firefox, phone and desktop (about 15 minutes). Once per machine first: `npx playwright install`. `npm run e2e -- memories --project=webkit-phone` runs part of them
 - `npm run db:migrate -w server` / `npm run db:rollback -w server` — apply pending migrations / revert the last one
 - `npm run photos:reprocess -w server` — which stored photos still carry hidden details or have no size recorded (`-- --yes` fixes them; back up first)
 - `npm run backup -w server` — copy the database and the photos to `BACKUP_DIR` (also while the server runs)
@@ -75,7 +75,7 @@ The owner wants every change to keep a professional, consistent, layered structu
 
 - **Server** (`server/test/*.test.js`, one file per area): API tests over HTTP against the real app. `startApp()` (`test/helpers/app.js`) boots it on an empty database in a temporary folder, with geocoding, AI and Google off, and never reads `server/.env`. It sets the environment before importing `src`, so test files never import from `src` at the top; models are at `app.models`. `createClient()` (`test/helpers/client.js`) has `register`, `pair`, `createMemoryWithPhoto` and the rest. Keep each file under 30 sign-ups, logins and joins together (`authLimiter`). Don't mock the database.
 - **Client** (`client/src/**/*.test.js`, next to the file they test): unit tests for pure functions, in Israel's time zone.
-- **Browser** (`e2e/*.spec.js`, one file per flow, Playwright): `e2e/server.js` runs the real app on an empty temporary database at port 4599. The fixtures in `e2e/fixtures.js` (`user`, `couple`, `openAs`) start signed in, and `client` prepares content through the API. Find things by role and visible text, and wait for what shows, never for a time. `a11y.spec.js` fails on any accessibility problem, on every main screen.
+- **Browser** (`e2e/*.spec.js`, one file per flow, and `whole-story.spec.js`, one scenario of two people from the invitation to the bookmark; Playwright): `e2e/server.js` runs the real app on an empty temporary database at port 4599. The fixtures in `e2e/fixtures.js` (`user`, `couple`, `openAs`) start signed in, and `client` prepares content through the API. Find things by role and visible text, and wait for what shows, never for a time. `a11y.spec.js` fails on any accessibility problem, on every main screen.
 - **CI** (`.github/workflows/ci.yml`): GitHub runs lint, format check, all tests, the build and the browser tests on every push that changes more than text.
 - Every change in behavior comes with a test. Anything about who sees what goes in `visibility.test.js`.
 
