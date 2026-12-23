@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 
-/** "גיטי ושרוליק @gitty_srulik", linking to the profile. */
+/** "דנה ויואב @dana_yoav", linking to the profile. */
 export default function ProfileName({ profile, link = true, onNavigate }) {
   const content = (
     <>
