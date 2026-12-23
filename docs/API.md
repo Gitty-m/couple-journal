@@ -1,0 +1,63 @@
+# API
+
+[⬅ חזרה ל־README](../README.md)
+
+כל הנתיבים מתחת ל־`/api`. נתיבים שמסומנים ב־🔒 דורשים התחברות. נתיבי התוכן נמצאים מתחת ל־`/spaces/:spaceId`, ורק חברי היומן יכולים לגשת אליהם.
+
+| Method | נתיב | תיאור |
+|--------|------|-------|
+| GET | `/auth/config` | הגדרות ציבוריות (Google Client ID) |
+| POST | `/auth/register` | הרשמה — אימייל וסיסמה בלבד |
+| POST | `/auth/login` | התחברות |
+| POST | `/auth/google` | התחברות או הרשמה עם Google |
+| POST | `/auth/logout` | התנתקות |
+| GET / PATCH | `/users/me` 🔒 | הפרופיל |
+| GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
+| POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
+| POST | `/couple/join` 🔒 | הצטרפות עם קוד |
+| PATCH / DELETE | `/couple` 🔒 | עדכון תאריך תחילת הזוגיות / ניתוק |
+| GET / POST | `/spaces/:spaceId/events` 🔒 | אירועים |
+| PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
+| GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
+| PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |
+| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, מי מחק וכמה ימים נשארו |
+| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore` 🔒 | שחזור מסל המחזור |
+| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id` 🔒 | מחיקה לצמיתות |
+| GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
+| DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | מחיקת רעיון |
+| POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |
+| POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
+| GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
+| DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה |
+| POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
+| POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
+| GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
+
+### רשת (פעולות בשם הפרופיל של היומן `:spaceId`)
+
+| Method | נתיב | תיאור |
+|--------|------|-------|
+| GET / PATCH | `/spaces/:spaceId/profile` 🔒 | הפרופיל של היומן: שם, @שם משתמש, תיאור, פרטי/ציבורי |
+| GET | `/spaces/:spaceId/profile/handle-check?handle=` 🔒 | האם שם המשתמש תקין ופנוי |
+| PUT / DELETE | `/spaces/:spaceId/profile/avatar` 🔒 | תמונת פרופיל |
+| PATCH | `/spaces/:spaceId/memories/:id/visibility` 🔒 | מי רואה חוויה: `private` / `link` / `public` |
+| PUT | `/spaces/:spaceId/memories/:id/tags` 🔒 | מי מתויג בחוויה (ממתין לאישור) |
+| GET | `/spaces/:spaceId/feed?tab=following\|explore` 🔒 | הפיד |
+| GET / POST / DELETE | `/spaces/:spaceId/follows[/:profileId]` 🔒 | מעקב, וגם `/followers` (והסרת עוקב) |
+| POST / DELETE | `/spaces/:spaceId/likes/:memoryId` 🔒 | לייק |
+| POST / DELETE | `/spaces/:spaceId/comments[/:id]` 🔒 | תגובה, או תשובה לתגובה (`parentId`) |
+| POST / DELETE | `/spaces/:spaceId/comments/:id/like` 🔒 | לייק לתגובה |
+| GET / POST | `/spaces/:spaceId/tags/requests`, `/tags/:id/approve\|decline` 🔒 | בקשות תיוג |
+| GET / POST / DELETE | `/spaces/:spaceId/stories[/:id]` 🔒 | סטוריז (multipart לתמונה), וגם `/:id/views` |
+| GET / POST | `/spaces/:spaceId/notifications`, `/unread-count`, `/read` 🔒 | התראות |
+| GET / POST / DELETE | `/spaces/:spaceId/blocks[/:profileId]` 🔒 | חסימות |
+| GET / POST | `/spaces/:spaceId/privacy`, `/privacy/lockdown` 🔒 | מרכז הפרטיות, "להפוך הכול לפרטי" |
+
+### קריאה ציבורית (עובדת גם בלי חשבון; מחוברים מוסיפים `?as=<spaceId>`)
+
+| Method | נתיב | תיאור |
+|--------|------|-------|
+| GET | `/social/profiles?q=` | פרופילים ציבוריים לגילוי (ההצעות והחיפוש שליד הפיד) |
+| GET | `/social/profiles/:handle` (+ `/memories`, `/tagged`, `/stories`) | פרופיל, החוויות שלו, תיוגים מאושרים, סטוריז |
+| GET | `/social/memories/:id` (+ `/comments`) | חוויה משותפת, ותגובותיה עם התשובות והלייקים |
+| GET | `/social/photos/:id/file?size=thumb` | תמונה, רק אם מה שהיא שייכת אליו גלוי לצופה |
