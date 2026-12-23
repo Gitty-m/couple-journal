@@ -43,7 +43,7 @@ async function generateHandle() {
   return `zugi${Date.now()}`;
 }
 
-/** "גיטי ושרוליק" for a couple (whoever opens the profile first is named first), the user's name for a personal one. */
+/** "דנה ויואב" for a couple (whoever opens the profile first is named first), the user's name for a personal one. */
 async function defaultDisplayName(space, userId) {
   const members = await SpaceMember.findAll({
     where: { spaceId: space.id },
