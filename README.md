@@ -9,6 +9,7 @@
 ![Node](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)
 ![React](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
 ![Express](https://img.shields.io/badge/express-5-000000?logo=express&logoColor=white)
+[![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-D97757?logo=claude&logoColor=white)](#built-with-claude)
 
 </div>
 
@@ -52,6 +53,25 @@ On top of the journals sits a **privacy-first social layer**: everything starts 
 | Validation | zod |
 | Photos | sharp, exifr, OpenStreetMap Nominatim (place names), optional Claude API for moment titles |
 | Quality | Vitest (API and unit tests), Playwright (end-to-end in Chromium, WebKit and Firefox), axe-core (accessibility), ESLint, Prettier, GitHub Actions |
+
+## Built with Claude
+
+This project is developed openly with AI assistance:
+
+- **[Claude Code](https://claude.com/claude-code)** – most of the code is written, refactored and tested together with Claude Code. Most commits are co-authored by it (`Co-Authored-By: Claude` in the commit message).
+- **Claude Duet** – project management and repository upkeep, such as reviewing the repository and writing this README.
+
+What was built for Claude inside the repository:
+
+| File | Purpose |
+|------|---------|
+| [`CLAUDE.md`](CLAUDE.md) | Project memory for Claude Code: architecture, conventions and commands it follows on every change |
+| [`.claude/agents/code-keeper.md`](.claude/agents/code-keeper.md) | Custom subagent that keeps the code clean after each feature, without changing behavior |
+| [`.claude/skills/clean-code/SKILL.md`](.claude/skills/clean-code/SKILL.md) | Custom skill with the rules for safe refactoring in small, tested steps |
+| [`.claude/launch.json`](.claude/launch.json) | Launch configuration for running the dev server from Claude |
+| [`docs/product-transformation/`](docs/product-transformation/README.md) | Product plan, roadmap and task reports written with Claude |
+
+Product direction, decisions and final review stay with the owner, and every change passes the same tests, lint and CI as any other code.
 
 ## Getting started
 
