@@ -1,262 +1,124 @@
-# 💕 יומן זוגי
+<div align="center">
 
-מרכז ניהול הזוגיות: יומן זוגי משותף לשני בני הזוג, ויומן אישי לכל אחד. אירועים ותאריכים חשובים עם לוח שנה, תיעוד חוויות משותפות עם תמונות, ורעיונות לדייטים, מתנות וברכות. ומעליהם רשת חברתית שבה הכול פרטי, עד שאתם בוחרים לשתף.
+# 💕 Couple Journal · יומן זוגי
 
-## מה יש באתר
+**A private, shared journal for couples, with an opt-in social layer.**
 
-### רשת חברתית מבוססת פרטיות
-- **הכול פרטי כברירת מחדל.** כל חוויה מתחילה 🔒 פרטית. בלחיצה אפשר לשתף אותה 🔗 בקישור (רק מי שקיבל אותו, גם בלי חשבון) או 🌍 ציבורית (בפרופיל ובפיד), בדומה ליוטיוב.
-- **קישור שנראה טוב.** חוויה או פרופיל ששיתפתם מופיעים ב־WhatsApp עם התמונה והכותרת. קישור למשהו פרטי לא מגלה כלום, ומנועי חיפוש רשאים להציג רק מה שהפכתם לציבורי.
-- **פרופילים.** לכל יומן יש פרופיל: "שלי" אישי ו"שלנו" זוגי. היומן שבו נמצאים הוא הפרופיל שפועל ברשת. פרופיל פרטי לא מופיע בשום מקום. לפני השיתוף הציבורי הראשון מציעים להפוך אותו לציבורי, ומסבירים בדיוק מה ייראה.
-- **קהילה.** רשת חברתית במסך מלא משלה. הפיד: "עוקבים" ו"גילוי", עם לייקים (גם בהקשה כפולה על התמונה), תגובות ושיתוף קישור. אפשר לעבור בין התמונות של חוויה בהחלקה או בחיצים. לצד הפיד יש "פרופילים שכדאי להכיר", עם חיפוש לפי שם או @שם משתמש.
-- **תגובות.** לייק לתגובה, ותשובות לתגובה ששומרות על השיחה במקום אחד. תשובה לתשובה מתחילה ב־@שם, וכל @שם בתגובה מקשר לפרופיל.
-- **סטוריז ל־24 שעות.** תמונה, טקסט על רקע, המלצה על פרופיל אחר, או שיתוף חוויה, עם תצוגה מקדימה חיה. סטורי יכול להיות "רק אנחנו" או ציבורי. הבעלים רואים כמה צפו, אבל לא מי.
-- **תיוגים באישור.** תיוג מופיע רק אחרי שהפרופיל המתויג מאשר אותו.
-- **התראות.** עוקבים, לייקים, תגובות, תשובות לתגובות, לייקים לתגובות, תיוגים והמלצות.
-- **חסימה.** הדדית: לא רואים אחד את השני, והמעקב מתבטל.
-- **דיווח.** אפשר לדווח על חוויה, תגובה, סטורי או פרופיל של אחרים. מי שמפעיל את השרת עובר על הדיווחים במחשב שלו (`reports.cmd`), ויכול להסתיר תוכן מכולם חוץ ממי שהוא שייך לו, או להחזיר אותו. [איך זה עובד](docs/HOME_SERVER.md#מישהו-דיווח-על-תוכן-בקהילה).
-- **מרכז הפרטיות.** כל מה שמשותף במקום אחד, מי עוקב (עם אפשרות הסרה), החסימות, וכפתור "להפוך הכול לפרטי".
+[![CI](https://github.com/Gitty-m/couple-journal/actions/workflows/ci.yml/badge.svg)](https://github.com/Gitty-m/couple-journal/actions/workflows/ci.yml)
+![Status](https://img.shields.io/badge/status-in%20development-orange)
+![Node](https://img.shields.io/badge/node-24-339933?logo=node.js&logoColor=white)
+![React](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
+![Express](https://img.shields.io/badge/express-5-000000?logo=express&logoColor=white)
 
-### היומן
+</div>
 
-- **יומן זוגי ויומן אישי.** כל משתמש מקבל יומן אישי פרטי. אחרי חיבור לבן או בת הזוג (בקוד הזמנה) נפתח יומן זוגי משותף לשניהם. מה שנכנס ליומן הזוגי מופיע גם באישי של כל אחד. מה שאישי עובר לזוגי רק באישור (סימון "לשתף גם ביומן הזוגי" או כפתור שיתוף).
-- **סנכרון עם בן/בת הזוג.** אחרי החיבור, מה שאחד מוסיף מופיע אצל השני תוך כ־20 שניות.
-- **המרחב שלנו.** עמוד הבית מציג רק תוכן זוגי פרטי: השם עם לב קטן שפועם, תמונת מאקרו של כל החוויות שלכם (כמו מפת מניות: ככל שיש בחוויה יותר תמונות ומילים, המלבן שלה גדול יותר), צ׳אט, ולוח השנה.
-- **צ׳אט ששולט ביומן.** כותבים לו כמו שמדברים: "תקבע סרט ביום חמישי", "תעביר את הדייט לשבת", "מה יש לנו החודש?", "רעיון לדייט", "מתי היינו בכינרת?". הוא קובע, מזיז, מבטל, מציע רעיונות ומוצא, ואפשר לבטל כל פעולה. הכול מובן בדפדפן, בלי שירות AI חיצוני.
-- **אנחנו.** דף על שניכם: כמה שנים, חודשים וימים אתם ביחד, אבן הדרך הבאה, הדרך עד היום, וכמה חוויות ותמונות כבר אספתם.
-- **סל מחזור.** חוויה או אירוע שנמחקו מחכים 30 יום, ושני בני הזוג יכולים לשחזר אותם. מיד אחרי המחיקה יש גם כפתור "ביטול".
-- **מקומות שביקרתם.** גלובוס שאפשר לסובב, עם כל המקומות שבהם צולמו החוויות שלכם. המסלולים ביניהם מצוירים אחד אחרי השני, וגם קפיצה קרובה עושה סיבוב סביב העולם בדרך. לידו הקילומטרים שעברתם, הדרגה שלכם ודרכון עם חותמות. הכול מחושב בדפדפן, בלי שירות מפות.
-- **אירועים ולוח שנה.** ימי הולדת, ימי נישואין ודייטים, עם חזרה שנתית. לוח שנה בעמוד הבית בתצוגה יומית, שבועית, חודשית ושנתית. ליד כל תאריך מופיע גם התאריך העברי, החגים מסומנים, ואירוע שנתי יכול לחזור לפי התאריך העברי (גם אם היה אחרי השקיעה). אפשר לכבות בהגדרות.
-- **חוויות עם תמונות**, כולל מקום. כשכותבים חוויה מצרפים לה תמונות ובוחרים תמונת שער, והתאריך והמקום מוצעים לפי התמונות. כל חוויה נפתחת לקריאה בדף משלה, ומשם עוברים לקודמת ולבאה. לחיצה על תמונה מגדילה אותה למסך מלא.
-- **בניית היומן מתמונות.** בוחרים תמונות או תיקייה שלמה. האתר קורא מהתמונות תאריך ומקום, מסדר אותן לרגעים (ערב, יום כיף, טיול), נותן שמות למקומות בעברית, ומזהה את בני הזוג בתמונות. אפשר לבנות אוטומטית או לעבור על ההצעות ולתקן. זיהוי הפנים רץ בדפדפן בלבד.
-- **רעיונות** לדייטים, מתנות וברכות, כולל רעיונות מומלצים.
-- **שני אזורים.** "המרחב שלנו", היומן הזוגי הפרטי שבו האתר נפתח, ו"קהילה", הרשת החברתית. בתפריט הצד כל אזור מופיע עם הדפים שלו, והאזור שבו נמצאים צבוע.
-- **כמו אפליקציה בטלפון.** אפשר להוסיף את האתר למסך הבית, והוא נפתח במסך מלא עם האייקון שלו (באנדרואיד זה דורש כתובת `https`).
-- **פלאפון ומחשב.** תצוגת פלאפון עם סרגל ניווט תחתון (בית · חוויות · + · קהילה · עוד), ותצוגת מחשב עם תפריט צד.
-- **עיצוב עם אופי משלו, "פלקט".** שני צבעי דיו על נייר ורוד, אדום עגבנייה ופטרול, כותרות באותיות עגולות ורכות, והתמונות במרכז.
+> [!WARNING]
+> **🚧 This project is under active development.**
+>
+> Features, data structures and APIs may change without notice, and it is not yet ready for production use.
 
-## טכנולוגיות
+---
 
-| שכבה | טכנולוגיה |
-|------|-----------|
-| צד לקוח | React 19 · React Router · Vite · three.js ו־d3-geo (הגלובוס) |
-| עיצוב | הגופנים Fredoka ו־Rubik, מוגשים מהאתר עצמו בלי שירות חיצוני · אייקוני קו משלנו · ערכת נושא בהירה אחת |
-| צד שרת | Node.js · Express 5 |
-| מסד נתונים | Sequelize עם מיגרציות (Umzug). SQLite מקומי בפיתוח, PostgreSQL/MySQL בפרודקשן (דרך `DATABASE_URL`) |
-| אימות | אימייל וסיסמה (bcrypt) או Google Sign-In · JWT בעוגייה מסוג httpOnly |
-| ולידציה | zod |
-| תמונות | exifr (תאריך ומקום מהתמונה) · OpenStreetMap Nominatim (שמות מקומות) · face-api (זיהוי פנים בדפדפן) · Claude (תיאור אוטומטי, אופציונלי) |
-| תמונות כדור הארץ | NASA: Blue Marble, Black Marble ו־VIIRS, דרך [NASA GIBS](https://www.earthdata.nasa.gov/engage/open-data-services-software/earthdata-developer-portal/gibs-api), חופשיות לשימוש |
+## About
 
-## הרצה מקומית
+Couple Journal is a mobile-first web app (Hebrew, RTL) where two partners keep one shared journal together, alongside a personal journal for each of them. It brings together important dates, shared memories with photos, and ideas for dates and gifts.
 
-דרישות: Node.js 20 ומעלה.
+On top of the journals sits a **privacy-first social layer**: everything starts private, and a memory or profile is shared by link or made public only when the couple chooses to.
+
+## Features
+
+**The journal**
+- **Shared and personal journals** – each user gets a private journal; pairing with a partner by invite code opens a shared one, kept in sync between both.
+- **Events and calendar** – birthdays, anniversaries and dates with yearly repeats, day/week/month/year views, Hebrew dates and holidays.
+- **Memories with photos** – date and place suggested from photo metadata (EXIF), full-screen viewer, cover photo.
+- **Build the journal from photos** – groups a folder of photos into moments, names places, and recognises the couple's faces in the browser.
+- **A chat that runs the journal** – "schedule a movie on Thursday", "what do we have this month?"; understood in the browser, with every action reversible.
+- **Places we've been** – a 3D globe of every place in the journal, with routes, distance travelled and a passport of stamps.
+- **Trash** – deleted items wait 30 days and either partner can restore them.
+- **Installable (PWA)** – opens full-screen from the home screen, with separate phone and desktop layouts.
+
+**The social layer**
+- Profiles for the personal and the shared journal, a feed (following / discover), likes, comments and replies.
+- 24-hour stories, tags that need approval, notifications, blocking and reporting.
+- A privacy centre that shows everything shared in one place, with "make everything private".
+
+## Tech stack
+
+| Layer | Technologies |
+|-------|--------------|
+| Client | React 19, React Router, Vite, three.js and d3-geo (globe), face-api (in-browser face recognition) |
+| Server | Node.js, Express 5, Sequelize with Umzug migrations, SQLite |
+| Auth | Email and password (bcrypt) or Google Sign-In, JWT in an httpOnly cookie |
+| Validation | zod |
+| Photos | sharp, exifr, OpenStreetMap Nominatim (place names), optional Claude API for moment titles |
+| Quality | Vitest (API and unit tests), Playwright (end-to-end in Chromium, WebKit and Firefox), axe-core (accessibility), ESLint, Prettier, GitHub Actions |
+
+## Getting started
+
+**Prerequisites:** Node.js 24 (see `.nvmrc`) and npm.
 
 ```bash
+git clone https://github.com/Gitty-m/couple-journal.git
+cd couple-journal
 npm install
-```
-
-```bash
 cp server/.env.example server/.env
-```
-
-```bash
 npm run dev
 ```
 
-- האתר: http://localhost:5173
-- ה־API: http://localhost:4000/api
+- App: http://localhost:5173
+- API: http://localhost:4000/api
 
-מבנה מסד הנתונים נוצר ומתעדכן לבד בהפעלת השרת (מיגרציות).
+The database schema is created and migrated automatically when the server starts.
 
-> **Windows PowerShell:** אם מופיעה השגיאה `running scripts is disabled on this system`, הריצו `npm.cmd run dev` במקום `npm run dev`.
+> **Windows PowerShell:** if you see `running scripts is disabled on this system`, use `npm.cmd run dev`.
 
-### שימוש יומיומי, גם מהטלפונים
+## Scripts
 
-לחיצה כפולה על `start-journal.cmd` (או `npm run home`) מפעילה במחשב הזה את הגרסה האחרונה שהושלמה, על היומן האמיתי. המדריך לחיבור שני הטלפונים, בחינם, עם Tailscale: [docs/HOME_SERVER.md](docs/HOME_SERVER.md). מה לבדוק באייפון אמיתי: [docs/IPHONE_CHECK.md](docs/IPHONE_CHECK.md).
+| Command | What it does |
+|---------|--------------|
+| `npm run dev` | Server and client in watch mode |
+| `npm test` | Server API tests and client unit tests (Vitest) |
+| `npm run e2e` | End-to-end tests in real browsers (run `npx playwright install` once first) |
+| `npm run lint` | ESLint, warnings fail too |
+| `npm run format:check` | Prettier check (`npm run format` fixes) |
+| `npm run build` | Production build of the client into `client/dist` |
+| `npm start` | Production server, serves `client/dist` when `NODE_ENV=production` |
+| `npm run backup -w server` | Backs up the journal and its photos |
 
-### בדיקות
+All tests run on a temporary database and never touch real data. GitHub Actions runs lint, format, tests, build and end-to-end tests on every push.
 
-```bash
-npm test
-```
-
-מריץ את בדיקות ה־API של השרת ואת בדיקות היחידה של הלקוח (Vitest). הבדיקות רצות על מסד נתונים זמני, בלי רשת, ולא נוגעות ביומן האמיתי או ב־`server/.env`.
-
-```bash
-npm run lint           # טעויות נפוצות, וקוד שהסתבך
-npm run format:check   # סגנון אחיד (npm run format מסדר)
-```
-
-```bash
-npx playwright install   # פעם אחת בכל מחשב: מוריד את דפדפני הבדיקה
-npm run e2e
-```
-
-מריץ את האתר עצמו בדפדפנים אמיתיים (Chrome, Safari ו־Firefox, בטלפון ובמחשב), גם כן על נתונים זמניים בלבד.
-
-אחרי כל העלאה של קוד, GitHub מריץ את כל אלה לבד (`.github/workflows/ci.yml`), והתוצאה מופיעה שם בלשונית **Actions**.
-
-### פתיחה בפלאפון באותה רשת
-
-```bash
-npx concurrently -k "npm run dev -w server" "npm run dev -w client -- --host"
-```
-
-ופותחים בפלאפון את הכתובת שמופיעה ליד `Network`.
-
-## הגדרות (`server/.env`)
-
-| משתנה | מה הוא עושה |
-|-------|-------------|
-| `JWT_SECRET` | מחרוזת סודית לחתימת ההתחברות. חובה בפרודקשן (`npm run home` יוצר אחת אם חסרה) |
-| `HOST` | מי יכול לפנות לשרת ישירות. ברירת המחדל `127.0.0.1`: רק המחשב הזה |
-| `GOOGLE_CLIENT_ID` | מפעיל התחברות עם Google. ריק = אין כפתור Google |
-| `ANTHROPIC_API_KEY` | אופציונלי: Claude נותן שם ותיאור לכל רגע בייבוא תמונות, רק אם מסמנים זאת בייבוא עצמו. ריק = שמות לפי מקום ותאריך |
-| `AI_MODEL` | המודל של Claude (ברירת מחדל: `claude-opus-5-5`) |
-| `GEOCODING` | `off` מכבה את שמות המקומות (OpenStreetMap) |
-| `FEATURE_STORIES` | `off` מכבה את הסטוריז. שום דבר לא נמחק: כשמדליקים שוב, הכול חוזר (סטורי נעלם אחרי 24 שעות, כרגיל) |
-| `FEATURE_TAGS` | `off` מכבה את התיוגים, בלי למחוק אותם |
-| `FEATURE_EXPLORE` | `off` מכבה את "גילוי": הפיד של כולם וחיפוש הפרופילים. בלי החיפוש אי אפשר גם להוסיף תיוגים או להמליץ על פרופיל בסטורי |
-| `UPLOADS_DIR` | תיקיית התמונות שהועלו (ברירת מחדל: `data/uploads`) |
-| `STORAGE_QUOTA_MB` | כמה מקום התמונות של כל יומן יכולות לתפוס, במגה־בייט (ברירת מחדל: 5120, כלומר 5 ג'יגה; `0` = בלי הגבלה). תמונות ישנות, מלפני ההגבלה, נספרות רק אחרי `npm run photos:reprocess -w server -- --yes` (אחרי גיבוי) |
-| `BACKUP_DIR` | התיקייה שבה נשמרים הגיבויים (ברירת מחדל: `data/backups`, בתוך `server`) |
-| `BACKUP_KEEP` | כמה גיבויים לשמור. הישנים יותר נמחקים (ברירת מחדל: 7) |
-| `DATABASE_URL` | מסד נתונים חיצוני במקום SQLite |
-
-### הפעלת התחברות עם Google
-
-1. ב־[Google Cloud Console](https://console.cloud.google.com/apis/credentials) יוצרים **OAuth client ID** מסוג **Web application**.
-2. תחת **Authorized JavaScript origins** מוסיפים את `http://localhost:5173` (ובהמשך גם את כתובת האתר האמיתית).
-3. מעתיקים את ה־Client ID לקובץ `server/.env` בשדה `GOOGLE_CLIENT_ID`, ומפעילים את השרת מחדש.
-
-## גיבוי ושחזור
-
-### גיבוי
-
-```bash
-npm run backup -w server
-```
-
-שומר עותק של היומן ושל כל התמונות בתיקייה חדשה, ששמה הוא התאריך והשעה (לפי שעון UTC). אפשר להריץ גם כשהאתר פועל. נשמרים 7 הגיבויים האחרונים.
-
-- **כדאי לשמור גיבויים מחוץ למחשב.** ברירת המחדל היא תיקייה באותו דיסק, והיא לא תעזור אם הדיסק יתקלקל. אפשר להגדיר ב־`BACKUP_DIR` תיקייה בכונן חיצוני. בגיבוי יש את כל היומן והתמונות, אז שמרו אותו במקום פרטי.
-- **גיבוי יומי לבד (Windows).** ב־Task Scheduler יוצרים משימה יומית: התוכנית היא `npm.cmd`, הארגומנטים `run backup -w server`, ו־Start in היא תיקיית הפרויקט.
-- **לפני עדכון של מבנה הנתונים** השרת שומר לבד עותק של היומן (בלי התמונות, שהעדכון לא נוגע בהן) ב־`before-migrations`, בתוך תיקיית הגיבויים. אם ההעתקה נכשלת, העדכון לא מתבצע.
-- קובץ ההגדרות `server/.env` לא נכלל בגיבוי. שמרו עותק שלו בנפרד.
-
-### שחזור
-
-1. עוצרים את השרת.
-2. מעבירים הצידה, ולא מוחקים, את מה שיש ב־`server/data`: הקובץ `zugi.sqlite`, הקבצים `zugi.sqlite-wal` ו־`zugi.sqlite-shm` אם הם קיימים, והתיקייה `uploads`. **חשוב שלא יישארו קובצי `-wal` ו־`-shm` ישנים ליד הקובץ המשוחזר.**
-3. מעתיקים מתיקיית הגיבוי ל־`server/data` את `zugi.sqlite` ואת `uploads`. בגיבוי מ־`before-migrations` יש רק את `zugi.sqlite`, ואז משאירים את `uploads` במקום.
-4. מפעילים את השרת, ובודקים שהחוויות והתמונות במקום.
-
-אם הוגדרו `SQLITE_STORAGE` או `UPLOADS_DIR`, הקבצים נמצאים במקומות שהוגדרו שם.
-
-## מבנה הפרויקט
+## Project structure
 
 ```
-├── client/                     # React (Vite)
+couple-journal/
+├── client/            # React SPA (Vite)
 │   └── src/
-│       ├── api/                # קריאות לשרת (שכבת HTTP אחת + קובץ לכל משאב)
-│       ├── components/         # רכיבים כלליים: common (כולל Icon, האייקונים של הממשק) · layout · auth
-│       ├── constants/          # טקסטים ואייקונים: סוגי אירועים, קטגוריות, לוח שנה
-│       ├── context/            # AuthContext, SpaceContext (היומן הנוכחי), SocialContext (הפרופיל וההתראות), ToastContext
-│       ├── features/           # רכיבים לפי תחום: events · memories · ideas · calendar · couple · spaces · photos · social · stories · profile
-│       ├── hooks/              # useAsyncData, useSubmit, useAppLayout, useAutoRefresh, useSlides (שורת תמונות)
-│       ├── pages/              # דף לכל נתיב
-│       ├── router/             # הגדרת הנתיבים ושומרי גישה
-│       ├── styles/             # עיצוב גלובלי (פלאפון כברירת מחדל, טאבלט ומחשב ב־media queries)
-│       └── utils/              # תאריכים וטקסט
-│
-└── server/                     # Express API
-    └── src/
-        ├── config/             # משתני סביבה וחיבור למסד הנתונים
-        ├── db/                 # מיגרציות (migrations/) והרצתן
-        ├── models/             # User, Space, SpaceMember, CoupleInvite, Event, Memory, Idea, Photo,
-        │                       # Profile, Follow, Block, MemoryLike, MemoryComment, CommentLike, Story, StoryView, Tag, Notification
-        ├── services/           # לוגיקה עסקית וגישה לנתונים (כללי "מי רואה מה" כולם ב־audience.service.js)
-        ├── controllers/        # טיפול בבקשות HTTP — דקים, קוראים לשירותים
-        ├── routes/             # הגדרת נתיבים + middlewares לכל נתיב
-        ├── middlewares/        # אימות, חברות ביומן, ולידציה, העלאת תמונות, שגיאות, הגבלת קצב
-        ├── validators/         # סכמות zod לכל קלט
-        ├── data/               # תוכן קבוע (רעיונות מומלצים)
-        ├── utils/              # AppError, JWT, עוגיות, עזרים
-        ├── app.js              # הרכבת אפליקציית Express
-        └── server.js           # נקודת הכניסה: מיגרציות והפעלת השרת
+│       ├── api/       # HTTP layer, one module per resource
+│       ├── features/  # Code grouped by domain: memories, events, calendar, places, social, stories...
+│       ├── pages/     # One page per route
+│       └── ...        # components, context, hooks, router, styles, utils
+├── server/            # Express API
+│   ├── src/           # routes → controllers → services → models, plus validators and middlewares
+│   ├── scripts/       # Backup, home server, password reset, reports
+│   └── test/          # API tests
+├── e2e/               # Playwright end-to-end tests
+└── docs/              # Guides and product documentation
 ```
 
-## API
+## Documentation
 
-כל הנתיבים מתחת ל־`/api`. נתיבים שמסומנים ב־🔒 דורשים התחברות. נתיבי התוכן נמצאים מתחת ל־`/spaces/:spaceId`, ורק חברי היומן יכולים לגשת אליהם.
+The detailed guides are in Hebrew:
 
-| Method | נתיב | תיאור |
-|--------|------|-------|
-| GET | `/auth/config` | הגדרות ציבוריות (Google Client ID) |
-| POST | `/auth/register` | הרשמה — אימייל וסיסמה בלבד |
-| POST | `/auth/login` | התחברות |
-| POST | `/auth/google` | התחברות או הרשמה עם Google |
-| POST | `/auth/logout` | התנתקות |
-| GET / PATCH | `/users/me` 🔒 | הפרופיל |
-| GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
-| POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
-| POST | `/couple/join` 🔒 | הצטרפות עם קוד |
-| PATCH / DELETE | `/couple` 🔒 | עדכון תאריך תחילת הזוגיות / ניתוק |
-| GET / POST | `/spaces/:spaceId/events` 🔒 | אירועים |
-| PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
-| GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
-| PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |
-| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, מי מחק וכמה ימים נשארו |
-| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore` 🔒 | שחזור מסל המחזור |
-| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id` 🔒 | מחיקה לצמיתות |
-| GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
-| DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | מחיקת רעיון |
-| POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |
-| POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
-| GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
-| DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה |
-| POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
-| POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
-| GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
+- [Configuration, backup and restore](docs/CONFIGURATION.md) – every `server/.env` setting, Google sign-in, backups
+- [API reference](docs/API.md) – all REST endpoints
+- [Running at home](docs/HOME_SERVER.md) – running the journal on your own computer for both phones, with Tailscale
+- [iPhone checklist](docs/IPHONE_CHECK.md) – what to check on a real iPhone
+- [Product roadmap](docs/product-transformation/README.md) – vision, audit and the plan ahead
 
-### רשת (פעולות בשם הפרופיל של היומן `:spaceId`)
+## Roadmap
 
-| Method | נתיב | תיאור |
-|--------|------|-------|
-| GET / PATCH | `/spaces/:spaceId/profile` 🔒 | הפרופיל של היומן: שם, @שם משתמש, תיאור, פרטי/ציבורי |
-| GET | `/spaces/:spaceId/profile/handle-check?handle=` 🔒 | האם שם המשתמש תקין ופנוי |
-| PUT / DELETE | `/spaces/:spaceId/profile/avatar` 🔒 | תמונת פרופיל |
-| PATCH | `/spaces/:spaceId/memories/:id/visibility` 🔒 | מי רואה חוויה: `private` / `link` / `public` |
-| PUT | `/spaces/:spaceId/memories/:id/tags` 🔒 | מי מתויג בחוויה (ממתין לאישור) |
-| GET | `/spaces/:spaceId/feed?tab=following\|explore` 🔒 | הפיד |
-| GET / POST / DELETE | `/spaces/:spaceId/follows[/:profileId]` 🔒 | מעקב, וגם `/followers` (והסרת עוקב) |
-| POST / DELETE | `/spaces/:spaceId/likes/:memoryId` 🔒 | לייק |
-| POST / DELETE | `/spaces/:spaceId/comments[/:id]` 🔒 | תגובה, או תשובה לתגובה (`parentId`) |
-| POST / DELETE | `/spaces/:spaceId/comments/:id/like` 🔒 | לייק לתגובה |
-| GET / POST | `/spaces/:spaceId/tags/requests`, `/tags/:id/approve\|decline` 🔒 | בקשות תיוג |
-| GET / POST / DELETE | `/spaces/:spaceId/stories[/:id]` 🔒 | סטוריז (multipart לתמונה), וגם `/:id/views` |
-| GET / POST | `/spaces/:spaceId/notifications`, `/unread-count`, `/read` 🔒 | התראות |
-| GET / POST / DELETE | `/spaces/:spaceId/blocks[/:profileId]` 🔒 | חסימות |
-| GET / POST | `/spaces/:spaceId/privacy`, `/privacy/lockdown` 🔒 | מרכז הפרטיות, "להפוך הכול לפרטי" |
+Development is ongoing. The current plan, priorities and task status are tracked in [MASTER_ROADMAP.md](docs/product-transformation/MASTER_ROADMAP.md).
 
-### קריאה ציבורית (עובדת גם בלי חשבון; מחוברים מוסיפים `?as=<spaceId>`)
+## License
 
-| Method | נתיב | תיאור |
-|--------|------|-------|
-| GET | `/social/profiles?q=` | פרופילים ציבוריים לגילוי (ההצעות והחיפוש שליד הפיד) |
-| GET | `/social/profiles/:handle` (+ `/memories`, `/tagged`, `/stories`) | פרופיל, החוויות שלו, תיוגים מאושרים, סטוריז |
-| GET | `/social/memories/:id` (+ `/comments`) | חוויה משותפת, ותגובותיה עם התשובות והלייקים |
-| GET | `/social/photos/:id/file?size=thumb` | תמונה, רק אם מה שהיא שייכת אליו גלוי לצופה |
-
-## בנייה לפרודקשן
-
-```bash
-npm run build
-```
-
-```bash
-npm start
-```
-
-עם `NODE_ENV=production` השרת מגיש גם את האתר הבנוי מתוך `client/dist`. בפרודקשן חובה להגדיר `JWT_SECRET`.
+Copyright © 2026 Gitty-m. All rights reserved. The source is visible for reference; please ask before reusing it.
