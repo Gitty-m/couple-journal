@@ -12,3 +12,9 @@ server/data/
 Thumbs.db
 playwright-report/
 test-results/
+
+# Editors and local settings
+.vscode/
+.idea/
+.claude/settings.local.json
+*.local
