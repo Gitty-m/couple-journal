@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import multer from 'multer';
-import { UniqueConstraintError, ValidationError } from 'sequelize';
+import { ForeignKeyConstraintError, UniqueConstraintError, ValidationError } from 'sequelize';
 import { AppError } from '../utils/AppError.js';
 import { config } from '../config/index.js';
 
@@ -17,6 +17,9 @@ export function errorHandler(err, _req, res, _next) {
 
   if (err instanceof UniqueConstraintError) {
     error = AppError.conflict('הפריט כבר קיים');
+  } else if (err instanceof ForeignKeyConstraintError) {
+    // What it belongs to was deleted while the request ran, e.g. an upload that ends after the account was deleted.
+    error = AppError.notFound('מה שזה שייך אליו כבר לא קיים');
   } else if (err instanceof ValidationError) {
     error = AppError.badRequest('הנתונים שנשלחו אינם תקינים');
   } else if (err?.type === 'entity.too.large') {

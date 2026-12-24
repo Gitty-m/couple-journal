@@ -2,7 +2,9 @@ import { photoService } from '../services/photo.service.js';
 import { PHOTO_SIZES } from '../services/photoStorage.service.js';
 
 // Photo files never change (a new upload gets a new id), so the browser may keep them. Private: they need sign-in.
-const FILE_OPTIONS = { cacheControl: false, headers: { 'Cache-Control': 'private, max-age=2592000, immutable' } };
+// Kept by this browser only, and for a short while: after that it asks again (a quick 304 by the ETag), so a photo the
+// person may no longer see (signed out, left the couple, the partner deleted it) stops showing from its copy.
+const FILE_OPTIONS = { cacheControl: false, headers: { 'Cache-Control': 'private, max-age=600' } };
 
 export const photoController = {
   async upload(req, res) {

@@ -97,8 +97,20 @@ describe('the API', () => {
     const { headers, body } = await get(url, { cookie: user.cookie });
     expect(headers['content-encoding']).toBeUndefined();
     expect(body.equals(await fs.readFile(path.join(app.config.uploads.dir, `${memory.photos[0].id}.jpg`)))).toBe(true);
-    expect(headers['cache-control']).toBe('private, max-age=2592000, immutable');
+    expect(headers['cache-control']).toBe('private, max-age=600');
     expect((await get('/assets/photo-d4e5f6.jpg')).headers['content-encoding']).toBeUndefined();
+  });
+
+  test("the API's answers are kept by no browser or proxy, and a photo is asked again after a short while", async () => {
+    const user = await client.register('nothing-kept');
+    expect((await get('/api/users/me', { cookie: user.cookie })).headers['cache-control']).toBe('private, no-store');
+    expect((await get('/api/users/me')).headers['cache-control']).toBe('private, no-store'); // a 401 too
+    const memory = await client.createMemoryWithPhoto(user, user.spaceId);
+    const url = `/api/spaces/${user.spaceId}/photos/${memory.photos[0].id}/file?size=thumb`;
+    const first = await get(url, { cookie: user.cookie });
+    expect(first.headers.etag).toBeTruthy();
+    const again = await get(url, { cookie: user.cookie, 'if-none-match': first.headers.etag });
+    expect(again.status).toBe(304);
   });
 });
 

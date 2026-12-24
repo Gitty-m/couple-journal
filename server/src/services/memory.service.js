@@ -56,10 +56,12 @@ async function withCounts(memories, userId) {
 }
 
 /** The memory `userId` already saved with this key. */
-async function findSaved(userId, clientKey, transaction) {
+async function findSaved(userId, clientKey, space, transaction) {
   if (!clientKey) return null;
   const memory = await Memory.findOne({ where: { createdBy: userId, clientKey }, paranoid: false, transaction });
   if (memory?.deletedAt) throw AppError.notFound('החוויה כבר נשמרה, והועברה לסל המחזור');
+  // Saved in another journal (it moved since, or the couple's journal ended): it isn't changed from here.
+  if (memory && memory.spaceId !== space.id) throw AppError.conflict('החוויה הזו כבר נשמרה ביומן אחר');
   return memory;
 }
 
@@ -121,7 +123,7 @@ export const memoryService = {
    */
   async create(space, userId, { photoIds = [], ...data }) {
     const { saved, removed = [] } = await sequelize.transaction(async (transaction) => {
-      const earlier = await findSaved(userId, data.clientKey, transaction);
+      const earlier = await findSaved(userId, data.clientKey, space, transaction);
       if (earlier) return saveAgain(earlier, { ...data, photoIds }, userId, transaction);
       if (data.eventId) await eventService.checkLinkable(userId, data.eventId, { transaction });
       const memory = await Memory.create({ ...data, spaceId: space.id, createdBy: userId }, { transaction });

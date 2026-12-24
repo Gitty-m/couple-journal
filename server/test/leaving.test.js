@@ -163,3 +163,12 @@ test('after a disconnect: both are told who, and can download a copy for 30 days
   expect((await client.ok(a.cookie, 'GET', '/couple/ended')).spaces).toEqual([]);
   expect((await client.ok(a.cookie, 'GET', '/users/me/export/summary')).memories).toBe(0);
 });
+
+test('an upload that ends after its account was deleted is told it no longer exists, not a server error', async () => {
+  const { errorHandler } = await import('../src/middlewares/errorHandler.js');
+  const { ForeignKeyConstraintError } = await import('sequelize');
+  let answer;
+  const res = { status: (status) => ({ json: (body) => (answer = { status, body }) }) };
+  errorHandler(new ForeignKeyConstraintError({ message: 'FOREIGN KEY constraint failed' }), {}, res, () => {});
+  expect(answer).toEqual({ status: 404, body: { error: { message: 'מה שזה שייך אליו כבר לא קיים' } } });
+});

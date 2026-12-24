@@ -6,14 +6,16 @@ const TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 const parse = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_FILE_BYTES, files: 2 },
+  // A photo and a few short fields (a memory id, a date): nothing more is read.
+  limits: { fileSize: MAX_FILE_BYTES, files: 2, fields: 20, parts: 24, fieldSize: 64 * 1024 },
   fileFilter(_req, file, cb) {
+    if (file.fieldname === 'thumb') return cb(null, false); // skipped, not read into memory
     if (TYPES.includes(file.mimetype)) return cb(null, true);
     cb(AppError.badRequest('אפשר להעלות רק תמונות JPEG, PNG או WebP'));
   },
 }).fields([
   { name: 'photo', maxCount: 1 },
-  { name: 'thumb', maxCount: 1 }, // an older page, still open, sends a preview too: not needed
+  { name: 'thumb', maxCount: 1 }, // an older page, still open, sends a preview too: skipped
 ]);
 
 /**

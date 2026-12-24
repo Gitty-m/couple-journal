@@ -26,7 +26,7 @@ export default function ProfileActions({ profile, onFollow }) {
   const block = async () => {
     const yes = await confirm({
       title: `לחסום את ${profile.displayName}?`,
-      body: 'לא תראו אחד את השני, והמעקב ביניכם יבוטל. אפשר לבטל במרכז הפרטיות.',
+      body: 'לא תראו אחד את השני, והמעקב ביניכם יבוטל. מה ששיתפתם עם כל העולם נשאר פתוח לכל מי שיש לו קישור. אפשר לבטל במרכז הפרטיות.',
       confirmLabel: 'חסימה',
       tone: 'danger',
     });

@@ -117,6 +117,18 @@ describe('a memory that is saved again because the answer was lost', () => {
     expect(await all()).toHaveLength(before + 2);
   });
 
+  test('changes nothing in another journal, where it was saved or moved to since', async () => {
+    const key = randomUUID();
+    const { data } = await write(a, key);
+    const own = await client.api(a.cookie, 'POST', `/spaces/${a.spaceId}/memories`, {
+      title: 'נכתב מחדש',
+      date: '2025-05-01',
+      clientKey: key,
+    });
+    expect(own.status).toBe(409);
+    expect((await all()).find((memory) => memory.id === data.id)).toMatchObject({ title: 'טיול', revision: 1 });
+  });
+
   test('has what was written since, words and photos', async () => {
     const key = randomUUID();
     const [first, second] = [await client.uploadPhoto(a, couple.id), await client.uploadPhoto(a, couple.id)];

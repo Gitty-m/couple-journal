@@ -97,10 +97,33 @@ function createBackup(root, options) {
 }
 
 /**
- * Makes one backup folder in `root` and returns its path. It gets its final name only when it is complete,
- * and older backups are deleted only then, so a backup that failed never passes for a good one or replaces it.
+ * Makes one backup folder in `root` and returns its path. When the disk is full (as one that can't link files, FAT32 or
+ * exFAT, gets after a while: there every backup copies all the photos again), the oldest backup goes to make room, and
+ * it tries again; the newest complete backup is never deleted for this.
  */
-async function makeBackup(root, { uploads }) {
+async function makeBackup(root, options) {
+  for (;;) {
+    try {
+      return await makeOneBackup(root, options);
+    } catch (err) {
+      if (err?.code !== 'ENOSPC' || !(await removeOldest(root))) throw err;
+    }
+  }
+}
+
+/** Deletes the oldest complete backup, unless it is the only one. True when one was deleted. */
+async function removeOldest(root) {
+  const names = (await fs.readdir(root).catch(() => [])).filter((name) => BACKUP_NAME.test(name)).sort();
+  if (names.length < 2) return false;
+  await fs.rm(path.join(root, names[0]), { recursive: true, force: true });
+  return true;
+}
+
+/**
+ * One try. The folder gets its final name only when it is complete, and older backups are deleted only then, so a
+ * backup that failed never passes for a good one or replaces it.
+ */
+async function makeOneBackup(root, { uploads }) {
   const previous = uploads && (await newest(root));
   const target = path.join(root, newName());
   const partial = `${target}.partial`;

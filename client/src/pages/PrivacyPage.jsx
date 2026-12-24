@@ -57,6 +57,10 @@ export default function PrivacyPage() {
       <ProfileRows profiles={summary.followers} empty="עוד אין עוקבים." action="הסרה" onAction={removeFollower} />
 
       <h2 className="section-title">חסומים</h2>
+      <p className="muted">
+        חסימה מנתקת ביניכם: לא תראו אחד את השני ולא תעקבו. מה שפתוח לכל העולם, חוויות ופרופיל פתוח, פתוח לכל מי שיש לו
+        קישור, גם בלי להתחבר, ולכן גם למי שחסמתם.
+      </p>
       <ProfileRows
         profiles={summary.blocked}
         empty="לא חסמתם אף אחד. אפשר לחסום מדף הפרופיל של כל אחד."

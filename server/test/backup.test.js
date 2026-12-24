@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Sequelize } from 'sequelize';
-import { afterAll, beforeAll, expect, test } from 'vitest';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { startApp } from './helpers/app.js';
 import { createClient } from './helpers/client.js';
 import { runScript, startServerProcess } from './helpers/process.js';
@@ -129,6 +129,32 @@ test('a backup that fails says so, leaves nothing behind and deletes no older ba
   await expect(runScript('scripts/backup.js', { SQLITE_STORAGE: missing })).rejects.toMatchObject({ code: 1 });
   expect(await backups()).toEqual(before);
   await expect(fs.stat(missing)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+test('a full disk (as a FAT32 or exFAT drive gets) makes room by deleting the oldest backups, never the newest', async () => {
+  const before = await backups();
+  expect(before.length).toBeGreaterThan(3);
+  const copyFile = fs.copyFile;
+  // Full until only 3 backups are left
+  const spy = vi.spyOn(fs, 'copyFile').mockImplementation(async (...args) => {
+    const complete = (await backups()).filter((name) => !name.endsWith('.partial'));
+    if (complete.length > 3) throw Object.assign(new Error('no space left on device'), { code: 'ENOSPC' });
+    return copyFile(...args);
+  });
+  try {
+    await fs.writeFile(path.join(app.config.uploads.dir, 'new-photo.jpg'), 'x'); // not linked: copied
+    const made = path.basename(await backupService.create());
+    expect(await backups()).toEqual([...before.slice(-3), made]);
+
+    // Full whatever is deleted: the newest one stays, and the error says so
+    spy.mockRejectedValue(Object.assign(new Error('no space left on device'), { code: 'ENOSPC' }));
+    await fs.writeFile(path.join(app.config.uploads.dir, 'new-photo.jpg'), 'changed'); // copied again
+    await expect(backupService.create()).rejects.toMatchObject({ code: 'ENOSPC' });
+    expect(await backups()).toEqual([made]);
+  } finally {
+    spy.mockRestore();
+    await fs.rm(path.join(app.config.uploads.dir, 'new-photo.jpg'));
+  }
 });
 
 test('another database (DATABASE_URL) is refused with an explanation', async () => {

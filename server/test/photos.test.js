@@ -36,7 +36,7 @@ describe('uploading', () => {
     const full = await file(a, a.spaceId, photo.id);
     expect(full.status).toBe(200);
     expect(full.headers.get('content-type')).toBe('image/jpeg');
-    expect(full.headers.get('cache-control')).toBe('private, max-age=2592000, immutable');
+    expect(full.headers.get('cache-control')).toBe('private, max-age=600');
     const thumb = await file(a, a.spaceId, photo.id, '?size=thumb');
     expect(thumb.headers.get('content-type')).toBe('image/jpeg');
     expect(thumb.data.equals(full.data)).toBe(false);
@@ -164,5 +164,24 @@ describe('photos in memories', () => {
     const photo = await client.uploadPhoto(a, a.spaceId);
     expect((await client.api(a.cookie, 'DELETE', `/spaces/${a.spaceId}/photos/${photo.id}`)).status).toBe(204);
     expect(await filesOf(photo.id)).toEqual([]);
+  });
+});
+
+describe('an upload', () => {
+  const send = (form) => client.api(a.cookie, 'POST', `/spaces/${a.spaceId}/photos`, form);
+  const photo = async () => new Blob([await fixture('with-gps.jpg')], { type: 'image/jpeg' });
+
+  test("takes the preview an older page sends without keeping it, and isn't a way to send endless fields", async () => {
+    const withThumb = new FormData();
+    withThumb.append('photo', await photo(), 'photo.jpg');
+    withThumb.append('thumb', await photo(), 'thumb.jpg');
+    expect((await send(withThumb)).status).toBe(201);
+
+    const manyFields = new FormData();
+    manyFields.append('photo', await photo(), 'photo.jpg');
+    for (let i = 0; i < 30; i++) manyFields.append(`field${i}`, 'x');
+    const refused = await send(manyFields);
+    expect(refused.status).toBe(400);
+    expect(refused.data.error.message).toBe('העלאת הקובץ נכשלה');
   });
 });

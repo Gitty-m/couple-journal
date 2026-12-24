@@ -38,6 +38,12 @@ function serveClient(app) {
   });
 }
 
+/** Answers of the API are someone's journal: no browser or proxy keeps them, unless a route says otherwise (photos). */
+function privateAnswers(_req, res, next) {
+  res.set('Cache-Control', 'private, no-store');
+  next();
+}
+
 export function createApp() {
   const app = express();
 
@@ -72,7 +78,7 @@ export function createApp() {
   app.use(cookieParser());
   if (!config.isProduction) app.use(morgan('dev'));
 
-  app.use('/api', sameSiteOnly, apiRoutes);
+  app.use('/api', sameSiteOnly, privateAnswers, apiRoutes);
   app.use('/api', notFound);
 
   if (config.client.served) serveClient(app);
