@@ -193,7 +193,7 @@ test('signing out erases the drafts, and the next person on this device finds no
   await openNew(page);
   await formOf(page).title.fill('סוד');
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'התנתקות' }).click();
+  await page.getByRole('button', { name: 'התנתקות', exact: true }).click();
   await expect(page).toHaveURL(/login/);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('סוד');
   await signIn(context, couple.yoav);

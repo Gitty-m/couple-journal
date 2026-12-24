@@ -21,7 +21,7 @@ test('a deleted memory comes back with "ביטול", right after deleting', asyn
   await expect(toast).toBeHidden();
 });
 
-test('the partner finds what was deleted in the trash: restores one, and deletes the other for good', async ({
+test('the partner finds what was deleted in the trash: restores one, and deletes for good only what they wrote', async ({
   page,
   couple,
   client,
@@ -29,7 +29,7 @@ test('the partner finds what was deleted in the trash: restores one, and deletes
 }) => {
   const { noa, yoav, spaceId } = couple;
   const { id } = await client.createMemoryWithPhoto(noa, spaceId, { title: 'פיקניק' });
-  const event = await client.ok(noa.cookie, 'POST', `/spaces/${spaceId}/events`, {
+  const event = await client.ok(yoav.cookie, 'POST', `/spaces/${spaceId}/events`, {
     title: 'קונצרט',
     type: 'date',
     date: day(5),
@@ -48,6 +48,7 @@ test('the partner finds what was deleted in the trash: restores one, and deletes
   await expect(his.getByRole('heading', { level: 1, name: 'סל המחזור' })).toBeVisible();
   const row = (title) => his.locator('.trash-row', { hasText: title });
   await expect(row('פיקניק')).toContainText('נמחק על ידי נועה · יימחק לצמיתות בעוד 30 ימים');
+  await expect(row('פיקניק').getByRole('button', { name: 'מחיקה לצמיתות' })).toHaveCount(0); // Only its writer can
 
   await row('פיקניק').getByRole('button', { name: 'שחזור' }).click();
   await expect(row('פיקניק')).toBeHidden();

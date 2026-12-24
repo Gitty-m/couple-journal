@@ -97,7 +97,7 @@ test('on a phone the bottom bar leads everywhere, and the community has links of
   await community.getByRole('link', { name: 'מרכז הפרטיות' }).click();
   await expect(page).toHaveURL(/\/privacy$/);
   await bar.getByRole('link', { name: 'עוד' }).click();
-  await page.getByRole('link', { name: /אירועים/ }).click();
+  await page.getByRole('link', { name: /^אירועים/ }).click();
   await expect(page).toHaveURL(/\/events$/);
 
   await bar.getByRole('button', { name: 'הוספה' }).click();

@@ -123,7 +123,8 @@ test('"us": the time together, what is next and the numbers; disconnecting is on
   await page.getByRole('alertdialog').getByRole('button', { name: 'ניתוק' }).click();
   await expect(page).toHaveURL(/:\d+\/$/);
   await expect(page.getByText('הזמינו את בן/בת הזוג')).toBeVisible(); // A journal of one again
-  await expect(page.getByRole('status')).toHaveText('היומן הזוגי נותק');
+  await expect(page.getByRole('status').filter({ hasText: 'היומן הזוגי נותק' })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: 'ניתקת את היומן המשותף' })).toBeVisible(); // Stays, with the copy
   await page.goto('/couple');
   await expect(page.getByRole('button', { name: 'יצירת קוד הזמנה' })).toBeVisible();
   await expect(page.getByLabel('הקוד שקיבלת')).toBeVisible();

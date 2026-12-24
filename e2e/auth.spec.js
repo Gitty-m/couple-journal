@@ -14,7 +14,7 @@ test('sign up, skip the details, reach our space, sign out and in again', async 
   await expect(page.getByRole('heading', { level: 1, name: 'המרחב שלנו' })).toBeVisible();
 
   await page.goto('/settings');
-  await page.getByRole('button', { name: /התנתקות|יציאה/ }).click();
+  await page.getByRole('button', { name: 'התנתקות', exact: true }).click();
   await expect(page).toHaveURL(/\/login$/); // Not a first-time visitor any more
   await page.getByLabel('אימייל').fill(email);
   await page.getByLabel('סיסמה').fill('not-the-password');
