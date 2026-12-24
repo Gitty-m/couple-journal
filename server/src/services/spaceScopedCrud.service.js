@@ -131,9 +131,13 @@ export function createSpaceScopedCrudService(
       await row.destroy();
     },
 
-    /** Moves a row to another space the same user belongs to, e.g. sharing a personal idea with the couple. */
+    /**
+     * Moves a row to another space the same user belongs to, e.g. sharing a personal idea with the couple.
+     * Taking a shared row out of the couple space would hide it from the partner, so only its writer may.
+     */
     async move(userId, space, id, targetSpaceId) {
       const row = await findInSpace(space, id);
+      if (space.type === 'couple' && row.createdBy !== userId) throw AppError.notFound(notFoundMessage);
       const target = await spaceService.getForMember(userId, targetSpaceId);
       return row.update({ spaceId: target.id });
     },

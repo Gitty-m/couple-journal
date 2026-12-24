@@ -117,6 +117,18 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
     expect(await ids(b, couple.id)).toContain(row.id);
   });
 
+  test("a shared item goes back to a personal journal only by whoever wrote it, never into the partner's", async () => {
+    const shared = await client.ok(a.cookie, 'POST', path(couple.id), valid);
+    const takeBack = (user) =>
+      client.api(user.cookie, 'POST', `${path(couple.id, shared.id)}/move`, { spaceId: user.spaceId });
+    expect((await takeBack(b)).status).toBe(404);
+    expect(await ids(a, couple.id)).toContain(shared.id);
+    expect(await ids(b, b.spaceId)).toContain(shared.id); // still there, through the couple space only
+
+    expect((await takeBack(a)).status).toBe(200);
+    expect(await ids(b, couple.id)).not.toContain(shared.id);
+  });
+
   test('no one else reads, changes or deletes it, not even through their own space', async () => {
     const row = await client.ok(a.cookie, 'POST', path(a.spaceId), valid);
     const edit = { ...change, revision: row.revision };
