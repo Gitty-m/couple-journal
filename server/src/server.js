@@ -6,6 +6,8 @@ import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
 import { backupService } from './services/backup.service.js';
 import { problemService } from './services/problem.service.js';
+import { pushService } from './services/push.service.js';
+import { reminderService } from './services/reminder.service.js';
 import { reportService } from './services/report.service.js';
 import { sessionService } from './services/session.service.js';
 import { storyService } from './services/story.service.js';
@@ -29,6 +31,8 @@ async function cleanUp() {
   await storyService.removeExpired();
   await trashService.removeExpired();
   await sessionService.removeExpired();
+  await pushService.removeEnded();
+  await reminderService.removeOld();
 }
 
 async function start() {
@@ -51,6 +55,7 @@ async function start() {
   const hourly = () => {
     cleanUp().catch((err) => console.error('Cleanup failed:', err));
     backUpIfDue().catch((err) => console.error('Daily backup failed:', err));
+    reminderService.sendDue().catch((err) => console.error('Reminders failed:', err));
   };
   // A minute after starting, so the backup doesn't slow the first pages down.
   setTimeout(hourly, 60 * 1000).unref();

@@ -3,6 +3,7 @@ import { authApi } from '../api/auth.api.js';
 import { onUnauthorized } from '../api/http.js';
 import { usersApi } from '../api/users.api.js';
 import { ownStore } from '../utils/ownStore.js';
+import { forgetHere } from '../features/reminders/pushReminders.js';
 import { markSignedIn } from '../utils/returningVisitor.js';
 import { useToast } from './ToastContext.jsx';
 
@@ -98,6 +99,7 @@ export function AuthProvider({ children }) {
       }
       signedIn.current = false; // a refresh that is refused from here on is no surprise
       if (user) ownStore.clear(user.id);
+      forgetHere().catch(() => {}); // the reminders of whoever signed out stop on this device
       markSignedIn(); // the guards then lead to login, also when this session came from the cookie
       setUser(null);
       setAccountLinked(false);

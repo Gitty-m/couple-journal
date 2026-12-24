@@ -21,6 +21,9 @@ import { Notification } from './Notification.js';
 import { Report } from './Report.js';
 import { Problem } from './Problem.js';
 import { EndedSession } from './EndedSession.js';
+import { PushSubscription } from './PushSubscription.js';
+import { AppSetting } from './AppSetting.js';
+import { SentReminder } from './SentReminder.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -98,6 +101,10 @@ Notification.belongsTo(MemoryComment, { foreignKey: 'commentId', onDelete: 'CASC
 // Reports point at four kinds of content, so the target isn't tied to it in the database
 Report.belongsTo(Profile, { foreignKey: 'reporterProfileId', as: 'reporter', onDelete: 'CASCADE' });
 
+// The phones and browsers that get a user's reminders
+User.hasMany(PushSubscription, { foreignKey: 'userId', onDelete: 'CASCADE' });
+PushSubscription.belongsTo(User, { foreignKey: 'userId' });
+
 export {
   sequelize,
   User,
@@ -122,4 +129,7 @@ export {
   Report,
   Problem,
   EndedSession,
+  PushSubscription,
+  AppSetting,
+  SentReminder,
 };

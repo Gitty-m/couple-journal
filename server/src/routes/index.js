@@ -8,6 +8,7 @@ import ideaSuggestionRoutes from './ideaSuggestion.routes.js';
 import socialRoutes from './social.routes.js';
 import problemRoutes from './problem.routes.js';
 import backupRoutes from './backup.routes.js';
+import pushRoutes from './push.routes.js';
 
 const router = Router();
 
@@ -23,5 +24,6 @@ router.use('/idea-suggestions', ideaSuggestionRoutes);
 router.use('/social', socialRoutes); // public reads: profiles, shared memories, their photos
 router.use('/problems', problemRoutes);
 router.use('/backups', backupRoutes);
+router.use('/push', pushRoutes); // reminders on the phone
 
 export default router;

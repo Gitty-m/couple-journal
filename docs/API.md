@@ -34,6 +34,9 @@
 | POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
 | POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
 | GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
+| GET | `/push/key` 🔒 | המפתח הציבורי של השרת, שהדפדפן נרשם איתו לתזכורות |
+| POST / DELETE | `/push/subscriptions` 🔒 | הדפדפן הזה מקבל תזכורות (מה שנותן `PushSubscription.toJSON()`), או מפסיק (`{ endpoint }`) |
+| POST | `/push/test` 🔒 | הודעת ניסיון לכל המכשירים של המשתמש שהפעילו תזכורות |
 
 ### רשת (פעולות בשם הפרופיל של היומן `:spaceId`)
 

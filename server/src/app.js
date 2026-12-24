@@ -21,6 +21,10 @@ function serveClient(app) {
   app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true }));
   // A file from an older version is gone: say so, rather than answer with a page where a script is expected.
   app.use('/assets', notFound);
+  // The service worker that shows reminders: a browser looks for a new one whenever it's asked, never from its cache.
+  app.get('/sw.js', (_req, res) => {
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'sw.js'));
+  });
   app.use(express.static(dist, { maxAge: '7d', index: false }));
   // Every other address is a page of the app. Always asked for again, since it names the current files.
   app.get('/{*splat}', async (req, res) => {

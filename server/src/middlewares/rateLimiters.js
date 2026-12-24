@@ -68,3 +68,13 @@ export const photoImportLimiter = rateLimit({
   legacyHeaders: false,
   message: { error: { message: 'יותר מדי ייבואים בשעה האחרונה, נסו שוב מאוחר יותר' } },
 });
+
+/** A test reminder: enough to try it on each phone, not enough to flood one. */
+export const pushTestLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'נשלחו כמה הודעות ניסיון. אפשר לנסות שוב בעוד כמה דקות' } },
+});

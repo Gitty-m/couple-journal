@@ -65,6 +65,12 @@ export const config = Object.freeze({
     auto: process.env.BACKUP_AUTO !== 'off',
   },
 
+  // Reminders on the phone. Push services want a way to reach whoever runs the server: a mailto: or https address.
+  // Without one, the journal's own https address (from the page that turned reminders on) is given.
+  push: {
+    contact: process.env.PUSH_CONTACT || '',
+  },
+
   // Parts of the community, each on unless it's set to "off". Nothing stored changes: switched on again, all is back.
   features: {
     stories: process.env.FEATURE_STORIES !== 'off',
