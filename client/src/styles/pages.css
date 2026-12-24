@@ -88,3 +88,6 @@
 .site-footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--ink-2); text-decoration: none; }
 .site-footer a:hover { color: var(--link); text-decoration: underline; }
 .auth .site-footer { grid-column: 1 / -1; align-self: end; padding-bottom: 0; }
+
+/* Where the backups are: a path, which may be long */
+.backup-where { font-size: .86rem; overflow-wrap: anywhere; }

@@ -63,6 +63,8 @@ export const config = Object.freeze({
     keep: Math.max(1, Number(process.env.BACKUP_KEEP) || 7),
     // The running server makes one by itself once a day, unless this is "off".
     auto: process.env.BACKUP_AUTO !== 'off',
+    // Only for tests: where to look for drives, instead of the computer's own.
+    driveRoots: (process.env.BACKUP_DRIVE_ROOTS || '').split(',').filter(Boolean),
   },
 
   // Reminders on the phone. Push services want a way to reach whoever runs the server: a mailto: or https address.

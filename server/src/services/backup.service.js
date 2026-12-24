@@ -2,14 +2,20 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import sqlite3 from 'sqlite3';
 import { config } from '../config/index.js';
+import { AppSetting } from '../models/AppSetting.js';
 import { PARTIAL_FILE } from './photoStorage.service.js';
 
 /** What a backup's folder holds. Restoring is putting these two back (see README). */
 export const BACKUP_DATABASE = 'zugi.sqlite';
 export const BACKUP_UPLOADS = 'uploads';
 
-const ROOT = path.resolve(config.backup.dir);
-const BEFORE_MIGRATIONS = path.join(ROOT, 'before-migrations');
+/** Where backups go unless another drive was chosen in the app. Copies from before a migration always go here. */
+const DEFAULT_ROOT = path.resolve(config.backup.dir);
+const BEFORE_MIGRATIONS = path.join(DEFAULT_ROOT, 'before-migrations');
+/** The folder made on a drive chosen in the app. */
+export const BACKUP_FOLDER = 'יומן זוגי - גיבויים';
+const CHOSEN = 'backup_dir';
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** A backup's folder is named by its time in UTC, so sorting by name is sorting by age. */
 const BACKUP_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/;
 
@@ -100,35 +106,107 @@ async function createBackup(root, { uploads }) {
   return target;
 }
 
+/** The chosen folder, if one was chosen in the app (kept in the database, so it holds after a restart). */
+async function chosenRoot() {
+  // Asking a database that isn't there would make an empty one. One from before the setting existed (a backup run
+  // before the update's migrations) has none.
+  if (!(await statOrNull(path.resolve(config.db.sqliteStorage)))) return null;
+  return (await AppSetting.findByPk(CHOSEN).catch(() => null))?.value ?? null;
+}
+
+/** Where drives can be: each drive letter on Windows; elsewhere the folders disks are mounted in. */
+async function driveCandidates() {
+  if (config.backup.driveRoots.length) return config.backup.driveRoots;
+  if (process.platform === 'win32') return [...LETTERS].map((letter) => `${letter}:\\`);
+  const parents = ['/media', `/media/${process.env.USER ?? ''}`, '/mnt', '/Volumes', '/run/media'];
+  const found = await Promise.all(
+    parents.map(async (parent) => (await fs.readdir(parent).catch(() => [])).map((name) => path.join(parent, name))),
+  );
+  return found.flat();
+}
+
 /** Copies of the journal on disk. Only for SQLite: another database (DATABASE_URL) has its own tools. */
 export const backupService = {
   isSupported: !config.db.url,
 
+  /** Which disk a path is on. Tests put a stand-in here, since their folders all share one disk. */
+  deviceOf: async (target) => (await fs.stat(target)).dev,
+
+  /** Where the daily backups go now. */
+  async root() {
+    return (await chosenRoot()) ?? DEFAULT_ROOT;
+  },
+
   /** The database and the photos. */
-  create() {
-    return createBackup(ROOT, { uploads: true });
+  async create() {
+    return createBackup(await this.root(), { uploads: true });
   },
 
   /** A backup, when the newest one is older than a day (or there is none). Returns its folder, or null. */
   async createIfDue() {
-    const latest = await newest(ROOT);
+    const latest = await newest(await this.root());
     if (latest && Date.now() - timeOf(latest) < DAY_MS) return null;
     return this.create();
   },
 
   /**
-   * For the app's settings: when the newest backup was made, and whether it sits on the same disk as the journal
-   * (a disk that fails would take both).
+   * For the app's settings: when the newest backup was made, where, whether that folder can be reached now (a drive
+   * that was unplugged can't), and whether it sits on the same disk as the journal (a disk that fails takes both).
    */
   async status() {
-    const latest = await newest(ROOT);
-    const [backups, journal] = await Promise.all([statOrNull(ROOT), statOrNull(path.resolve(config.db.sqliteStorage))]);
+    const root = await this.root();
+    const latest = await newest(root);
+    const [backups, journal] = await Promise.all([statOrNull(root), statOrNull(path.resolve(config.db.sqliteStorage))]);
+    const chosen = await chosenRoot();
     return {
       supported: this.isSupported,
       auto: config.backup.auto,
       latestAt: latest ? timeOf(latest).toISOString() : null,
-      sameDisk: Boolean(backups && journal && backups.dev === journal.dev),
+      dir: root,
+      chosen: Boolean(chosen),
+      reachable: !chosen || Boolean(backups),
+      sameDisk: Boolean(
+        backups && journal && (await this.deviceOf(root)) === (await this.deviceOf(config.db.sqliteStorage)),
+      ),
     };
+  },
+
+  /**
+   * The drives of the computer the journal runs on, other than the journal's own, with their free room:
+   * [{ path, freeBytes, totalBytes }]. A card reader with no card, or a drive that can't be read, isn't listed.
+   */
+  async drives() {
+    const journal = await this.deviceOf(path.resolve(config.db.sqliteStorage));
+    const found = await Promise.all(
+      (await driveCandidates()).map(async (drive) => {
+        try {
+          if (!(await fs.stat(drive)).isDirectory() || (await this.deviceOf(drive)) === journal) return null;
+          const { bavail, blocks, bsize } = await fs.statfs(drive);
+          return { path: drive, freeBytes: bavail * bsize, totalBytes: blocks * bsize };
+        } catch {
+          return null;
+        }
+      }),
+    );
+    return found.filter(Boolean);
+  },
+
+  /**
+   * Daily backups go to a folder on `drive` from now on: only one of the drives listed above. The folder is made and
+   * written to first, and a backup is made there at once, so a drive that can't take one is found out now. Earlier
+   * backups stay where they were. Returns the folder, or null for a drive that isn't listed.
+   */
+  async chooseDrive(drive) {
+    if (!(await this.drives()).some((found) => found.path === drive)) return null;
+    const root = path.join(drive, BACKUP_FOLDER);
+    await fs.mkdir(root, { recursive: true });
+    const probe = path.join(root, '.write-test');
+    await fs.writeFile(probe, 'ok');
+    await fs.rm(probe);
+    await createBackup(root, { uploads: true });
+    // Only once a backup is there: a drive that can't take one isn't chosen.
+    await AppSetting.upsert({ name: CHOSEN, value: root });
+    return root;
   },
 
   /** Only the database: migrations never touch the photos. */

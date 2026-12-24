@@ -34,6 +34,8 @@
 | POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
 | POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
 | GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
+| GET | `/backups/status` 🔒 | מתי נעשה הגיבוי האחרון, איפה, והאם הכונן מחובר ונפרד מזה של היומן |
+| GET / PUT | `/backups/drives`, `/backups/drive` 🔒 | הכוננים של המחשב שהיומן רץ עליו, ובחירה של אחד מהם לגיבוי. רק במחשב עצמו |
 | GET | `/push/key` 🔒 | המפתח הציבורי של השרת, שהדפדפן נרשם איתו לתזכורות |
 | POST / DELETE | `/push/subscriptions` 🔒 | הדפדפן הזה מקבל תזכורות (מה שנותן `PushSubscription.toJSON()`), או מפסיק (`{ endpoint }`) |
 | POST | `/push/test` 🔒 | הודעת ניסיון לכל המכשירים של המשתמש שהפעילו תזכורות |
