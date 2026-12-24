@@ -19,6 +19,7 @@ export const SPACE_LINKS = [
   { to: '/events', icon: 'calendar', label: 'אירועים' },
   { to: '/ideas', icon: 'lightbulb', label: 'רעיונות' },
   { to: '/couple', icon: 'users', label: 'אנחנו' },
+  { to: '/search', icon: 'search', label: 'חיפוש' },
 ];
 
 /** The community's pages, led by the feed. `badge: 'notifications'` shows the unread count. */

@@ -9,6 +9,7 @@ const sections = (isPrivate, isPaired) => [
   {
     title: spaceTitle(isPrivate),
     items: [
+      { to: '/search', icon: 'search', title: 'חיפוש', sub: 'בחוויות, באירועים וברעיונות' },
       { to: '/places', icon: 'map-pin', title: 'מקומות שביקרתם', sub: 'הגלובוס והדרכון שלכם' },
       { to: '/events', icon: 'calendar', title: 'אירועים', sub: 'תאריכים חשובים וספירה לאחור' },
       { to: '/ideas', icon: 'lightbulb', title: 'רעיונות', sub: 'דייטים, מתנות וברכות' },
