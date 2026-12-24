@@ -74,7 +74,10 @@ test('a backup made while the server runs has every row and every photo', async 
     expect(await query('PRAGMA integrity_check')).toEqual([{ integrity_check: 'ok' }]);
     return rowCounts(query);
   });
-  expect(counts).toEqual(await rowCounts(liveQuery));
+  // Except the note of when this backup was made, written once it was.
+  const { app_settings: _written, ...live } = await rowCounts(liveQuery);
+  const { app_settings: _before, ...copied } = counts;
+  expect(copied).toEqual(live);
   expect(counts).toMatchObject({ users: 2, memories: 2, photos: 1 });
 
   const files = (await fs.readdir(app.config.uploads.dir)).sort();

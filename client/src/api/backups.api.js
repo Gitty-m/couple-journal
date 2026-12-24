@@ -10,4 +10,6 @@ export const backupsApi = {
   drives: () => http.get('/backups/drives'),
   /** Backs up to the drive now, and daily from now on. Answers the new status. */
   chooseDrive: (drive) => http.put('/backups/drive', { drive }),
+  /** Back to the computer's own folder. Answers the new status. */
+  forgetDrive: () => http.delete('/backups/drive'),
 };

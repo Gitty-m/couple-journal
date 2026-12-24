@@ -22,4 +22,9 @@ export const backupController = {
     if (!dir) throw AppError.badRequest('הכונן הזה לא נמצא. אולי הוא נותק');
     res.json({ ...(await backupService.status()), canChoose: true });
   },
+
+  async forgetDrive(_req, res) {
+    await backupService.forgetDrive();
+    res.json({ ...(await backupService.status()), canChoose: true });
+  },
 };

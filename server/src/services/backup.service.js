@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import sqlite3 from 'sqlite3';
@@ -15,6 +16,8 @@ const BEFORE_MIGRATIONS = path.join(DEFAULT_ROOT, 'before-migrations');
 /** The folder made on a drive chosen in the app. */
 export const BACKUP_FOLDER = 'יומן זוגי - גיבויים';
 const CHOSEN = 'backup_dir';
+/** When the last backup was made, wherever it went: also known while the drive it went to is unplugged. */
+const LAST_AT = 'backup_last_at';
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 /** A backup's folder is named by its time in UTC, so sorting by name is sorting by age. */
 const BACKUP_NAME = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/;
@@ -84,11 +87,20 @@ async function removeOld(root) {
   await Promise.all(old.map((name) => fs.rm(path.join(root, name), { recursive: true, force: true })));
 }
 
+let queue = Promise.resolve();
+
+/** One backup at a time: two at the same moment would share a folder name, and the disk. */
+function createBackup(root, options) {
+  const run = queue.then(() => makeBackup(root, options));
+  queue = run.catch(() => {});
+  return run;
+}
+
 /**
  * Makes one backup folder in `root` and returns its path. It gets its final name only when it is complete,
  * and older backups are deleted only then, so a backup that failed never passes for a good one or replaces it.
  */
-async function createBackup(root, { uploads }) {
+async function makeBackup(root, { uploads }) {
   const previous = uploads && (await newest(root));
   const target = path.join(root, newName());
   const partial = `${target}.partial`;
@@ -114,6 +126,12 @@ async function chosenRoot() {
   return (await AppSetting.findByPk(CHOSEN).catch(() => null))?.value ?? null;
 }
 
+/** Notes the time of a backup just made. A database from before the setting existed is left as it is. */
+async function remember() {
+  if (await statOrNull(path.resolve(config.db.sqliteStorage)))
+    await AppSetting.upsert({ name: LAST_AT, value: new Date().toISOString() }).catch(() => {});
+}
+
 /** Where drives can be: each drive letter on Windows; elsewhere the folders disks are mounted in. */
 async function driveCandidates() {
   if (config.backup.driveRoots.length) return config.backup.driveRoots;
@@ -132,14 +150,20 @@ export const backupService = {
   /** Which disk a path is on. Tests put a stand-in here, since their folders all share one disk. */
   deviceOf: async (target) => (await fs.stat(target)).dev,
 
-  /** Where the daily backups go now. */
+  /**
+   * Where the daily backups go now: the chosen drive's folder, or the computer's own folder when none was chosen, or
+   * while the chosen drive isn't connected (a backup there is better than none).
+   */
   async root() {
-    return (await chosenRoot()) ?? DEFAULT_ROOT;
+    const chosen = await chosenRoot();
+    return chosen && (await statOrNull(chosen))?.isDirectory() ? chosen : DEFAULT_ROOT;
   },
 
   /** The database and the photos. */
   async create() {
-    return createBackup(await this.root(), { uploads: true });
+    const dir = await createBackup(await this.root(), { uploads: true });
+    await remember();
+    return dir;
   },
 
   /** A backup, when the newest one is older than a day (or there is none). Returns its folder, or null. */
@@ -150,25 +174,36 @@ export const backupService = {
   },
 
   /**
-   * For the app's settings: when the newest backup was made, where, whether that folder can be reached now (a drive
-   * that was unplugged can't), and whether it sits on the same disk as the journal (a disk that fails takes both).
+   * For the app's settings: when the newest backup was made (wherever it went), where they go, whether the chosen
+   * drive is connected now, and whether the backups sit on the same disk as the journal (a disk that fails takes both).
    */
   async status() {
-    const root = await this.root();
-    const latest = await newest(root);
-    const [backups, journal] = await Promise.all([statOrNull(root), statOrNull(path.resolve(config.db.sqliteStorage))]);
     const chosen = await chosenRoot();
+    const root = await this.root();
+    const found = [await newest(root), chosen && (await newest(chosen))].filter(Boolean).map(timeOf);
+    const recorded = await AppSetting.findByPk(LAST_AT).catch(() => null);
+    if (recorded) found.push(new Date(recorded.value));
+    const latest = found.sort((a, b) => a - b).at(-1);
+    const [backups, journal] = await Promise.all([statOrNull(root), statOrNull(path.resolve(config.db.sqliteStorage))]);
     return {
       supported: this.isSupported,
       auto: config.backup.auto,
-      latestAt: latest ? timeOf(latest).toISOString() : null,
-      dir: root,
+      latestAt: latest?.toISOString() ?? null,
+      dir: chosen ?? root,
       chosen: Boolean(chosen),
-      reachable: !chosen || Boolean(backups),
+      // Unplugged: meanwhile they go to the computer's own folder.
+      reachable: !chosen || root === chosen,
       sameDisk: Boolean(
         backups && journal && (await this.deviceOf(root)) === (await this.deviceOf(config.db.sqliteStorage)),
       ),
+      // Where the drive is chosen: the journal's address on its own computer.
+      localAddress: `http://localhost:${config.port}`,
     };
+  },
+
+  /** Back to the computer's own folder. The backups on the drive stay there. */
+  async forgetDrive() {
+    await AppSetting.destroy({ where: { name: CHOSEN } });
   },
 
   /**
@@ -200,10 +235,11 @@ export const backupService = {
     if (!(await this.drives()).some((found) => found.path === drive)) return null;
     const root = path.join(drive, BACKUP_FOLDER);
     await fs.mkdir(root, { recursive: true });
-    const probe = path.join(root, '.write-test');
+    const probe = path.join(root, `.write-test-${randomUUID()}`);
     await fs.writeFile(probe, 'ok');
     await fs.rm(probe);
     await createBackup(root, { uploads: true });
+    await remember();
     // Only once a backup is there: a drive that can't take one isn't chosen.
     await AppSetting.upsert({ name: CHOSEN, value: root });
     return root;

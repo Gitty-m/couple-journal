@@ -47,9 +47,12 @@ export default function BackupCard() {
             התיקייה במחשב: <bdi dir="ltr">{status.dir}</bdi>
           </div>
           {!status.reachable && (
-            <Warning>הכונן של הגיבוי לא מחובר עכשיו למחשב. כשמחברים אותו שוב, הגיבוי היומי ממשיך מעצמו.</Warning>
+            <Warning>
+              הכונן של הגיבוי לא מחובר עכשיו למחשב, אז בינתיים הגיבוי נשמר בתיקייה במחשב עצמו. כשמחברים אותו שוב, הגיבוי
+              חוזר אליו מעצמו.
+            </Warning>
           )}
-          {status.reachable && status.auto && status.latestAt && Date.now() - new Date(status.latestAt) > LATE_MS && (
+          {status.auto && status.latestAt && Date.now() - new Date(status.latestAt) > LATE_MS && (
             <Warning>
               הגיבוי היומי לא הצליח בימים האחרונים. כדאי לבדוק במחשב שהיומן רץ עליו שיש מקום בכונן של הגיבוי, ושהיומן
               עדיין פועל שם.
@@ -60,7 +63,7 @@ export default function BackupCard() {
               הגיבוי שמור על אותו כונן כמו היומן, אז תקלה בכונן תפגע בשניהם. כדאי לשמור אותו על כונן אחר
               {status.canChoose
                 ? ', ואפשר לבחור אותו כאן.'
-                : ': פותחים את היומן במחשב שהוא רץ עליו, ובוחרים שם כונן בהגדרות, בחלק הזה.'}
+                : `: פותחים את היומן במחשב שהוא רץ עליו, בכתובת ${status.localAddress}, ובוחרים שם כונן בהגדרות, בחלק הזה.`}
             </Warning>
           )}
           {status.canChoose && <DriveChooser chosen={status.chosen} onChosen={(next) => loaded.setData(() => next)} />}
@@ -80,6 +83,10 @@ function DriveChooser({ chosen, onChosen }) {
     setDrives(null);
     showToast('הגיבוי נשמר בכונן החדש, ומעכשיו יישמר שם כל יום');
   });
+  const back = useSubmit(async () => {
+    onChosen(await backupsApi.forgetDrive());
+    showToast('מעכשיו הגיבוי נשמר בתיקייה במחשב עצמו');
+  });
 
   if (!drives)
     return (
@@ -87,7 +94,12 @@ function DriveChooser({ chosen, onChosen }) {
         <button type="button" className="btn ghost" disabled={find.pending} onClick={() => find.run()}>
           {chosen ? 'בחירת כונן אחר לגיבוי' : 'בחירת כונן לגיבוי'}
         </button>
-        <ErrorMessage error={find.error} />
+        {chosen && (
+          <button type="button" className="btn ghost" disabled={back.pending} onClick={() => back.run()}>
+            חזרה לתיקייה במחשב עצמו
+          </button>
+        )}
+        <ErrorMessage error={find.error || back.error} />
       </>
     );
 
@@ -125,6 +137,11 @@ function DriveChooser({ chosen, onChosen }) {
             ))}
           </div>
         </>
+      )}
+      {choose.pending && (
+        <p className="muted" role="status">
+          שומר עכשיו גיבוי ראשון עם כל התמונות. כשיש הרבה תמונות זה יכול לקחת כמה דקות.
+        </p>
       )}
       <ErrorMessage error={choose.error || find.error} />
       <button type="button" className="btn ghost" disabled={find.pending} onClick={() => find.run()}>

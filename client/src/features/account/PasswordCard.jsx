@@ -5,6 +5,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import FormField from '../../components/common/FormField.jsx';
+import { keepOn } from '../reminders/pushReminders.js';
 
 /** For new passwords. Matches the server's MIN_PASSWORD_LENGTH. */
 const MIN_PASSWORD_LENGTH = 8;
@@ -21,6 +22,8 @@ export default function PasswordCard() {
   const [newPassword, setNew] = useState('');
   const save = useSubmit(async () => {
     await usersApi.changePassword({ currentPassword: user.hasPassword ? currentPassword : undefined, newPassword });
+    // The password signed every other session out, and this one in anew: its reminders go with the new one.
+    keepOn(user.id).catch(() => {});
     await refreshUser();
     setOpen(false);
     setCurrent('');

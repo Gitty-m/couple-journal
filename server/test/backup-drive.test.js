@@ -72,8 +72,28 @@ test('choosing a drive makes a backup there at once, and the daily ones go there
   expect(await fs.readdir(path.join(folder, made))).toEqual(expect.arrayContaining(['zugi.sqlite', 'uploads']));
   expect(await backupService.root()).toBe(folder);
 
-  // The drive unplugged: the settings say so, rather than "no backup yet".
+  // The drive unplugged: the settings say so, and meanwhile the backups go to the computer's own folder.
   await fs.rename(drives.other, `${drives.other}-unplugged`);
-  expect(await client.ok(user.cookie, 'GET', '/backups/status')).toMatchObject({ reachable: false, latestAt: null });
-  await fs.rename(`${drives.other}-unplugged`, drives.other);
+  try {
+    const unplugged = await client.ok(user.cookie, 'GET', '/backups/status');
+    expect(unplugged).toMatchObject({ reachable: false, chosen: true, dir: folder });
+    // The last backup's time is still known, so the warning for a late one still comes.
+    expect(new Date(unplugged.latestAt).getTime()).toBeGreaterThanOrEqual(new Date(status.latestAt).getTime() - 1000);
+    expect(await backupService.root()).toBe(path.resolve(app.config.backup.dir));
+  } finally {
+    await fs.rename(`${drives.other}-unplugged`, drives.other);
+  }
+  expect(await backupService.root()).toBe(folder);
+});
+
+test("back to the computer's own folder, only at the computer; two choices at once both succeed", async () => {
+  const phone = createClient(app.baseUrl, { headers: fromPhone });
+  expect((await phone.api(user.cookie, 'DELETE', '/backups/drive')).status).toBe(403);
+  expect((await client.ok(user.cookie, 'DELETE', '/backups/drive')).chosen).toBe(false);
+  expect(await backupService.root()).toBe(path.resolve(app.config.backup.dir));
+
+  const both = await Promise.all(
+    [1, 2].map(() => client.api(user.cookie, 'PUT', '/backups/drive', { drive: drives.other })),
+  );
+  expect(both.map((r) => r.status)).toEqual([200, 200]);
 });

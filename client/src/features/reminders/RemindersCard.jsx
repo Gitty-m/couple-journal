@@ -9,6 +9,7 @@ import { isInstalled, isIphone, isOn, isSupported, permission, turnOff, turnOn }
 /** Which of the explanations below applies on this device. */
 function situation() {
   if (isIphone() && !isInstalled()) return 'iphone';
+  if (!window.isSecureContext) return 'insecure';
   if (!isSupported()) return 'unsupported';
   if (permission() === 'denied') return 'blocked';
   return 'ready';
@@ -59,8 +60,11 @@ export default function RemindersCard() {
         {where === 'iphone' && (
           <p>
             באייפון, תזכורות מגיעות רק כשהיומן פתוח ממסך הבית: בספארי לוחצים על כפתור השיתוף, בוחרים ״הוספה למסך הבית״,
-            ופותחים את היומן מהסמל החדש. שם אפשר להפעיל אותן.
+            ופותחים את היומן מהסמל החדש. שם נכנסים שוב לחשבון ומפעילים את התזכורות.
           </p>
+        )}
+        {where === 'insecure' && (
+          <p>תזכורות עובדות רק בכתובת המאובטחת של היומן, זו שמתחילה ב־https. כדאי לפתוח את היומן בה ולהפעיל שם.</p>
         )}
         {where === 'unsupported' && (
           <p>בדפדפן הזה אי אפשר לקבל תזכורות. באנדרואיד הן עובדות בכרום, ובאייפון צריך iOS 16.4 ומעלה.</p>

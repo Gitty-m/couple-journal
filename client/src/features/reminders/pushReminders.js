@@ -73,12 +73,14 @@ export async function turnOn(userId) {
   ownStore.write(userId, TURNED_ON, true);
 }
 
+/** The server first: if it can't be told (no connection), nothing changes here and the failure is shown. */
 export async function turnOff(userId) {
-  ownStore.remove(userId, TURNED_ON);
   const subscription = await currentSubscription();
-  if (!subscription) return;
-  await pushApi.unsubscribe(subscription.endpoint);
-  await subscription.unsubscribe();
+  if (subscription) {
+    await pushApi.unsubscribe(subscription.endpoint);
+    await subscription.unsubscribe();
+  }
+  ownStore.remove(userId, TURNED_ON);
 }
 
 /**

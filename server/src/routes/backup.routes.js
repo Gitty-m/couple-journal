@@ -12,5 +12,6 @@ router.get('/status', backupController.status); // when the last backup was made
 // Which drive the daily backups go to: chosen at the computer itself, among its drives.
 router.get('/drives', onThisComputer, backupController.drives);
 router.put('/drive', onThisComputer, validateBody(backupDriveSchema), backupController.chooseDrive);
+router.delete('/drive', onThisComputer, backupController.forgetDrive); // back to the computer's own folder
 
 export default router;
