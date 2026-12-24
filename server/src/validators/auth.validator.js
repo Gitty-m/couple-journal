@@ -33,3 +33,9 @@ export const loginSchema = z.object({
 export const googleSchema = z.object({
   credential: z.string(whenMissing('חסר טוקן של Google')).min(10),
 });
+
+/** Deleting the account: the password, or the account's email for one that signs in only with Google. */
+export const deleteAccountSchema = z.object({
+  password: z.string().max(MAX_PASSWORD_LENGTH).optional(),
+  email: z.string().max(254).optional(),
+});

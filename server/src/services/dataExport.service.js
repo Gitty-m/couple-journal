@@ -87,8 +87,8 @@ async function gather(user) {
   const files = [];
   const usedFolders = new Set();
   const journals = [];
-  for (const space of await spaceService.listForUser(user.id))
-    journals.push(await journalOf(space, files, usedFolders));
+  const spaces = [...(await spaceService.listForUser(user.id)), ...(await spaceService.listRecentlyEnded(user.id))];
+  for (const space of spaces) journals.push(await journalOf(space, files, usedFolders));
   const photos = journals.flatMap((journal) => journal.memories.flatMap((memory) => memory.photos));
   const data = {
     exportedAt: new Date().toISOString(),
@@ -99,11 +99,15 @@ async function gather(user) {
   return { data, files };
 }
 
-/** A copy of everything a user has in their journals: their personal one, and the couple's while they're connected. */
+/**
+ * A copy of everything a user has in their journals: their personal one, and the couple's while they're connected and
+ * for COPY_DAYS days after they disconnect.
+ */
 export const dataExportService = {
   /** What an export would hold now. */
   async summary(user) {
-    const spaceId = await spaceService.activeIdsOf(user.id);
+    const ended = await spaceService.listRecentlyEnded(user.id);
+    const spaceId = [...(await spaceService.activeIdsOf(user.id)), ...ended.map((space) => space.id)];
     const [memories, events, ideas] = await Promise.all(
       [Memory, Event, Idea].map((model) => model.count({ where: { spaceId } })),
     );

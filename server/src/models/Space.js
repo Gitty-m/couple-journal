@@ -16,6 +16,10 @@ Space.init(
     },
     // Set when a couple disconnects. The space and its content are kept, but hidden until they reconnect.
     endedAt: { type: DataTypes.DATE, allowNull: true },
+    // Who disconnected it. Not tied to the user's row: an account deleted later leaves the id, which names no one.
+    endedBy: { type: DataTypes.UUID, allowNull: true },
+    // When a partner deleted their account. The space stays with the other partner.
+    memberLeftAt: { type: DataTypes.DATE, allowNull: true },
     // Couple spaces only: when the couple got together. Shared by both partners.
     relationshipStart: { type: DataTypes.DATEONLY, allowNull: true },
   },

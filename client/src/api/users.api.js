@@ -8,4 +8,6 @@ export const usersApi = {
   /** { memories, photos, events, ideas, bytes }: what the copy at `exportUrl` would hold. The browser downloads that one. */
   exportSummary: () => http.get('/users/me/export/summary'),
   exportUrl: '/api/users/me/export',
+  /** { password } or, for an account that signs in only with Google, { email }. */
+  deleteMe: (confirmation) => http.delete('/users/me', confirmation),
 };

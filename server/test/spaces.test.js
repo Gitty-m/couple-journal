@@ -17,6 +17,7 @@ test('a space shows its members by id, name and picture only', async () => {
     id: owner.spaceId,
     type: 'personal',
     relationshipStart: null,
+    memberLeftAt: null,
     members: [{ id: owner.id, name: 'דנה', avatarUrl: null }],
   });
 });

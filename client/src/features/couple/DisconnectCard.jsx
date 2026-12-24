@@ -7,7 +7,7 @@ import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 
 /** What disconnecting does (couple.service.js, audience.service.js). It happens at once, to both. */
-const DISCONNECT = {
+const disconnectQuestion = (partnerName) => ({
   title: 'לנתק את היומן הזוגי?',
   body: (
     <ul className="confirm-list">
@@ -15,20 +15,20 @@ const DISCONNECT = {
         <b>נשאר לכל אחד מכם:</b> היומן האישי, עם כל מה שנכתב בו.
       </li>
       <li>
-        <b>לא ייפתח יותר לאף אחד:</b> היומן הזוגי, עם כל החוויות, התמונות, האירועים והרעיונות שבו. גם חוויות ששיתפתם
+        <b>לא ייפתח יותר באפליקציה:</b> היומן הזוגי, עם כל החוויות, התמונות, האירועים והרעיונות שבו. גם חוויות ששיתפתם
         ממנו בקישור או בקהילה ייעלמו.
       </li>
       <li>
-        <b>לא נמחק כלום:</b> אם תתחברו שוב, רק שניכם, הכול יחזור.
+        <b>במשך 30 יום</b> שניכם יכולים להוריד עותק שלו בהגדרות. ביומן של {partnerName} תופיע הודעה שניתקת.
       </li>
       <li>
-        <b>אחרי הניתוק אי אפשר להוריד עותק</b> של היומן הזוגי. אם רוצים אחד, זה הזמן.
+        <b>לא נמחק כלום:</b> אם תתחברו שוב, רק שניכם, הכול יחזור.
       </li>
     </ul>
   ),
   confirmLabel: 'ניתוק',
   tone: 'danger',
-};
+});
 
 /** Ends the shared journal (it's kept, see couple.service.js), and leads to what is left: the personal one. */
 export default function DisconnectCard() {
@@ -56,7 +56,7 @@ export default function DisconnectCard() {
         type="button"
         className="btn danger block"
         disabled={disconnect.pending}
-        onClick={async () => (await confirm(DISCONNECT)) && disconnect.run()}
+        onClick={async () => (await confirm(disconnectQuestion(partner?.name || 'בן/בת הזוג'))) && disconnect.run()}
       >
         ניתוק היומן הזוגי
       </button>

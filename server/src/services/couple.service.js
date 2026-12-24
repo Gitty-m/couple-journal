@@ -141,10 +141,13 @@ export const coupleService = {
     return spaceService.getDto(space.id);
   },
 
-  /** Disconnects the couple for both partners. The space and its content are kept, frozen. */
+  /**
+   * Disconnects the couple for both partners. The space and its content are kept, frozen; for COPY_DAYS days both can
+   * still download a copy of it, and the other one is told who disconnected (spaceService.listRecentlyEnded).
+   */
   async disconnect(userId) {
     const space = await spaceService.findActiveCouple(userId);
     if (!space) throw AppError.notFound('אין יומן זוגי מחובר');
-    await space.update({ endedAt: new Date() });
+    await space.update({ endedAt: new Date(), endedBy: userId });
   },
 };

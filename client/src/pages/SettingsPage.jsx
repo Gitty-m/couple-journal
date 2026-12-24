@@ -1,4 +1,5 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useConfirm } from '../context/ConfirmContext.jsx';
@@ -10,6 +11,8 @@ import ExportCard from '../features/account/ExportCard.jsx';
 import PasswordCard from '../features/account/PasswordCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
+import LeavingNotice from '../features/couple/LeavingNotice.jsx';
+import DeleteAccountCard from '../features/account/DeleteAccountCard.jsx';
 import { DOCUMENTS } from '../features/documents/documents.js';
 import { problemUrl } from '../features/problems/problemDetails.js';
 import LockCard from '../features/lock/LockCard.jsx';
@@ -24,6 +27,12 @@ export default function SettingsPage() {
   const showToast = useToast();
   const navigate = useNavigate();
   const confirm = useConfirm();
+  const { hash } = useLocation();
+
+  // A link to one part of the settings (/settings#export) opens there.
+  useEffect(() => {
+    if (hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: 'start' });
+  }, [hash]);
 
   const signOut = useSubmit(async () => {
     await logout();
@@ -102,6 +111,7 @@ export default function SettingsPage() {
             </Link>
           </div>
 
+          <LeavingNotice />
           <ExportCard />
           <BackupCard />
 
@@ -131,6 +141,7 @@ export default function SettingsPage() {
           </div>
 
           {coupleSpace && <DisconnectCard />}
+          <DeleteAccountCard />
         </section>
       </div>
     </>
