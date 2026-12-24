@@ -185,7 +185,7 @@
 .chat-icon {
   flex: none;
   margin-inline-start: 8px;
-  color: var(--petrol);
+  color: var(--petrol-ink);
 }
 .chat-form input {
   flex: 1;
@@ -327,7 +327,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--petrol);
+  background: var(--petrol-ink);
   animation: chat-typing 1s infinite alternate ease-in-out;
 }
 .chat-typing i:nth-child(2) {

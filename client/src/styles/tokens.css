@@ -34,6 +34,7 @@
   --red-line: #efa797;
   --petrol: #10333a;
   --petrol-soft: #d9e6e4;
+  --petrol-ink: #10333a; /* petrol as words and marks (light in the dark theme) */
   --accent: var(--red);
   --accent-ink: #a82411;
   --link: var(--accent-ink); /* text in the accent's color; --accent itself is for icons and fills */

@@ -39,7 +39,7 @@
   color: var(--accent);
 }
 .nav a[data-area='community'].on .icon {
-  color: var(--petrol);
+  color: var(--petrol-ink);
 }
 .nav .fab {
   flex: none;
@@ -110,10 +110,10 @@
 }
 .community-menu a.on {
   background: var(--petrol-soft);
-  color: var(--petrol);
+  color: var(--petrol-ink);
 }
 .community-menu a.on .icon {
-  color: var(--petrol);
+  color: var(--petrol-ink);
 }
 .community-menu .count-badge {
   margin-inline-start: auto;

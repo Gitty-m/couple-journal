@@ -28,6 +28,7 @@
   --red-line: #7f3527;
   --petrol: #2f6670;
   --petrol-soft: #18383e;
+  --petrol-ink: #9fd6e6;
   --accent-ink: #ff9d86;
   --gold: #f2b55e;
   --gold-soft: #3a2c12;
@@ -188,9 +189,23 @@ html[data-theme='dark'] {
   color: var(--area-ink);
 }
 
-/* The community's petrol, as a mark on the dark sheet */
-[data-theme='dark'] .nav a[data-area='community'].on .icon,
-[data-theme='dark'] .community-menu a.on,
-[data-theme='dark'] .community-menu a.on .icon {
-  color: #9fd6e6;
+/* The passport's stamps, in light shades of their inks */
+[data-theme='dark'] .stamp {
+  --ink-color: var(--accent);
+}
+[data-theme='dark'] .ink-mint {
+  --ink-color: #6fd0b9;
+}
+[data-theme='dark'] .ink-amber {
+  --ink-color: #f2b55e;
+}
+[data-theme='dark'] .ink-sky {
+  --ink-color: #8fb8f0;
+}
+[data-theme='dark'] .ink-petrol {
+  --ink-color: var(--petrol-ink);
+}
+[data-theme='dark'] .stamp.on {
+  color: #0d2125;
+  outline-color: #0d2125;
 }

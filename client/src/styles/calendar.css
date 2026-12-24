@@ -149,7 +149,7 @@
 } /* Darker, on the tint */
 /* A holiday: quiet text (a thin line in a narrow month), never pressed */
 .cal-holiday {
-  color: var(--petrol);
+  color: var(--petrol-ink);
   font-size: 0.82rem;
   font-weight: 600;
   line-height: 1.25;
@@ -173,7 +173,7 @@ h2 .cal-holiday {
   height: 2px;
   margin: 0 auto 4px;
   border-radius: 2px;
-  background: var(--petrol);
+  background: var(--petrol-ink);
   pointer-events: none;
 }
 .cal-chips {
