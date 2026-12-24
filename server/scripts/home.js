@@ -1,5 +1,5 @@
 // CLI: `npm run home`, or a double click on start-journal.cmd. Runs the real journal on this computer, for everyday use.
-// Only this computer can reach it; Tailscale brings it to the phones. See docs/HOME_SERVER.md.
+// Only this computer can reach it; Tailscale brings it to the phones.
 // `--no-open` doesn't open the browser (for starting together with Windows).
 import { spawn } from 'node:child_process';
 import path from 'node:path';

@@ -69,7 +69,6 @@ What was built for Claude inside the repository:
 | [`.claude/agents/code-keeper.md`](.claude/agents/code-keeper.md) | Custom subagent that keeps the code clean after each feature, without changing behavior |
 | [`.claude/skills/clean-code/SKILL.md`](.claude/skills/clean-code/SKILL.md) | Custom skill with the rules for safe refactoring in small, tested steps |
 | [`.claude/launch.json`](.claude/launch.json) | Launch configuration for running the dev server from Claude |
-| [`docs/product-transformation/`](docs/product-transformation/README.md) | Product plan, roadmap and task reports written with Claude |
 
 Product direction, decisions and final review stay with the owner, and every change passes the same tests, lint and CI as any other code.
 
@@ -122,7 +121,7 @@ couple-journal/
 │   ├── scripts/       # Backup, home server, password reset, reports
 │   └── test/          # API tests
 ├── e2e/               # Playwright end-to-end tests
-└── docs/              # Guides and product documentation
+└── docs/              # Configuration and API guides
 ```
 
 ## Documentation
@@ -131,13 +130,10 @@ The detailed guides are in Hebrew:
 
 - [Configuration, backup and restore](docs/CONFIGURATION.md) – every `server/.env` setting, Google sign-in, backups
 - [API reference](docs/API.md) – all REST endpoints
-- [Running at home](docs/HOME_SERVER.md) – running the journal on your own computer for both phones, with Tailscale
-- [iPhone checklist](docs/IPHONE_CHECK.md) – what to check on a real iPhone
-- [Product roadmap](docs/product-transformation/README.md) – vision, audit and the plan ahead
 
 ## Roadmap
 
-Development is ongoing. The current plan, priorities and task status are tracked in [MASTER_ROADMAP.md](docs/product-transformation/MASTER_ROADMAP.md).
+Development is ongoing.
 
 ## License
 

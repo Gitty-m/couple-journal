@@ -16,7 +16,7 @@ const ALSO = [
 const HIT = 44;
 
 /**
- * Problems we already know, by axe rule: the findings (N…) in docs/product-transformation/COMPATIBILITY_QUALITY.md § 5.
+ * Problems we already know, by axe rule.
  * Anything else fails. The list is empty, and should stay so.
  */
 const KNOWN = {};
