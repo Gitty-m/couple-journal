@@ -66,3 +66,25 @@ test('ended sessions are forgotten once their token would have expired anyway', 
   await sessionService.removeExpired();
   expect(await app.models.EndedSession.count()).toBe(0);
 });
+
+test("a change sent from another site is refused, even with the user's cookie; reading and the app itself are not", async () => {
+  const user = await client.register('cross-site');
+  const send = (site, method = 'POST') =>
+    fetch(`${app.baseUrl}/spaces/${user.spaceId}/ideas`, {
+      method,
+      headers: {
+        cookie: user.cookie,
+        'Content-Type': 'application/json',
+        ...(site && { 'Sec-Fetch-Site': site }),
+      },
+      body: method === 'POST' ? JSON.stringify({ category: 'dates', text: 'מאתר אחר' }) : undefined,
+    });
+  for (const site of ['cross-site', 'same-site']) {
+    const refused = await send(site);
+    expect(refused.status).toBe(403);
+    expect((await refused.json()).error.message).toBe('הבקשה הגיעה מאתר אחר');
+  }
+  expect((await send('cross-site', 'GET')).status).toBe(200);
+  for (const site of ['same-origin', 'none', null]) expect((await send(site)).status).toBe(201);
+  expect((await client.ok(user.cookie, 'GET', `/spaces/${user.spaceId}/ideas`)).length).toBe(3);
+});
