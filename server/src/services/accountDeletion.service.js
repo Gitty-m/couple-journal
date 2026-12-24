@@ -36,9 +36,8 @@ export const accountDeletionService = {
       const photos = await Photo.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
       // Not tied to the user in the database, so cleared here: who took a photo out of a shared memory.
       await Photo.update({ removedBy: null }, { where: { removedBy: user.id }, transaction });
-      for (const space of stays) {
-        if (space.endedAt === null) await space.update({ memberLeftAt: new Date() }, { transaction });
-      }
+      // Also one disconnected already: the other one keeps it, and is told.
+      for (const space of stays) await space.update({ memberLeftAt: new Date() }, { transaction });
       // The database deletes all that belongs to these spaces and to this user (ON DELETE CASCADE), and empties
       // "created by" in what stays (SET NULL).
       await Space.destroy({ where: { id: goes }, transaction });

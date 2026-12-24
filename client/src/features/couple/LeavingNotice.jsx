@@ -27,6 +27,7 @@ export default function LeavingNotice() {
             {space.endedByMe ? 'ניתקת' : `${space.endedByName || 'בן/בת הזוג'} ניתק/ה`} את היומן המשותף ב־
             {formatDate(new Date(space.endedAt))}. עד {formatDate(new Date(space.copyUntil))} אפשר{' '}
             <Link to="/settings#export">להוריד עותק שלו בהגדרות</Link>.
+            {space.memberLeftAt && !space.endedByMe && ' מאז בן/בת הזוג גם מחק/ה את החשבון.'}
           </span>
         </div>
       ))}

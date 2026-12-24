@@ -36,8 +36,9 @@ export default function ExportCard() {
       <h2 className="section-title">עותק לשמירה</h2>
       <div className="card stack">
         <p className="muted">
-          כל החוויות, התמונות, האירועים והרעיונות {coupleSpace ? 'שביומן האישי שלך וביומן הזוגי' : 'שביומן שלך'}, בקובץ
-          ZIP אחד. יש בו דף שאפשר לקרוא בכל מכשיר, גם בלי אינטרנט.
+          כל החוויות, התמונות, האירועים והרעיונות{' '}
+          {coupleSpace ? 'שביומן האישי שלך וביומן הזוגי' : 'שביומן שלך, וגם ביומן הזוגי אם נותק ב־30 הימים האחרונים'},
+          בקובץ ZIP אחד. יש בו דף שאפשר לקרוא בכל מכשיר, גם בלי אינטרנט.
         </p>
         <LoadStatus of={loaded} title="לא הצלחנו לבדוק מה יש ביומן" shape={null} compact />
         {/* A line from the start: what is below doesn't move away from under a finger once it's known */}

@@ -11,6 +11,10 @@ const CODE_LENGTH = 8;
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no 0/O or 1/I look-alikes
 
 const ALREADY_PAIRED = 'כבר יש לך יומן זוגי מחובר';
+/** The partner deleted their account: the shared journal stayed with this one, open, until they close it. */
+const STILL_OPEN =
+  'היומן המשותף הקודם עדיין פתוח אצלך. כדי לחבר בן או בת זוג, סוגרים אותו קודם בהגדרות, ואפשר להוריד ממנו עותק במשך 30 יום';
+const alreadyPaired = (space) => AppError.conflict(space.memberLeftAt ? STILL_OPEN : ALREADY_PAIRED);
 
 function generateCode() {
   return Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('');
@@ -79,7 +83,8 @@ export const coupleService = {
 
   /** Creates a fresh invite code, replacing any earlier one from the same user. */
   async createInvite(userId) {
-    if (await spaceService.findActiveCouple(userId)) throw AppError.conflict(ALREADY_PAIRED);
+    const active = await spaceService.findActiveCouple(userId);
+    if (active) throw alreadyPaired(active);
 
     await this.cancelInvites(userId);
     const longAgo = new Date(Date.now() - ENDED_KEPT_MS);
@@ -107,7 +112,7 @@ export const coupleService = {
         spaceService.findActiveCouple(userId, { transaction }),
         spaceService.findActiveCouple(invite.createdBy, { transaction }),
       ]);
-      if (mine) throw AppError.conflict(ALREADY_PAIRED);
+      if (mine) throw alreadyPaired(mine);
       if (theirs) throw AppError.conflict('לבן/בת הזוג כבר יש יומן זוגי מחובר');
 
       let space = await findEndedCoupleOf(userId, invite.createdBy, transaction);

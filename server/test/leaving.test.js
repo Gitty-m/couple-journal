@@ -90,6 +90,23 @@ test("deleting: one's own journal goes; the shared one stays with the partner, w
   const coupleSpace = (await client.ok(b.cookie, 'GET', '/spaces')).find((s) => s.type === 'couple');
   expect(coupleSpace.memberLeftAt).not.toBeNull();
   expect(coupleSpace.members.map((m) => m.id)).toEqual([b.id]);
+
+  // To pair with someone else, the partner first closes it, and is told so; then a copy stays for 30 days.
+  const invite = await client.api(b.cookie, 'POST', '/couple/invite');
+  expect(invite.status).toBe(409);
+  expect(invite.data.error.message).toContain('סוגרים אותו קודם בהגדרות');
+  await client.ok(b.cookie, 'DELETE', '/couple');
+  expect((await client.ok(b.cookie, 'GET', '/couple/ended')).spaces).toHaveLength(1);
+  expect((await client.api(b.cookie, 'POST', '/couple/invite')).status).toBe(201);
+});
+
+test('a partner who disconnected already is told when the other one deletes their account', async () => {
+  const { a, b, space } = await couple('after-split');
+  await client.ok(a.cookie, 'DELETE', '/couple');
+  await client.ok(a.cookie, 'DELETE', '/users/me', { password: PASSWORD });
+  const [ended] = (await client.ok(b.cookie, 'GET', '/couple/ended')).spaces;
+  expect(ended).toMatchObject({ id: space.id, endedByMe: false, endedByName: null });
+  expect(ended.memberLeftAt).not.toBeNull();
 });
 
 test('an account that signs in only with Google is deleted by typing its email', async () => {

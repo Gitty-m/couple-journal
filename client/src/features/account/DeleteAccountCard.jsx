@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { coupleApi } from '../../api/couple.api.js';
 import { usersApi } from '../../api/users.api.js';
+import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
@@ -41,6 +43,14 @@ export default function DeleteAccountCard() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [secret, setSecret] = useState('');
+  // A shared journal disconnected lately stays with the other one too.
+  const ended = useAsyncData(() => coupleApi.ended(), []).data?.spaces ?? [];
+  // Only while someone else is still in it: a shared journal no one is left in goes too.
+  const paired = [coupleSpace, ...ended].some((space) => space?.members.length > 1);
+  const close = () => {
+    setOpen(false);
+    setSecret('');
+  };
 
   const remove = useSubmit(async () => {
     await usersApi.deleteMe(user.hasPassword ? { password: secret } : { email: secret });
@@ -54,7 +64,7 @@ export default function DeleteAccountCard() {
       <h2>מחיקת החשבון</h2>
       <p className="muted">
         מוחק את החשבון ואת היומן האישי לתמיד.
-        {coupleSpace && ' היומן המשותף נשאר אצל בן/בת הזוג.'} לפני זה כדאי <a href="#export">להוריד עותק</a>.
+        {paired && ' היומן המשותף נשאר אצל בן/בת הזוג.'} לפני זה כדאי <a href="#export">להוריד עותק</a>.
       </p>
       {!open ? (
         <button type="button" className="btn danger block" onClick={() => setOpen(true)}>
@@ -65,7 +75,7 @@ export default function DeleteAccountCard() {
           className="form"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await confirm(deleteQuestion(Boolean(coupleSpace)))) remove.run();
+            if (await confirm(deleteQuestion(paired))) remove.run();
           }}
         >
           {user.hasPassword ? (
@@ -73,6 +83,7 @@ export default function DeleteAccountCard() {
               label="הסיסמה, לאישור"
               type="password"
               required
+              autoFocus
               autoComplete="current-password"
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
@@ -82,6 +93,7 @@ export default function DeleteAccountCard() {
               label="האימייל של החשבון, לאישור"
               type="email"
               required
+              autoFocus
               dir="ltr"
               autoComplete="off"
               value={secret}
@@ -93,7 +105,7 @@ export default function DeleteAccountCard() {
             <button className="btn danger" disabled={remove.pending}>
               {remove.pending ? 'מוחק...' : 'מחיקת החשבון'}
             </button>
-            <button type="button" className="btn ghost" onClick={() => setOpen(false)}>
+            <button type="button" className="btn ghost" onClick={close}>
               ביטול
             </button>
           </div>
