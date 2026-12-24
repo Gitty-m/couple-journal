@@ -7,12 +7,21 @@ const PHOTOS = ['galilee-1', 'galilee-2', 'galilee-3', 'eilat-1', 'eilat-2', 'no
 const isUpload = (request) => request.method() === 'POST' && request.url().endsWith('/photos');
 
 /** The uploads that reach the server from here on, by the id of the photo it answered with. */
+/**
+ * Every upload the server took (`count`), and the ids in the answers the page read (`ids`). An answer the page never
+ * read (it was "lost") has no body left to read: the API's answers are `no-store`, so the browser doesn't keep them.
+ */
 function watchUploads(page) {
-  const ids = [];
-  page.on('response', async (response) => {
-    if (isUpload(response.request()) && response.ok()) ids.push((await response.json()).id);
+  const seen = { count: 0, ids: [] };
+  page.on('response', (response) => {
+    if (!isUpload(response.request()) || !response.ok()) return;
+    seen.count += 1;
+    response.json().then(
+      ({ id }) => seen.ids.push(id),
+      () => {},
+    );
   });
-  return ids;
+  return seen;
 }
 
 async function newMemory(page) {
@@ -70,9 +79,9 @@ test.describe('a memory', () => {
     await dialog.getByRole('button', { name: 'שמירה', exact: true }).click();
     await expect(dialog).toBeHidden();
     const [memory] = await client.ok(couple.noa.cookie, 'GET', `/spaces/${couple.spaceId}/memories`);
-    expect(uploads.length).toBeGreaterThan(1);
-    expect(new Set(uploads)).toEqual(new Set([memory.photos[0].id]));
+    expect(uploads.count).toBeGreaterThan(1); // sent again after the lost answer
     expect(memory.photos).toHaveLength(1);
+    expect(new Set(uploads.ids)).toEqual(new Set([memory.photos[0].id])); // and the server knew it was the same one
   });
 });
 
@@ -98,7 +107,7 @@ test.describe('an import', () => {
     const uploads = watchUploads(page);
     await page.getByRole('button', { name: 'לשלוח שוב את מה שחסר' }).click();
     await expect(page.getByRole('heading', { name: 'נוספו 2 חוויות ליומן' })).toBeVisible({ timeout: 30_000 });
-    expect(uploads).toHaveLength(4);
+    expect(uploads.count).toBe(4);
     const memories = await client.ok(couple.noa.cookie, 'GET', `/spaces/${couple.spaceId}/memories`);
     expect(memories.map((m) => m.photos.length)).toEqual([2, 3]);
   });
@@ -111,7 +120,7 @@ test.describe('an import', () => {
     const uploads = watchUploads(page);
     await pick(page, PHOTOS);
     await expect(page.getByRole('heading', { name: 'נוספו 2 חוויות ליומן' })).toBeVisible({ timeout: 30_000 });
-    expect(uploads).toHaveLength(4);
+    expect(uploads.count).toBe(4);
     const memories = await client.ok(couple.noa.cookie, 'GET', `/spaces/${couple.spaceId}/memories`);
     expect(memories.map((m) => m.photos.length)).toEqual([2, 3]);
 

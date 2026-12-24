@@ -22,12 +22,12 @@ export default function CoupleCard() {
         <>
           <p className="muted">ביחד מאז {formatDate(relationshipStart)}</p>
           <TimeTogether {...timeSince(relationshipStart)} />
-          <Link to="/settings" className="link-btn">
+          <Link to="/settings/account" className="link-btn">
             עריכת השמות והתאריך
           </Link>
         </>
       ) : (
-        <Link to="/settings" className="link-btn">
+        <Link to="/settings/account" className="link-btn">
           מתי הכול התחיל?
         </Link>
       )}

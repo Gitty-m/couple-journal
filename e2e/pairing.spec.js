@@ -119,6 +119,10 @@ test('"us": the time together, what is next and the numbers; disconnecting is on
   await expect(page.getByText('ניתוק')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'עריכת השמות והתאריך' }).click();
+  await expect(page).toHaveURL(/\/settings\/account$/);
+  await expect(page.getByLabel('השם שלך')).toBeVisible();
+  await page.goto('/settings');
+  await page.getByRole('link', { name: /ניתוק ומחיקה/ }).click();
   await page.getByRole('button', { name: 'ניתוק היומן הזוגי' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'ניתוק' }).click();
   await expect(page).toHaveURL(/:\d+\/$/);

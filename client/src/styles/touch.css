@@ -29,6 +29,7 @@
     height: var(--hit);
   }
   .chips label,
+  .theme-choices label,
   .photo-cover,
   .chat-button {
     min-height: var(--hit);

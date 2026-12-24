@@ -7,7 +7,7 @@ test('the settings are a short menu: each group opens on its own page, and back'
   await expect(page).toHaveURL(/\/settings\/account$/);
   await expect(page.getByLabel('השם שלך')).toBeVisible();
   await expect(page.getByRole('button', { name: 'התנתקות מכל המכשירים' })).toBeVisible();
-  await page.getByRole('link', { name: 'חזרה' }).click();
+  await page.goBack(); // ("חזרה" is there on a phone; a computer has the sidebar)
   await expect(page).toHaveURL(/\/settings$/);
 
   // An older link to a part of the long page opens the page that has it
