@@ -7,6 +7,9 @@ const PREFIX = 'zugi_own:';
 const nameOf = (userId, name) => `${PREFIX}${userId}:${name}`;
 
 export const ownStore = {
+  /** The localStorage key of one value, to tell it in a `storage` event from another tab. */
+  keyOf: nameOf,
+
   read(userId, name) {
     try {
       return JSON.parse(localStorage.getItem(nameOf(userId, name)));

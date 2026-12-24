@@ -23,3 +23,36 @@ describe('the lock code', () => {
     expect([5, 6, 7, 20].map(waitAfter)).toEqual([30, 60, 120, 300]);
   });
 });
+
+describe('wrong codes on one device', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: (key) => store.get(key) ?? null,
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: (key) => store.delete(key),
+  };
+
+  test('count once for every tab: a tab that read the lock earlier adds to the same count and wait', async () => {
+    const { appLock } = await import('./appLock.js');
+    appLock.save('u1', { salt: 'aa', hash: 'bb', afterMinutes: 0 });
+    const firstTab = appLock.read('u1');
+    for (let i = 0; i < 4; i++) appLock.recordFailure('u1', 1000);
+    // The second tab, opened before those, doesn't start again from its own copy.
+    expect(firstTab.failures).toBeUndefined();
+    const fifth = appLock.recordFailure('u1', 1000);
+    expect(fifth).toMatchObject({ failures: 5, waitUntil: 31_000 });
+    expect(appLock.read('u1').failures).toBe(5);
+    appLock.recordSuccess('u1');
+    expect(appLock.read('u1')).toMatchObject({ failures: 0, waitUntil: null, hash: 'bb' });
+  });
+
+  test("another person's lock on this device is a count of its own", async () => {
+    const { appLock } = await import('./appLock.js');
+    appLock.save('u2', { salt: 'cc', hash: 'dd', afterMinutes: 1 });
+    appLock.recordFailure('u2');
+    expect(appLock.read('u2').failures).toBe(1);
+    expect(appLock.recordFailure('nobody')).toBeNull();
+    expect(appLock.changedBy({ key: 'zugi_own:u2:app-lock' }, 'u2')).toBe(true);
+    expect(appLock.changedBy({ key: 'zugi_own:u1:app-lock' }, 'u2')).toBe(false);
+  });
+});

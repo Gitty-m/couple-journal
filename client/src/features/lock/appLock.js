@@ -52,6 +52,29 @@ export const appLock = {
   read: (userId) => ownStore.read(userId, NAME),
   save: (userId, lock) => ownStore.write(userId, NAME, lock),
   remove: (userId) => ownStore.remove(userId, NAME),
+
+  /**
+   * A wrong code, counted in what is stored now rather than in what this tab read when it opened: every tab and window
+   * of this device shares one count and one wait, so opening another tab gives no fresh tries. Answers the lock as saved.
+   */
+  recordFailure(userId, now = Date.now()) {
+    const lock = ownStore.read(userId, NAME);
+    if (!lock) return null;
+    const failures = (lock.failures ?? 0) + 1;
+    const wait = waitAfter(failures);
+    const saved = { ...lock, failures, waitUntil: wait ? now + wait * 1000 : null };
+    ownStore.write(userId, NAME, saved);
+    return saved;
+  },
+
+  /** The right code (or fingerprint): the count starts again. */
+  recordSuccess(userId) {
+    const lock = ownStore.read(userId, NAME);
+    if (lock) ownStore.write(userId, NAME, { ...lock, failures: 0, waitUntil: null });
+  },
+
+  /** Whether `event` (a `storage` event from another tab) changed this person's lock. */
+  changedBy: (event, userId) => event.key === null || event.key === ownStore.keyOf(userId, NAME),
 };
 
 /** Whether this device can ask for its fingerprint or face (a platform authenticator). */

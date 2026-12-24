@@ -41,6 +41,14 @@ export default function LockGate({ children }) {
   }, [settings]);
 
   const changed = useCallback(() => setVersion((v) => v + 1), []);
+
+  // A wrong code in another tab or window of this device counts here too (appLock.recordFailure).
+  useEffect(() => {
+    if (!userId) return undefined;
+    const onStorage = (event) => appLock.changedBy(event, userId) && changed();
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [userId, changed]);
   const unlock = useCallback(() => setUnlockedFor(userId), [userId]);
   // Setting the lock up here keeps this visit open: it locks from the next time.
   const value = useMemo(() => ({ settings, changed, keepOpen: unlock }), [settings, changed, unlock]);

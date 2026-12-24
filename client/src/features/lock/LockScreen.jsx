@@ -3,7 +3,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import Logo from '../../components/common/Logo.jsx';
 import Icon from '../../components/common/Icon.jsx';
-import { MAX_FAILURES, PIN_LENGTH, appLock, checkBiometrics, pinMatches, waitAfter } from './appLock.js';
+import { MAX_FAILURES, PIN_LENGTH, appLock, checkBiometrics, pinMatches } from './appLock.js';
 
 /** The code, or the phone's fingerprint or face, before the journal shows. */
 export default function LockScreen({ user, settings, onUnlock, onChange }) {
@@ -21,34 +21,32 @@ export default function LockScreen({ user, settings, onUnlock, onChange }) {
     return () => clearInterval(timer);
   }, [waitSeconds]);
 
-  const record = (changes) => {
-    appLock.save(user.id, { ...settings, ...changes });
+  const succeeded = () => {
+    appLock.recordSuccess(user.id);
     onChange();
+    onUnlock();
   };
 
   const tryPin = async (e) => {
     e.preventDefault();
     if (waitSeconds > 0 || checking || pin.length < PIN_LENGTH.min) return;
-    setChecking(true);
-    const right = await pinMatches(pin, settings);
-    setChecking(false);
-    setPin('');
-    if (right) {
-      record({ failures: 0, waitUntil: null });
-      onUnlock();
-      return;
-    }
-    const failures = (settings.failures ?? 0) + 1;
-    if (failures >= MAX_FAILURES) {
-      // The lock goes with everything else kept here for this person, once the server ended the session.
-      if (await signOut()) return;
-      record({ failures, waitUntil: Date.now() + waitAfter(failures) * 1000 });
+    // Another tab may have counted wrong codes since this one read the lock: its wait holds here too.
+    const latest = appLock.read(user.id) ?? settings;
+    if ((latest.waitUntil ?? 0) > Date.now()) {
+      onChange();
       setNow(Date.now());
       return;
     }
-    const wait = waitAfter(failures);
-    record({ failures, waitUntil: wait ? Date.now() + wait * 1000 : null });
+    setChecking(true);
+    const right = await pinMatches(pin, latest);
+    setChecking(false);
+    setPin('');
+    if (right) return succeeded();
+    const { failures } = appLock.recordFailure(user.id) ?? { failures: MAX_FAILURES };
+    onChange();
     setNow(Date.now());
+    // The lock goes with everything else kept here for this person, once the server ended the session.
+    if (failures >= MAX_FAILURES) return signOut();
     setMessage(`הקוד לא נכון. נשארו ${MAX_FAILURES - failures} ניסיונות לפני שתצטרכו להתחבר מחדש עם הסיסמה`);
   };
 
@@ -64,10 +62,8 @@ export default function LockScreen({ user, settings, onUnlock, onChange }) {
   };
 
   const tryBiometrics = async () => {
-    if (await checkBiometrics(settings.credentialId)) {
-      record({ failures: 0, waitUntil: null });
-      onUnlock();
-    } else setMessage('הזיהוי לא הצליח. אפשר לנסות שוב, או להקליד את הקוד');
+    if (await checkBiometrics(settings.credentialId)) succeeded();
+    else setMessage('הזיהוי לא הצליח. אפשר לנסות שוב, או להקליד את הקוד');
   };
 
   return (
