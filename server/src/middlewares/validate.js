@@ -1,9 +1,10 @@
+import { z } from 'zod';
 import { AppError } from '../utils/AppError.js';
 
 function parse(schema, value) {
   const result = schema.safeParse(value ?? {});
   if (!result.success) {
-    const details = result.error.flatten().fieldErrors;
+    const details = z.flattenError(result.error).fieldErrors;
     const first = Object.values(details).flat()[0];
     throw AppError.badRequest(first || 'הנתונים שנשלחו אינם תקינים', details);
   }

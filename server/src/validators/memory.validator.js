@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isoDate, optionalText, requiredText, revision, uuid } from './common.js';
+import { isoDate, optionalText, partialWithoutDefaults, requiredText, revision, uuid } from './common.js';
 
 export const MAX_MEMORY_TEXT = 5000;
 
@@ -29,7 +29,8 @@ export const createMemorySchema = z.object({
   clientKey: uuid.optional(),
 });
 
-export const updateMemorySchema = createMemorySchema
-  .omit({ eventId: true, clientKey: true })
-  .partial()
-  .extend({ revision });
+export const updateMemorySchema = partialWithoutDefaults(
+  createMemorySchema.omit({ eventId: true, clientKey: true }),
+).extend({
+  revision,
+});
