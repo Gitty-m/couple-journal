@@ -1,8 +1,10 @@
 import { authService } from '../services/auth.service.js';
 import { setAuthCookie, clearAuthCookie, readAuthCookie } from '../utils/authCookie.js';
+import { rememberDevice } from '../utils/deviceCookie.js';
 
-function signIn(res, user, { isNewUser = false, linked = false } = {}) {
+function signIn(req, res, user, { isNewUser = false, linked = false } = {}) {
   setAuthCookie(res, authService.issueToken(user));
+  rememberDevice(req, res, user.email);
   res.status(isNewUser ? 201 : 200).json({ user, isNewUser, linked });
 }
 
@@ -12,16 +14,16 @@ export const authController = {
   },
 
   async register(req, res) {
-    signIn(res, await authService.register(req.body), { isNewUser: true });
+    signIn(req, res, await authService.register(req.body), { isNewUser: true });
   },
 
   async login(req, res) {
-    signIn(res, await authService.login(req.body));
+    signIn(req, res, await authService.login(req.body));
   },
 
   async google(req, res) {
     const { user, isNewUser, linked } = await authService.loginWithGoogle(req.body.credential);
-    signIn(res, user, { isNewUser, linked });
+    signIn(req, res, user, { isNewUser, linked });
   },
 
   async logout(req, res) {

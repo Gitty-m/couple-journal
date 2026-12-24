@@ -39,7 +39,7 @@ test('the new password needs 8 characters and fits what is checked of it (72 byt
   const short = await change(user.cookie, { currentPassword: PASSWORD, newPassword: '1234567' });
   expect(short.status).toBe(400);
   // Hebrew letters take two bytes each: 37 of them are past what a password can hold.
-  const long = await change(user.cookie, { currentPassword: PASSWORD, newPassword: 'א'.repeat(37) });
+  const long = await change(user.cookie, { currentPassword: PASSWORD, newPassword: 'אבג'.repeat(12) + 'ד' });
   expect(long.status).toBe(400);
   expect(long.data.error.details.newPassword).toEqual(['הסיסמה ארוכה מדי']);
   expect(

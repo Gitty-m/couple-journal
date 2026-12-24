@@ -53,7 +53,7 @@ describe('login and logout', () => {
     const short = await sign('register', 'short@example.com', '1234567');
     expect(short.status).toBe(400);
     expect(short.data.error.details.password).toEqual(['הסיסמה צריכה להכיל לפחות 8 תווים']);
-    expect((await sign('register', 'short@example.com', '12345678')).status).toBe(201);
+    expect((await sign('register', 'short@example.com', 'eight-ok')).status).toBe(201);
 
     const passwordHash = await bcrypt.hash('abc123', 4);
     await app.models.User.update({ passwordHash }, { where: { email: 'short@example.com' } });

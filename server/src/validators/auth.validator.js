@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { COMMON_PASSWORDS } from '../data/commonPasswords.js';
 
 /** The message when the field wasn't sent at all; a wrong type keeps zod's own. */
 const whenMissing = (message) => ({ error: (issue) => (issue.input === undefined ? message : undefined) });
@@ -15,7 +16,11 @@ const MAX_PASSWORD_BYTES = 72;
 export const newPassword = z
   .string(whenMissing('נא להזין סיסמה'))
   .min(MIN_PASSWORD_LENGTH, `הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`)
-  .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'הסיסמה ארוכה מדי');
+  .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'הסיסמה ארוכה מדי')
+  .refine(
+    (value) => !COMMON_PASSWORDS.has(value.toLowerCase()) && !/^(.)\1+$/.test(value),
+    'זו סיסמה נפוצה מדי, שמנחשים אותה ראשונה. כדאי לבחור משהו שקשה לנחש, למשל כמה מילים יחד',
+  );
 
 export const registerSchema = z.object({ email, password: newPassword });
 

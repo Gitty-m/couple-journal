@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { knowsDevice } from '../utils/deviceCookie.js';
 
 /** Slows down password guessing on login/register. */
 export const authLimiter = rateLimit({
@@ -7,6 +8,27 @@ export const authLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: { message: 'יותר מדי ניסיונות, נסו שוב בעוד כמה דקות' } },
+});
+
+/**
+ * Wrong passwords for one account, from anywhere: the per-address limit above doesn't stop guessing spread over many
+ * addresses. Only failures count, and a browser that signed in to this account before (deviceCookie.js) is let through,
+ * so whoever guesses can't keep the owner out. Runs after validateBody, which lowers the email's case.
+ */
+export const accountGuessLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `login:${req.body.email}`,
+  skip: (req) => knowsDevice(req, req.body.email),
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: {
+    error: {
+      message:
+        'יותר מדי סיסמאות שגויות לחשבון הזה בשעה האחרונה. אפשר לנסות שוב בעוד שעה, או להתחבר ממכשיר שכבר התחברתם ממנו',
+    },
+  },
 });
 
 /** Likes, comments, follows, tags and stories: generous for people, a wall for spam. */
