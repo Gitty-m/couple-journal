@@ -35,6 +35,12 @@
 .auth .head .logo { width: 56px; height: 56px; }
 .auth .head h1 { margin-top: 12px; font-size: 2.05rem; line-height: 1.1; }
 .auth .head p { margin: 6px 0 0; color: var(--ink-3); }
+/* The lock (features/lock): the same card as signing in */
+.lock-card { display: flex; flex-direction: column; gap: 12px; }
+.lock-pin { text-align: center; font-size: 1.5rem; letter-spacing: .35em; }
+.lock-pin:placeholder-shown { font-size: 1rem; letter-spacing: normal; }
+.lock-message { min-height: 1.5em; margin: 0; font-size: .9rem; color: var(--danger); text-align: center; }
+.lock-forgot { margin-top: 6px; background: none; border: 0; color: var(--ink-3); font-size: .86rem; text-decoration: underline; cursor: pointer; }
 .auth .switch { margin-top: 18px; text-align: center; font-size: .9rem; color: var(--ink-3); }
 .auth .switch a { color: var(--link); font-weight: 700; text-decoration: none; }
 .google-slot { display: flex; justify-content: center; min-height: 44px; width: 100%; }

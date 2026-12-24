@@ -88,6 +88,7 @@ Add a migration, a model (and its association in `models/index.js`), a validator
 
 - **api/**: all HTTP goes through `api/http.js` (throws `ApiError` with a Hebrew message). One file per resource; space content uses `createSpaceResourceApi` (every call takes a `spaceId`).
 - **pages/**: one component per route, registered in `router/AppRouter.jsx`. Guards are in `router/guards.jsx`.
+- **Lock on this device** (`features/lock`): a code of 4 to 8 digits, kept only as a PBKDF2 hash in `ownStore` (so signing out removes it, and nothing goes to the server), and optionally the phone's fingerprint or face (a WebAuthn platform credential, checked by the phone alone). `LockGate` (in `App.jsx`) renders only `LockScreen` while locked: when the app opens and when it returns after the chosen time. Wrong codes wait longer each time; the tenth signs out. It is against someone who picks up the phone, not a replacement for the password.
 - **Search** (`/search`, `SearchPage`, `utils/search.js`): in the browser, over the journal's memories, events and ideas, which it already loads. Hebrew is matched without niqqud, with final letters as ordinary ones, and through up to two prefix letters (ו ה ב ל מ ש כ). The words are kept in the address (`?q=`).
 - A page reads like its screen: what it loads and does is in a `useSomething` hook (`useFeed`, `useProfile`, `useStoryDraft`), and each part of the screen is a component in its feature's folder.
 - **features/<domain>/**: domain components (forms, rows, cards). **components/**: generic UI only (`common/`, `layout/`, `auth/`).

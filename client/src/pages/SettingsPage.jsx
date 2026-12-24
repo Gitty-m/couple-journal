@@ -12,6 +12,7 @@ import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
 import { DOCUMENTS } from '../features/documents/documents.js';
 import { problemUrl } from '../features/problems/problemDetails.js';
+import LockCard from '../features/lock/LockCard.jsx';
 import ProfileForm from '../features/profile/ProfileForm.jsx';
 import Icon from '../components/common/Icon.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
@@ -68,6 +69,8 @@ export default function SettingsPage() {
             </button>
             <ErrorMessage error={everywhere.error} />
           </div>
+
+          <LockCard />
 
           <HebrewDatesSetting />
 
