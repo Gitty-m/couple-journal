@@ -20,15 +20,15 @@
 | PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
 | GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
 | PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |
-| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, מי מחק וכמה ימים נשארו |
-| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore` 🔒 | שחזור מסל המחזור |
-| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id` 🔒 | מחיקה לצמיתות |
+| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, ותמונות שהוצאו מחוויות, מי מחק וכמה ימים נשארו |
+| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore`, `/spaces/:spaceId/photos/:id/restore` 🔒 | שחזור מסל המחזור (תמונה חוזרת לסוף החוויה שלה) |
+| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id`, `/spaces/:spaceId/trash/photos/:id` 🔒 | מחיקה לצמיתות |
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | מחיקת רעיון |
 | POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |
 | POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
 | GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
-| DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה |
+| DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה שהעליתי ועוד לא נשמרה בחוויה |
 | POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
 | POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
 | GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |

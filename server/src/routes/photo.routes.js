@@ -16,5 +16,6 @@ router.post('/staged', validateBody(stagedPhotosSchema), photoController.staged)
 router.get('/:id/file', photoController.file);
 router.get('/:id/place', photoController.place);
 router.delete('/:id', photoController.remove);
+router.post('/:id/restore', photoController.restore); // from the trash, back into its memory
 
 export default router;

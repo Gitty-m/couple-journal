@@ -41,7 +41,7 @@ test('a new memory has its photos in the order chosen, everywhere it shows', asy
   expect(shared.photos.map((p) => p.id)).toEqual(photoIds);
 });
 
-test('another cover, a photo added and a photo removed are one change; the removed one is gone with its files', async () => {
+test('another cover, a photo added and a photo removed are one change; the removed one waits in the trash', async () => {
   const [first, second, third, late] = await upload(a, a.spaceId, 4);
   const memory = await client.createMemory(a, a.spaceId, { photoIds: [first, second, third] });
 
@@ -50,8 +50,10 @@ test('another cover, a photo added and a photo removed are one change; the remov
     photoIds: [third, first, late],
   });
   expect(await photosOf(a, a.spaceId, memory.id)).toEqual([third, first, late]);
-  expect(await app.models.Photo.findByPk(second)).toBeNull();
-  expect(await filesOf(second)).toEqual([]);
+  expect((await app.models.Photo.findByPk(second)).memoryId).toBeNull();
+  expect(await filesOf(second)).toHaveLength(2);
+  const trash = await client.ok(a.cookie, 'GET', `/spaces/${a.spaceId}/trash`);
+  expect(trash.photos.map((p) => p.id)).toEqual([second]);
   expect(await filesOf(first)).toHaveLength(2);
 
   // Photos that aren't mentioned stay, and an empty list leaves none.

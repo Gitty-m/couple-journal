@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
@@ -113,7 +114,7 @@ export const memoryService = {
   },
 
   /**
-   * With `photoIds`, its photos become exactly these, in this order: the others are deleted. `revision`: the version
+   * With `photoIds`, its photos become exactly these, in this order: the others go to the trash. `revision`: the version
    * that was edited (findToEdit).
    */
   async update(space, id, { photoIds, revision, ...data }, userId) {
@@ -136,7 +137,9 @@ export const memoryService = {
 
   async move(userId, space, id, targetSpaceId) {
     const memory = await crud.move(userId, space, id, targetSpaceId);
-    await Photo.update({ spaceId: memory.spaceId }, { where: { memoryId: memory.id } });
+    // Its photos go along, and so do those taken out of it that wait in the trash.
+    const photosOfIt = { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
+    await Photo.update({ spaceId: memory.spaceId }, { where: photosOfIt });
     const isShared = space.type === 'personal' && memory.spaceId !== space.id;
     if (isShared) await activityService.shared(userId, memory.id);
     return memory;

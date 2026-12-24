@@ -40,6 +40,10 @@ Photo.init(
     takenOn: { type: DataTypes.DATEONLY, allowNull: true },
     latitude: { type: DataTypes.DOUBLE, allowNull: true },
     longitude: { type: DataTypes.DOUBLE, allowNull: true },
+    // Taken out of a memory and waiting in the trash (photoService.setForMemory): memoryId is null meanwhile.
+    removedFromMemoryId: { type: DataTypes.UUID, allowNull: true },
+    removedAt: { type: DataTypes.DATE, allowNull: true },
+    removedBy: { type: DataTypes.UUID, allowNull: true },
   },
   {
     sequelize,
@@ -48,6 +52,7 @@ Photo.init(
     indexes: [
       { fields: ['space_id'] },
       { fields: ['memory_id'] },
+      { fields: ['removed_at'] },
       { fields: ['space_id', 'created_by', 'upload_key'], unique: true },
     ],
   },

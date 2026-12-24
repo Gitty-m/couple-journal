@@ -49,6 +49,7 @@ Photo.belongsTo(Space, { foreignKey: { name: 'spaceId', allowNull: false } });
 Photo.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'SET NULL' });
 Memory.hasMany(Photo, { foreignKey: 'memoryId', as: 'photos', onDelete: 'CASCADE' });
 Photo.belongsTo(Memory, { foreignKey: 'memoryId' });
+Photo.belongsTo(User, { foreignKey: 'removedBy', as: 'remover', onDelete: 'SET NULL', constraints: false });
 
 CoupleInvite.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'CASCADE' });
 

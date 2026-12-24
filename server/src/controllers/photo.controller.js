@@ -22,6 +22,11 @@ export const photoController = {
     res.json({ place: await photoService.placeName(req.space, req.params.id) });
   },
 
+  async restore(req, res) {
+    await photoService.restore(req.space, req.params.id);
+    res.status(204).end();
+  },
+
   async remove(req, res) {
     await photoService.remove(req.space, req.user.id, req.params.id);
     res.status(204).end();
