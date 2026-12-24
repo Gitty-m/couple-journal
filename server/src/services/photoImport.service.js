@@ -34,8 +34,8 @@ async function describeWithAi(moment) {
  */
 export const photoImportService = {
   /** `useAi`: the user's choice. Without it nothing leaves the server, and titles come from the place. */
-  async plan(space, { photoIds, useAi }) {
-    const photos = await photoService.findStaged(space, photoIds);
+  async plan(space, userId, { photoIds, useAi }) {
+    const photos = await photoService.findStaged(space, userId, photoIds);
     const dated = photos.filter((p) => p.takenAt && p.takenOn);
     const undatedPhotoIds = photos.filter((p) => !dated.includes(p)).map((p) => p.id);
 
@@ -77,7 +77,7 @@ export const photoImportService = {
     if (new Set(usedIds).size !== usedIds.length) throw AppError.badRequest('אותה תמונה הופיעה בשני רגעים');
 
     const created = await sequelize.transaction(async (transaction) => {
-      const staged = await photoService.findStaged(space, usedIds, { transaction });
+      const staged = await photoService.findStaged(space, userId, usedIds, { transaction });
       if (staged.length !== usedIds.length) throw AppError.badRequest('חלק מהתמונות כבר לא זמינות, נסו לייבא שוב');
 
       for (const { photoIds, ...fields } of moments) {
@@ -91,7 +91,7 @@ export const photoImportService = {
       return moments.length;
     });
 
-    await photoService.removeStaged(space, discardPhotoIds);
+    await photoService.removeStaged(space, userId, discardPhotoIds);
     return { created };
   },
 };

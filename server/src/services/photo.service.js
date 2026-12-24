@@ -143,8 +143,13 @@ export const photoService = {
     return photoStorage.removeAll(ids);
   },
 
-  async remove(space, id) {
-    await destroyAll([await findInSpace(space, id)]);
+  /** Deletes an upload of `userId` that isn't in a memory yet. A photo in a memory goes only through the memory's edit. */
+  async remove(space, userId, id) {
+    const photo = await Photo.findOne({
+      where: { id, spaceId: space.id, createdBy: userId, purpose: 'memory', memoryId: null },
+    });
+    if (!photo) throw AppError.notFound('התמונה לא נמצאה');
+    await destroyAll([photo]);
   },
 
   /** Deletes photos by id (e.g. a replaced avatar). */
@@ -163,10 +168,10 @@ export const photoService = {
     await destroyAll(await Photo.findAll({ where: { storyId: { [Op.in]: storyIds } }, attributes: ['id'] }));
   },
 
-  /** Staged photos in the space with these ids, e.g. the ones an import is about to use. */
-  findStaged(space, ids, { transaction } = {}) {
+  /** `userId`'s staged photos in the space with these ids, e.g. the ones their import is about to use. */
+  findStaged(space, userId, ids, { transaction } = {}) {
     return Photo.findAll({
-      where: { id: { [Op.in]: ids }, spaceId: space.id, purpose: 'memory', memoryId: null },
+      where: { id: { [Op.in]: ids }, spaceId: space.id, createdBy: userId, purpose: 'memory', memoryId: null },
       order: [['takenAt', 'ASC']],
       transaction,
     });
@@ -180,8 +185,8 @@ export const photoService = {
     });
   },
 
-  async removeStaged(space, ids) {
-    await destroyAll(await this.findStaged(space, ids));
+  async removeStaged(space, userId, ids) {
+    await destroyAll(await this.findStaged(space, userId, ids));
   },
 
   /** Cleans up uploads from imports that were never finished. */

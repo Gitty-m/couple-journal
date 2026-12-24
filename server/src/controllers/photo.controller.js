@@ -23,7 +23,7 @@ export const photoController = {
   },
 
   async remove(req, res) {
-    await photoService.remove(req.space, req.params.id);
+    await photoService.remove(req.space, req.user.id, req.params.id);
     res.status(204).end();
   },
 };
