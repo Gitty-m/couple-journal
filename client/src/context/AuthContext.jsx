@@ -84,14 +84,19 @@ export function AuthProvider({ children }) {
 
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 
-  const logout = useCallback(async () => {
-    signedIn.current = false; // a refresh that is refused from here on is no surprise
-    await authApi.logout().catch(() => {});
-    if (user) ownStore.clear(user.id);
-    markSignedIn(); // the guards then lead to login, also when this session came from the cookie
-    setUser(null);
-    setAccountLinked(false);
-  }, [user]);
+  /** `everywhere`: every device signs out, and a failure is thrown, since the others would still be signed in. */
+  const logout = useCallback(
+    async ({ everywhere = false } = {}) => {
+      if (everywhere) await authApi.logoutEverywhere();
+      signedIn.current = false; // a refresh that is refused from here on is no surprise
+      if (!everywhere) await authApi.logout().catch(() => {});
+      if (user) ownStore.clear(user.id);
+      markSignedIn(); // the guards then lead to login, also when this session came from the cookie
+      setUser(null);
+      setAccountLinked(false);
+    },
+    [user],
+  );
 
   const updateProfile = useCallback(async (profile) => {
     const { user: updated } = await usersApi.updateMe(profile);

@@ -10,7 +10,8 @@
 | POST | `/auth/register` | הרשמה — אימייל וסיסמה בלבד |
 | POST | `/auth/login` | התחברות |
 | POST | `/auth/google` | התחברות או הרשמה עם Google |
-| POST | `/auth/logout` | התנתקות |
+| POST | `/auth/logout` | התנתקות: הכניסה הזו מפסיקה לעבוד גם בשרת, ושאר המכשירים נשארים מחוברים |
+| POST | `/auth/logout-everywhere` 🔒 | התנתקות מכל המכשירים |
 | GET / PATCH | `/users/me` 🔒 | הפרופיל |
 | GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
 | POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |

@@ -6,6 +6,7 @@ import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
 import { problemService } from './services/problem.service.js';
 import { reportService } from './services/report.service.js';
+import { sessionService } from './services/session.service.js';
 import { storyService } from './services/story.service.js';
 import { trashService } from './services/trash.service.js';
 
@@ -19,6 +20,7 @@ async function cleanUp() {
   await photoService.removeAbandoned();
   await storyService.removeExpired();
   await trashService.removeExpired();
+  await sessionService.removeExpired();
 }
 
 async function start() {

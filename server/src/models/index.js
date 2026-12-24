@@ -20,6 +20,7 @@ import { Tag } from './Tag.js';
 import { Notification } from './Notification.js';
 import { Report } from './Report.js';
 import { Problem } from './Problem.js';
+import { EndedSession } from './EndedSession.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -120,4 +121,5 @@ export {
   Notification,
   Report,
   Problem,
+  EndedSession,
 };

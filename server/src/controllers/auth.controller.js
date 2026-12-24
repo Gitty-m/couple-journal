@@ -1,5 +1,5 @@
 import { authService } from '../services/auth.service.js';
-import { setAuthCookie, clearAuthCookie } from '../utils/authCookie.js';
+import { setAuthCookie, clearAuthCookie, readAuthCookie } from '../utils/authCookie.js';
 
 function signIn(res, user, { isNewUser = false, linked = false } = {}) {
   setAuthCookie(res, authService.issueToken(user));
@@ -24,7 +24,14 @@ export const authController = {
     signIn(res, user, { isNewUser, linked });
   },
 
-  logout(_req, res) {
+  async logout(req, res) {
+    await authService.logout(readAuthCookie(req));
+    clearAuthCookie(res);
+    res.status(204).end();
+  },
+
+  async logoutEverywhere(req, res) {
+    await authService.endAllSessions(req.user);
     clearAuthCookie(res);
     res.status(204).end();
   },

@@ -1,7 +1,10 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
+import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { useSubmit } from '../hooks/useSubmit.js';
+import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
@@ -16,10 +19,23 @@ export default function SettingsPage() {
   const { coupleSpace } = useSpace();
   const showToast = useToast();
   const navigate = useNavigate();
+  const confirm = useConfirm();
 
   const handleLogout = async () => {
     await logout();
     navigate('/login', { replace: true });
+  };
+  const everywhere = useSubmit(async () => {
+    await logout({ everywhere: true });
+    navigate('/login', { replace: true });
+  });
+  const askEverywhere = async () => {
+    const yes = await confirm({
+      title: 'להתנתק מכל המכשירים?',
+      body: 'כל טלפון ומחשב שמחובר לחשבון הזה יצטרך להתחבר מחדש, גם זה.',
+      confirmLabel: 'התנתקות מכולם',
+    });
+    if (yes) everywhere.run();
   };
 
   return (
@@ -44,6 +60,10 @@ export default function SettingsPage() {
             <button type="button" className="btn ghost" onClick={handleLogout}>
               התנתקות
             </button>
+            <button type="button" className="btn ghost" disabled={everywhere.pending} onClick={askEverywhere}>
+              התנתקות מכל המכשירים
+            </button>
+            <ErrorMessage error={everywhere.error} />
           </div>
 
           <HebrewDatesSetting />
@@ -66,7 +86,7 @@ export default function SettingsPage() {
               </span>
               <span className="body">
                 <span className="title">סל המחזור</span>
-                <span className="sub">חוויות ואירועים שנמחקו, לשחזור במשך 30 יום</span>
+                <span className="sub">חוויות, אירועים ותמונות שנמחקו, לשחזור במשך 30 יום</span>
               </span>
               <Icon name="chevron-left" size={18} className="chevron" />
             </Link>
