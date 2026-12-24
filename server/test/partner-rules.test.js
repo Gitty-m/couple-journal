@@ -46,12 +46,20 @@ test('a photo in the trash is deleted for good early only by whoever uploaded it
   expect((await client.api(a.cookie, 'DELETE', at(`/trash/photos/${photoIds[0]}`))).status).toBe(204);
 });
 
-test('a shared idea is deleted only by whoever wrote it', async () => {
+test('a shared idea deleted by the partner waits in the trash; only its writer deletes it for good early', async () => {
   const idea = await client.ok(a.cookie, 'POST', at('/ideas'), { category: 'dates', text: 'של א' });
-  const refused = await client.api(b.cookie, 'DELETE', at(`/ideas/${idea.id}`));
-  expect(refused.status).toBe(403);
-  expect((await client.ok(a.cookie, 'GET', at('/ideas'))).map((i) => i.id)).toContain(idea.id);
-  expect((await client.api(a.cookie, 'DELETE', at(`/ideas/${idea.id}`))).status).toBe(204);
+  expect((await client.api(b.cookie, 'DELETE', at(`/ideas/${idea.id}`))).status).toBe(204);
+  expect((await client.ok(a.cookie, 'GET', at('/ideas'))).map((i) => i.id)).not.toContain(idea.id);
+  const { ideas } = await client.ok(a.cookie, 'GET', at('/trash'));
+  expect(ideas.map((i) => i.id)).toEqual([idea.id]);
+  expect((await client.api(b.cookie, 'DELETE', at(`/trash/ideas/${idea.id}`))).status).toBe(403);
+  expect((await client.api(a.cookie, 'POST', at(`/ideas/${idea.id}/restore`))).status).toBe(200);
+  expect((await client.ok(b.cookie, 'GET', at('/ideas'))).map((i) => i.id)).toContain(idea.id);
+
+  await client.ok(a.cookie, 'DELETE', at(`/ideas/${idea.id}`));
+  expect((await client.api(a.cookie, 'DELETE', at(`/trash/ideas/${idea.id}`))).status).toBe(204);
+  expect((await client.ok(a.cookie, 'GET', at('/trash'))).ideas).toEqual([]);
+  expect((await client.api(a.cookie, 'POST', at(`/ideas/${idea.id}/restore`))).status).toBe(404);
 });
 
 test("only a memory's writer shares it outside the journal; either can make it private again", async () => {

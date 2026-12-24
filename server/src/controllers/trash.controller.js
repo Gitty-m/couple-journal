@@ -1,4 +1,5 @@
 import { eventService } from '../services/event.service.js';
+import { ideaService } from '../services/idea.service.js';
 import { memoryService } from '../services/memory.service.js';
 import { photoService } from '../services/photo.service.js';
 import { trashService } from '../services/trash.service.js';
@@ -16,5 +17,6 @@ export const trashController = {
 
   purgeMemory: purge(memoryService),
   purgeEvent: purge(eventService),
+  purgeIdea: purge(ideaService),
   purgePhoto: purge(photoService),
 };

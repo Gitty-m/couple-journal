@@ -13,7 +13,7 @@ import DateTile from '../events/DateTile.jsx';
  * back, or delete it for good. */
 export default function TrashRow({ kind, item, onChanged }) {
   const confirm = useConfirm();
-  const title = kind === 'photos' ? `תמונה מ״${item.memoryTitle}״` : item.title;
+  const title = { photos: `תמונה מ״${item.memoryTitle}״`, ideas: item.text }[kind] ?? item.title;
   const isShared = useSpace().isSharedItem(item);
   const restore = useSubmit(async () => {
     await trashApi.restore(kind, item);
@@ -29,7 +29,7 @@ export default function TrashRow({ kind, item, onChanged }) {
   const canPurge = !item.createdBy || item.createdBy === user.id;
 
   const purgeQuestion = {
-    title: kind === 'photos' ? 'למחוק לצמיתות את התמונה?' : `למחוק לצמיתות את "${item.title}"?`,
+    title: kind === 'photos' ? 'למחוק לצמיתות את התמונה?' : `למחוק לצמיתות את "${title}"?`,
     body: isShared ? 'אי אפשר יהיה לשחזר, גם לא מהיומן של בן/בת הזוג.' : 'אי אפשר יהיה לשחזר.',
     confirmLabel: 'מחיקה לצמיתות',
     tone: 'danger',
@@ -70,6 +70,12 @@ export default function TrashRow({ kind, item, onChanged }) {
 
 function TrashPicture({ kind, item }) {
   if (kind === 'events') return <DateTile date={item.date} type={item.type} />;
+  if (kind === 'ideas')
+    return (
+      <span className="badge" aria-hidden="true">
+        <Icon name="lightbulb" size={20} />
+      </span>
+    );
   const [cover] = kind === 'photos' ? [item] : item.photos;
   if (cover) return <img className="notification-thumb" src={photosApi.fileUrl(cover, 'thumb')} alt="" />;
   return (

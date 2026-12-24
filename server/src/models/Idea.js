@@ -16,6 +16,14 @@ Idea.init(
       validate: { isIn: [IDEA_CATEGORIES] },
     },
     text: { type: DataTypes.STRING(500), allowNull: false },
+    deletedBy: { type: DataTypes.UUID, allowNull: true },
   },
-  { sequelize, modelName: 'Idea', tableName: 'ideas', indexes: [{ fields: ['space_id', 'category'] }] },
+  {
+    sequelize,
+    modelName: 'Idea',
+    tableName: 'ideas',
+    // Deleting one moves it to the trash, as memories and events: the row stays, with `deletedAt` (`paranoid`).
+    paranoid: true,
+    indexes: [{ fields: ['space_id', 'category'] }, { fields: ['deleted_at'] }],
+  },
 );

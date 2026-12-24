@@ -11,6 +11,7 @@ import LoadStatus from '../components/common/LoadStatus.jsx';
 const LISTS = [
   ['memories', 'חוויות'],
   ['events', 'אירועים'],
+  ['ideas', 'רעיונות'],
   ['photos', 'תמונות שהוצאו מחוויות'],
 ];
 

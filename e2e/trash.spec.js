@@ -61,3 +61,28 @@ test('the partner finds what was deleted in the trash: restores one, and deletes
   const gone = await client.api(noa.cookie, 'POST', `/spaces/${spaceId}/events/${event.id}/restore`);
   expect(gone.status).toBe(404);
 });
+
+test('the partner deletes our shared idea: it waits in the trash, and its writer brings it back', async ({
+  page,
+  couple,
+  client,
+  openAs,
+}) => {
+  const { noa, yoav, spaceId } = couple;
+  await client.ok(noa.cookie, 'POST', `/spaces/${spaceId}/ideas`, { category: 'dates', text: 'ערב פיצה בבית' });
+
+  const his = await openAs(yoav);
+  await his.goto('/ideas');
+  const idea = his.locator('.row', { hasText: 'ערב פיצה בבית' });
+  await idea.getByRole('button', { name: 'מחיקה' }).click();
+  await expect(his.getByRole('status').filter({ hasText: 'הרעיון עבר לסל המחזור' })).toBeVisible();
+  await expect(idea).toBeHidden();
+
+  await page.goto('/trash');
+  const row = page.locator('.trash-row', { hasText: 'ערב פיצה בבית' });
+  await expect(row).toContainText('נמחק על ידי יואב');
+  await row.getByRole('button', { name: 'שחזור' }).click();
+  await expect(row).toBeHidden();
+  const texts = (await client.ok(noa.cookie, 'GET', `/spaces/${spaceId}/ideas`)).map((i) => i.text);
+  expect(texts).toEqual(['ערב פיצה בבית']);
+});

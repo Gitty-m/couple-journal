@@ -41,7 +41,7 @@ for (const model of [Event, Memory, Idea]) {
 }
 
 // The trash shows who deleted each
-for (const model of [Event, Memory]) {
+for (const model of [Event, Memory, Idea]) {
   model.belongsTo(User, { foreignKey: 'deletedBy', as: 'deleter', onDelete: 'SET NULL' });
 }
 
