@@ -1,7 +1,8 @@
 /**
  * Finding words in Hebrew text the way people type them: without niqqud, with or without final letters, and through
  * the one-letter prefixes Hebrew glues to a word (ו ה ב ל מ ש כ, up to two of them: "ובחיפה" finds "חיפה").
- * Each word of the query must start some word of the text.
+ * Each word of the query must start some word of the text. A query word read without its prefix ("בחיפה" as "חיפה")
+ * must be a whole word of the text, of 3 letters at least, so "שמש" doesn't find "משהו" through "מש".
  */
 
 const NIQQUD = /[\u0591-\u05C7]/g;
@@ -37,9 +38,17 @@ export function queryWords(query) {
   return text ? text.split(' ') : [];
 }
 
+const MIN_STEM = 3;
+
 /** Whether every word of the query begins some word of these texts (also once its prefixes are taken off). */
 export function matches(words, ...texts) {
   if (words.length === 0) return false;
   const textWords = normalize(texts.filter(Boolean).join(' ')).split(' ').flatMap(stems);
-  return words.every((word) => stems(word).some((form) => textWords.some((w) => w.startsWith(form))));
+  return words.every((word) => {
+    if (textWords.some((w) => w.startsWith(word))) return true;
+    const bare = stems(word)
+      .slice(1)
+      .filter((form) => form.length >= MIN_STEM);
+    return bare.some((form) => textWords.includes(form));
+  });
 }

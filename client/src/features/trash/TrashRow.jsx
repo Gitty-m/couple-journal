@@ -42,8 +42,9 @@ export default function TrashRow({ kind, item, onChanged }) {
         <span className="title">{title}</span>
         <span className="sub">
           {/* In a personal journal it can only be its owner */}
-          {isShared && item.deletedByName && `נמחק על ידי ${item.deletedByName} · `}
-          יימחק לצמיתות {relativeDayLabel(item.daysLeft)}
+          {isShared && item.deletedByName && `${kind === 'photos' ? 'הוצאה' : 'נמחק'} על ידי ${item.deletedByName} · `}
+          {kind === 'photos' ? 'תימחק' : 'יימחק'} לצמיתות {relativeDayLabel(item.daysLeft)}
+          {!canPurge && ` · רק מי ש${kind === 'photos' ? 'העלה' : 'כתב'} יכול/ה למחוק לפני כן`}
         </span>
         <ErrorMessage error={restore.error || purge.error} />
       </span>

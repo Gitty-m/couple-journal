@@ -65,3 +65,30 @@ test("only a memory's writer shares it outside the journal; either can make it p
   await client.ok(b.cookie, 'PATCH', at(`/memories/${memory.id}/visibility`), { visibility: 'private' });
   expect((await client.api(null, 'GET', `/social/memories/${memory.id}`)).status).toBe(404);
 });
+
+test("the partner's photos don't leave with a memory: no early delete for good, and no move out, while it holds them", async () => {
+  const mine = (await client.uploadPhoto(a, couple.id)).id;
+  const theirs = (await client.uploadPhoto(b, couple.id)).id;
+  const memory = await client.createMemory(a, couple.id, { photoIds: [mine] });
+  await client.edit(b, at(`/memories/${memory.id}`), { photoIds: [mine, theirs] });
+  // Taken out again by the writer: it waits in the trash, and still counts.
+  await client.edit(a, at(`/memories/${memory.id}`), { photoIds: [mine] });
+
+  const moved = await client.api(a.cookie, 'POST', at(`/memories/${memory.id}/move`), { spaceId: a.spaceId });
+  expect(moved.status).toBe(403);
+  await client.ok(a.cookie, 'DELETE', at(`/memories/${memory.id}`));
+  const early = await client.api(a.cookie, 'DELETE', at(`/trash/memories/${memory.id}`));
+  expect(early.status).toBe(403);
+  expect(await app.models.Photo.findByPk(theirs)).not.toBeNull();
+  // Whoever uploaded it deletes it for good; then the writer may.
+  await client.ok(b.cookie, 'DELETE', at(`/trash/photos/${theirs}`));
+  await client.ok(a.cookie, 'DELETE', at(`/trash/memories/${memory.id}`));
+});
+
+test("only a memory's writer puts a link-only memory in a public story", async () => {
+  const memory = await client.createMemory(a, couple.id, { title: 'בקישור בלבד' });
+  await client.ok(a.cookie, 'PATCH', at(`/memories/${memory.id}/visibility`), { visibility: 'link' });
+  const story = { kind: 'memory', refMemoryId: memory.id, visibility: 'public' };
+  expect((await client.api(b.cookie, 'POST', at('/stories'), story)).status).toBe(403);
+  expect((await client.api(a.cookie, 'POST', at('/stories'), story)).status).toBe(201);
+});

@@ -8,6 +8,7 @@ import { followService } from './follow.service.js';
 import { notificationService } from './notification.service.js';
 import { photoService } from './photo.service.js';
 import { ACTIVE_PROFILE_INCLUDE, PROFILE_INCLUDE, profileService } from './profile.service.js';
+import { assertWriter } from './spaceScopedCrud.service.js';
 import { tagService } from './tag.service.js';
 
 const NOT_FOUND = 'הסטורי לא נמצא';
@@ -41,6 +42,9 @@ async function findRefs(viewer, { kind, refProfileId, refMemoryId, visibility },
     if (visibility === 'public' && memory.visibility === 'private') {
       throw new AppError(409, 'כדי לשתף חוויה בסטורי ציבורי, צריך קודם לשתף אותה', { code: 'memory_private' });
     }
+    // Listing a link-only memory in a public story takes it further out: its writer's choice alone.
+    if (visibility === 'public' && memory.visibility !== 'public')
+      assertWriter(memory, viewer.userId, 'רק מי שכתב את החוויה יכול לשתף אותה בסטורי ציבורי');
     return { refMemory: memory };
   }
   return {};

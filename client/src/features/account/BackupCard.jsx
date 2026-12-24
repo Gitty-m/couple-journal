@@ -4,6 +4,9 @@ import { timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import LoadStatus from '../../components/common/LoadStatus.jsx';
 
+/** Past this, a daily backup has failed at least once. */
+const LATE_MS = 2 * 24 * 60 * 60 * 1000;
+
 /** When the computer that runs the journal last backed it up, and whether that copy would survive its disk. */
 export default function BackupCard() {
   const loaded = useAsyncData(() => backupsApi.status());
@@ -24,6 +27,15 @@ export default function BackupCard() {
               ? 'המחשב שהיומן רץ עליו מגבה אותו פעם ביום, עם כל התמונות.'
               : 'הגיבוי האוטומטי כבוי במחשב שהיומן רץ עליו.'}
           </p>
+          {status.auto && status.latestAt && Date.now() - new Date(status.latestAt) > LATE_MS && (
+            <div className="banner">
+              <Icon name="alert" size={20} />
+              <span>
+                הגיבוי היומי לא הצליח בימים האחרונים. כדאי לבדוק במחשב שהיומן רץ עליו שיש מקום בכונן של הגיבוי, ושהיומן
+                עדיין פועל שם.
+              </span>
+            </div>
+          )}
           {status.sameDisk && (
             <div className="banner">
               <Icon name="alert" size={20} />

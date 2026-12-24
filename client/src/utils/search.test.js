@@ -25,9 +25,17 @@ describe('search in Hebrew', () => {
     expect(finds('', 'כל דבר')).toBe(false);
   });
 
+  test('a prefix taken off the searched word never turns it into the start of an unrelated one', () => {
+    expect(finds('שמש', 'משהו טוב')).toBe(false);
+    expect(finds('מלון', 'טיסה ללונדון')).toBe(false);
+    expect(finds('שבת', 'אצל בתיה')).toBe(false);
+    expect(finds('שבת', 'ארוחת שבת')).toBe(true);
+    expect(finds('ובאילת', 'חופשה באילת')).toBe(true);
+  });
+
   test('never drops a prefix that leaves less than two letters', () => {
     expect(finds('ים', 'בים')).toBe(true);
     expect(finds('ב', 'בית')).toBe(true);
-    expect(finds('מים', 'ים')).toBe(true); // מ is a prefix of ים: "from the sea"
+    expect(finds('מים', 'ים')).toBe(false); // too short to read as "from the sea" without guessing
   });
 });

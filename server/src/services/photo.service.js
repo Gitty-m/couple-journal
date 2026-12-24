@@ -176,6 +176,15 @@ export const photoService = {
     await destroyAll(await Photo.findAll({ where: { id: { [Op.in]: ids } }, attributes: ['id'] }));
   },
 
+  /**
+   * Refuses when a memory holds photos (or has some of its own waiting in the trash) that someone else uploaded: they
+   * would leave with it, before their 30 days.
+   */
+  async assertOnlyOwnPhotos(memoryId, userId, message) {
+    const where = { [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }], createdBy: { [Op.ne]: userId } };
+    if ((await Photo.count({ where })) > 0) throw AppError.forbidden(message);
+  },
+
   /** Deletes every photo of a memory, and those taken out of it that wait in the trash (when it is deleted for good). */
   async removeForMemory(memoryId) {
     const where = { [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }] };

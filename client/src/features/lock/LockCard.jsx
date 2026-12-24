@@ -40,6 +40,7 @@ export default function LockCard() {
       <div className="card stack">
         <p className="muted">
           קוד לפני שהיומן נפתח בטלפון או במחשב הזה, למקרה שמישהו אחר מרים אותו. הקוד נשמר רק כאן, וכל מכשיר נעול בנפרד.
+          הנעילה לא מחליפה את נעילת הטלפון עצמו, ששומרת על כל מה שבו.
         </p>
         {settings ? (
           <LockOn settings={settings} save={save} biometrics={biometrics} user={user} showToast={showToast} />

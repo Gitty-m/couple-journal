@@ -11,6 +11,9 @@ import { photoService } from './photo.service.js';
 import { storyService } from './story.service.js';
 import { tagService } from './tag.service.js';
 
+const PARTNER_PHOTOS_STAY =
+  'בחוויה יש תמונות שבן/בת הזוג העלו, והן לא יוצאות מהיומן המשותף בלי הסכמה. אפשר להוציא את שלך מהחוויה';
+
 // Newest first. Imported memories can share a date and a moment of creation, so the id settles it.
 const ORDER = [
   ['date', 'DESC'],
@@ -135,7 +138,15 @@ export const memoryService = {
     await storyService.removeForMemory(id);
   },
 
+  /** Early, only its writer, and only while every photo in it is theirs too (see crud.purge). */
+  async purge(space, id, userId) {
+    await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
+    await crud.purge(space, id, userId);
+  },
+
   async move(userId, space, id, targetSpaceId) {
+    // Out of the couple journal, the partner's photos would go with it.
+    if (space.type === 'couple') await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
     const memory = await crud.move(userId, space, id, targetSpaceId);
     // Its photos go along, and so do those taken out of it that wait in the trash.
     const photosOfIt = { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
