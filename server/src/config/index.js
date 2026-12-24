@@ -61,6 +61,8 @@ export const config = Object.freeze({
     dir: process.env.BACKUP_DIR || 'data/backups',
     // How many are kept; older ones are deleted.
     keep: Math.max(1, Number(process.env.BACKUP_KEEP) || 7),
+    // The running server makes one by itself once a day, unless this is "off".
+    auto: process.env.BACKUP_AUTO !== 'off',
   },
 
   // Parts of the community, each on unless it's set to "off". Nothing stored changes: switched on again, all is back.

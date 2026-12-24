@@ -153,3 +153,29 @@ test('the database is copied aside before migrations change it', async () => {
   expect(await runMigrations('up')).toEqual([]);
   expect(await backups(dir)).toHaveLength(2);
 });
+
+test('the daily backup is made only when the newest is a day old, and links photos that are already backed up', async () => {
+  await fs.rm(app.config.backup.dir, { recursive: true, force: true });
+  const first = await backupService.createIfDue();
+  expect(first).not.toBeNull();
+  expect(await backupService.createIfDue()).toBeNull();
+
+  // A day later: the photo that was there is the same file on the backup's disk, not a second copy.
+  const old = path.join(app.config.backup.dir, '2000-01-01T00-00-00-000Z');
+  await fs.rename(first, old);
+  const second = await backupService.createIfDue();
+  expect(second).not.toBeNull();
+  const [photo] = (await fs.readdir(path.join(second, 'uploads'))).filter((name) => name.endsWith('.jpg'));
+  const [a, b] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', photo))));
+  expect(b.ino).toBe(a.ino);
+  // The old one can go: the new backup still has the photo.
+  await fs.rm(old, { recursive: true });
+  expect((await fs.stat(path.join(second, 'uploads', photo))).size).toBeGreaterThan(0);
+});
+
+test('settings say when the last backup was made, to anyone signed in', async () => {
+  const status = await client.ok(noa.cookie, 'GET', '/backups/status');
+  expect(status).toMatchObject({ supported: true, auto: true, sameDisk: true });
+  expect(Date.now() - new Date(status.latestAt)).toBeLessThan(60_000);
+  expect((await client.api(null, 'GET', '/backups/status')).status).toBe(401);
+});

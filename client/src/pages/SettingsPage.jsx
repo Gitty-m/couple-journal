@@ -5,6 +5,7 @@ import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useSubmit } from '../hooks/useSubmit.js';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
+import BackupCard from '../features/account/BackupCard.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
 import PasswordCard from '../features/account/PasswordCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
@@ -95,6 +96,7 @@ export default function SettingsPage() {
           </div>
 
           <ExportCard />
+          <BackupCard />
 
           <h2 className="section-title">עזרה ומסמכים</h2>
           <div className="list grouped menu-list">

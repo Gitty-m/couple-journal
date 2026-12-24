@@ -4,6 +4,7 @@ import { prepareDatabase } from './config/database.js';
 import { sequelize } from './models/index.js';
 import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
+import { backupService } from './services/backup.service.js';
 import { problemService } from './services/problem.service.js';
 import { reportService } from './services/report.service.js';
 import { sessionService } from './services/session.service.js';
@@ -15,6 +16,13 @@ import { trashService } from './services/trash.service.js';
  * (both are already hidden from the moment they expire).
  */
 const CLEANUP_INTERVAL_MS = 60 * 60 * 1000;
+
+/** Once a day, a backup of the journal, unless BACKUP_AUTO is off. A failure is told, and tried again next hour. */
+async function backUpIfDue() {
+  if (!config.backup.auto || !backupService.isSupported) return;
+  const dir = await backupService.createIfDue();
+  if (dir) console.log(`✓ Daily backup saved in ${dir}`);
+}
 
 async function cleanUp() {
   await photoService.removeAbandoned();
@@ -40,10 +48,13 @@ async function start() {
       console.log(`  Reports waiting in the community: ${openReports}. Double-click reports.cmd to go over them.`);
     if (problems > 0) console.log(`  Problems people wrote about: ${problems}. Double-click reports.cmd to read them.`);
   });
-  const cleanupTimer = setInterval(
-    () => cleanUp().catch((err) => console.error('Cleanup failed:', err)),
-    CLEANUP_INTERVAL_MS,
-  );
+  const hourly = () => {
+    cleanUp().catch((err) => console.error('Cleanup failed:', err));
+    backUpIfDue().catch((err) => console.error('Daily backup failed:', err));
+  };
+  // A minute after starting, so the backup doesn't slow the first pages down.
+  setTimeout(hourly, 60 * 1000).unref();
+  const cleanupTimer = setInterval(hourly, CLEANUP_INTERVAL_MS);
   cleanupTimer.unref();
 
   const shutdown = () => server.close(() => sequelize.close().then(() => process.exit(0)));

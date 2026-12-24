@@ -7,6 +7,7 @@ import coupleRoutes from './couple.routes.js';
 import ideaSuggestionRoutes from './ideaSuggestion.routes.js';
 import socialRoutes from './social.routes.js';
 import problemRoutes from './problem.routes.js';
+import backupRoutes from './backup.routes.js';
 
 const router = Router();
 
@@ -21,5 +22,6 @@ router.use('/couple', coupleRoutes);
 router.use('/idea-suggestions', ideaSuggestionRoutes);
 router.use('/social', socialRoutes); // public reads: profiles, shared memories, their photos
 router.use('/problems', problemRoutes);
+router.use('/backups', backupRoutes);
 
 export default router;
