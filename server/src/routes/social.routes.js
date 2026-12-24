@@ -3,6 +3,7 @@ import { socialController } from '../controllers/social.controller.js';
 import { optionalAuth } from '../middlewares/optionalAuth.js';
 import { socialReadLimiter } from '../middlewares/rateLimiters.js';
 import { requireFeature } from '../middlewares/requireFeature.js';
+import { handleParam } from '../middlewares/handleParam.js';
 import { uuidParam } from '../middlewares/uuidParam.js';
 import { validateQuery } from '../middlewares/validate.js';
 import { resolveViewer } from '../middlewares/viewer.js';
@@ -15,6 +16,7 @@ const router = Router();
 router.use(socialReadLimiter);
 router.use(optionalAuth, validateQuery(viewerQuerySchema), resolveViewer);
 router.param('id', uuidParam);
+router.param('handle', handleParam);
 
 router.get('/profiles', requireFeature('explore'), validateQuery(directoryQuerySchema), socialController.directory);
 router.get('/profiles/:handle', socialController.profile);

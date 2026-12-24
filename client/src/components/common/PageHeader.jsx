@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
+import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import Icon from './Icon.jsx';
 
 /** Page title with an optional action button (adding, by default: `actionIcon`) and/or a back link. */
 export default function PageHeader({ title, action, actionIcon = 'plus', onAction, backTo }) {
+  useDocumentTitle(typeof title === 'string' ? title : null);
   return (
     <div className="page-header">
       <h1>{title}</h1>

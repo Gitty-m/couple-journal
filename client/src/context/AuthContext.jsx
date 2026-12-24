@@ -84,12 +84,19 @@ export function AuthProvider({ children }) {
 
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 
-  /** `everywhere`: every device signs out, and a failure is thrown, since the others would still be signed in. */
+  /**
+   * Signs out once the server has ended the session (`everywhere`: every device's). Until then nothing here changes and
+   * the failure is thrown, so no one is told they signed out while the session still works, and nothing kept on this
+   * device (the lock among it) is erased. A session the server no longer knows (401) is over already.
+   */
   const logout = useCallback(
     async ({ everywhere = false } = {}) => {
-      if (everywhere) await authApi.logoutEverywhere();
+      try {
+        await (everywhere ? authApi.logoutEverywhere() : authApi.logout());
+      } catch (err) {
+        if (err.status !== 401) throw err;
+      }
       signedIn.current = false; // a refresh that is refused from here on is no surprise
-      if (!everywhere) await authApi.logout().catch(() => {});
       if (user) ownStore.clear(user.id);
       markSignedIn(); // the guards then lead to login, also when this session came from the cookie
       setUser(null);

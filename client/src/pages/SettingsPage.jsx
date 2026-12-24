@@ -24,10 +24,10 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const confirm = useConfirm();
 
-  const handleLogout = async () => {
+  const signOut = useSubmit(async () => {
     await logout();
     navigate('/login', { replace: true });
-  };
+  });
   const everywhere = useSubmit(async () => {
     await logout({ everywhere: true });
     navigate('/login', { replace: true });
@@ -61,9 +61,10 @@ export default function SettingsPage() {
               {user.hasGoogle && ' · דרך Google'}
             </div>
             <PasswordCard />
-            <button type="button" className="btn ghost" onClick={handleLogout}>
+            <button type="button" className="btn ghost" disabled={signOut.pending} onClick={() => signOut.run()}>
               התנתקות
             </button>
+            <ErrorMessage error={signOut.error} />
             <button type="button" className="btn ghost" disabled={everywhere.pending} onClick={askEverywhere}>
               התנתקות מכל המכשירים
             </button>
