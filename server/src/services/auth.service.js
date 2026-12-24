@@ -84,9 +84,16 @@ export const authService = {
     return user;
   },
 
+  /** A new password from inside the app: the current one is checked first. Every session of the account ends. */
+  async changePassword(user, { currentPassword, newPassword }) {
+    if (user.passwordHash && !(await bcrypt.compare(currentPassword ?? '', user.passwordHash)))
+      throw AppError.badRequest('הסיסמה הנוכחית לא נכונה');
+    return this.setPassword(user, newPassword);
+  },
+
   /**
    * Gives the account a new password without asking for the old one, and ends its open sessions. Only for whoever runs
-   * the server (scripts/set-password.js): no route may reach it.
+   * the server (scripts/set-password.js) and for changePassword: no route may reach it directly.
    */
   async setPassword(user, password) {
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);

@@ -13,6 +13,7 @@
 | POST | `/auth/logout` | התנתקות: הכניסה הזו מפסיקה לעבוד גם בשרת, ושאר המכשירים נשארים מחוברים |
 | POST | `/auth/logout-everywhere` 🔒 | התנתקות מכל המכשירים |
 | GET / PATCH | `/users/me` 🔒 | הפרופיל |
+| PUT | `/users/me/password` 🔒 | סיסמה חדשה (`currentPassword`, `newPassword`): שאר המכשירים מתנתקים |
 | GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
 | POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
 | POST | `/couple/join` 🔒 | הצטרפות עם קוד |

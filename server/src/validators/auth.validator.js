@@ -5,13 +5,21 @@ const email = z.string({ required_error: 'נא להזין אימייל' }).trim(
 /** For new passwords only: shorter ones from before still sign in. */
 export const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
+/** bcrypt reads only this many bytes: anything after it would not count, so a new password can't be longer. */
+const MAX_PASSWORD_BYTES = 72;
 
-export const registerSchema = z.object({
-  email,
-  password: z
-    .string({ required_error: 'נא להזין סיסמה' })
-    .min(MIN_PASSWORD_LENGTH, `הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`)
-    .max(MAX_PASSWORD_LENGTH, 'הסיסמה ארוכה מדי'),
+/** A password chosen now (signing up, or a change). */
+export const newPassword = z
+  .string({ required_error: 'נא להזין סיסמה' })
+  .min(MIN_PASSWORD_LENGTH, `הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`)
+  .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'הסיסמה ארוכה מדי');
+
+export const registerSchema = z.object({ email, password: newPassword });
+
+/** The current one is needed when the account has a password at all (one that signs in only with Google has none). */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(MAX_PASSWORD_LENGTH).optional(),
+  newPassword,
 });
 
 export const loginSchema = z.object({

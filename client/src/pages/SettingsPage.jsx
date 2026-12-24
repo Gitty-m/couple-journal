@@ -6,6 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { useSubmit } from '../hooks/useSubmit.js';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
+import PasswordCard from '../features/account/PasswordCard.jsx';
 import HebrewDatesSetting from '../features/calendar/HebrewDatesSetting.jsx';
 import DisconnectCard from '../features/couple/DisconnectCard.jsx';
 import { DOCUMENTS } from '../features/documents/documents.js';
@@ -57,6 +58,7 @@ export default function SettingsPage() {
               מחובר/ת כ־<span dir="ltr">{user.email}</span>
               {user.hasGoogle && ' · דרך Google'}
             </div>
+            <PasswordCard />
             <button type="button" className="btn ghost" onClick={handleLogout}>
               התנתקות
             </button>
