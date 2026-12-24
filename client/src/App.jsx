@@ -5,6 +5,7 @@ import { HebrewCalendarProvider } from './context/HebrewCalendarContext.jsx';
 import { SpaceProvider } from './context/SpaceContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import UpdateBar from './components/layout/UpdateBar.jsx';
+import LockGate from './features/lock/LockGate.jsx';
 import AppRouter from './router/AppRouter.jsx';
 
 export default function App() {
@@ -15,7 +16,9 @@ export default function App() {
           <AuthProvider>
             <SpaceProvider>
               <HebrewCalendarProvider>
-                <AppRouter />
+                <LockGate>
+                  <AppRouter />
+                </LockGate>
                 <UpdateBar />
               </HebrewCalendarProvider>
             </SpaceProvider>

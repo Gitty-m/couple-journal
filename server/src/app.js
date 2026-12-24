@@ -8,6 +8,7 @@ import { config } from './config/index.js';
 import apiRoutes from './routes/index.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import { permissionsPolicy } from './middlewares/permissionsPolicy.js';
+import { sameSiteOnly } from './middlewares/sameSiteOnly.js';
 import { clientPageService } from './services/clientPage.service.js';
 import { sharePreviewService } from './services/sharePreview.service.js';
 import { withHead } from './utils/pageHead.js';
@@ -20,6 +21,10 @@ function serveClient(app) {
   app.use('/assets', express.static(path.join(dist, 'assets'), { maxAge: '1y', immutable: true }));
   // A file from an older version is gone: say so, rather than answer with a page where a script is expected.
   app.use('/assets', notFound);
+  // The service worker that shows reminders: a browser looks for a new one whenever it's asked, never from its cache.
+  app.get('/sw.js', (_req, res) => {
+    res.set('Cache-Control', 'no-cache').sendFile(path.join(dist, 'sw.js'));
+  });
   app.use(express.static(dist, { maxAge: '7d', index: false }));
   // Every other address is a page of the app. Always asked for again, since it names the current files.
   app.get('/{*splat}', async (req, res) => {
@@ -67,7 +72,7 @@ export function createApp() {
   app.use(cookieParser());
   if (!config.isProduction) app.use(morgan('dev'));
 
-  app.use('/api', apiRoutes);
+  app.use('/api', sameSiteOnly, apiRoutes);
   app.use('/api', notFound);
 
   if (config.client.served) serveClient(app);

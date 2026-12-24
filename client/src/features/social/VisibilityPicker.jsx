@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { memoriesApi } from '../../api/memories.api.js';
 import { MEMORY_VISIBILITY, MEMORY_VISIBILITY_ORDER } from '../../constants/visibility.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -27,6 +28,9 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
   const [pending, setPending] = useState(null);
   const current = MEMORY_VISIBILITY[memory.visibility];
   const isCouple = coupleSpace?.id === memory.spaceId;
+  // Out of the journal goes only what its writer chose; the partner can still make it private.
+  const { user } = useAuth();
+  const isOthers = Boolean(memory.createdBy && user && memory.createdBy !== user.id);
 
   const close = () => {
     setOpen(false);
@@ -80,7 +84,7 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
                     role="radio"
                     aria-checked={on}
                     className={`row vis-option${on ? ' on' : ''}`}
-                    disabled={pending !== null}
+                    disabled={pending !== null || (isOthers && key !== 'private' && !on)}
                     onClick={() => (on ? close() : apply(key))}
                   >
                     <span className="badge" aria-hidden="true">
@@ -99,7 +103,11 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
                 );
               })}
               <ErrorMessage error={error} />
-              <p className="muted vis-note">תמיד אפשר להחזיר לפרטי בלחיצה.</p>
+              <p className="muted vis-note">
+                {isOthers
+                  ? 'רק מי שכתב/ה את החוויה יכול/ה לשתף אותה מחוץ ליומן. להחזיר לפרטי אפשר תמיד.'
+                  : 'תמיד אפשר להחזיר לפרטי בלחיצה.'}
+              </p>
             </div>
           )}
         </Modal>

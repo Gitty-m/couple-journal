@@ -14,5 +14,6 @@ router.delete('/invite', coupleController.cancelInvite);
 router.post('/join', authLimiter, validateBody(joinCoupleSchema), coupleController.join);
 router.patch('/', validateBody(updateCoupleSchema), coupleController.update);
 router.delete('/', coupleController.disconnect);
+router.get('/ended', coupleController.ended); // disconnected in the last 30 days: still there to download a copy of
 
 export default router;

@@ -54,6 +54,8 @@ export const config = Object.freeze({
     dir: process.env.UPLOADS_DIR || 'data/uploads',
     // How much room the photos of one space may take.
     quotaBytes: storageQuotaMb === 0 ? Infinity : storageQuotaMb * 1024 * 1024,
+    // Room always left free on the photos' disk, for the database and its backups: past it, no upload is taken.
+    minFreeBytes: (Number(process.env.UPLOADS_MIN_FREE_MB) || 1024) * 1024 * 1024,
   },
 
   // Copies of the database and the photos (`npm run backup`), and of the database before every migration.
@@ -61,6 +63,16 @@ export const config = Object.freeze({
     dir: process.env.BACKUP_DIR || 'data/backups',
     // How many are kept; older ones are deleted.
     keep: Math.max(1, Number(process.env.BACKUP_KEEP) || 7),
+    // The running server makes one by itself once a day, unless this is "off".
+    auto: process.env.BACKUP_AUTO !== 'off',
+    // Only for tests: where to look for drives, instead of the computer's own.
+    driveRoots: (process.env.BACKUP_DRIVE_ROOTS || '').split(',').filter(Boolean),
+  },
+
+  // Reminders on the phone. Push services want a way to reach whoever runs the server: a mailto: or https address.
+  // Without one, the journal's own https address (from the page that turned reminders on) is given.
+  push: {
+    contact: process.env.PUSH_CONTACT || '',
   },
 
   // Parts of the community, each on unless it's set to "off". Nothing stored changes: switched on again, all is back.

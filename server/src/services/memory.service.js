@@ -1,3 +1,4 @@
+import { Op } from 'sequelize';
 import { Memory, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
@@ -9,6 +10,9 @@ import { eventService } from './event.service.js';
 import { photoService } from './photo.service.js';
 import { storyService } from './story.service.js';
 import { tagService } from './tag.service.js';
+
+const PARTNER_PHOTOS_STAY =
+  'בחוויה יש תמונות שבן/בת הזוג העלו, והן לא יוצאות מהיומן המשותף בלי הסכמה. אפשר להוציא את שלך מהחוויה';
 
 // Newest first. Imported memories can share a date and a moment of creation, so the id settles it.
 const ORDER = [
@@ -113,7 +117,7 @@ export const memoryService = {
   },
 
   /**
-   * With `photoIds`, its photos become exactly these, in this order: the others are deleted. `revision`: the version
+   * With `photoIds`, its photos become exactly these, in this order: the others go to the trash. `revision`: the version
    * that was edited (findToEdit).
    */
   async update(space, id, { photoIds, revision, ...data }, userId) {
@@ -134,9 +138,19 @@ export const memoryService = {
     await storyService.removeForMemory(id);
   },
 
+  /** Early, only its writer, and only while every photo in it is theirs too (see crud.purge). */
+  async purge(space, id, userId) {
+    await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
+    await crud.purge(space, id, userId);
+  },
+
   async move(userId, space, id, targetSpaceId) {
+    // Out of the couple journal, the partner's photos would go with it.
+    if (space.type === 'couple') await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
     const memory = await crud.move(userId, space, id, targetSpaceId);
-    await Photo.update({ spaceId: memory.spaceId }, { where: { memoryId: memory.id } });
+    // Its photos go along, and so do those taken out of it that wait in the trash.
+    const photosOfIt = { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
+    await Photo.update({ spaceId: memory.spaceId }, { where: photosOfIt });
     const isShared = space.type === 'personal' && memory.spaceId !== space.id;
     if (isShared) await activityService.shared(userId, memory.id);
     return memory;

@@ -13,6 +13,12 @@ const trashCutoff = () => new Date(Date.now() - TRASH_DAYS * DAY_MS);
  * The trash of a model whose rows are deleted softly (`paranoid`): they wait `TRASH_DAYS` days, hidden everywhere else.
  * `beforePurge(row)` deletes what the database doesn't, right before the row goes for good.
  */
+/** What only whoever wrote a shared row may do (a row whose writer is gone is anyone's). */
+export function assertWriter(row, userId, message) {
+  if (row.createdBy && row.createdBy !== userId) throw AppError.forbidden(message);
+}
+export const EARLY_PURGE_REFUSED = 'רק מי שכתב את זה יכול למחוק לצמיתות עכשיו. אחרת זה יימחק לבד כשייגמרו 30 הימים';
+
 function createTrash(Model, { shownIn, order, include = [], notFoundMessage, beforePurge }) {
   async function findDeleted(space, id) {
     const where = { id, spaceId: space.id, deletedAt: { [Op.gt]: trashCutoff() } };
@@ -49,9 +55,11 @@ function createTrash(Model, { shownIn, order, include = [], notFoundMessage, bef
       return row;
     },
 
-    /** Deletes it for good, before its time. */
-    async purge(space, id) {
-      await purgeRow(await findDeleted(space, id));
+    /** Deletes it for good, before its time: only its writer may, since the partner may still want it back. */
+    async purge(space, id, userId) {
+      const row = await findDeleted(space, id);
+      assertWriter(row, userId, EARLY_PURGE_REFUSED);
+      await purgeRow(row);
     },
 
     async purgeExpired() {
@@ -125,15 +133,21 @@ export function createSpaceScopedCrudService(
       return Model.create({ ...data, spaceId: space.id, createdBy: userId });
     },
 
+    /** To the trash. A row with no trash (ideas) is gone at once, so in the couple journal only its writer may. */
     async remove(space, id, userId) {
       const row = await findInSpace(space, id);
+      if (!hasTrash) assertWriter(row, userId, 'רק מי שכתב את הרעיון יכול למחוק אותו');
       if (hasTrash) row.deletedBy = userId;
       await row.destroy();
     },
 
-    /** Moves a row to another space the same user belongs to, e.g. sharing a personal idea with the couple. */
+    /**
+     * Moves a row to another space the same user belongs to, e.g. sharing a personal idea with the couple.
+     * Taking a shared row out of the couple space would hide it from the partner, so only its writer may.
+     */
     async move(userId, space, id, targetSpaceId) {
       const row = await findInSpace(space, id);
+      if (space.type === 'couple' && row.createdBy !== userId) throw AppError.notFound(notFoundMessage);
       const target = await spaceService.getForMember(userId, targetSpaceId);
       return row.update({ spaceId: target.id });
     },

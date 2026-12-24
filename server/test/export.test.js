@@ -120,11 +120,16 @@ describe('a copy of the journals', () => {
     expect(page).toContain('בים');
   });
 
-  test('after disconnecting, only the personal journal', async () => {
+  test('after disconnecting, the shared journal too for 30 days; then only the personal one', async () => {
     const [c, d] = [await client.register('c1'), await client.register('d1')];
     const ours = await client.pair(c, d);
     await client.createMemory(c, ours.id, { title: 'של שנינו' });
     await client.ok(d.cookie, 'DELETE', '/couple');
+    const { data: within } = await exportOf(c);
+    expect(within.journals.map((journal) => journal.type)).toEqual(['personal', 'couple']);
+    expect(JSON.stringify(within)).toContain('של שנינו');
+
+    await app.models.Space.update({ endedAt: new Date(Date.now() - 31 * 86_400_000) }, { where: { id: ours.id } });
     const { data } = await exportOf(c);
     expect(data.journals.map((journal) => journal.type)).toEqual(['personal']);
     expect(JSON.stringify(data)).not.toContain('של שנינו');

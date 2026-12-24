@@ -49,6 +49,10 @@ export default function MemoriesPage() {
 
       {memories?.length > 1 && (
         <div className="memories-tools">
+          <Link to="/search" className="btn small ghost">
+            <Icon name="search" size={16} />
+            חיפוש
+          </Link>
           <button type="button" className="btn small ghost" onClick={surprise}>
             <Icon name="shuffle" size={16} />
             הפתיעו אותי

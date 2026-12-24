@@ -19,6 +19,8 @@ export function errorHandler(err, _req, res, _next) {
     error = AppError.conflict('הפריט כבר קיים');
   } else if (err instanceof ValidationError) {
     error = AppError.badRequest('הנתונים שנשלחו אינם תקינים');
+  } else if (err?.type === 'entity.too.large') {
+    error = new AppError(413, 'הבקשה גדולה מדי');
   } else if (err?.type === 'entity.parse.failed') {
     error = AppError.badRequest('גוף הבקשה אינו JSON תקין');
   } else if (err instanceof multer.MulterError) {

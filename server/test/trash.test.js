@@ -102,7 +102,7 @@ describe('a memory shared with the world', () => {
     expect(await everywhere()).toEqual(all(places, true));
     const { data } = await call(null, 'GET', `/social/memories/${memory.id}`);
     expect(data.tags.map((t) => t.handle)).toEqual(['friend']);
-    expect(await trashOf(a)).toEqual({ memories: [], events: [] });
+    expect(await trashOf(a)).toEqual({ memories: [], events: [], photos: [] });
   });
 
   test('in the trash, nothing can be done to it but restoring it', async () => {
@@ -200,7 +200,7 @@ describe('the trash', () => {
     await ok(a, 'DELETE', inCouple(`/memories/${memory.id}`));
     expect(await filesOf(photo.id)).toHaveLength(2);
 
-    expect((await call(b, 'DELETE', inCouple(`/trash/memories/${memory.id}`))).status).toBe(204);
+    expect((await call(a, 'DELETE', inCouple(`/trash/memories/${memory.id}`))).status).toBe(204);
     expect(await filesOf(photo.id)).toEqual([]);
     expect(await app.models.Photo.findByPk(photo.id)).toBeNull();
     expect(await app.models.Memory.findByPk(memory.id, { paranoid: false })).toBeNull();
@@ -230,7 +230,7 @@ describe('the trash', () => {
     vi.setSystemTime(deletedAt + 30 * DAY);
     expect((await call(a, 'POST', own(a, `/memories/${memory.id}/restore`))).status).toBe(404);
     await trashService.removeExpired();
-    expect(await trashOf(a, a.spaceId)).toEqual({ memories: [], events: [] });
+    expect(await trashOf(a, a.spaceId)).toEqual({ memories: [], events: [], photos: [] });
     expect(await filesOf(memory.photos[0].id)).toEqual([]);
     expect(await app.models.Memory.findByPk(memory.id, { paranoid: false })).toBeNull();
     expect(await app.models.Event.findByPk(eventId, { paranoid: false })).toBeNull();

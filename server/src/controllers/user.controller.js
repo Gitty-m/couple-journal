@@ -1,5 +1,8 @@
 import { pipeline } from 'node:stream/promises';
+import { authService } from '../services/auth.service.js';
 import { dataExportService } from '../services/dataExport.service.js';
+import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
+import { accountDeletionService } from '../services/accountDeletion.service.js';
 import { userService } from '../services/user.service.js';
 
 export const userController = {
@@ -23,6 +26,19 @@ export const userController = {
     } finally {
       done();
     }
+  },
+
+  /** Every other session ends; this device gets a new one, so it stays signed in. */
+  async changePassword(req, res) {
+    const user = await authService.changePassword(req.user, req.body);
+    setAuthCookie(res, authService.issueToken(user));
+    res.status(204).end();
+  },
+
+  async deleteMe(req, res) {
+    await accountDeletionService.remove(req.user, req.body);
+    clearAuthCookie(res);
+    res.status(204).end();
   },
 
   async updateMe(req, res) {

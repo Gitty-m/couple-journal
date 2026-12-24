@@ -4,7 +4,6 @@ import { Memory, Profile, Story, Tag } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { audienceService } from './audience.service.js';
 import { notificationService } from './notification.service.js';
-import { photoService } from './photo.service.js';
 import { ACTIVE_PROFILE_INCLUDE, PROFILE_INCLUDE, profileService } from './profile.service.js';
 
 /**
@@ -133,12 +132,10 @@ export const tagService = {
     });
     const memoryIds = tags.filter((t) => t.subjectType === 'memory').map((t) => t.subjectId);
     const storyIds = tags.filter((t) => t.subjectType === 'story').map((t) => t.subjectId);
-    const [memories, stories, covers] = await Promise.all([
-      Memory.findAll({ where: { id: { [Op.in]: memoryIds } }, attributes: ['id', 'title'] }),
+    const [memoryById, stories] = await Promise.all([
+      notificationService.memoriesSeenBy(viewer, memoryIds),
       Story.findAll({ where: { id: { [Op.in]: storyIds } }, attributes: ['id', 'kind', 'text', 'expiresAt'] }),
-      photoService.coversFor(memoryIds),
     ]);
-    const memoryById = new Map(memories.map((m) => [m.id, m]));
     const storyById = new Map(stories.map((s) => [s.id, s]));
 
     return tags.map((t) => {
@@ -149,7 +146,7 @@ export const tagService = {
         subjectType: t.subjectType,
         createdAt: t.createdAt,
         taggedBy: profileService.toMini(t.taggedBy),
-        memory: memory ? { id: memory.id, title: memory.title, coverPhotoId: covers.get(memory.id) ?? null } : null,
+        memory: memory ?? null,
         story: story
           ? { id: story.id, kind: story.kind, text: story.text, active: new Date(story.expiresAt) > new Date() }
           : null,

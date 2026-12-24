@@ -54,6 +54,21 @@ export const notificationService = {
     });
   },
 
+  /**
+   * Of these memories, the ones the viewer may still see (a notification or a tag keeps pointing at a memory that may
+   * have turned private since), as a Map id → { id, title, coverPhotoId }.
+   */
+  async memoriesSeenBy(viewer, ids) {
+    const memories = await Memory.findAll({
+      where: { id: { [Op.in]: ids } },
+      attributes: ['id', 'title', 'spaceId', 'visibility', 'hiddenAt'],
+    });
+    const owners = await profileService.forSpaces([...new Set(memories.map((m) => m.spaceId))]);
+    const seen = memories.filter((m) => audienceService.canSeeMemory(viewer, m, owners.get(m.spaceId)));
+    const covers = await photoService.coversFor(seen.map((m) => m.id));
+    return new Map(seen.map((m) => [m.id, { id: m.id, title: m.title, coverPhotoId: covers.get(m.id) ?? null }]));
+  },
+
   /** The acting profile's notifications, newest first. */
   async list(viewer, { before } = {}) {
     const me = audienceService.actingProfile(viewer);
@@ -64,14 +79,17 @@ export const notificationService = {
       },
       include: [
         { model: Profile, as: 'actor', include: PROFILE_INCLUDE },
-        { model: Memory, attributes: ['id', 'title'] },
+        { model: Memory, attributes: ['id'] },
         { model: Story, attributes: ['id', 'kind', 'expiresAt'] },
         { model: Tag, attributes: ['id', 'status'] },
       ],
       order: [['createdAt', 'DESC']],
       limit: PAGE_SIZE,
     });
-    const covers = await photoService.coversFor(rows.filter((n) => n.Memory).map((n) => n.Memory.id));
+    const memories = await this.memoriesSeenBy(
+      viewer,
+      rows.filter((n) => n.Memory).map((n) => n.Memory.id),
+    );
 
     return {
       items: rows.map((n) => ({
@@ -81,9 +99,7 @@ export const notificationService = {
         read: Boolean(n.readAt),
         text: n.text,
         actor: profileService.toMini(n.actor),
-        memory: n.Memory
-          ? { id: n.Memory.id, title: n.Memory.title, coverPhotoId: covers.get(n.Memory.id) ?? null }
-          : null,
+        memory: (n.Memory && memories.get(n.Memory.id)) ?? null,
         story: n.Story
           ? { id: n.Story.id, kind: n.Story.kind, active: new Date(n.Story.expiresAt) > new Date() }
           : null,

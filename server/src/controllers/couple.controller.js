@@ -1,3 +1,4 @@
+import { spaceService } from '../services/space.service.js';
 import { coupleService } from '../services/couple.service.js';
 
 export const coupleController = {
@@ -20,6 +21,10 @@ export const coupleController = {
 
   async update(req, res) {
     res.json(await coupleService.updateProfile(req.user.id, req.body));
+  },
+
+  async ended(req, res) {
+    res.json({ spaces: await spaceService.listRecentlyEnded(req.user.id) });
   },
 
   async disconnect(req, res) {

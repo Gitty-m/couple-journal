@@ -5,6 +5,6 @@ import { uuid } from './common.js';
 export const reportSchema = z.object({
   targetType: z.enum(REPORT_TARGETS),
   targetId: uuid,
-  reason: z.enum(REPORT_REASONS, { errorMap: () => ({ message: 'נא לבחור סיבה' }) }),
+  reason: z.enum(REPORT_REASONS, { error: 'נא לבחור סיבה' }),
   note: z.string().trim().max(500, 'ההערה ארוכה מדי').default(''),
 });

@@ -7,12 +7,18 @@ import { timeAgo } from '../../utils/dates.js';
 import Avatar from './Avatar.jsx';
 import { verb, you } from './notificationText.js';
 
+/** In a story, or in a memory: by its title, unless it turned private since and comes without one. */
+function whereTagged(request) {
+  if (request.subjectType === 'story') return 'בסטורי';
+  return request.memory ? `ב"${request.memory.title}"` : 'בחוויה';
+}
+
 /** A tag waiting for our approval. Until approved it shows nowhere; declining keeps it that way. */
 export default function TagRequestCard({ request, onAnswered }) {
   const social = useSocial();
   const [pending, setPending] = useState(false);
   const by = request.taggedBy;
-  const where = request.memory ? `ב"${request.memory.title}"` : 'בסטורי';
+  const where = whereTagged(request);
 
   const answer = async (approve) => {
     setPending(true);

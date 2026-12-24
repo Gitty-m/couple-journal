@@ -24,7 +24,7 @@ export function notificationText(n, me) {
     case 'comment_like':
       return `${verb(a, 'אהבו', 'אהב/ה')} את התגובה ${r.of}: ${n.text ?? ''}`;
     case 'tag':
-      return `${verb(a, 'תייגו', 'תייג/ה')} ${r.object} ${n.memory ? `ב${title}` : 'בסטורי'}`;
+      return `${verb(a, 'תייגו', 'תייג/ה')} ${r.object} ${n.story ? 'בסטורי' : `ב${n.memory ? title : 'חוויה'}`}`;
     case 'recommend':
       return `${verb(a, 'המליצו', 'המליץ/ה')} ${r.about} בסטורי`;
     default:

@@ -60,7 +60,7 @@ test('deleting the event leaves the memory: linked while it can be restored, and
   expect(await link()).toBe(event.id);
   // A memory whose form was already open is still saved.
   expect((await client.createMemory(a, couple.id, { eventId: event.id })).eventId).toBe(event.id);
-  await ok(b, 'DELETE', inCouple(`/trash/events/${event.id}`));
+  await ok(a, 'DELETE', inCouple(`/trash/events/${event.id}`)); // its writer, early
   expect(await link()).toBe(null);
 });
 

@@ -100,7 +100,9 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
       expect((await client.api(a.cookie, 'PATCH', path(a.spaceId, shared.id), edit)).status).toBe(404);
       expect((await client.api(b.cookie, 'PATCH', path(couple.id, shared.id), edit)).status).toBe(200);
     }
-    expect((await client.api(b.cookie, 'DELETE', path(couple.id, shared.id))).status).toBe(204);
+    // Without a trash, only its writer deletes it (partner-rules.test.js).
+    const remover = name === 'ideas' ? a : b;
+    expect((await client.api(remover.cookie, 'DELETE', path(couple.id, shared.id))).status).toBe(204);
   });
 
   test('sharing later moves it to the couple space, and never into a space one is not in', async () => {
@@ -115,6 +117,18 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
     expect(moved.status).toBe(200);
     expect(moved.data.spaceId).toBe(couple.id);
     expect(await ids(b, couple.id)).toContain(row.id);
+  });
+
+  test("a shared item goes back to a personal journal only by whoever wrote it, never into the partner's", async () => {
+    const shared = await client.ok(a.cookie, 'POST', path(couple.id), valid);
+    const takeBack = (user) =>
+      client.api(user.cookie, 'POST', `${path(couple.id, shared.id)}/move`, { spaceId: user.spaceId });
+    expect((await takeBack(b)).status).toBe(404);
+    expect(await ids(a, couple.id)).toContain(shared.id);
+    expect(await ids(b, b.spaceId)).toContain(shared.id); // still there, through the couple space only
+
+    expect((await takeBack(a)).status).toBe(200);
+    expect(await ids(b, couple.id)).not.toContain(shared.id);
   });
 
   test('no one else reads, changes or deletes it, not even through their own space', async () => {

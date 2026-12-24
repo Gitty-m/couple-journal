@@ -125,6 +125,41 @@ describe('photos in memories', () => {
     expect(await app.models.Photo.findByPk(photo.id)).toBeNull();
   });
 
+  test("a partner's photos are never deleted from outside a memory's own edit", async () => {
+    // One already in a shared memory, and one the partner uploaded and hasn't saved yet.
+    const memory = await client.createMemoryWithPhoto(a, couple.id);
+    const [inMemory] = memory.photos;
+    const waiting = await client.uploadPhoto(a, couple.id);
+    for (const photo of [inMemory, waiting]) {
+      expect((await client.api(b.cookie, 'DELETE', `/spaces/${couple.id}/photos/${photo.id}`)).status).toBe(404);
+      expect(await filesOf(photo.id)).toHaveLength(2);
+    }
+    // Not even by its own uploader, once it is in a memory: that is the memory's edit, or its trash.
+    expect((await client.api(a.cookie, 'DELETE', `/spaces/${couple.id}/photos/${inMemory.id}`)).status).toBe(404);
+    const [kept] = (await client.ok(a.cookie, 'GET', `/spaces/${couple.id}/memories`)).filter(
+      (m) => m.id === memory.id,
+    );
+    expect(kept.photos.map((p) => p.id)).toEqual([inMemory.id]);
+  });
+
+  test("an import leaves out, and never deletes, the partner's waiting uploads", async () => {
+    const mine = await client.uploadPhoto(b, couple.id);
+    const theirs = await client.uploadPhoto(a, couple.id);
+    const plan = await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/photo-import/plan`, {
+      photoIds: [mine.id, theirs.id],
+    });
+    expect([...plan.moments.flatMap((m) => m.photoIds), ...plan.undatedPhotoIds]).toEqual([mine.id]);
+    const taken = [{ title: 'לא שלי', date: '2025-05-01', photoIds: [theirs.id] }];
+    const refused = await client.api(b.cookie, 'POST', `/spaces/${couple.id}/photo-import`, { moments: taken });
+    expect(refused.status).toBe(400);
+
+    const moments = [{ title: 'שלי', date: '2025-05-01', photoIds: [mine.id] }];
+    await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/photo-import`, { moments, discardPhotoIds: [theirs.id] });
+    expect(await filesOf(theirs.id)).toHaveLength(2);
+    const waiting = await client.ok(a.cookie, 'POST', `/spaces/${couple.id}/photos/staged`, { photoIds: [theirs.id] });
+    expect(waiting.map((p) => p.id)).toEqual([theirs.id]);
+  });
+
   test('deleting one photo deletes its files', async () => {
     const photo = await client.uploadPhoto(a, a.spaceId);
     expect((await client.api(a.cookie, 'DELETE', `/spaces/${a.spaceId}/photos/${photo.id}`)).status).toBe(204);

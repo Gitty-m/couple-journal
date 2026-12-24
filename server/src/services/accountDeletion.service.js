@@ -1,0 +1,50 @@
+import bcrypt from 'bcryptjs';
+import { Op } from 'sequelize';
+import { sequelize, Photo, Space, SpaceMember, User } from '../models/index.js';
+import { AppError } from '../utils/AppError.js';
+import { photoStorage } from './photoStorage.service.js';
+
+/**
+ * Deleting an account, as the couple chose: whoever deletes loses their personal journal, its profile in the community
+ * and everything that goes with it. The shared journal stays with the partner, whole, photos included: what the one who
+ * left wrote or added there stays, without their name (createdBy becomes empty), and the partner is told
+ * (spaces.member_left_at). A shared journal no one is left in goes too.
+ */
+export const accountDeletionService = {
+  /**
+   * `confirmation` proves it's the owner, now: the password, or for an account that signs in only with Google, its
+   * email typed out.
+   */
+  async remove(user, { password, email }) {
+    if (user.passwordHash) {
+      if (!(await bcrypt.compare(password ?? '', user.passwordHash))) throw AppError.badRequest('הסיסמה לא נכונה');
+    } else if ((email ?? '').trim().toLowerCase() !== user.email.toLowerCase()) {
+      throw AppError.badRequest('האימייל לא תואם לחשבון');
+    }
+
+    const photoIds = await sequelize.transaction(async (transaction) => {
+      const memberships = await SpaceMember.findAll({ where: { userId: user.id }, transaction });
+      const spaces = await Space.findAll({ where: { id: memberships.map((m) => m.spaceId) }, transaction });
+      const others = await SpaceMember.findAll({
+        where: { spaceId: spaces.map((s) => s.id), userId: { [Op.ne]: user.id } },
+        transaction,
+      });
+      const shared = new Set(others.map((m) => m.spaceId));
+      const goes = spaces.filter((space) => space.type === 'personal' || !shared.has(space.id)).map((s) => s.id);
+      const stays = spaces.filter((space) => !goes.includes(space.id));
+
+      const photos = await Photo.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
+      // Not tied to the user in the database, so cleared here: who took a photo out of a shared memory.
+      await Photo.update({ removedBy: null }, { where: { removedBy: user.id }, transaction });
+      // Also one disconnected already: the other one keeps it, and is told.
+      for (const space of stays) await space.update({ memberLeftAt: new Date() }, { transaction });
+      // The database deletes all that belongs to these spaces and to this user (ON DELETE CASCADE), and empties
+      // "created by" in what stays (SET NULL).
+      await Space.destroy({ where: { id: goes }, transaction });
+      await User.destroy({ where: { id: user.id }, transaction });
+      return photos.map((photo) => photo.id);
+    });
+    // After the database: a file left behind by a failure here is only wasted room, never a missing photo.
+    await photoStorage.removeAll(photoIds).catch((err) => console.error('Deleted photos left on disk:', err));
+  },
+};

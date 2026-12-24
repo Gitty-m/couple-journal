@@ -6,6 +6,7 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { useConnection } from '../../hooks/useConnection.js';
+import { useReminders } from '../../features/reminders/useReminders.js';
 import ErrorBoundary from '../common/ErrorBoundary.jsx';
 import Modal from '../common/Modal.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
@@ -39,6 +40,7 @@ const DIALOGS = {
 
 export default function AppLayout() {
   const showToast = useToast();
+  useReminders();
   const { currentSpace, coupleSpace, error: spacesError, reloadSpaces } = useSpace();
   const { pathname } = useLocation();
   const inCommunity = areaOf(pathname) === 'community';

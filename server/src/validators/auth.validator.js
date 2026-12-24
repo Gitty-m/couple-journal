@@ -1,24 +1,41 @@
 import { z } from 'zod';
 
-const email = z.string({ required_error: 'נא להזין אימייל' }).trim().toLowerCase().email('אימייל לא תקין').max(254);
+/** The message when the field wasn't sent at all; a wrong type keeps zod's own. */
+const whenMissing = (message) => ({ error: (issue) => (issue.input === undefined ? message : undefined) });
+
+const email = z.string(whenMissing('נא להזין אימייל')).trim().toLowerCase().email('אימייל לא תקין').max(254);
 
 /** For new passwords only: shorter ones from before still sign in. */
 export const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
+/** bcrypt reads only this many bytes: anything after it would not count, so a new password can't be longer. */
+const MAX_PASSWORD_BYTES = 72;
 
-export const registerSchema = z.object({
-  email,
-  password: z
-    .string({ required_error: 'נא להזין סיסמה' })
-    .min(MIN_PASSWORD_LENGTH, `הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`)
-    .max(MAX_PASSWORD_LENGTH, 'הסיסמה ארוכה מדי'),
+/** A password chosen now (signing up, or a change). */
+export const newPassword = z
+  .string(whenMissing('נא להזין סיסמה'))
+  .min(MIN_PASSWORD_LENGTH, `הסיסמה צריכה להכיל לפחות ${MIN_PASSWORD_LENGTH} תווים`)
+  .refine((value) => Buffer.byteLength(value) <= MAX_PASSWORD_BYTES, 'הסיסמה ארוכה מדי');
+
+export const registerSchema = z.object({ email, password: newPassword });
+
+/** The current one is needed when the account has a password at all (one that signs in only with Google has none). */
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().max(MAX_PASSWORD_LENGTH).optional(),
+  newPassword,
 });
 
 export const loginSchema = z.object({
   email,
-  password: z.string({ required_error: 'נא להזין סיסמה' }).min(1, 'נא להזין סיסמה').max(MAX_PASSWORD_LENGTH),
+  password: z.string(whenMissing('נא להזין סיסמה')).min(1, 'נא להזין סיסמה').max(MAX_PASSWORD_LENGTH),
 });
 
 export const googleSchema = z.object({
-  credential: z.string({ required_error: 'חסר טוקן של Google' }).min(10),
+  credential: z.string(whenMissing('חסר טוקן של Google')).min(10),
+});
+
+/** Deleting the account: the password, or the account's email for one that signs in only with Google. */
+export const deleteAccountSchema = z.object({
+  password: z.string().max(MAX_PASSWORD_LENGTH).optional(),
+  email: z.string().max(254).optional(),
 });

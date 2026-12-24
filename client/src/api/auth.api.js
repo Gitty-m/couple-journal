@@ -6,4 +6,6 @@ export const authApi = {
   login: (credentials) => http.post('/auth/login', credentials),
   loginWithGoogle: (credential) => http.post('/auth/google', { credential }),
   logout: () => http.post('/auth/logout'),
+  /** Ends every session of the account, on every device, this one too. */
+  logoutEverywhere: () => http.post('/auth/logout-everywhere'),
 };

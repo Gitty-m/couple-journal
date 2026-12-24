@@ -3,6 +3,7 @@ import { authApi } from '../api/auth.api.js';
 import { onUnauthorized } from '../api/http.js';
 import { usersApi } from '../api/users.api.js';
 import { ownStore } from '../utils/ownStore.js';
+import { forgetHere } from '../features/reminders/pushReminders.js';
 import { markSignedIn } from '../utils/returningVisitor.js';
 import { useToast } from './ToastContext.jsx';
 
@@ -84,14 +85,27 @@ export function AuthProvider({ children }) {
 
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 
-  const logout = useCallback(async () => {
-    signedIn.current = false; // a refresh that is refused from here on is no surprise
-    await authApi.logout().catch(() => {});
-    if (user) ownStore.clear(user.id);
-    markSignedIn(); // the guards then lead to login, also when this session came from the cookie
-    setUser(null);
-    setAccountLinked(false);
-  }, [user]);
+  /**
+   * Signs out once the server has ended the session (`everywhere`: every device's). Until then nothing here changes and
+   * the failure is thrown, so no one is told they signed out while the session still works, and nothing kept on this
+   * device (the lock among it) is erased. A session the server no longer knows (401) is over already.
+   */
+  const logout = useCallback(
+    async ({ everywhere = false } = {}) => {
+      try {
+        await (everywhere ? authApi.logoutEverywhere() : authApi.logout());
+      } catch (err) {
+        if (err.status !== 401) throw err;
+      }
+      signedIn.current = false; // a refresh that is refused from here on is no surprise
+      if (user) ownStore.clear(user.id);
+      forgetHere().catch(() => {}); // the reminders of whoever signed out stop on this device
+      markSignedIn(); // the guards then lead to login, also when this session came from the cookie
+      setUser(null);
+      setAccountLinked(false);
+    },
+    [user],
+  );
 
   const updateProfile = useCallback(async (profile) => {
     const { user: updated } = await usersApi.updateMe(profile);

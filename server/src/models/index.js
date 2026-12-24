@@ -20,6 +20,10 @@ import { Tag } from './Tag.js';
 import { Notification } from './Notification.js';
 import { Report } from './Report.js';
 import { Problem } from './Problem.js';
+import { EndedSession } from './EndedSession.js';
+import { PushSubscription } from './PushSubscription.js';
+import { AppSetting } from './AppSetting.js';
+import { SentReminder } from './SentReminder.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -49,6 +53,7 @@ Photo.belongsTo(Space, { foreignKey: { name: 'spaceId', allowNull: false } });
 Photo.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'SET NULL' });
 Memory.hasMany(Photo, { foreignKey: 'memoryId', as: 'photos', onDelete: 'CASCADE' });
 Photo.belongsTo(Memory, { foreignKey: 'memoryId' });
+Photo.belongsTo(User, { foreignKey: 'removedBy', as: 'remover', onDelete: 'SET NULL', constraints: false });
 
 CoupleInvite.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'CASCADE' });
 
@@ -96,6 +101,10 @@ Notification.belongsTo(MemoryComment, { foreignKey: 'commentId', onDelete: 'CASC
 // Reports point at four kinds of content, so the target isn't tied to it in the database
 Report.belongsTo(Profile, { foreignKey: 'reporterProfileId', as: 'reporter', onDelete: 'CASCADE' });
 
+// The phones and browsers that get a user's reminders
+User.hasMany(PushSubscription, { foreignKey: 'userId', onDelete: 'CASCADE' });
+PushSubscription.belongsTo(User, { foreignKey: 'userId' });
+
 export {
   sequelize,
   User,
@@ -119,4 +128,8 @@ export {
   Notification,
   Report,
   Problem,
+  EndedSession,
+  PushSubscription,
+  AppSetting,
+  SentReminder,
 };

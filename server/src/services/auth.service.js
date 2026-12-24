@@ -4,6 +4,7 @@ import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/index.js';
 import { AppError } from '../utils/AppError.js';
 import { signToken, verifyToken } from '../utils/jwt.js';
+import { sessionService } from './session.service.js';
 import { aiDescriber } from './aiDescriber.service.js';
 import { coupleService } from './couple.service.js';
 import { userService } from './user.service.js';
@@ -31,11 +32,32 @@ export const authService = {
     return signToken(user);
   },
 
-  /** The user a session token belongs to, or null when it is invalid or the session was ended (`tokenVersion`). */
+  /**
+   * The user a session token belongs to, or null when it is invalid or the session was ended: alone (signed out of,
+   * sessionService), or with all the account's sessions (`tokenVersion`).
+   */
   async findSessionUser(token) {
     const session = verifyToken(token);
-    const user = session && (await userService.findById(session.userId));
+    if (!session || (await sessionService.isEnded(session.sessionId))) return null;
+    const user = await userService.findById(session.userId);
     return user && user.tokenVersion === session.version ? user : null;
+  },
+
+  /**
+   * Signing out: ends this session on the server, not only its cookie. A token from before sessions had their own id
+   * can't be ended alone, so it ends every session of its account.
+   */
+  async logout(token) {
+    const session = verifyToken(token);
+    if (!session) return;
+    if (session.sessionId) return sessionService.end(session.sessionId, session.expiresAt);
+    const user = await userService.findById(session.userId);
+    if (user?.tokenVersion === session.version) await this.endAllSessions(user);
+  },
+
+  /** "Sign out everywhere": every open session of the account ends, on every device. */
+  endAllSessions(user) {
+    return user.update({ tokenVersion: user.tokenVersion + 1 });
   },
 
   getPublicConfig() {
@@ -62,9 +84,16 @@ export const authService = {
     return user;
   },
 
+  /** A new password from inside the app: the current one is checked first. Every session of the account ends. */
+  async changePassword(user, { currentPassword, newPassword }) {
+    if (user.passwordHash && !(await bcrypt.compare(currentPassword ?? '', user.passwordHash)))
+      throw AppError.badRequest('הסיסמה הנוכחית לא נכונה');
+    return this.setPassword(user, newPassword);
+  },
+
   /**
    * Gives the account a new password without asking for the old one, and ends its open sessions. Only for whoever runs
-   * the server (scripts/set-password.js): no route may reach it.
+   * the server (scripts/set-password.js) and for changePassword: no route may reach it directly.
    */
   async setPassword(user, password) {
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);

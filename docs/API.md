@@ -10,8 +10,10 @@
 | POST | `/auth/register` | הרשמה — אימייל וסיסמה בלבד |
 | POST | `/auth/login` | התחברות |
 | POST | `/auth/google` | התחברות או הרשמה עם Google |
-| POST | `/auth/logout` | התנתקות |
+| POST | `/auth/logout` | התנתקות: הכניסה הזו מפסיקה לעבוד גם בשרת, ושאר המכשירים נשארים מחוברים |
+| POST | `/auth/logout-everywhere` 🔒 | התנתקות מכל המכשירים |
 | GET / PATCH | `/users/me` 🔒 | הפרופיל |
+| PUT | `/users/me/password` 🔒 | סיסמה חדשה (`currentPassword`, `newPassword`): שאר המכשירים מתנתקים |
 | GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
 | POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
 | POST | `/couple/join` 🔒 | הצטרפות עם קוד |
@@ -20,18 +22,25 @@
 | PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
 | GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
 | PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |
-| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, מי מחק וכמה ימים נשארו |
-| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore` 🔒 | שחזור מסל המחזור |
-| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id` 🔒 | מחיקה לצמיתות |
+| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, ותמונות שהוצאו מחוויות, מי מחק וכמה ימים נשארו |
+| POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore`, `/spaces/:spaceId/photos/:id/restore` 🔒 | שחזור מסל המחזור (תמונה חוזרת לסוף החוויה שלה) |
+| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id`, `/spaces/:spaceId/trash/photos/:id` 🔒 | מחיקה לצמיתות |
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | מחיקת רעיון |
 | POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |
 | POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
 | GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
-| DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה |
+| DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה שהעליתי ועוד לא נשמרה בחוויה |
 | POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
 | POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
 | GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
+| DELETE | `/users/me` 🔒 | מחיקת החשבון (`{ password }`, או `{ email }` לחשבון של Google בלבד). היומן המשותף נשאר אצל בן/בת הזוג |
+| GET | `/couple/ended` 🔒 | יומנים משותפים שנותקו ב־30 הימים האחרונים: מתי, מי ניתק, ועד מתי אפשר להוריד עותק |
+| GET | `/backups/status` 🔒 | מתי נעשה הגיבוי האחרון, איפה, והאם הכונן מחובר ונפרד מזה של היומן |
+| GET / PUT | `/backups/drives`, `/backups/drive` 🔒 | הכוננים של המחשב שהיומן רץ עליו, ובחירה של אחד מהם לגיבוי. רק במחשב עצמו |
+| GET | `/push/key` 🔒 | המפתח הציבורי של השרת, שהדפדפן נרשם איתו לתזכורות |
+| POST / DELETE | `/push/subscriptions` 🔒 | הדפדפן הזה מקבל תזכורות (מה שנותן `PushSubscription.toJSON()`), או מפסיק (`{ endpoint }`) |
+| POST | `/push/test` 🔒 | הודעת ניסיון לכל המכשירים של המשתמש שהפעילו תזכורות |
 
 ### רשת (פעולות בשם הפרופיל של היומן `:spaceId`)
 

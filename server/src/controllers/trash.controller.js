@@ -1,10 +1,11 @@
 import { eventService } from '../services/event.service.js';
 import { memoryService } from '../services/memory.service.js';
+import { photoService } from '../services/photo.service.js';
 import { trashService } from '../services/trash.service.js';
 
 /** "Delete forever" for one kind of item. */
 const purge = (service) => async (req, res) => {
-  await service.purge(req.space, req.params.id);
+  await service.purge(req.space, req.params.id, req.user.id);
   res.status(204).end();
 };
 
@@ -15,4 +16,5 @@ export const trashController = {
 
   purgeMemory: purge(memoryService),
   purgeEvent: purge(eventService),
+  purgePhoto: purge(photoService),
 };

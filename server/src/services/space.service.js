@@ -10,9 +10,14 @@ function toSpaceDto(space) {
     id: space.id,
     type: space.type,
     relationshipStart: space.relationshipStart ?? null,
+    memberLeftAt: space.memberLeftAt ?? null,
     members: space.members.map((m) => ({ id: m.id, name: m.name, avatarUrl: m.avatarUrl })),
   };
 }
+
+/** How long after a disconnect both partners can still download a copy of the shared journal. */
+export const COPY_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 async function spaceIdsOf(userId) {
   const memberships = await SpaceMember.findAll({ where: { userId }, attributes: ['spaceId'] });
@@ -38,6 +43,29 @@ export const spaceService = {
       ],
     });
     return spaces.map(toSpaceDto);
+  },
+
+  /**
+   * Shared journals the user disconnected from, or was disconnected from, in the last COPY_DAYS days: still theirs to
+   * download a copy of. Each with when it ended, until when, and who ended it.
+   */
+  async listRecentlyEnded(userId) {
+    const spaces = await Space.findAll({
+      where: {
+        id: { [Op.in]: await spaceIdsOf(userId) },
+        type: 'couple',
+        endedAt: { [Op.gte]: new Date(Date.now() - COPY_DAYS * DAY_MS) },
+      },
+      include: { model: User, as: 'members', attributes: MEMBER_ATTRIBUTES, through: { attributes: [] } },
+      order: [['endedAt', 'DESC']],
+    });
+    return spaces.map((space) => ({
+      ...toSpaceDto(space),
+      endedAt: space.endedAt,
+      copyUntil: new Date(space.endedAt.getTime() + COPY_DAYS * DAY_MS),
+      endedByMe: space.endedBy === userId,
+      endedByName: space.members.find((m) => m.id === space.endedBy && m.id !== userId)?.name ?? null,
+    }));
   },
 
   /**

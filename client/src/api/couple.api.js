@@ -8,4 +8,6 @@ export const coupleApi = {
   join: (code) => http.post('/couple/join', { code }),
   update: (profile) => http.patch('/couple', profile),
   disconnect: () => http.delete('/couple'),
+  /** { spaces }: shared journals disconnected in the last 30 days, each with endedAt, copyUntil, endedByMe, endedByName. */
+  ended: () => http.get('/couple/ended'),
 };

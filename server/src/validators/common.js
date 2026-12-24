@@ -32,13 +32,31 @@ export const pastIsoDate = isoDate.refine(
 );
 
 export const requiredText = (max, message = 'שדה חובה') =>
-  z.string({ required_error: message }).trim().min(1, message).max(max, `עד ${max} תווים`);
+  z
+    .string({ error: (issue) => (issue.input === undefined ? message : undefined) })
+    .trim()
+    .min(1, message)
+    .max(max, `עד ${max} תווים`);
 
 /**
  * The version an edit was written over. Without it the app that sends it is an old one, still open since before an
  * update: it must not overwrite what someone else wrote.
  */
 const OLD_APP = 'היומן התעדכן מאז שהמסך הזה נפתח. צריך לרענן את הדף ולשמור שוב';
-export const revision = z.number({ required_error: OLD_APP, invalid_type_error: OLD_APP }).int().positive();
+export const revision = z.number({ error: OLD_APP }).int().positive();
 
 export const uuid = z.string().uuid('מזהה לא תקין');
+
+/**
+ * Every field optional, as .partial(), but one left out stays out: zod fills in a default even for an optional field,
+ * and an edit that doesn't send it would reset it.
+ */
+export const partialWithoutDefaults = (schema) =>
+  z.object(
+    Object.fromEntries(
+      Object.entries(schema.shape).map(([key, field]) => [
+        key,
+        (field instanceof z.ZodDefault ? field.unwrap() : field).optional(),
+      ]),
+    ),
+  );

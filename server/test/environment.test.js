@@ -43,3 +43,16 @@ test('answers the health check; an unknown address is 404 in Hebrew', async () =
   expect(unknown.status).toBe(404);
   expect((await unknown.json()).error.message).toBe('הכתובת המבוקשת לא קיימת');
 });
+
+test('odd requests get a plain answer, never a server error: a body over the limit is 413, an odd handle 404', async () => {
+  const big = await fetch(`${app.baseUrl}/problems`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text: 'x'.repeat(120_000) }),
+  });
+  expect(big.status).toBe(413);
+  expect((await big.json()).error.message).toBe('הבקשה גדולה מדי');
+  for (const handle of ['%00', 'a%0Ab']) {
+    expect((await fetch(`${app.baseUrl}/social/profiles/${handle}`)).status).toBe(404);
+  }
+});

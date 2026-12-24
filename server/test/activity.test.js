@@ -181,11 +181,12 @@ describe('shared', () => {
   });
 
   test('letting others see it, for as long as they can', async () => {
-    await setVisibility(b, memory.id, 'link');
-    expect(await titles(b, 'shared')).toEqual(['הים בלילה']);
-    expect(await titles(a, 'shared')).toEqual([]);
-    await setVisibility(a, memory.id, 'private');
+    // Only its writer shares it outside the journal (partner-rules.test.js); either makes it private.
+    await setVisibility(a, memory.id, 'link');
+    expect(await titles(a, 'shared')).toEqual(['הים בלילה']);
     expect(await titles(b, 'shared')).toEqual([]);
+    await setVisibility(b, memory.id, 'private');
+    expect(await titles(a, 'shared')).toEqual([]);
   });
 });
 

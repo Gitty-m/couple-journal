@@ -11,6 +11,7 @@ import LoadStatus from '../components/common/LoadStatus.jsx';
 const LISTS = [
   ['memories', 'חוויות'],
   ['events', 'אירועים'],
+  ['photos', 'תמונות שהוצאו מחוויות'],
 ];
 
 /** What was deleted from this journal in the last 30 days, to restore or to delete for good. */
