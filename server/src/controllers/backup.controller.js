@@ -3,8 +3,14 @@ import { backupService } from '../services/backup.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export const backupController = {
+  /**
+   * Where the backups are, and how that drive is, belong to whoever runs the computer: only someone at the computer
+   * itself is told. Anyone else (a phone, someone else's account) learns only whether a backup was made, and when.
+   */
   async status(req, res) {
-    res.json({ ...(await backupService.status()), canChoose: isOnThisComputer(req) });
+    const status = await backupService.status();
+    if (isOnThisComputer(req)) return res.json({ ...status, canChoose: true });
+    res.json({ supported: status.supported, latestAt: status.latestAt, canChoose: false });
   },
 
   async drives(_req, res) {

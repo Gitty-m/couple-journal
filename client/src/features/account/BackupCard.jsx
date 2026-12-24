@@ -23,7 +23,10 @@ function Warning({ children }) {
   );
 }
 
-/** When the computer that runs the journal last backed it up, where, and whether that copy would survive its disk. */
+/**
+ * When the computer that runs the journal last backed it up. Where, and how that drive is, belong to whoever runs the
+ * computer: the server tells them only to someone using the journal on the computer itself (`canChoose`).
+ */
 export default function BackupCard() {
   const loaded = useAsyncData(() => backupsApi.status());
   const status = loaded.data;
@@ -38,38 +41,45 @@ export default function BackupCard() {
           <div className="backup-latest">
             {status.latestAt ? `הגיבוי האחרון: ${timeAgo(status.latestAt)}` : 'עוד לא נעשה גיבוי'}
           </div>
-          <p className="muted">
-            {status.auto
-              ? 'המחשב שהיומן רץ עליו מגבה אותו פעם ביום, עם כל התמונות.'
-              : 'הגיבוי האוטומטי כבוי במחשב שהיומן רץ עליו.'}
-          </p>
-          <div className="muted backup-where">
-            התיקייה במחשב: <bdi dir="ltr">{status.dir}</bdi>
-          </div>
-          {!status.reachable && (
-            <Warning>
-              הכונן של הגיבוי לא מחובר עכשיו למחשב, אז בינתיים הגיבוי נשמר בתיקייה במחשב עצמו. כשמחברים אותו שוב, הגיבוי
-              חוזר אליו מעצמו.
-            </Warning>
+          {status.canChoose ? (
+            <AtTheComputer status={status} onChange={(next) => loaded.setData(() => next)} />
+          ) : (
+            <p className="muted">
+              המחשב שהיומן רץ עליו מגבה אותו. איפה הגיבוי נשמר ואיך הוא עובד, רואים כשפותחים את היומן במחשב עצמו.
+            </p>
           )}
-          {status.auto && status.latestAt && Date.now() - new Date(status.latestAt) > LATE_MS && (
-            <Warning>
-              הגיבוי היומי לא הצליח בימים האחרונים. כדאי לבדוק במחשב שהיומן רץ עליו שיש מקום בכונן של הגיבוי, ושהיומן
-              עדיין פועל שם.
-            </Warning>
-          )}
-          {status.sameDisk && (
-            <Warning>
-              הגיבוי שמור על אותו כונן כמו היומן, אז תקלה בכונן תפגע בשניהם. כדאי לשמור אותו על כונן אחר
-              {status.canChoose
-                ? ', ואפשר לבחור אותו כאן.'
-                : `: פותחים את היומן במחשב שהוא רץ עליו, בכתובת ${status.localAddress}, ובוחרים שם כונן בהגדרות, בחלק הזה.`}
-            </Warning>
-          )}
-          {status.canChoose && <DriveChooser chosen={status.chosen} onChosen={(next) => loaded.setData(() => next)} />}
         </div>
       )}
     </section>
+  );
+}
+
+/** The whole picture, for whoever is at the computer that runs the journal. */
+function AtTheComputer({ status, onChange }) {
+  return (
+    <>
+      <p className="muted">
+        {status.auto ? 'המחשב הזה מגבה את היומן פעם ביום, עם כל התמונות.' : 'הגיבוי האוטומטי כבוי במחשב הזה.'}
+      </p>
+      <div className="muted backup-where">
+        התיקייה: <bdi dir="ltr">{status.dir}</bdi>
+      </div>
+      {!status.reachable && (
+        <Warning>
+          הכונן של הגיבוי לא מחובר עכשיו למחשב, אז בינתיים הגיבוי נשמר בתיקייה במחשב עצמו. כשמחברים אותו שוב, הגיבוי
+          חוזר אליו מעצמו.
+        </Warning>
+      )}
+      {status.auto && status.latestAt && Date.now() - new Date(status.latestAt) > LATE_MS && (
+        <Warning>
+          הגיבוי היומי לא הצליח בימים האחרונים. כדאי לבדוק שיש מקום בכונן של הגיבוי, ושהיומן עדיין פועל במחשב הזה.
+        </Warning>
+      )}
+      {status.sameDisk && (
+        <Warning>הגיבוי שמור על אותו כונן כמו היומן, אז תקלה בכונן תפגע בשניהם. כדאי לבחור כאן כונן אחר.</Warning>
+      )}
+      <DriveChooser chosen={status.chosen} onChosen={onChange} />
+    </>
   );
 }
 

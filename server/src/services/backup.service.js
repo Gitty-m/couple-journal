@@ -196,8 +196,6 @@ export const backupService = {
       sameDisk: Boolean(
         backups && journal && (await this.deviceOf(root)) === (await this.deviceOf(config.db.sqliteStorage)),
       ),
-      // Where the drive is chosen: the journal's address on its own computer.
-      localAddress: `http://localhost:${config.port}`,
     };
   },
 

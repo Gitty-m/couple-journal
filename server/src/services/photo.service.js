@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 import { Op, UniqueConstraintError } from 'sequelize';
 import { config } from '../config/index.js';
 import { Memory, Photo, sequelize, User } from '../models/index.js';
@@ -35,8 +37,23 @@ async function findInSpace(space, id) {
   return photo;
 }
 
+/**
+ * Every journal has its own room (quotaBytes), and all of them share the computer's disk: an upload that would leave
+ * less than minFreeBytes there is refused, whoever sends it, so many people's photos can't fill the disk the database
+ * and its backups need. The message says nothing about that computer.
+ */
+async function assertDiskRoom(bytes) {
+  const dir = path.resolve(config.uploads.dir);
+  await fs.mkdir(dir, { recursive: true });
+  const { bavail, bsize } = await fs.statfs(dir);
+  if (bavail * bsize - bytes < config.uploads.minFreeBytes) {
+    throw new AppError(507, 'אין כרגע מקום לתמונות חדשות ביומן. כדאי לנסות שוב מאוחר יותר', { code: 'disk_full' });
+  }
+}
+
 /** Adds the photo's row, unless its space has no room left for it. In a transaction, so uploads at once can't all fit. */
-function createWithinQuota(data) {
+async function createWithinQuota(data) {
+  await assertDiskRoom(data.bytes);
   return sequelize.transaction(async (transaction) => {
     const used = (await Photo.sum('bytes', { where: { spaceId: data.spaceId }, transaction })) ?? 0;
     if (used + data.bytes > config.uploads.quotaBytes) {

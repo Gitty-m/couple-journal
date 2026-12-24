@@ -37,7 +37,12 @@ test("at the computer: its other drives are listed, with their free room; the jo
 
 test('from a phone, or signed out, the drives are neither listed nor chosen', async () => {
   const phone = createClient(app.baseUrl, { headers: fromPhone });
-  expect((await phone.ok(user.cookie, 'GET', '/backups/status')).canChoose).toBe(false);
+  // Only whether a backup was made, and when: where, and how that drive is, belong to whoever runs the computer.
+  expect(Object.keys(await phone.ok(user.cookie, 'GET', '/backups/status')).sort()).toEqual([
+    'canChoose',
+    'latestAt',
+    'supported',
+  ]);
   expect((await phone.api(user.cookie, 'GET', '/backups/drives')).status).toBe(403);
   expect((await phone.api(user.cookie, 'PUT', '/backups/drive', { drive: drives.other })).status).toBe(403);
   expect((await client.api(null, 'GET', '/backups/drives')).status).toBe(401);

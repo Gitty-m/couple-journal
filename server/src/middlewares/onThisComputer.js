@@ -1,4 +1,3 @@
-import { config } from '../config/index.js';
 import { AppError } from '../utils/AppError.js';
 
 const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
@@ -20,9 +19,7 @@ export function isOnThisComputer(req) {
 /** For what is done only at the computer itself: choosing which of its drives the backups go to. */
 export function onThisComputer(req, _res, next) {
   if (!isOnThisComputer(req)) {
-    throw AppError.forbidden(
-      `את זה עושים במחשב שהיומן רץ עליו, כשהיומן פתוח בו בכתובת http://localhost:${config.port}`,
-    );
+    throw AppError.forbidden('את זה עושים במחשב שהיומן רץ עליו, כשהיומן פתוח בו');
   }
   next();
 }

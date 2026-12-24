@@ -54,6 +54,8 @@ export const config = Object.freeze({
     dir: process.env.UPLOADS_DIR || 'data/uploads',
     // How much room the photos of one space may take.
     quotaBytes: storageQuotaMb === 0 ? Infinity : storageQuotaMb * 1024 * 1024,
+    // Room always left free on the photos' disk, for the database and its backups: past it, no upload is taken.
+    minFreeBytes: (Number(process.env.UPLOADS_MIN_FREE_MB) || 1024) * 1024 * 1024,
   },
 
   // Copies of the database and the photos (`npm run backup`), and of the database before every migration.
