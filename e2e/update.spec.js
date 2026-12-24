@@ -126,7 +126,7 @@ test('"later" is quiet about this version, also when coming back to the tab', as
 });
 
 test('an update that was asked for in the middle of typing waits until it is saved', async ({ page }) => {
-  await page.goto(`${base}/settings`);
+  await page.goto(`${base}/settings/account`);
   await page.getByLabel('השם שלך').fill('נועה לוי');
   await serve('new');
   await comeBack(page);

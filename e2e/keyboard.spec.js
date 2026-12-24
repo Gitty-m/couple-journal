@@ -122,6 +122,7 @@ const SCREENS = [
   '/couple',
   '/more',
   '/settings',
+  '/settings/device',
   '/activity?list=saved',
   '/trash',
   '/feed',

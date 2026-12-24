@@ -1,0 +1,196 @@
+/* =====================================================================
+ * The night version of "פלקט": the same two inks, on a deep petrol sheet instead of the pink one.
+ * The pink paper becomes the ink of the words, the tomato stays the color of what to press, and every tint is a dark
+ * shade of its hue. Chosen in the settings (theme.js): like the device, light or dark. `data-theme` on <html> is the
+ * one switch; contrast checked: text 4.5:1 or more, icons and borders 3:1.
+ * ===================================================================== */
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --bg: #0d2125;
+  --bg-deep: #091a1d;
+  --surface: #132b30;
+  --bg-2: rgb(255 190 170 / 0.07);
+  --raised: #1d3a40;
+  --solid: #132b30;
+  --ink: #f7e6df;
+  --ink-2: #d6c4be;
+  --ink-3: #b3a6a2;
+  --line: #1f3b41;
+  --line-2: #2d4c53;
+  --line-3: #4d6c72;
+
+  --red: #d93a20; /* fills: white words on it 4.6:1 */
+  --accent: #ff7a5e; /* icons and marks on the dark sheet: 5.8:1 */
+  --red-strong: #b82d16;
+  --red-soft: #45221d;
+  --red-line: #7f3527;
+  --petrol: #2f6670;
+  --petrol-soft: #18383e;
+  --accent-ink: #ff9d86;
+  --gold: #f2b55e;
+  --gold-soft: #3a2c12;
+
+  --success: #6fd0a3;
+  --danger: #ff8f80;
+  --danger-soft: #46201b;
+
+  --tone-anniversary: #ff8a70;
+  --tone-birthday: #f2b55e;
+  --tone-met: #7cc6dc;
+  --tone-date: #f290ba;
+  --tone-trip: #7fcf98;
+  --tone-other: #aab7b8;
+
+  --shadow-md: 0 6px 20px -8px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 24px 60px -18px rgb(0 0 0 / 0.7);
+  --ring: 0 0 0 3px rgb(255 140 110 / 0.35);
+}
+
+/* Before the app has started and set `data-theme`: no pink flash on a dark device */
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme]) {
+    background: #0d2125;
+  }
+}
+
+[data-theme='dark'] ::selection {
+  background: #7f3527;
+}
+html[data-theme='dark'] {
+  scrollbar-color: #3b5a60 transparent;
+}
+
+/* Fills that were a light step of the pink */
+[data-theme='dark'] .btn.danger:hover,
+[data-theme='dark'] .photo-drop:hover {
+  background: #5a2a22;
+}
+[data-theme='dark'] .vis-chip:hover,
+[data-theme='dark'] .community-nav a.on .count-badge {
+  background: var(--raised);
+}
+[data-theme='dark'] .community-nav a.on .count-badge {
+  color: var(--ink);
+}
+[data-theme='dark'] .cal-chip:hover {
+  background: color-mix(in srgb, var(--tone, var(--accent)) 22%, var(--surface));
+}
+[data-theme='dark'] .field input::placeholder,
+[data-theme='dark'] .field textarea::placeholder,
+[data-theme='dark'] .search-input::placeholder,
+[data-theme='dark'] .comment-form input::placeholder {
+  color: #93a7a9;
+}
+[data-theme='dark'] .banner,
+[data-theme='dark'] .offline-bar {
+  border-color: #6b5222;
+}
+[data-theme='dark'] .edit-conflict dl > div {
+  border-color: #6b5222;
+}
+[data-theme='dark'] .import-icon.done,
+[data-theme='dark'] .privacy-status.is-public .privacy-status-icon {
+  background: #1d3d2a;
+}
+
+/* White things over photos and on the tomato block keep their dark words */
+[data-theme='dark'] .idea-pick-icon {
+  color: var(--red);
+}
+[data-theme='dark'] .btn.light,
+[data-theme='dark'] .slide-arrow,
+[data-theme='dark'] .idea-pick .btn {
+  color: #10333a;
+}
+[data-theme='dark'] .btn.light:hover {
+  background: #f7e6df;
+}
+[data-theme='dark'] .idea-pick .btn:hover {
+  background: #10333a;
+  color: #fff;
+}
+[data-theme='dark'] .photo-retry {
+  background: rgb(19 43 48 / 0.8);
+}
+
+/* The message at the bottom: light on the dark page, as dark on the light one */
+[data-theme='dark'] .toast {
+  background: #f7e6df;
+  color: #0d2125;
+}
+[data-theme='dark'] .toast-action {
+  color: #a82411;
+}
+[data-theme='dark'] .toast-action:hover {
+  background: rgb(16 51 58 / 0.1);
+}
+
+/* Event tones: a dark tint of each hue, and its light shade for words on it */
+[data-theme='dark'] .tone-anniversary {
+  --tone-soft: #4a2520;
+  --tone-ink: #ffb3a3;
+}
+[data-theme='dark'] .tone-birthday {
+  --tone-soft: #41320f;
+  --tone-ink: #f5c66d;
+}
+[data-theme='dark'] .tone-met {
+  --tone-soft: #163f49;
+  --tone-ink: #9fd6e6;
+}
+[data-theme='dark'] .tone-date {
+  --tone-soft: #46213a;
+  --tone-ink: #f5a8c8;
+}
+[data-theme='dark'] .tone-trip {
+  --tone-soft: #1d3d2a;
+  --tone-ink: #9fd7ae;
+}
+[data-theme='dark'] .tone-other {
+  --tone-soft: #2c3638;
+  --tone-ink: #c3cdcd;
+}
+
+/* Icon tiles (tints.css) */
+[data-theme='dark'] .g-red {
+  background: var(--red-soft);
+  color: #ff8a70;
+}
+[data-theme='dark'] .g-amber {
+  background: #41320f;
+  color: #f5c66d;
+}
+[data-theme='dark'] .g-petrol {
+  background: #163f49;
+  color: #9fd6e6;
+}
+[data-theme='dark'] .g-mint {
+  background: #1d3d2a;
+  color: #9fd7ae;
+}
+[data-theme='dark'] .g-sky {
+  background: #4a2520;
+  color: #ffb3a3;
+}
+
+/* The sidebar's two areas: their marks in a light shade of each, beside a filled tile when it's the area you're in */
+[data-theme='dark'] .side-area {
+  --area-ink: var(--accent);
+}
+[data-theme='dark'] .side-area.community {
+  --area-ink: #9fd6e6;
+}
+[data-theme='dark'] .side-area:not(.here) .area-icon,
+[data-theme='dark'] .side-area-head.on,
+[data-theme='dark'] .side-links a.on {
+  color: var(--area-ink);
+}
+
+/* The community's petrol, as a mark on the dark sheet */
+[data-theme='dark'] .nav a[data-area='community'].on .icon,
+[data-theme='dark'] .community-menu a.on,
+[data-theme='dark'] .community-menu a.on .icon {
+  color: #9fd6e6;
+}

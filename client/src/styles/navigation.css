@@ -36,7 +36,7 @@
   color: var(--ink);
 }
 .nav a.on .icon {
-  color: var(--red);
+  color: var(--accent);
 }
 .nav a[data-area='community'].on .icon {
   color: var(--petrol);

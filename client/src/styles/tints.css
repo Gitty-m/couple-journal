@@ -2,7 +2,7 @@
 /* Flat inks, as on a printed sheet */
 .g-red {
   background: var(--red-soft);
-  color: var(--red);
+  color: var(--accent);
 }
 .g-amber {
   background: #fbd78c;

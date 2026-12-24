@@ -247,3 +247,75 @@ li:nth-child(4n) > .stamp {
 .ink-sky {
   --ink-color: #2f68ad;
 }
+
+/* ---------- Before the first place (PlacesEmpty): the passport, drawn empty ---------- */
+.places-empty {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  padding: 28px 22px 26px;
+  text-align: center;
+}
+.places-empty-globe {
+  width: min(180px, 52vw);
+  height: auto;
+}
+.pe-sphere {
+  fill: var(--bg-2);
+  stroke: var(--line-3);
+  stroke-width: 2;
+}
+.pe-line {
+  fill: none;
+  stroke: var(--line-2);
+  stroke-width: 1.5;
+}
+.pe-path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.pe-pin {
+  fill: var(--accent);
+}
+.pe-pin-hole {
+  fill: var(--surface);
+}
+.places-empty-text {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  max-width: 34rem;
+}
+.places-empty-text h2 {
+  font-size: 1.35rem;
+}
+.places-empty-text p {
+  margin: 0;
+  line-height: 1.6;
+}
+/* The stamps to come: their outlines only */
+.places-empty-stamps {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.places-empty-stamps li {
+  padding: 7px 16px;
+  border: 2px dashed var(--line-3);
+  border-radius: 14px;
+  color: var(--ink-3);
+  font-size: 0.82rem;
+  font-weight: 600;
+  transform: rotate(-2.5deg);
+}
+.places-empty-stamps li:nth-child(2) {
+  border-radius: 999px;
+  transform: rotate(2deg);
+}

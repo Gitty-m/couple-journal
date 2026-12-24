@@ -25,7 +25,7 @@ const sections = (isPrivate, isPaired) => [
     title: 'חשבון',
     items: [
       { to: '/activity', icon: 'clock', title: 'הפעילות שלי', sub: 'מה שצפית, אהבת, שיתפת ושמרת' },
-      { to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'פרופיל, חשבון וסל המחזור' },
+      { to: '/settings', icon: 'settings', title: 'הגדרות', sub: 'חשבון, נעילה, מראה, עותק וגיבוי' },
     ],
   },
 ];

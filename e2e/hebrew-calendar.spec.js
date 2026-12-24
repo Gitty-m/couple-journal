@@ -23,7 +23,7 @@ test('Hebrew dates sit beside the regular ones, until they are switched off', as
   await dialog.getByLabel('תאריך', { exact: true }).fill('2027-03-23');
   await expect(dialog.getByText('י״ד באדר ב׳ תשפ״ז')).toBeVisible();
 
-  await page.goto('/settings');
+  await page.goto('/settings/device');
   await page.getByRole('checkbox', { name: 'תאריכים עבריים וחגים' }).uncheck();
   await openDecember(page); // Remembered
   await expect(calendar.locator('.cal-title')).toHaveText('דצמבר 2026');
@@ -88,7 +88,7 @@ test('holidays are in the calendar, beside the events and not among them', async
   await expect(page.getByText('סופגניות אצל סבתא')).toBeVisible();
   await expect(page.getByText('חנוכה')).toHaveCount(0);
 
-  await page.goto('/settings');
+  await page.goto('/settings/device');
   await page.getByRole('checkbox', { name: 'תאריכים עבריים וחגים' }).uncheck();
   await openDecember(page);
   await expect(calendar.locator('.cal-grid')).toBeVisible();

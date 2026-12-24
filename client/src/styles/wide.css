@@ -83,7 +83,7 @@
     font-size: 1.9rem;
   }
   .profile-cover {
-    height: 160px;
+    height: 132px;
   }
   .globe {
     height: 500px;
@@ -507,6 +507,29 @@
     height: 38px;
     border-radius: var(--radius-md);
     background: var(--surface);
-    color: var(--red);
+    color: var(--accent);
+  }
+}
+
+/* Places before the first place: the globe beside the words, on a computer */
+@media (min-width: 1024px) {
+  .places-empty {
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 48px;
+    padding: 48px 56px;
+    text-align: start;
+  }
+  .places-empty-globe {
+    width: 240px;
+  }
+  .places-empty-text {
+    justify-items: start;
+  }
+  .places-empty-text h2 {
+    font-size: 1.8rem;
+  }
+  .places-empty-stamps {
+    justify-content: flex-start;
   }
 }

@@ -17,6 +17,7 @@ import SearchPage from '../pages/SearchPage.jsx';
 import MorePage from '../pages/MorePage.jsx';
 import CouplePage from '../pages/CouplePage.jsx';
 import SettingsPage from '../pages/SettingsPage.jsx';
+import SettingsSectionPage from '../pages/SettingsSectionPage.jsx';
 import ActivityPage from '../pages/ActivityPage.jsx';
 import TrashPage from '../pages/TrashPage.jsx';
 import FeedPage from '../pages/FeedPage.jsx';
@@ -63,6 +64,7 @@ export default function AppRouter() {
           <Route path="/more" element={<MorePage />} />
           <Route path="/couple" element={<CouplePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/:section" element={<SettingsSectionPage />} />
           <Route path="/activity" element={<ActivityPage />} />
           <Route path="/trash" element={<TrashPage />} />
           <Route path="/feed" element={<FeedPage />} />

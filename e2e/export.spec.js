@@ -10,6 +10,7 @@ test('a copy of the journals downloads from the settings, and its page opens by 
 }, testInfo) => {
   await client.createMemoryWithPhoto(couple.yoav, couple.spaceId, { title: 'טיול בצפון' });
   await page.goto('/settings');
+  await page.getByRole('link', { name: /עותק וגיבוי/ }).click();
   const card = page.locator('#export');
   await expect(card).toContainText('חוויה אחת, תמונה אחת');
   const downloading = page.waitForEvent('download');
@@ -39,7 +40,7 @@ test('before disconnecting it says what stays, what closes and what comes back, 
   couple,
 }) => {
   expect(couple.spaceId).toBeTruthy();
-  await page.goto('/settings');
+  await page.goto('/settings/leaving');
   await page.getByRole('button', { name: 'ניתוק היומן הזוגי' }).click();
   const question = page.getByRole('alertdialog');
   for (const said of [

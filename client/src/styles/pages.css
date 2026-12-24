@@ -30,7 +30,7 @@
   place-items: center;
   border-radius: var(--radius);
   background: #fff;
-  color: var(--red);
+  color: var(--accent);
 }
 .idea-pick h2 {
   min-height: 1em;
@@ -81,7 +81,7 @@
   margin: 0;
   font-size: 2.95rem;
   line-height: 1.1;
-  color: var(--red);
+  color: var(--accent);
 }
 .couple-time dt {
   font-size: 0.86rem;
@@ -383,4 +383,19 @@
 .backup-where {
   font-size: 0.86rem;
   overflow-wrap: anywhere;
+}
+
+/* ---------- Settings: a short menu, each group on its own page ---------- */
+.settings-leave {
+  margin-top: 26px;
+}
+.menu-list .row.danger-row .title {
+  color: var(--danger);
+}
+.menu-list .row.danger-row .badge {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.settings-menu > .btn.block {
+  margin-top: 14px;
 }

@@ -19,7 +19,7 @@
 /* A calm heart beside the name: one soft swell that glides up and settles back, with no pause or sharp turn */
 .heartbeat {
   display: inline-grid;
-  color: var(--red);
+  color: var(--accent);
   animation: heartbeat 1s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
   will-change: transform;
 }
@@ -214,7 +214,7 @@
 }
 .chat-send:disabled {
   background: var(--red-soft);
-  color: var(--red);
+  color: var(--accent);
 }
 .chat-send svg {
   transform: scaleX(-1);
