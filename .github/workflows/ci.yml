@@ -1,5 +1,5 @@
 # Every push and pull request is checked the way it is before a commit: see "בדיקות" in README.md.
-# The owner's real journal runs the last commit on main, so a red run means: don't restart it yet.
+# An installation runs the last commit on its main, so a red run means: don't update it yet.
 name: CI
 
 on:
