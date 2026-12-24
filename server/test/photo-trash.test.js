@@ -72,7 +72,7 @@ test('deleting it for good removes its files; a stranger can do neither', async 
     ['DELETE', `/spaces/${stranger.spaceId}/trash/photos/${removed}`],
   ])
     expect((await client.api(stranger.cookie, method, url)).status).toBe(404);
-  await client.ok(b.cookie, 'DELETE', `/spaces/${couple.id}/trash/photos/${removed}`);
+  await client.ok(a.cookie, 'DELETE', `/spaces/${couple.id}/trash/photos/${removed}`); // whoever uploaded it
   expect(await filesOf(removed)).toEqual([]);
   expect(await app.models.Photo.findByPk(removed)).toBeNull();
 });

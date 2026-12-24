@@ -1,5 +1,6 @@
 import { photosApi } from '../../api/photos.api.js';
 import { trashApi } from '../../api/trash.api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
@@ -23,6 +24,9 @@ export default function TrashRow({ kind, item, onChanged }) {
     onChanged('נמחק לצמיתות');
   });
   const pending = restore.pending || purge.pending;
+  // Before its 30 days are over, only whoever wrote it (or uploaded the photo) deletes it for good.
+  const { user } = useAuth();
+  const canPurge = !item.createdBy || item.createdBy === user.id;
 
   const purgeQuestion = {
     title: kind === 'photos' ? 'למחוק לצמיתות את התמונה?' : `למחוק לצמיתות את "${item.title}"?`,
@@ -47,15 +51,17 @@ export default function TrashRow({ kind, item, onChanged }) {
         <button type="button" className="btn ghost small" disabled={pending} onClick={() => restore.run()}>
           שחזור<span className="sr-only"> של {title}</span>
         </button>
-        <button
-          type="button"
-          className="icon-btn"
-          disabled={pending}
-          aria-label={`מחיקה לצמיתות של ${title}`}
-          onClick={async () => (await confirm(purgeQuestion)) && purge.run()}
-        >
-          <Icon name="trash" size={18} />
-        </button>
+        {canPurge && (
+          <button
+            type="button"
+            className="icon-btn"
+            disabled={pending}
+            aria-label={`מחיקה לצמיתות של ${title}`}
+            onClick={async () => (await confirm(purgeQuestion)) && purge.run()}
+          >
+            <Icon name="trash" size={18} />
+          </button>
+        )}
       </span>
     </div>
   );

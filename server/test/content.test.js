@@ -100,7 +100,9 @@ describe.each(RESOURCES)('$name', ({ name, valid, change, invalid }) => {
       expect((await client.api(a.cookie, 'PATCH', path(a.spaceId, shared.id), edit)).status).toBe(404);
       expect((await client.api(b.cookie, 'PATCH', path(couple.id, shared.id), edit)).status).toBe(200);
     }
-    expect((await client.api(b.cookie, 'DELETE', path(couple.id, shared.id))).status).toBe(204);
+    // Without a trash, only its writer deletes it (partner-rules.test.js).
+    const remover = name === 'ideas' ? a : b;
+    expect((await client.api(remover.cookie, 'DELETE', path(couple.id, shared.id))).status).toBe(204);
   });
 
   test('sharing later moves it to the couple space, and never into a space one is not in', async () => {

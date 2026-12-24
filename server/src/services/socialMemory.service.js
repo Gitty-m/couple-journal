@@ -2,6 +2,7 @@ import { Op } from 'sequelize';
 import { Memory, Photo, Profile } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
+import { assertWriter } from './spaceScopedCrud.service.js';
 import { activityService } from './activity.service.js';
 import { audienceService } from './audience.service.js';
 import { engagementService } from './engagement.service.js';
@@ -147,6 +148,8 @@ export const socialMemoryService = {
       throw new AppError(409, 'כדי לפרסם לכולם, הפרופיל צריך להיות ציבורי', { code: 'profile_private' });
     }
     const isShared = visibility !== 'private' && visibility !== memory.visibility;
+    // Out of the journal goes only what its writer chose; making it private again is anyone's.
+    if (isShared) assertWriter(memory, viewer.userId, 'רק מי שכתב את החוויה יכול לשתף אותה מחוץ ליומן');
     await memory.update({
       visibility,
       // Published once: making it private and public again doesn't push it back to the top of feeds.

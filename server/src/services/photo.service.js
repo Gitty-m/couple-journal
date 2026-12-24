@@ -9,6 +9,7 @@ import { geocodingService } from './geocoding.service.js';
 import { imageService } from './image.service.js';
 import { photoStorage } from './photoStorage.service.js';
 import { spaceService } from './space.service.js';
+import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js';
 
 /** Staged photos (uploaded but never saved into a memory) are deleted after a day. */
 const STAGED_PHOTO_TTL_MS = 24 * 60 * 60 * 1000;
@@ -185,7 +186,7 @@ export const photoService = {
   async listRemoved(where) {
     const photos = await Photo.findAll({
       where: { ...where, removedAt: { [Op.gt]: trashCutoff() } },
-      attributes: ['id', 'spaceId', 'width', 'height', 'removedFromMemoryId', 'removedAt'],
+      attributes: ['id', 'spaceId', 'createdBy', 'width', 'height', 'removedFromMemoryId', 'removedAt'],
       include: [{ model: User, as: 'remover', attributes: ['name'] }],
       order: [['removedAt', 'DESC']],
     });
@@ -198,6 +199,7 @@ export const photoService = {
     return photos.map((photo) => ({
       id: photo.id,
       spaceId: photo.spaceId,
+      createdBy: photo.createdBy,
       width: photo.width,
       height: photo.height,
       memoryId: photo.removedFromMemoryId,
@@ -228,9 +230,11 @@ export const photoService = {
     });
   },
 
-  /** Deletes a photo in the trash for good, with its files. */
-  async purge(space, id) {
-    await destroyAll([await findRemoved(space, id)]);
+  /** Deletes a photo in the trash for good, with its files: early, only whoever uploaded it. */
+  async purge(space, id, userId) {
+    const photo = await findRemoved(space, id);
+    assertWriter(photo, userId, EARLY_PURGE_REFUSED);
+    await destroyAll([photo]);
   },
 
   /** Deletes for good the photos that have waited in the trash 30 days. */

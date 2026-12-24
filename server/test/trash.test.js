@@ -200,7 +200,7 @@ describe('the trash', () => {
     await ok(a, 'DELETE', inCouple(`/memories/${memory.id}`));
     expect(await filesOf(photo.id)).toHaveLength(2);
 
-    expect((await call(b, 'DELETE', inCouple(`/trash/memories/${memory.id}`))).status).toBe(204);
+    expect((await call(a, 'DELETE', inCouple(`/trash/memories/${memory.id}`))).status).toBe(204);
     expect(await filesOf(photo.id)).toEqual([]);
     expect(await app.models.Photo.findByPk(photo.id)).toBeNull();
     expect(await app.models.Memory.findByPk(memory.id, { paranoid: false })).toBeNull();

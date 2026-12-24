@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ideasApi } from '../api/ideas.api.js';
 import { IDEA_CATEGORIES } from '../constants/ideas.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
@@ -17,6 +18,7 @@ const TABS = Object.entries(IDEA_CATEGORIES).map(([value, { title, icon }]) => (
 export default function IdeasPage() {
   const { openDialog, refreshData, dataVersion } = useAppLayout();
   const showToast = useToast();
+  const { user } = useAuth();
   const { currentSpace, coupleSpace, isPrivate, isSharedItem, itemLabel } = useSpace();
   const [tab, setTab] = useState('dates');
   const [picked, setPicked] = useState(null);
@@ -94,7 +96,8 @@ export default function IdeasPage() {
                     label={itemLabel(idea)}
                     onCopy={onCopy && (() => onCopy(idea.text))}
                     onShare={share && !isSharedItem(idea) ? () => share(idea) : null}
-                    onDelete={() => remove(idea)}
+                    // A shared idea is gone at once, so only its writer deletes it
+                    onDelete={!idea.createdBy || idea.createdBy === user.id ? () => remove(idea) : null}
                   />
                 ))}
               </div>
