@@ -1,5 +1,6 @@
 import { Op } from 'sequelize';
-import { Memory, Photo, sequelize } from '../models/index.js';
+import { Memory, MemoryVersion, Photo, sequelize, User } from '../models/index.js';
+import { VERSIONED_FIELDS } from '../models/MemoryVersion.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { activityService } from './activity.service.js';
@@ -79,6 +80,21 @@ async function saveAgain(memory, { photoIds, ...data }, userId, transaction) {
  * and sharing it moves them along.
  * The journal also shows how shared memories are doing (likes and comments).
  */
+/** How long what a memory said before an edit stays, so the edit can be undone. */
+export const VERSION_DAYS = 30;
+const versionCutoff = () => new Date(Date.now() - VERSION_DAYS * 24 * 60 * 60 * 1000);
+
+/** Before an edit changes what `row` says, keeps what it said. An edit of its photos alone keeps nothing. */
+async function keepVersion(row, data, userId, transaction) {
+  const changes = VERSIONED_FIELDS.some((field) => field in data && (data[field] ?? null) !== (row[field] ?? null));
+  if (!changes) return;
+  const before = Object.fromEntries(VERSIONED_FIELDS.map((field) => [field, row[field]]));
+  await MemoryVersion.create(
+    { ...before, memoryId: row.id, replacedBy: userId, replacedAt: new Date() },
+    { transaction },
+  );
+}
+
 export const memoryService = {
   ...crud,
 
@@ -124,12 +140,60 @@ export const memoryService = {
     let removed = [];
     const memory = await sequelize.transaction(async (transaction) => {
       const row = await crud.findToEdit(space, id, revision, { transaction });
+      await keepVersion(row, data, userId, transaction);
       if (photoIds) removed = await photoService.setForMemory(row, photoIds, userId, transaction);
       // Not row.update(data): it would leave out the revision, which findToEdit changed
       return row.set(data).save({ transaction });
     });
     await photoService.removeFiles(removed);
     return memory;
+  },
+
+  /**
+   * What the memory said before each edit of its words in the last VERSION_DAYS days, newest first, each with who
+   * changed it (a name only while that account is a member of this journal).
+   */
+  async versions(space, id, userId) {
+    const memory = await crud.find(space, id);
+    const [versions, members] = await Promise.all([
+      MemoryVersion.findAll({
+        where: { memoryId: memory.id, replacedAt: { [Op.gte]: versionCutoff() } },
+        order: [['replacedAt', 'DESC']],
+      }),
+      User.findAll({
+        include: { association: 'spaces', where: { id: space.id }, attributes: [] },
+        attributes: ['id', 'name'],
+      }),
+    ]);
+    const nameOf = new Map(members.map((m) => [m.id, m.name || null]));
+    return versions.map((version) => ({
+      id: version.id,
+      ...Object.fromEntries(VERSIONED_FIELDS.map((field) => [field, version[field]])),
+      replacedAt: version.replacedAt,
+      replacedByMe: version.replacedBy === userId,
+      replacedByName: nameOf.get(version.replacedBy) ?? null,
+    }));
+  },
+
+  /** Brings an earlier version back, as an edit of its own: what it replaces is kept too, so this can be undone. */
+  async restoreVersion(space, id, versionId, userId) {
+    return sequelize.transaction(async (transaction) => {
+      const memory = await crud.find(space, id, { transaction });
+      const version = await MemoryVersion.findOne({
+        where: { id: versionId, memoryId: memory.id, replacedAt: { [Op.gte]: versionCutoff() } },
+        transaction,
+      });
+      if (!version) throw AppError.notFound('הגרסה הזו כבר לא נשמרת');
+      const data = Object.fromEntries(VERSIONED_FIELDS.map((field) => [field, version[field]]));
+      await keepVersion(memory, data, userId, transaction);
+      memory.revision += 1;
+      return memory.set(data).save({ transaction });
+    });
+  },
+
+  /** Versions older than VERSION_DAYS go. */
+  async removeOldVersions() {
+    await MemoryVersion.destroy({ where: { replacedAt: { [Op.lt]: versionCutoff() } } });
   },
 
   /** To the trash. Stories sharing it are deleted: their 24 hours would be over before most restores. */

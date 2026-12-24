@@ -11,6 +11,15 @@ export const memoryController = {
     res.json(await socialMemoryService.setVisibility(req.viewer, req.space, req.params.id, req.body.visibility));
   },
 
+  /** What it said before its edits in the last 30 days. */
+  async versions(req, res) {
+    res.json(await memoryService.versions(req.space, req.params.id, req.user.id));
+  },
+
+  async restoreVersion(req, res) {
+    res.json(await memoryService.restoreVersion(req.space, req.params.id, req.params.versionId, req.user.id));
+  },
+
   async setTags(req, res) {
     res.json(await tagService.setMemoryTags(req.viewer, req.space, req.params.id, req.body.profileIds));
   },

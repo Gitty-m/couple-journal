@@ -9,6 +9,7 @@ import EmptyState from '../components/common/EmptyState.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import { forLightbox } from '../features/photos/forLightbox.js';
+import MemoryHistory from '../features/memories/MemoryHistory.jsx';
 import MemoryMeta from '../features/memories/MemoryMeta.jsx';
 import MemoryNeighbors from '../features/memories/MemoryNeighbors.jsx';
 import PhotoLightbox from '../features/photos/PhotoLightbox.jsx';
@@ -96,6 +97,12 @@ export default function MemoryViewPage() {
           )}
           <BookmarkButton memory={memory} isSaved={memory.savedByMe} />
         </div>
+
+        <MemoryHistory
+          key={`${memory.id}/${memory.revision}`}
+          memory={memory}
+          onRestored={(restored) => setMemory((m) => ({ ...m, ...restored }))}
+        />
 
         <MemoryNeighbors memory={memory} />
       </div>

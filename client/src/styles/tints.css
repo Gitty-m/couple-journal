@@ -1,7 +1,22 @@
 /* ---------- Tinted icon tiles (after the components, so they win over a row's plain badge) ---------- */
 /* Flat inks, as on a printed sheet */
-.g-red { background: var(--red-soft); color: var(--red); }
-.g-amber { background: #fbd78c; color: #6f4500; }
-.g-petrol { background: #bcd9d6; color: var(--petrol); }
-.g-mint { background: #cfe3c4; color: #24593a; }
-.g-sky { background: #f4b7a8; color: #7d1a0b; }
+.g-red {
+  background: var(--red-soft);
+  color: var(--red);
+}
+.g-amber {
+  background: #fbd78c;
+  color: #6f4500;
+}
+.g-petrol {
+  background: #bcd9d6;
+  color: var(--petrol);
+}
+.g-mint {
+  background: #cfe3c4;
+  color: #24593a;
+}
+.g-sky {
+  background: #f4b7a8;
+  color: #7d1a0b;
+}

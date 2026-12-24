@@ -8,6 +8,12 @@ export const memoriesApi = {
   get: (spaceId, id) => http.get(`/spaces/${spaceId}/memories/${id}`),
 
   /** Who sees it besides us: 'private' | 'link' | 'public'. Public needs a public profile (409 profile_private). */
+  /** What it said before each edit of its words in the last 30 days, newest first. */
+  versions: (spaceId, id) => http.get(`/spaces/${spaceId}/memories/${id}/versions`),
+  /** Brings a version back, as an edit (it can be undone the same way). Answers the memory. */
+  restoreVersion: (spaceId, id, versionId) =>
+    http.post(`/spaces/${spaceId}/memories/${id}/versions/${versionId}/restore`),
+
   setVisibility: (spaceId, id, visibility) =>
     http.patch(`/spaces/${spaceId}/memories/${id}/visibility`, { visibility }),
 };

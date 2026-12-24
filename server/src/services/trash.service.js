@@ -19,5 +19,6 @@ export const trashService = {
     await memoryService.purgeExpired();
     await eventService.purgeExpired();
     await photoService.purgeExpired();
+    await memoryService.removeOldVersions();
   },
 };

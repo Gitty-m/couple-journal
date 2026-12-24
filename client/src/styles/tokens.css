@@ -9,16 +9,17 @@
 :root {
   color-scheme: light;
   --font-ui: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Fredoka Variable', 'Rubik Variable', system-ui, sans-serif; /* round and soft, for titles and large numbers */
+  --font-display:
+    'Fredoka Variable', 'Rubik Variable', system-ui, sans-serif; /* round and soft, for titles and large numbers */
 
   /* The page and its sheets */
-  --bg: #f8e4dd;                        /* poster pink */
-  --bg-deep: #f2d2c8;                   /* the same pink, a step down: the sidebar, tracks */
-  --surface: #fffaf8;                   /* cards, bars, sheets */
-  --bg-2: rgb(168 50 20 / .07);          /* a quiet fill on any surface: hovers, placeholders */
-  --raised: #fffaf8;                    /* a control lifted from its track (the active tab) */
-  --solid: #fffaf8;                     /* rings around avatars and badges */
-  --ink: #10333a;                       /* petrol, for every word */
+  --bg: #f8e4dd; /* poster pink */
+  --bg-deep: #f2d2c8; /* the same pink, a step down: the sidebar, tracks */
+  --surface: #fffaf8; /* cards, bars, sheets */
+  --bg-2: rgb(168 50 20 / 0.07); /* a quiet fill on any surface: hovers, placeholders */
+  --raised: #fffaf8; /* a control lifted from its track (the active tab) */
+  --solid: #fffaf8; /* rings around avatars and badges */
+  --ink: #10333a; /* petrol, for every word */
   --ink-2: #33525a;
   --ink-3: #4c666b;
   --line: #f0dbd4;
@@ -50,14 +51,14 @@
   --tone-trip: #2d7a4b;
   --tone-other: #5d6b6e;
 
-  --radius-sm: 6px;   /* photos and tiles */
-  --radius-md: 9px;   /* controls */
-  --radius: 12px;     /* cards */
-  --radius-lg: 18px;  /* dialogs */
+  --radius-sm: 6px; /* photos and tiles */
+  --radius-md: 9px; /* controls */
+  --radius: 12px; /* cards */
+  --radius-lg: 18px; /* dialogs */
 
-  --shadow-md: 0 6px 20px -8px rgb(12 38 44 / .35);
-  --shadow-lg: 0 24px 60px -18px rgb(12 38 44 / .45);
-  --ring: 0 0 0 3px rgb(209 52 28 / .22);
-  --ease: cubic-bezier(.2, .7, .2, 1);
+  --shadow-md: 0 6px 20px -8px rgb(12 38 44 / 0.35);
+  --shadow-lg: 0 24px 60px -18px rgb(12 38 44 / 0.45);
+  --ring: 0 0 0 3px rgb(209 52 28 / 0.22);
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
   --hit: 44px; /* the least a finger needs (see touch.css) */
 }

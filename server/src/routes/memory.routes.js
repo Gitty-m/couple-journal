@@ -13,6 +13,7 @@ import { moveToSpaceSchema } from '../validators/space.validator.js';
 const router = Router({ mergeParams: true });
 
 router.param('id', uuidParam);
+router.param('versionId', uuidParam);
 
 router.get('/', memoryController.list);
 router.get('/:id', memoryController.get);
@@ -21,6 +22,9 @@ router.patch('/:id', validateBody(updateMemorySchema), memoryController.update);
 router.delete('/:id', memoryController.remove); // to the trash
 router.post('/:id/restore', memoryController.restore);
 router.post('/:id/move', validateBody(moveToSpaceSchema), memoryController.move);
+// What it said before its edits, and bringing one back (an edit of its own, which can be undone the same way)
+router.get('/:id/versions', memoryController.versions);
+router.post('/:id/versions/:versionId/restore', memoryController.restoreVersion);
 // Sharing with the world, as this space's profile
 router.patch(
   '/:id/visibility',
