@@ -13,6 +13,16 @@ export const pushController = {
     res.status(204).end();
   },
 
+  /** Whether this browser (by its endpoint) hears of the partner's additions: null when it has no reminders. */
+  async partnerNews(req, res) {
+    res.json({ partnerNews: await pushService.partnerNewsOf(req.user, req.body.endpoint) });
+  },
+
+  async setPartnerNews(req, res) {
+    await pushService.setPartnerNews(req.user, req.body.endpoint, req.body.partnerNews);
+    res.status(204).end();
+  },
+
   async unsubscribe(req, res) {
     await pushService.unsubscribe(req.user, req.body.endpoint);
     res.status(204).end();

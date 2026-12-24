@@ -1,3 +1,4 @@
+import { newsService } from '../services/news.service.js';
 import { photoImportService } from '../services/photoImport.service.js';
 
 export const photoImportController = {
@@ -6,6 +7,10 @@ export const photoImportController = {
   },
 
   async save(req, res) {
-    res.status(201).json(await photoImportService.save(req.space, req.user.id, req.body));
+    const saved = await photoImportService.save(req.space, req.user.id, req.body);
+    res.status(201).json(saved);
+    const count = saved.created ?? 0;
+    if (count)
+      await newsService.tell(req.space, req.user, { kind: 'memory', count, title: req.body.moments?.[0]?.title });
   },
 };

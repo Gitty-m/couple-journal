@@ -27,6 +27,9 @@
 | DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id`, `/spaces/:spaceId/trash/ideas/:id`, `/spaces/:spaceId/trash/photos/:id` 🔒 | מחיקה לצמיתות (לפני 30 יום: רק מי שכתב) |
 | GET | `/spaces/:spaceId/memories/:id/versions` 🔒 | מה היה כתוב בחוויה לפני כל עריכה ב־30 הימים האחרונים, ומי שינה |
 | POST | `/spaces/:spaceId/memories/:id/versions/:versionId/restore` 🔒 | החזרת גרסה קודמת (נשמרת כעריכה, ומה שהיה כתוב נשמר כגרסה) |
+| GET | `/spaces/:spaceId/news` 🔒 | מה בן/בת הזוג הוסיפו ביומן הזוגי מאז הביקור האחרון (הביקור הראשון מתחיל את הספירה) |
+| POST | `/spaces/:spaceId/news/seen` 🔒 | ראיתי: הספירה מתחילה מעכשיו |
+| POST / PUT | `/push/subscriptions/partner-news` 🔒 | האם הדפדפן הזה (לפי ה־endpoint) מקבל הודעה כשבן/בת הזוג מוסיפים חוויה או אירוע |
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | רעיון עובר לסל המחזור |
 | POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |

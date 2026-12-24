@@ -17,6 +17,8 @@ PushSubscription.init(
     sessionId: { type: DataTypes.UUID, allowNull: true },
     sessionExpiresAt: { type: DataTypes.DATE, allowNull: true },
     tokenVersion: { type: DataTypes.INTEGER, allowNull: false },
+    // A notice here when the partner adds a memory or an event (newsService.tell), besides the reminders
+    partnerNews: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   },
   { sequelize, modelName: 'PushSubscription', tableName: 'push_subscriptions', indexes: [{ fields: ['user_id'] }] },
 );

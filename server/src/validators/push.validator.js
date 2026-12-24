@@ -14,3 +14,5 @@ export const subscribeSchema = z.object({
 });
 
 export const unsubscribeSchema = z.object({ endpoint: z.string().max(1000) });
+
+export const partnerNewsSchema = z.object({ endpoint: z.string().max(1000), partnerNews: z.boolean() });

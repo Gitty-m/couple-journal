@@ -89,6 +89,17 @@ export const pushService = {
     if (origin?.startsWith('https://')) await AppSetting.upsert({ name: CONTACT, value: origin });
   },
 
+  /** Whether this browser of the user also tells when the partner adds something. */
+  async setPartnerNews(user, endpoint, partnerNews) {
+    const [changed] = await PushSubscription.update({ partnerNews }, { where: { userId: user.id, endpoint } });
+    if (!changed) throw AppError.notFound('התזכורות לא מופעלות בדפדפן הזה');
+  },
+
+  async partnerNewsOf(user, endpoint) {
+    const row = await PushSubscription.findOne({ where: { userId: user.id, endpoint } });
+    return row ? row.partnerNews : null;
+  },
+
   /** Only the user's own: an address that belongs to someone else stays. */
   async unsubscribe(user, endpoint) {
     await PushSubscription.destroy({ where: { userId: user.id, endpoint } });
@@ -99,13 +110,14 @@ export const pushService = {
   },
 
   /**
-   * Sends `message` ({ title, body, url, tag }) to each browser of the user. Encrypted for that browser alone, so
+   * Sends `message` ({ title, body, url, tag }) to each browser of the user (with `onlyPartnerNews`, those that asked
+   * for the partner's news). Encrypted for that browser alone, so
    * the push service that carries it can't read it. A browser that's gone, or whose session ended, is forgotten.
    * Returns { delivered, failed }: failed counts only those that may get it on another try.
    */
-  async sendTo(userId, message) {
+  async sendTo(userId, message, { onlyPartnerNews = false } = {}) {
     const [subscriptions, user] = await Promise.all([
-      PushSubscription.findAll({ where: { userId } }),
+      PushSubscription.findAll({ where: { userId, ...(onlyPartnerNews && { partnerNews: true }) } }),
       User.findByPk(userId),
     ]);
     const keys = await vapidKeys();

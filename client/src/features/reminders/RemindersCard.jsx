@@ -4,7 +4,17 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import { isInstalled, isIphone, isOn, isSupported, permission, turnOff, turnOn } from './pushReminders.js';
+import { useSpace } from '../../context/SpaceContext.jsx';
+import {
+  currentSubscription,
+  isInstalled,
+  isIphone,
+  isOn,
+  isSupported,
+  permission,
+  turnOff,
+  turnOn,
+} from './pushReminders.js';
 
 /** Which of the explanations below applies on this device. */
 function situation() {
@@ -80,6 +90,7 @@ export default function RemindersCard() {
         {where === 'ready' && on && (
           <>
             <div>התזכורות פועלות במכשיר הזה.</div>
+            <PartnerNewsSwitch />
             <button type="button" className="btn ghost" disabled={test.pending} onClick={() => test.run()}>
               שליחת הודעת ניסיון
             </button>
@@ -91,5 +102,42 @@ export default function RemindersCard() {
         <ErrorMessage error={start.error || stop.error || test.error} />
       </div>
     </section>
+  );
+}
+
+/** With reminders on: also a notice here when the partner adds a memory or an event. Off until chosen, per device. */
+function PartnerNewsSwitch() {
+  const { coupleSpace } = useSpace();
+  const [on, setOn] = useState(null);
+  const [endpoint, setEndpoint] = useState(null);
+  useEffect(() => {
+    let current = true;
+    currentSubscription()
+      .then(async (subscription) => {
+        if (!subscription || !current) return;
+        const { partnerNews } = await pushApi.partnerNews(subscription.endpoint);
+        if (current && partnerNews !== null) {
+          setEndpoint(subscription.endpoint);
+          setOn(partnerNews);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      current = false;
+    };
+  }, []);
+  const change = useSubmit(async (value) => {
+    await pushApi.setPartnerNews(endpoint, value);
+    setOn(value);
+  });
+  if (!coupleSpace || on === null) return null;
+  return (
+    <>
+      <label className="check">
+        <input type="checkbox" checked={on} disabled={change.pending} onChange={(e) => change.run(e.target.checked)} />
+        גם כשבן/בת הזוג מוסיפים חוויה או אירוע
+      </label>
+      <ErrorMessage error={change.error} />
+    </>
   );
 }

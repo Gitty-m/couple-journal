@@ -362,3 +362,53 @@
 .calendar-soon b {
   color: var(--ink);
 }
+
+/* ---------- What the partner added since I last looked (PartnerNews) ---------- */
+.partner-news {
+  margin-top: 16px;
+  padding: 16px 18px 12px;
+}
+.partner-news-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.partner-news-head h2 {
+  font-size: 1.15rem;
+}
+.partner-news-list {
+  display: grid;
+  gap: 2px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.partner-news-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--hit);
+  padding: 6px 4px;
+  border-radius: var(--radius-md);
+  color: inherit;
+  text-decoration: none;
+}
+.partner-news-item:hover {
+  background: var(--bg-2);
+}
+.partner-news-item .body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.partner-news-item .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.partner-news-item .sub {
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
