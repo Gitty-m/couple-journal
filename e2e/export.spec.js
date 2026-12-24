@@ -42,7 +42,12 @@ test('before disconnecting it says what stays, what closes and what comes back, 
   await page.goto('/settings');
   await page.getByRole('button', { name: 'ניתוק היומן הזוגי' }).click();
   const question = page.getByRole('alertdialog');
-  for (const said of ['נשאר לכל אחד מכם', 'לא ייפתח יותר באפליקציה', 'במשך 30 יום שניכם יכולים להוריד עותק', 'לא נמחק כלום'])
+  for (const said of [
+    'נשאר לכל אחד מכם',
+    'לא ייפתח יותר באפליקציה',
+    'במשך 30 יום שניכם יכולים להוריד עותק',
+    'לא נמחק כלום',
+  ])
     await expect(question).toContainText(said);
   await question.getByRole('button', { name: 'ביטול' }).click();
   await expect(page.getByRole('button', { name: 'ניתוק היומן הזוגי' })).toBeVisible();
