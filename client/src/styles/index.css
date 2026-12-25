@@ -15,5 +15,7 @@
 @import './calendar.css';
 @import './tints.css'; /* icon tiles, after the components */
 @import './wide.css'; /* tablets and computers */
+@import './morning.css'; /* the bright look's sheets, buttons and bars */
+@import './motion.css'; /* how things arrive and leave */
 @import './touch.css'; /* fingers, and reduced motion */
 @import './dark.css'; /* the night version: last, so its colors win */

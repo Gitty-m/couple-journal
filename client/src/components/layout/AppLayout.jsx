@@ -7,6 +7,7 @@ import { useToast } from '../../context/ToastContext.jsx';
 import { useAutoRefresh } from '../../hooks/useAutoRefresh.js';
 import { useConnection } from '../../hooks/useConnection.js';
 import { useReminders } from '../../features/reminders/useReminders.js';
+import { usePageIn } from '../../features/motion/usePageIn.js';
 import ErrorBoundary from '../common/ErrorBoundary.jsx';
 import Modal from '../common/Modal.jsx';
 import OfflineBar from '../common/OfflineBar.jsx';
@@ -44,6 +45,7 @@ export default function AppLayout() {
   const { currentSpace, coupleSpace, error: spacesError, reloadSpaces } = useSpace();
   const { pathname } = useLocation();
   const inCommunity = areaOf(pathname) === 'community';
+  const pageIn = usePageIn(pathname);
   const [dialog, setDialog] = useState(null); // { kind, item }
   const [dataVersion, setDataVersion] = useState(0);
 
@@ -116,7 +118,7 @@ export default function AppLayout() {
               <TopBar>{coupleSpace && <SpaceSwitch />}</TopBar>
             </header>
             {inCommunity && <CommunityNav />}
-            <main {...skipTarget}>
+            <main ref={pageIn} {...skipTarget}>
               <ErrorBoundary resetKey={pathname}>
                 <Outlet context={outletContext} />
               </ErrorBoundary>

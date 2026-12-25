@@ -1,66 +1,76 @@
 /* =====================================================================
- * יומן זוגי: the design system, "פלקט" (Poster)
- * Made of two people's two inks on a pink sheet: tomato red and deep petrol. Titles in round, soft letters (Fredoka), so
- * the page speaks gently; everything that is read in Rubik, and the photos bring all the other colors.
- * Flat color only: no gradients, no glows, and shadows only under what floats over the page.
- * A light theme, and its night version in dark.css (chosen in the settings). Phone styles are the default; tablet
- * (768px+) and desktop (1024px+) in wide.css.
+ * יומן זוגי: the design system, "בוקר" (Morning)
+ * A bright, clean room for two: white sheets on a warm white page, lit from above by a soft glow of peach, rose and
+ * aqua. Words in a deep blue-grey ink; rose marks the one thing that matters (the main button, today, what is new),
+ * and aqua is the community's second ink. Titles in IBM Plex Sans Hebrew, everything read in Assistant.
+ * The one gradient is rose to raspberry, on the main action and the rings of stories only. Motion is in motion.css.
+ * A light theme, and its night version in dark.css (only when chosen). Phone styles are the default; tablet (768px+)
+ * and desktop (1024px+) in wide.css.
  * ===================================================================== */
 
 :root {
   color-scheme: light;
-  --font-ui: 'Rubik Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display:
-    'Fredoka Variable', 'Rubik Variable', system-ui, sans-serif; /* round and soft, for titles and large numbers */
+  --font-ui: 'Assistant Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'IBM Plex Sans Hebrew', 'Assistant Variable', system-ui, sans-serif; /* titles and large numbers */
 
   /* The page and its sheets */
-  --bg: #f8e4dd; /* poster pink */
-  --bg-deep: #f2d2c8; /* the same pink, a step down: the sidebar, tracks */
-  --surface: #fffaf8; /* cards, bars, sheets */
-  --bg-2: rgb(168 50 20 / 0.07); /* a quiet fill on any surface: hovers, placeholders */
-  --raised: #fffaf8; /* a control lifted from its track (the active tab) */
-  --solid: #fffaf8; /* rings around avatars and badges */
-  --ink: #10333a; /* petrol, for every word */
-  --ink-2: #33525a;
-  --ink-3: #4c666b;
-  --line: #f0dbd4;
-  --line-2: #dfc3ba;
-  --line-3: #c39c90;
+  --bg: #faf8f6; /* warm white */
+  --bg-deep: #ffffff; /* the sidebar: a white sheet with a hairline */
+  --surface: #ffffff; /* cards, bars, sheets */
+  --bg-2: rgb(27 31 42 / 0.05); /* a quiet fill on any surface: hovers, placeholders */
+  --raised: #ffffff; /* a control lifted from its track (the active tab) */
+  --solid: #ffffff; /* rings around avatars and badges */
+  --ink: #1b1f2a; /* deep blue-grey, for every word */
+  --ink-2: #424a5a;
+  --ink-3: #5f6779;
+  --line: #efebef;
+  --line-2: #e2dde6;
+  --line-3: #c4bdcb;
+  --glow:
+    radial-gradient(60rem 26rem at 85% -8rem, rgb(255 185 140 / 0.28), transparent 70%),
+    radial-gradient(50rem 24rem at 15% -10rem, rgb(120 210 205 / 0.22), transparent 70%),
+    radial-gradient(40rem 22rem at 50% -12rem, rgb(240 140 175 / 0.2), transparent 70%); /* the page's morning light */
 
-  /* The two inks */
-  --red: #cf3219;
-  --red-strong: #a82411;
-  --red-soft: #fddcd3;
-  --red-line: #efa797;
-  --petrol: #10333a;
-  --petrol-soft: #d9e6e4;
-  --petrol-ink: #10333a; /* petrol as words and marks (light in the dark theme) */
+  /* Rose, the one that matters, and aqua, the second ink */
+  --red: #d63a5c; /* fills with white words: 4.6:1 */
+  --red-strong: #b92d50;
+  --red-soft: #fdecef;
+  --red-line: #f4b9c6;
+  --grad: linear-gradient(120deg, #d63a5c 0%, #c8326f 100%); /* the main action */
+  --grad-ring: conic-gradient(from 200deg, #ffb98a, #f0567a, #c8326f, #7fd3c9, #ffb98a); /* stories, avatars */
+  --petrol: #0f6e6a; /* aqua as a fill with white words: 6:1 */
+  --petrol-soft: #dff2ef;
+  --petrol-ink: #0f6e6a; /* aqua as words and marks (light in the dark theme) */
   --accent: var(--red);
-  --accent-ink: #a82411;
+  --accent-ink: #b72a55;
   --link: var(--accent-ink); /* text in the accent's color; --accent itself is for icons and fills */
   --gold: #8f5a00;
-  --gold-soft: #fdebc8;
+  --gold-soft: #fdf0d6;
 
   --success: #1b6e50;
   --danger: #b3261a;
-  --danger-soft: #fde3dd;
+  --danger-soft: #fde6e2;
 
   /* Each event type has a tone: its color (dots, icons, text) and a tint of it (tiles, badges) */
-  --tone-anniversary: #cf3219;
+  --tone-anniversary: #d63a5c;
   --tone-birthday: #a86a00;
   --tone-met: #1f6f86;
   --tone-date: #b2336b;
   --tone-trip: #2d7a4b;
   --tone-other: #5d6b6e;
 
-  --radius-sm: 6px; /* photos and tiles */
-  --radius-md: 9px; /* controls */
-  --radius: 12px; /* cards */
-  --radius-lg: 18px; /* dialogs */
+  --radius-sm: 10px; /* photos and tiles */
+  --radius-md: 12px; /* controls */
+  --radius: 18px; /* cards */
+  --radius-lg: 24px; /* dialogs */
 
-  --shadow-md: 0 6px 20px -8px rgb(12 38 44 / 0.35);
-  --shadow-lg: 0 24px 60px -18px rgb(12 38 44 / 0.45);
-  --ring: 0 0 0 3px rgb(209 52 28 / 0.22);
+  --shadow-sm: 0 1px 2px rgb(27 31 42 / 0.04), 0 6px 18px -10px rgb(27 31 42 / 0.14); /* a sheet resting on the page */
+  --shadow-md: 0 10px 28px -12px rgb(27 31 42 / 0.28);
+  --shadow-lg: 0 28px 70px -24px rgb(27 31 42 / 0.4);
+  --ring: 0 0 0 3px rgb(214 58 92 / 0.22);
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); /* arriving */
+  --ease-in: cubic-bezier(0.5, 0, 0.75, 0); /* leaving */
+  --spring: cubic-bezier(0.34, 1.36, 0.64, 1); /* a little give, for what follows the pointer */
   --hit: 44px; /* the least a finger needs (see touch.css) */
 }

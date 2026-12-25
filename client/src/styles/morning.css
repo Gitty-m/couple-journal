@@ -1,0 +1,343 @@
+/* =====================================================================
+ * "בוקר": the sheets, buttons and bars of the bright look (tokens.css has the colors). After the components and
+ * wide.css, so these win; dark.css still comes last for the night version.
+ * White sheets rest on the page with a hairline and a soft shadow. Buttons are calm: one rose gradient for the main
+ * action, light sheets for the rest. Corners are round enough to feel friendly, never pills everywhere.
+ * ===================================================================== */
+
+body {
+  background: var(--glow), var(--bg);
+  background-repeat: no-repeat;
+  font-weight: 460; /* Assistant reads best a touch above regular */
+}
+::selection {
+  background: #ffd3dd;
+}
+html {
+  scrollbar-color: #d8d2dc transparent;
+}
+h1,
+h2,
+h3 {
+  font-weight: 600;
+}
+h1 {
+  letter-spacing: -0.01em;
+}
+.field input::placeholder,
+.field textarea::placeholder,
+.search-input::placeholder,
+.comment-form input::placeholder {
+  color: var(--ink-3);
+}
+
+/* ---------- Buttons ---------- */
+.btn {
+  background: var(--grad);
+  border-radius: var(--radius-md);
+  box-shadow: 0 6px 16px -8px rgb(200 50 111 / 0.55);
+  transition:
+    transform 0.18s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    filter 0.2s,
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
+}
+.btn:hover {
+  background: var(--grad);
+  filter: brightness(1.06) saturate(1.05);
+  box-shadow: 0 10px 22px -10px rgb(200 50 111 / 0.6);
+  transform: translateY(-1px);
+}
+.btn:active {
+  transform: translateY(0) scale(0.97);
+  transition-duration: 0.08s;
+}
+.btn:disabled,
+.btn:disabled:hover {
+  background: var(--grad);
+  filter: none;
+  transform: none;
+  box-shadow: none;
+}
+.btn.ghost,
+.btn.light {
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-2);
+  box-shadow: 0 1px 2px rgb(27 31 42 / 0.05);
+  font-weight: 600;
+}
+.btn.ghost:hover,
+.btn.light:hover {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line-3);
+  filter: none;
+  box-shadow: var(--shadow-sm);
+}
+.btn.ghost:disabled,
+.btn.ghost:disabled:hover {
+  background: var(--surface);
+}
+.btn.danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border: 1px solid #f5c9c1;
+  box-shadow: none;
+}
+.btn.danger:hover {
+  background: #fbd6cf;
+  filter: none;
+  box-shadow: none;
+}
+.btn.danger.quiet {
+  background: none;
+  border-color: transparent;
+}
+.btn.danger.quiet:hover {
+  background: var(--danger-soft);
+}
+.icon-btn {
+  transition:
+    background 0.15s,
+    color 0.15s,
+    transform 0.15s var(--ease-out);
+}
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+/* ---------- Sheets ---------- */
+.card,
+.row,
+.list.grouped {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+.list.grouped > .row,
+.row.plain,
+.muted-list .row,
+.card .row,
+.card .list.grouped,
+.modal-card .card,
+.modal-card .row,
+.modal-card .list.grouped {
+  box-shadow: none;
+}
+.list.grouped > .row {
+  border: 0;
+}
+.list.grouped > .row + .row {
+  border-top: 1px solid var(--line);
+}
+.row.plain {
+  border: 0;
+}
+button.row,
+a.row,
+button.card,
+a.card {
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.2s,
+    background 0.2s;
+}
+button.row:hover,
+a.row:hover,
+button.card:hover,
+a.card:hover {
+  border-color: var(--line-2);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-2px);
+}
+button.row:active,
+a.row:active,
+button.card:active,
+a.card:active {
+  transform: translateY(0) scale(0.99);
+  transition-duration: 0.08s;
+}
+.list.grouped > a.row:hover,
+.list.grouped > button.row:hover {
+  transform: none;
+  box-shadow: none;
+  background: var(--bg-2);
+}
+:where(.row, .partner-news-item, .devices-row) .badge {
+  border-radius: 14px;
+}
+.pill {
+  border-radius: 999px;
+}
+
+/* ---------- Tabs, chips, fields ---------- */
+.tabs,
+.theme-choices {
+  background: #f2eff4;
+}
+.tabs button.on,
+.theme-choices label.on {
+  box-shadow:
+    0 1px 2px rgb(27 31 42 / 0.08),
+    0 4px 12px -6px rgb(27 31 42 / 0.18);
+}
+.chips label {
+  border-radius: 999px;
+  transition:
+    border-color 0.2s,
+    background 0.2s,
+    color 0.2s,
+    transform 0.15s var(--ease-out);
+}
+.chips label:active {
+  transform: scale(0.96);
+}
+.chips label.on {
+  background: var(--red-soft);
+  border-color: var(--red-line);
+  color: var(--accent-ink);
+}
+.field input,
+.field select,
+.field textarea,
+.search-input,
+.comment-form input,
+.memory-filter select,
+.book-tools select {
+  background: #fcfbfd;
+  border-color: var(--line-2);
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus,
+.search-input:focus,
+.comment-form input:focus,
+.memory-filter select:focus,
+.book-tools select:focus {
+  background: var(--surface);
+}
+.theme-swatch.is-light {
+  background: #faf8f6;
+}
+.theme-swatch.is-dark {
+  background: #15161c;
+}
+.theme-swatch.is-system {
+  background: linear-gradient(90deg, #faf8f6 50%, #15161c 50%);
+}
+
+/* ---------- Dialogs and notices ---------- */
+.modal-backdrop {
+  background: rgb(27 31 42 / 0.32);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+.update-bar {
+  border: 1px solid var(--line-2);
+}
+.chat {
+  border: 1px solid var(--line-2);
+  box-shadow: var(--shadow-sm);
+}
+.skeleton {
+  background: #efecf1;
+}
+.empty-icon {
+  border-radius: 20px;
+}
+
+/* ---------- The bars ---------- */
+.nav {
+  border-top: 1px solid var(--line);
+  background: rgb(255 255 255 / 0.93);
+  backdrop-filter: saturate(1.6) blur(16px);
+  -webkit-backdrop-filter: saturate(1.6) blur(16px);
+}
+.nav .fab {
+  border-radius: 16px;
+  background: var(--grad);
+  box-shadow: 0 8px 18px -8px rgb(200 50 111 / 0.6);
+  transition:
+    transform 0.2s var(--ease-out),
+    box-shadow 0.2s;
+}
+.nav .fab:active {
+  transform: scale(0.92);
+}
+.mosaic-tile {
+  border: 2px solid var(--bg);
+  border-radius: 14px;
+}
+.community-nav a {
+  border-radius: 999px;
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    background: var(--bg-deep);
+    border-inline-end: 1px solid var(--line);
+  }
+  .side-nav {
+    position: relative;
+  }
+  .side-area-head,
+  .side-links a {
+    position: relative;
+    z-index: 1;
+    border-radius: 12px;
+  }
+  .side-area-head:hover,
+  .side-links a:hover {
+    background: none;
+  }
+  .side-area-head.on,
+  .side-links a.on {
+    background: none;
+  }
+  .side-area-head.on,
+  .side-links a.on {
+    color: var(--area);
+  }
+  .area-icon {
+    border-radius: 12px;
+    background: var(--bg-2);
+  }
+  .side-area.here .area-icon {
+    background: var(--grad);
+  }
+  .side-area.community.here .area-icon {
+    background: var(--petrol);
+  }
+  .side-foot {
+    border-top-color: var(--line);
+  }
+  /* The light that follows the pointer between the links, and rests on the page that is open (useGlide) */
+  .side-glide {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+    height: var(--glide-h, 0);
+    border-radius: 12px;
+    background: var(--red-soft);
+    opacity: 0;
+    transform: translateY(var(--glide-y, 0));
+    transition:
+      transform 0.32s var(--spring),
+      height 0.32s var(--spring),
+      opacity 0.2s,
+      background 0.25s;
+    pointer-events: none;
+  }
+  .side-glide.on {
+    opacity: 1;
+  }
+  .side-glide.is-hover {
+    background: #f4f1f6;
+  }
+  .side-glide.community {
+    background: var(--petrol-soft);
+  }
+}

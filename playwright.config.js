@@ -26,6 +26,8 @@ export default defineConfig({
     // The offline worker (client/public/sw.js) stays out of the way of the tests that route requests; offline.spec.js
     // allows it.
     serviceWorkers: 'block',
+    // The app's motion (styles/motion.css, features/motion/) stays still in the tests; e2e/motion.spec.js turns it on.
+    reducedMotion: 'reduce',
   },
   projects: [
     // A pretend microphone in Chromium, for the voice note (memories.spec.js)

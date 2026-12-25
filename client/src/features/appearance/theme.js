@@ -1,10 +1,10 @@
 /**
- * Light or dark: the page's colors (styles/dark.css), chosen in the settings for this device. "Like the device" follows
- * the phone or computer as it changes (at night, say). Kept in localStorage for the device, not the account, so the
+ * Light or dark: the page's colors (styles/dark.css), chosen in the settings for this device. The journal is light
+ * until someone chooses otherwise; "like the device" follows the phone or computer as it changes (at night, say). Kept in localStorage for the device, not the account, so the
  * sign-in page has it too: it says nothing about anyone.
  */
 const KEY = 'zugi_theme';
-const PAGE_COLORS = { light: '#f8e4dd', dark: '#0d2125' }; // the browser's bar on a phone, as the page
+const PAGE_COLORS = { light: '#faf8f6', dark: '#15161c' }; // the browser's bar on a phone, as the page
 
 export const THEMES = [
   { value: 'system', label: 'כמו במכשיר' },
@@ -14,13 +14,13 @@ export const THEMES = [
 
 const deviceIsDark = () => Boolean(globalThis.matchMedia?.('(prefers-color-scheme: dark)').matches);
 
-/** 'system', 'light' or 'dark'. */
+/** 'system', 'light' or 'dark'; light when nothing was chosen. */
 export function readTheme() {
   try {
     const saved = localStorage.getItem(KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
+    return THEMES.some((theme) => theme.value === saved) ? saved : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }
 
@@ -38,7 +38,7 @@ export function applyTheme(choice = readTheme()) {
 /** Saves the choice for this device and shows it at once. */
 export function saveTheme(choice) {
   try {
-    if (choice === 'system') localStorage.removeItem(KEY);
+    if (choice === 'light') localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, choice);
   } catch {
     // A private window keeps nothing: the choice holds until the page closes

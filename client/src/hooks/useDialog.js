@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from 'react';
+import { leave } from '../features/motion/leave.js';
 
 /** The least a phone's keyboard takes, in pixels. Less than that is the browser's own bars coming and going. */
 const KEYBOARD = 120;
@@ -75,6 +76,7 @@ export function useDialog(onClose, { onKeyDown } = {}) {
       document.removeEventListener('keydown', onKey);
       layers.splice(layers.indexOf(dialog), 1);
       if (layers.length === 0) document.body.style.overflow = '';
+      leave(dialog);
       dialog.close();
     };
   }, []);

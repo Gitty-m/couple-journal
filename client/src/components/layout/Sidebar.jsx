@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useHold } from '../../hooks/useHold.js';
 import SpaceSwitch from '../../features/spaces/SpaceSwitch.jsx';
+import { useGlide } from '../../features/motion/useGlide.js';
 import Icon from '../common/Icon.jsx';
 import CommunityLinks from './CommunityLinks.jsx';
 import TopBar from './TopBar.jsx';
@@ -54,9 +55,12 @@ function SideArea({ area, here, entry, linkProps, after, children }) {
 export default function Sidebar({ onAdd }) {
   const unread = useSocial()?.unread ?? 0;
   const { isPrivate } = useSpace();
-  const area = areaOf(useLocation().pathname);
+  const { pathname } = useLocation();
+  const area = areaOf(pathname);
+  const navRef = useRef(null);
   const [communityOpen, setCommunityOpen] = useState(false);
   const toggleCommunity = () => setCommunityOpen((open) => !open);
+  useGlide(navRef, `${pathname} ${communityOpen}`);
   const holdCommunity = useHold(toggleCommunity);
 
   return (
@@ -67,7 +71,8 @@ export default function Sidebar({ onAdd }) {
         <Icon name="plus" size={18} />
         הוספה
       </button>
-      <nav className="side-nav" aria-label="ניווט ראשי">
+      <nav ref={navRef} className="side-nav" aria-label="ניווט ראשי">
+        <span className="side-glide" aria-hidden="true" />
         <SideArea
           area="space"
           here={area === 'space'}

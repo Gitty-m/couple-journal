@@ -32,7 +32,11 @@ export default function ConfirmDialog({ title, body, confirmLabel, cancelLabel, 
             type="button"
             className={isDanger ? 'btn danger' : 'btn'}
             data-autofocus={isDanger ? undefined : ''}
-            onClick={() => onAnswer(true)}
+            onClick={(e) => {
+              // A deletion leaves in a few light pieces (features/motion/leave.js)
+              if (isDanger) e.currentTarget.closest('dialog').dataset.leave = 'shatter';
+              onAnswer(true);
+            }}
           >
             {confirmLabel}
           </button>

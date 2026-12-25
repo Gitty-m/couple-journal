@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import { followTheme } from './features/appearance/theme.js';
 import { startOfflineWorker } from './features/offline/offlineWorker.js';
-// Self-hosted fonts (no request to a font service): Fredoka, round and soft, for titles and large numbers, and Rubik for the rest.
-import '@fontsource-variable/fredoka/wght.css';
-import '@fontsource-variable/rubik/wght.css';
+// Self-hosted fonts (no request to a font service): IBM Plex Sans Hebrew for titles and large numbers, Assistant for the rest.
+import '@fontsource/ibm-plex-sans-hebrew/400.css';
+import '@fontsource/ibm-plex-sans-hebrew/500.css';
+import '@fontsource/ibm-plex-sans-hebrew/600.css';
+import '@fontsource-variable/assistant/wght.css';
 import './styles/index.css';
 
 // Light or dark before the first frame, so the page never flashes the other one.

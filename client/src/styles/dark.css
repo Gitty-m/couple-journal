@@ -1,35 +1,37 @@
 /* =====================================================================
- * The night version of "פלקט": the same two inks, on a deep petrol sheet instead of the pink one.
- * The pink paper becomes the ink of the words, the tomato stays the color of what to press, and every tint is a dark
- * shade of its hue. Chosen in the settings (theme.js): like the device, light or dark. `data-theme` on <html> is the
+ * The night version of "בוקר": the same rose and aqua on a deep grey-blue sheet. Only when chosen in the
+ * settings (theme.js): dark, or like the device; the journal is light otherwise. `data-theme` on <html> is the
  * one switch; contrast checked: text 4.5:1 or more, icons and borders 3:1.
  * ===================================================================== */
 
 :root[data-theme='dark'] {
   color-scheme: dark;
 
-  --bg: #0d2125;
-  --bg-deep: #091a1d;
-  --surface: #132b30;
-  --bg-2: rgb(255 190 170 / 0.07);
-  --raised: #1d3a40;
-  --solid: #132b30;
-  --ink: #f7e6df;
-  --ink-2: #d6c4be;
-  --ink-3: #b3a6a2;
-  --line: #1f3b41;
-  --line-2: #2d4c53;
-  --line-3: #4d6c72;
+  --bg: #15161c;
+  --bg-deep: #1b1c23;
+  --surface: #1e1f27;
+  --bg-2: rgb(255 255 255 / 0.06);
+  --raised: #2a2b35;
+  --solid: #1e1f27;
+  --ink: #f3f0f5;
+  --ink-2: #d2cdd7;
+  --ink-3: #aaa4b1;
+  --line: #2b2c36;
+  --line-2: #383946;
+  --line-3: #555666;
+  --glow:
+    radial-gradient(60rem 26rem at 85% -8rem, rgb(255 160 120 / 0.1), transparent 70%),
+    radial-gradient(50rem 24rem at 15% -10rem, rgb(90 200 190 / 0.08), transparent 70%);
 
-  --red: #d93a20; /* fills: white words on it 4.6:1 */
-  --accent: #ff7a5e; /* icons and marks on the dark sheet: 5.8:1 */
-  --red-strong: #b82d16;
-  --red-soft: #45221d;
-  --red-line: #7f3527;
-  --petrol: #2f6670;
-  --petrol-soft: #18383e;
-  --petrol-ink: #9fd6e6;
-  --accent-ink: #ff9d86;
+  --red: #d63a5c; /* fills: white words on it 4.6:1 */
+  --accent: #ff7f9b; /* icons and marks on the dark sheet */
+  --red-strong: #b92d50;
+  --red-soft: #3a2029;
+  --red-line: #6e3043;
+  --petrol: #13807a;
+  --petrol-soft: #18322f;
+  --petrol-ink: #84dcd2;
+  --accent-ink: #ff9cb2;
   --gold: #f2b55e;
   --gold-soft: #3a2c12;
 
@@ -37,36 +39,30 @@
   --danger: #ff8f80;
   --danger-soft: #46201b;
 
-  --tone-anniversary: #ff8a70;
+  --tone-anniversary: #ff8aa2;
   --tone-birthday: #f2b55e;
   --tone-met: #7cc6dc;
   --tone-date: #f290ba;
   --tone-trip: #7fcf98;
-  --tone-other: #aab7b8;
+  --tone-other: #aab0b8;
 
-  --shadow-md: 0 6px 20px -8px rgb(0 0 0 / 0.6);
-  --shadow-lg: 0 24px 60px -18px rgb(0 0 0 / 0.7);
-  --ring: 0 0 0 3px rgb(255 140 110 / 0.35);
-}
-
-/* Before the app has started and set `data-theme`: no pink flash on a dark device */
-@media (prefers-color-scheme: dark) {
-  html:not([data-theme]) {
-    background: #0d2125;
-  }
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-md: 0 10px 28px -12px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 28px 70px -24px rgb(0 0 0 / 0.7);
+  --ring: 0 0 0 3px rgb(255 127 155 / 0.35);
 }
 
 [data-theme='dark'] ::selection {
-  background: #7f3527;
+  background: #6e3043;
 }
 html[data-theme='dark'] {
-  scrollbar-color: #3b5a60 transparent;
+  scrollbar-color: #444553 transparent;
 }
 
 /* Fills that were a light step of the pink */
 [data-theme='dark'] .btn.danger:hover,
 [data-theme='dark'] .photo-drop:hover {
-  background: #5a2a22;
+  background: #552431;
 }
 [data-theme='dark'] .vis-chip:hover,
 [data-theme='dark'] .community-nav a.on .count-badge {
@@ -208,4 +204,37 @@ html[data-theme='dark'] {
 [data-theme='dark'] .stamp.on {
   color: #0d2125;
   outline-color: #0d2125;
+}
+
+/* The bright look's own light fills (morning.css), at night */
+[data-theme='dark'] .tabs,
+[data-theme='dark'] .theme-choices {
+  background: #24252e;
+}
+[data-theme='dark'] .field input,
+[data-theme='dark'] .field select,
+[data-theme='dark'] .field textarea,
+[data-theme='dark'] .search-input,
+[data-theme='dark'] .comment-form input,
+[data-theme='dark'] .memory-filter select,
+[data-theme='dark'] .book-tools select {
+  background: #191a21;
+}
+[data-theme='dark'] .nav {
+  background: rgb(27 28 35 / 0.86);
+}
+[data-theme='dark'] .skeleton {
+  background: #262731;
+}
+[data-theme='dark'] .btn.danger {
+  border-color: #6e3043;
+}
+[data-theme='dark'] .btn.danger:hover {
+  background: #552431;
+}
+[data-theme='dark'] .side-glide.is-hover {
+  background: #262731;
+}
+[data-theme='dark'] ::selection {
+  background: #6e3043;
 }
