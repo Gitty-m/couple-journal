@@ -1,3 +1,4 @@
+import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import { addDaysTo, addHour, ends, move, removeEnd, removeHour, stretch } from './changeRules.js';
 import { blank, findDates, findRange, plainText, spellOut } from './dateWords.js';
 import { findFromNow, findLength, hasLength, lastOf } from './lengthWords.js';
@@ -59,10 +60,14 @@ const RULES = [
   add,
 ];
 
+/** What changes the journal's own events. "תזכיר לי לבטל את המנוי" is only something to set. */
+const CHANGES = new Set([removeHour, removeEnd, remove, stretch, ends, move]);
+
 /** `today` is a Date at midnight. Returns a command, or null when the rules don't know. */
 export function understand(input, today) {
   const said = readRequest(input, today);
   for (const rule of RULES) {
+    if (said.isReminder && CHANGES.has(rule)) continue;
     const command = rule(said);
     if (command !== undefined) return command;
   }
@@ -82,13 +87,15 @@ function readRepeat(text) {
 
 function readRequest(input, today) {
   const plain = plainText(input);
-  const isMove = any(plain, `${VERBS.move}|${VERBS.change}`);
+  const isReminder = any(plain.split(' ').slice(0, 2).join(' '), VERBS.remind);
+  const isMove = !isReminder && any(plain, `${VERBS.move}|${VERBS.change}`);
   const { text, repeat } = readRepeat(spellOut(plain, { isMove }));
   const fromNow = isMove ? null : findFromNow(text);
   const dates = [...findDates(text, { today }), ...(fromNow ? [{ ...fromNow, date: today }] : [])];
   return {
     input,
     today,
+    isReminder,
     text,
     dates,
     hour: fromNow ? { fromNow: fromNow.minutes, cut: [] } : findTime(text, dates, { isMove }),
@@ -221,6 +228,10 @@ const isClear = ({ asked, question, type, first, hour }) => asked || (!question 
 const isLeftOver = (title, { type, until, length }) =>
   any(title, 'ו?עד') || (type === 'trip' && !until && !length && hasLength(title));
 
+/** "שבוע באילת": without its length only the place is left. */
+const nameOf = (title, { type, length }) =>
+  length && type === 'trip' && /^ב\S/.test(title) ? `${EVENT_TYPES.trip.label} ${title}` : title;
+
 function add(said) {
   const { text, asked, type, first, end, repeat, hour } = said;
   if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
@@ -231,7 +242,7 @@ function add(said) {
   const isOdd = isBefore || isLeftOver(title, { type, until, length });
   return {
     action: 'add',
-    title,
+    title: nameOf(title, { type, length }),
     date: first?.date ?? null,
     type: type ?? 'other',
     hebrew: Boolean(first?.hebrew),

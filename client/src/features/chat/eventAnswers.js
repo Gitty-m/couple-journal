@@ -115,6 +115,8 @@ export function eventAnswers(journal, answer) {
   /** The one event that was meant, when it's clear, and otherwise a question. */
   function withEvent(command, then) {
     const events = matchingEvents(journal.events, command);
+    if (!events.length && command.orAdd)
+      return add({ action: 'add', type: command.type ?? 'other', ...command.orAdd, unsure: true });
     if (!events.length) return { ...answer({ action: 'upcoming' }), text: 'לא מצאתי אירוע כזה. זה מה שקבוע:' };
     if (events.length === 1) return then(events[0]);
     return {

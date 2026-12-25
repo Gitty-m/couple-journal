@@ -13,7 +13,7 @@ import {
 import { atHour, dayName, onDay, onceSure, whenIs } from './answerParts.js';
 import { askFor, askWhen, timely } from './askWhen.js';
 import { lastOf } from './lengthWords.js';
-import { EVENING, any } from './vocabulary.js';
+import { DAYTIME, EVENING, any } from './vocabulary.js';
 
 const MOVE_ANYWAY = ['להעביר אותו בכל זאת?', 'כן, להעביר'];
 const DAY_MINUTES = 24 * 60;
@@ -28,7 +28,7 @@ const FIRST_HOUR = '07:00';
 /** An hour that may be either ("ל-8"), on the half of the day that the event is in now, or that its kind is in. */
 function besideNow(event, hour) {
   if (!hour?.other || hour.other < FIRST_HOUR) return hour;
-  const isLate = event.time ? event.time >= NOON : any(event.title, EVENING);
+  const isLate = event.time ? event.time >= NOON : any(event.title, EVENING) && !any(event.title, DAYTIME);
   const isKept = event.time || isLate; // With neither, as it was understood
   return isKept && hour.time >= NOON !== isLate ? { ...hour, time: hour.other, other: hour.time } : hour;
 }

@@ -354,6 +354,12 @@ describe('an event that is there', () => {
     expect(saved()).toMatchObject({ date: toIsoDate(start), endDate: trip.endDate });
   });
 
+  test('that ends, when there is none like it: proposed as a day of its own', async () => {
+    const day = inDays(9);
+    const answer = await said([], `הקורס מסתיים ב-${day.getDate()}.${day.getMonth() + 1}`);
+    expect(answer.text).toBe(`לקבוע "הקורס מסתיים" ל${dayName(day)}?`);
+  });
+
   test('that returns goes on with no end', async () => {
     const weekly = { ...event('e1', 'חוג', 1), repeat: 'weekly', repeatUntil: toIsoDate(inDays(60)) };
     const answer = await said([weekly], 'תוריד את תאריך הסיום של החוג');

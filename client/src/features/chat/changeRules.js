@@ -9,6 +9,7 @@ import { QUESTION, VERBS, any } from './vocabulary.js';
  * { action: 'stretch', title, date, type, until?, length?, by?, isOff? }. `date`: the day it's on now, when it was said. `by`:
  * how much later (or earlier, below zero) it moves, as { days, months } or { minutes }. `hour.time` null: with no hour any more.
  * `toNextWeek`: to the same weekday of next week. `isStart`: its first day moves and its last one stays. `isOff`: with no last day.
+ * `orAdd`: what to propose setting ({ title, date }) when nothing like it is there.
  */
 
 const ANOTHER_HOUR = 'לשעה (?:אחרת|מאוחרת(?: יותר)?|מוקדמת(?: יותר)?)';
@@ -67,7 +68,8 @@ export function ends({ text, dates, type, asked }) {
   if (asked || !isEnding || !day || any(text, QUESTION)) return;
   const drop = ['מסתיי(?:ם|מת|מים)|נגמר(?:ת|ים)?|תסתיים|יסתיים|תיגמר|ייגמר'];
   const title = subjectOf(text, { cut: dates, drop });
-  return { action: 'stretch', title, date: null, type, until: day.date };
+  const orAdd = { title: subjectOf(text, { cut: dates }), date: day.date };
+  return { action: 'stretch', title, date: null, type, until: day.date, orAdd };
 }
 
 /** "תאריך את החופשה עד 9 בפברואר", "תקצר את החופשה ביום", "תשנה את הסיום של החופשה ל-9 בפברואר". */

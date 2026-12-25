@@ -1,5 +1,5 @@
 import { blank, phrase, words } from './dateWords.js';
-import { EVENING, any } from './vocabulary.js';
+import { DAYTIME, EVENING, any } from './vocabulary.js';
 
 /**
  * Finds the hour in everyday Hebrew: "ב-18:00", "בשעה 6 בערב", "בשמונה וחצי בבוקר", "ברבע לשמונה", "מחר ב-8". The text has
@@ -122,7 +122,7 @@ function untilTime(said, clock) {
 
 /** The first hour in `text`, where the dates are already blank. `dayPart`: the part of the day that they said. */
 function readTime(text, dates, { isMove, dayPart }) {
-  const isEvening = any(text, EVENING);
+  const isEvening = any(text, EVENING) && !any(text, DAYTIME);
   const match = firstMatch(text, dates, isMove);
   if (!match) return null;
   const { hour: said, beforeHour, less, lessToo, minutes, more, part, partFirst } = match.groups;
