@@ -1,0 +1,213 @@
+import yauzl from 'yauzl';
+import { z } from 'zod';
+import { AppError } from '../utils/AppError.js';
+import { createEventSchema } from '../validators/event.validator.js';
+import { createIdeaSchema } from '../validators/idea.validator.js';
+import { MAX_IMPORT_PHOTOS, memoryFields } from '../validators/memory.validator.js';
+import { uploadPhotoSchema } from '../validators/photo.validator.js';
+import { Event, Idea, Memory } from '../models/index.js';
+import { eventService } from './event.service.js';
+import { ideaService } from './idea.service.js';
+import { memoryService } from './memory.service.js';
+import { photoService } from './photo.service.js';
+import { spaceService } from './space.service.js';
+
+// What an archive may hold before it's even read: a copy of a large journal fits, a "zip bomb" doesn't.
+const MAX_ENTRIES = 20_000;
+const MAX_DATA_BYTES = 50 * 1024 * 1024;
+const MAX_PHOTO_BYTES = 30 * 1024 * 1024;
+/** What a file that isn't a usable image is answered with (imageService). Anything else stops the restore. */
+const NOT_AN_IMAGE = [400, 415, 422];
+const NOT_A_COPY = 'הקובץ הזה הוא לא עותק של היומן. מורידים עותק בהגדרות, ב"עותק וגיבוי"';
+
+/** Who is restoring now: one at a time each, since it reads and stores every photo. */
+const running = new Set();
+
+/** data.json as the export writes it (dataExport.service). Each item is checked again by the rules of its own kind. */
+const archiveSchema = z.object({
+  journals: z
+    .array(
+      z.object({
+        type: z.enum(['personal', 'couple']),
+        memories: z.array(z.unknown()).default([]),
+        events: z.array(z.unknown()).default([]),
+        ideas: z.array(z.unknown()).default([]),
+      }),
+    )
+    .max(10),
+});
+const memorySchema = z.object({
+  ...memoryFields,
+  photos: z
+    .array(z.object({ file: z.string().max(300).nullable() }).passthrough())
+    .max(MAX_IMPORT_PHOTOS)
+    .default([]),
+});
+
+const open = (file) =>
+  new Promise((resolve, reject) =>
+    yauzl.open(file, { lazyEntries: true, validateEntrySizes: true, autoClose: false }, (err, zip) =>
+      err ? reject(AppError.badRequest(NOT_A_COPY)) : resolve(zip),
+    ),
+  );
+
+/** Every file in the archive by its name, without reading any. */
+function entriesOf(zip) {
+  return new Promise((resolve, reject) => {
+    const entries = new Map();
+    zip.on('entry', (entry) => {
+      if (entries.size >= MAX_ENTRIES) return reject(AppError.badRequest('בקובץ יש יותר מדי קבצים'));
+      entries.set(entry.fileName, entry);
+      zip.readEntry();
+    });
+    zip.on('end', () => resolve(entries));
+    zip.on('error', () => reject(AppError.badRequest(NOT_A_COPY)));
+    zip.readEntry();
+  });
+}
+
+function read(zip, entry, max) {
+  if (!entry || entry.uncompressedSize > max) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    zip.openReadStream(entry, (err, stream) => {
+      if (err) return resolve(null);
+      const chunks = [];
+      let size = 0;
+      stream.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > max) stream.destroy();
+        else chunks.push(chunk);
+      });
+      stream.on('end', () => resolve(Buffer.concat(chunks)));
+      stream.on('error', () => resolve(null));
+      stream.on('close', () => size > max && resolve(null));
+    });
+  });
+}
+
+const sameText = (a, b) => (a ?? '').trim() === (b ?? '').trim();
+const has = (list, item, keys) => list.some((there) => keys.every((key) => sameText(there[key], item[key])));
+
+/** The photos of one memory, stored in `space`: their new ids. One that isn't a whole image is counted as missing. */
+async function photosOf({ zip, entries }, photos, space, userId, counts) {
+  const ids = [];
+  for (const photo of photos) {
+    const image = photo.file && (await read(zip, entries.get(photo.file), MAX_PHOTO_BYTES));
+    const meta = uploadPhotoSchema.omit({ uploadKey: true }).safeParse(photo);
+    try {
+      if (!image) throw AppError.badRequest('missing');
+      ids.push((await photoService.create(space, userId, image, meta.success ? meta.data : {})).id);
+      counts.photos += 1;
+    } catch (err) {
+      if (!NOT_AN_IMAGE.includes(err.status)) throw err; // no room left, or worse: stop here
+      counts.missingPhotos += 1;
+    }
+  }
+  return ids;
+}
+
+/**
+ * One kind of item of a journal into `space`: each checked by the rules of its kind, and left out when the journal
+ * already has one with the same `keys`. `add` stores one.
+ */
+async function restoreItems(items, { schema, there, keys, add }, counts, kind) {
+  for (const raw of items) {
+    const parsed = schema.safeParse(raw);
+    if (!parsed.success) counts.skipped += 1;
+    else if (has(there, parsed.data, keys)) counts.alreadyThere += 1;
+    else {
+      await add(parsed.data);
+      there.push(parsed.data);
+      counts[kind] += 1;
+    }
+  }
+}
+
+/** One journal of the archive into one of the user's journals. What is there already (same name and date) stays as it is. */
+async function restoreJournal(archive, journal, { space, userId }, counts) {
+  const where = { where: { spaceId: space.id } };
+  const [memories, events, ideas] = await Promise.all([
+    Memory.findAll({ ...where, attributes: ['title', 'date'] }),
+    Event.findAll({ ...where, attributes: ['title', 'date'] }),
+    Idea.findAll({ ...where, attributes: ['category', 'text'] }),
+  ]);
+  const addMemory = async ({ photos, ...memory }) => {
+    const photoIds = await photosOf(archive, photos, space, userId, counts);
+    await memoryService.create(space, userId, { ...memory, photoIds });
+  };
+  const byTitle = ['title', 'date'];
+  await restoreItems(
+    journal.memories,
+    { schema: memorySchema, there: memories, keys: byTitle, add: addMemory },
+    counts,
+    'memories',
+  );
+  const addEvent = (event) => eventService.create(space, userId, event);
+  await restoreItems(
+    journal.events,
+    { schema: createEventSchema, there: events, keys: byTitle, add: addEvent },
+    counts,
+    'events',
+  );
+  const addIdea = (idea) => ideaService.create(space, userId, idea);
+  const byText = ['category', 'text'];
+  await restoreItems(
+    journal.ideas,
+    { schema: createIdeaSchema, there: ideas, keys: byText, add: addIdea },
+    counts,
+    'ideas',
+  );
+}
+
+/** Each journal of the archive into the user's journal of its kind. `noCouple`: one had nowhere to go. */
+async function restoreAll(archive, journals, userId, counts) {
+  const spaces = await spaceService.listForUser(userId);
+  let noCouple = false;
+  for (const journal of journals) {
+    const target = spaces.find((space) => space.type === journal.type);
+    if (!target) noCouple = true;
+    else {
+      const space = await spaceService.getForMember(userId, target.id);
+      await restoreJournal(archive, journal, { space, userId }, counts);
+    }
+  }
+  return noCouple;
+}
+
+/**
+ * Brings back what a copy of the journals holds (the zip from "עותק וגיבוי"): each journal into the user's own
+ * journal of the same kind, everything private and written by them. What is already there stays, so restoring twice
+ * adds nothing. A couple journal's part waits when the user has none now (`noCouple`).
+ */
+export const restoreService = {
+  async restore(user, file) {
+    if (running.has(user.id)) throw AppError.conflict('שחזור כבר רץ. אפשר לחכות שיסתיים');
+    running.add(user.id);
+    let zip;
+    try {
+      zip = await open(file);
+      const entries = await entriesOf(zip);
+      const json = await read(zip, entries.get('data.json'), MAX_DATA_BYTES);
+      let data;
+      try {
+        data = archiveSchema.parse(JSON.parse(json?.toString('utf8') ?? 'null'));
+      } catch {
+        throw AppError.badRequest(NOT_A_COPY);
+      }
+      const counts = { memories: 0, photos: 0, events: 0, ideas: 0, alreadyThere: 0, skipped: 0, missingPhotos: 0 };
+      let noCouple = false;
+      let full = false;
+      try {
+        noCouple = await restoreAll({ zip, entries }, data.journals, user.id, counts);
+      } catch (err) {
+        // No more room for photos: what came back so far stays, and the answer says it stopped
+        if (![413, 507].includes(err.status)) throw err;
+        full = true;
+      }
+      return { ...counts, noCouple, full };
+    } finally {
+      zip?.close();
+      running.delete(user.id);
+    }
+  },
+};

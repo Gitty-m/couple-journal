@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { userController } from '../controllers/user.controller.js';
-import { authLimiter, exportLimiter } from '../middlewares/rateLimiters.js';
+import { authLimiter, exportLimiter, restoreLimiter } from '../middlewares/rateLimiters.js';
+import { uploadArchive } from '../middlewares/uploadArchive.js';
 import { changePasswordSchema, deleteAccountSchema, recoveryCodeSchema } from '../validators/auth.validator.js';
 import { requireAuth } from '../middlewares/requireAuth.js';
 import { validateBody } from '../middlewares/validate.js';
@@ -13,6 +14,7 @@ router.use(requireAuth);
 router.get('/me', userController.getMe);
 router.get('/me/export', exportLimiter, userController.exportData);
 router.get('/me/export/summary', userController.exportSummary);
+router.post('/me/restore', restoreLimiter, uploadArchive, userController.restore); // from a copy (the export's zip)
 router.use('/me/activity', activityRoutes);
 router.patch('/me', validateBody(updateProfileSchema), userController.updateMe);
 // Guessing the current password through here counts like logins do.

@@ -93,6 +93,16 @@ export const exportLimiter = rateLimit({
   message: { error: { message: 'הורדת כמה עותקים בשעה האחרונה. אפשר לנסות שוב מאוחר יותר' } },
 });
 
+/** Restoring from a copy reads and stores every photo in it: a few times an hour is plenty. */
+export const restoreLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'היו כמה שחזורים בשעה האחרונה. אפשר לנסות שוב מאוחר יותר' } },
+});
+
 /** Each photo import plan can call the AI model many times, so keep repeats in check. */
 export const photoImportLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,

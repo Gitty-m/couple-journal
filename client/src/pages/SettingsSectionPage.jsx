@@ -11,6 +11,7 @@ import BackupCard from '../features/account/BackupCard.jsx';
 import DeleteAccountCard from '../features/account/DeleteAccountCard.jsx';
 import DevicesCard from '../features/account/DevicesCard.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
+import RestoreCard from '../features/account/RestoreCard.jsx';
 import PasswordCard from '../features/account/PasswordCard.jsx';
 import RecoveryCodeCard from '../features/account/RecoveryCodeCard.jsx';
 import ThemeSetting from '../features/appearance/ThemeSetting.jsx';
@@ -52,6 +53,7 @@ export default function SettingsSectionPage() {
         <>
           <LeavingNotice />
           <ExportCard />
+          <RestoreCard />
           <BackupCard />
         </>
       ),

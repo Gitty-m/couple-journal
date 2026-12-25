@@ -61,3 +61,22 @@ test('the signed-in devices are listed, and a lost one is signed out from here',
   for (const cookie of [noa.cookie, phone]) lists.push((await client.api(cookie, 'GET', '/users/me')).status);
   expect(lists.filter((status) => status === 401)).toHaveLength(1);
 });
+
+test('a copy brings back what was deleted, and nothing twice', async ({ page, user, client, baseURL }) => {
+  const memory = await client.createMemory(user, user.spaceId, { title: 'ערב קריוקי', date: '2025-02-01' });
+  const answer = await fetch(`${baseURL}/api/users/me/export`, { headers: { cookie: user.cookie } });
+  const copy = Buffer.from(await answer.arrayBuffer());
+  await client.ok(user.cookie, 'DELETE', `/spaces/${user.spaceId}/memories/${memory.id}`);
+
+  await page.goto('/settings/data');
+  const card = page.locator('#restore');
+  const choose = (name) =>
+    card.getByLabel('קובץ העותק').setInputFiles({ name, mimeType: 'application/zip', buffer: copy });
+  await choose('copy.zip');
+  await card.getByRole('button', { name: 'שחזור מהעותק' }).click();
+  await expect(card.getByRole('status')).toContainText('חזרו ליומן: חוויה אחת.');
+  await card.getByRole('button', { name: 'שחזור מהעותק' }).click();
+  await expect(card.getByRole('status')).toContainText('לא היה מה להחזיר');
+  await page.goto('/memories');
+  await expect(page.locator('.timeline')).toContainText('ערב קריוקי');
+});

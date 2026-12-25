@@ -4,6 +4,7 @@ import { dataExportService } from '../services/dataExport.service.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
 import { accountDeletionService } from '../services/accountDeletion.service.js';
 import { recoveryService } from '../services/recovery.service.js';
+import { restoreService } from '../services/restore.service.js';
 import { userService } from '../services/user.service.js';
 
 export const userController = {
@@ -45,6 +46,11 @@ export const userController = {
   async removeRecoveryCode(req, res) {
     await recoveryService.remove(req.user);
     res.status(204).end();
+  },
+
+  /** { memories, photos, events, ideas, alreadyThere, skipped, missingPhotos, noCouple, full } */
+  async restore(req, res) {
+    res.json(await restoreService.restore(req.user, req.archive));
   },
 
   async deleteMe(req, res) {

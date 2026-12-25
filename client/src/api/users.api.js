@@ -11,6 +11,13 @@ export const usersApi = {
   /** { memories, photos, events, ideas, bytes }: what the copy at `exportUrl` would hold. The browser downloads that one. */
   exportSummary: () => http.get('/users/me/export/summary'),
   exportUrl: '/api/users/me/export',
+  /** Brings back a copy (the ZIP from exportUrl) into the journals: { memories, photos, events, ideas, alreadyThere,
+   * skipped, missingPhotos, noCouple, full }. */
+  restore: (file) => {
+    const form = new FormData();
+    form.set('archive', file);
+    return http.post('/users/me/restore', form);
+  },
   /** { password } or, for an account that signs in only with Google, { email }. */
   deleteMe: (confirmation) => http.delete('/users/me', confirmation),
 };
