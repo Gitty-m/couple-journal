@@ -16,6 +16,8 @@ const MIN_SIDE = 46;
 /** From these sizes there's room for the name on the tile, and for the date and place under it. */
 const NAME_FROM = { width: 80, height: 58 };
 const DETAILS_FROM = { width: 150, height: 104 };
+/** A tile without a photo has no picture to tell it apart, so its name shows from a smaller size, alone. */
+const SHORT_NAME_FROM = { width: 56, height: 44 };
 /** A preview is 480px on its long side. A tile larger than this takes the photo itself. */
 const PREVIEW_UP_TO_PX = 260;
 
@@ -26,6 +28,10 @@ function MemoryTile({ tile, tint }) {
   const { memory } = tile;
   const [cover] = memory.photos ?? [];
   const named = fits(tile, NAME_FROM);
+  const shortName = !cover && !named && fits(tile, SHORT_NAME_FROM);
+  let nameClass = 'sr-only';
+  if (named) nameClass = 'mosaic-name';
+  else if (shortName) nameClass = 'mosaic-name short';
   const details = [formatDate(memory.date), memory.place].filter(Boolean).join(' · ');
   return (
     <Link
@@ -40,11 +46,13 @@ function MemoryTile({ tile, tint }) {
           alt=""
         />
       ) : (
-        <span className="mosaic-mood" aria-hidden="true">
-          {memory.mood || <Icon name="heart" size={22} />}
-        </span>
+        !shortName && (
+          <span className="mosaic-mood" aria-hidden="true">
+            {memory.mood || <Icon name="heart" size={22} />}
+          </span>
+        )
       )}
-      <span className={named ? 'mosaic-name' : 'sr-only'}>
+      <span className={nameClass}>
         <b>{memory.title}</b>
         {named && fits(tile, DETAILS_FROM) && <small>{details}</small>}
       </span>

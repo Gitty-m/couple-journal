@@ -510,7 +510,8 @@ a.card:hover {
 .comment-form input::placeholder {
   color: #687c7f;
 }
-.field input:focus,
+/* Within: also on the calendar button inside a date field */
+.field input:focus-within,
 .field select:focus,
 .memory-filter select:focus,
 .book-tools select:focus,

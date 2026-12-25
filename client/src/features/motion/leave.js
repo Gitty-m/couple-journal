@@ -84,7 +84,9 @@ function shatter(card, rect) {
     const row = Math.floor(i / COLUMNS);
     const left = (column * 100) / COLUMNS;
     const top = (row * 100) / ROWS;
-    piece.style.clipPath = `inset(${top}% ${100 - left - 100 / COLUMNS}% ${100 - top - 100 / ROWS}% ${left}%)`;
+    // Each piece reaches a pixel into its neighbours, so no hairline shows between them before they part.
+    const edge = (percent) => `max(0px, calc(${percent}% - 1px))`;
+    piece.style.clipPath = `inset(${edge(top)} ${edge(100 - left - 100 / COLUMNS)} ${edge(100 - top - 100 / ROWS)} ${edge(left)})`;
     pieces.push(piece);
   }
   document.body.append(...pieces);

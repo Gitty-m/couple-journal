@@ -94,21 +94,16 @@ html[data-theme='dark'] {
   background: #1d3d2a;
 }
 
-/* White things over photos and on the tomato block keep their dark words */
+/* White things over photos keep their dark words */
 [data-theme='dark'] .idea-pick-icon {
-  color: var(--red);
+  color: #ff8fab;
 }
 [data-theme='dark'] .btn.light,
-[data-theme='dark'] .slide-arrow,
-[data-theme='dark'] .idea-pick .btn {
+[data-theme='dark'] .slide-arrow {
   color: #1b1f2a;
 }
 [data-theme='dark'] .btn.light:hover {
   background: #f3f0f5;
-}
-[data-theme='dark'] .idea-pick .btn:hover {
-  background: #1b1f2a;
-  color: #fff;
 }
 [data-theme='dark'] .photo-retry {
   background: rgb(19 43 48 / 0.8);

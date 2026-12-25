@@ -19,7 +19,9 @@ export default function MemoryCard({ memory }) {
       {memory.photos?.length > 0 ? (
         <PhotoThumbs photos={memory.photos} layout="mosaic" max={3} zoomable caption={memory.title} />
       ) : (
-        <div className={`memory-cover ${auroraOf(memory.id)}`} aria-hidden="true" />
+        <div className={`memory-cover ${auroraOf(memory.id)}`} aria-hidden="true">
+          <span className="memory-cover-mood">{memory.mood || <Icon name="heart" size={20} />}</span>
+        </div>
       )}
       <div className="memory-body">
         <Link to={`/memories/${memory.id}`} state={{ fromList: true }} className="memory-open">

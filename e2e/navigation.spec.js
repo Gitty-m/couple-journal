@@ -48,7 +48,13 @@ test('on a computer, a right click, a hold or the arrow lists the community unde
   await expect(privacy).toBeVisible();
   await expect(page).toHaveURL(/\/$/); // Letting go isn't a click
 
-  await sidebar.getByRole('button', { name: 'עמודי הקהילה' }).click();
+  const arrow = sidebar.getByRole('button', { name: 'עמודי הקהילה' });
+  await arrow.click();
+  await expect(privacy).toHaveCount(0);
+  await arrow.click(); // the arrow sits above the link: it opens the list and stays on the page
+  await expect(privacy).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+  await arrow.click();
   await expect(privacy).toHaveCount(0);
   await community.click();
   await expect(page).toHaveURL(/\/feed$/);

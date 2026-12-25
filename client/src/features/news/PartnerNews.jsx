@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { newsApi } from '../../api/news.api.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
@@ -9,6 +10,8 @@ import Icon from '../../components/common/Icon.jsx';
 
 const ICON = { memory: 'image', event: 'calendar', idea: 'lightbulb' };
 const WHAT = { memory: 'חוויה', event: 'אירוע', idea: 'רעיון' };
+/** A few at first, so the calendar stays near the top; the rest on a press. */
+const FIRST = 3;
 const linkOf = (item) => ({ memory: `/memories/${item.id}`, event: '/events', idea: '/ideas' })[item.kind];
 
 /**
@@ -16,6 +19,7 @@ const linkOf = (item) => ({ memory: `/memories/${item.id}`, event: '/events', id
  * nothing new, in a personal journal, or before the first look (which starts the count).
  */
 export default function PartnerNews() {
+  const [all, setAll] = useState(false);
   const { currentSpace, isPrivate } = useSpace();
   const { dataVersion } = useAppLayout();
   const loaded = useAsyncData(
@@ -41,7 +45,7 @@ export default function PartnerNews() {
         </button>
       </div>
       <ul className="partner-news-list">
-        {news.items.map((item) => (
+        {(all ? news.items : news.items.slice(0, FIRST)).map((item) => (
           <li key={`${item.kind}-${item.id}`}>
             <Link to={linkOf(item)} className="partner-news-item">
               <span className="badge" aria-hidden="true">
@@ -57,7 +61,13 @@ export default function PartnerNews() {
           </li>
         ))}
       </ul>
-      {news.count > news.items.length && <p className="muted">ועוד {news.count - news.items.length}</p>}
+      {!all && news.items.length > FIRST ? (
+        <button type="button" className="btn small ghost partner-news-more" onClick={() => setAll(true)}>
+          עוד {news.count - FIRST}
+        </button>
+      ) : (
+        news.count > news.items.length && <p className="muted">ועוד {news.count - news.items.length}</p>
+      )}
     </section>
   );
 }

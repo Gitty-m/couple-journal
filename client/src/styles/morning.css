@@ -328,6 +328,11 @@ a.card:active {
     z-index: 1;
     border-radius: 12px;
   }
+  /* On the community's line, above its link, or the link would take their clicks */
+  .side-toggle,
+  .side-dot {
+    z-index: 2;
+  }
   .side-area-head:hover,
   .side-links a:hover {
     background: none;
@@ -483,4 +488,108 @@ a.card:active {
 /* The mosaic keeps the same breath as everything above it */
 .mosaic {
   margin-top: 16px;
+}
+
+/* ---------- Focus rings, and small corrections of the look ---------- */
+/* The keyboard's ring is drawn inside the card's edge, so a card that clips its light doesn't hide it */
+.memory-open:focus-visible::after {
+  outline: none;
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+/* A tile's ring is drawn above its photo: rose inside a white line, so it shows on a light photo or a dark one */
+.mosaic-tile:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.mosaic-tile:focus-visible::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 3px var(--red),
+    inset 0 0 0 5px #fff;
+  pointer-events: none;
+}
+/* A row in a grouped list keeps its whole ring inside the list's rounded card */
+.list.grouped > .row:focus-visible {
+  outline-offset: -3px;
+}
+/* A press answers on memories and tiles too */
+.memory:has(.memory-open:active) {
+  transform: scale(0.99);
+  transition-duration: 0.08s;
+}
+.mosaic-tile:active {
+  transform: scale(0.98);
+  transition: transform 0.08s;
+}
+/* Hover darkens the main button a touch, so its white words stay at 4.5:1 */
+.btn:hover {
+  filter: brightness(0.94) saturate(1.05);
+}
+/* The chosen part of a tabs control has an edge of its own, not only a white fill */
+.tabs button.on {
+  box-shadow:
+    inset 0 0 0 1px var(--field-line),
+    var(--shadow-sm);
+}
+/* A memory's light shows its mood, softly, so two of them read apart */
+.memory-cover {
+  display: grid;
+  place-items: center;
+}
+.memory-cover-mood {
+  font-size: 1.3rem;
+  color: var(--accent-ink);
+  opacity: 0.75;
+}
+/* Mosaic: a small tile with no photo shows its name instead of a heart */
+.mosaic-name.short {
+  position: static;
+  padding: 4px 6px;
+  text-align: center;
+}
+.mosaic-name.short b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 0.74rem;
+  line-height: 1.25;
+  white-space: normal;
+}
+.partner-news-more {
+  margin-top: 8px;
+}
+/* Ideas: the "inspire me" card is soft rose, with the one rose button on it */
+.idea-pick {
+  background: var(--red-soft);
+  color: var(--ink);
+}
+.idea-pick-icon {
+  background: var(--surface);
+  color: var(--accent-ink);
+}
+.idea-pick .btn {
+  background: var(--grad);
+  color: #fff;
+}
+.idea-pick .btn:hover {
+  background: var(--grad);
+  color: #fff;
+}
+@media (min-width: 1024px) {
+  /* The toggle that opens the community's pages shows faintly before a hover */
+  .side-toggle {
+    opacity: 0.55;
+  }
+  /* On a computer a memory's light is as tall as a photo would be, so the cards line up without holes */
+  .memory-cover {
+    height: auto;
+    aspect-ratio: 16 / 10;
+  }
+  .memory-cover-mood {
+    font-size: 2rem;
+  }
 }
