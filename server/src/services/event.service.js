@@ -25,20 +25,38 @@ function repeatOf({ yearly, repeat, repeatUntil, date }) {
   return { repeat, repeatUntil: repeatUntil ?? null };
 }
 
+/**
+ * The last day, only for an event that happens once: one that returns has none. The day itself is no end, and one before
+ * it is refused.
+ */
+function endOf({ yearly, repeat, date, endDate }) {
+  if (yearly || repeat || !endDate || endDate === date) return { endDate: null };
+  if (endDate < date) throw AppError.badRequest('תאריך הסיום צריך להיות אחרי תאריך ההתחלה');
+  return { endDate };
+}
+
+/** An edit that moves only the first day (from the chat, or an app from before there was an end) moves the last with it. */
+function endMovedWith(event, { date, endDate }) {
+  if (!event.endDate || !date || endDate !== undefined) return {};
+  const end = new Date(Date.parse(event.endDate) + Date.parse(date) - Date.parse(event.date));
+  return { endDate: end.toISOString().slice(0, 10) };
+}
+
 export const eventService = {
   ...crud,
 
   create(space, userId, data) {
-    return crud.create(space, userId, { ...data, ...calendarOf(data), ...repeatOf(data) });
+    return crud.create(space, userId, { ...data, ...calendarOf(data), ...repeatOf(data), ...endOf(data) });
   },
 
   /** `revision`: the version that was edited (findToEdit). */
   update(space, id, { revision, ...data }) {
     return sequelize.transaction(async (transaction) => {
       const event = await crud.findToEdit(space, id, revision, { transaction });
-      event.set(data);
+      event.set({ ...data, ...endMovedWith(event, data) });
       event.set(calendarOf(event));
       event.set(repeatOf(event));
+      event.set(endOf(event));
       return event.save({ transaction });
     });
   },

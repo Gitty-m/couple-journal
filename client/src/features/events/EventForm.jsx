@@ -9,7 +9,7 @@ import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import { formatDate } from '../../utils/dates.js';
+import { formatDate, movedTo, spanLabel } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
 import EditConflict from '../edits/EditConflict.jsx';
 import { useConcurrentEdit } from '../edits/useConcurrentEdit.js';
@@ -37,15 +37,22 @@ const returns = ({ yearly, calendar, repeat, repeatUntil }) => {
   return calendar === 'hebrew' ? ', כל שנה לפי התאריך העברי' : ', כל שנה';
 };
 
+/** When it is, in words, with how it returns. */
+const dates = (form) =>
+  form.endDate && !form.yearly && !form.repeat
+    ? spanLabel(form.date, form.endDate, { year: true })
+    : `${formatDate(form.date)}${returns(form)}`;
+
 /** What a partner's edit may change too (useConcurrentEdit). */
 const FIELDS = [
   { label: 'סוג האירוע', keys: ['type'], show: (form) => EVENT_TYPES[form.type].label },
   { label: 'שם האירוע', keys: ['title'], show: (form) => form.title },
   {
     label: 'התאריך',
-    keys: ['date', 'yearly', 'calendar', 'afterSunset', 'repeat', 'repeatUntil'],
-    show: (form) => `${formatDate(form.date)}${returns(form)}`,
+    keys: ['date', 'endDate', 'yearly', 'calendar', 'afterSunset', 'repeat', 'repeatUntil'],
+    show: dates,
   },
+  { label: 'השעה', keys: ['time'], show: (form) => form.time ?? 'בלי שעה' },
   { label: 'הערות', keys: ['notes'], show: (form) => form.notes },
 ];
 
@@ -54,6 +61,8 @@ function formOf({ type = 'anniversary', ...event }) {
     type,
     title: event.title ?? '',
     date: event.date ?? '',
+    time: event.time ?? null,
+    endDate: event.endDate ?? null,
     yearly: event.yearly ?? EVENT_TYPES[type].yearly,
     calendar: event.calendar ?? 'gregorian',
     afterSunset: event.afterSunset ?? false,
@@ -69,7 +78,7 @@ function formOf({ type = 'anniversary', ...event }) {
  */
 function useEventForm(event, spaceId) {
   const isNamed = !event.id && Boolean(event.title);
-  const day = !event.id && event.date ? { date: event.date } : {};
+  const onItsDay = (form) => (!event.id && event.date ? { ...form, ...movedTo(event.date, form) } : form);
   const kept = useKept(
     isNamed ? null : `event:${event.id ?? `${spaceId}:${event.type ?? ''}`}`,
     {
@@ -78,7 +87,7 @@ function useEventForm(event, spaceId) {
       clientKey: newUuid(),
       base: event.id ? { ...formOf(event), id: event.id, revision: event.revision } : null,
     },
-    { adapt: (value) => ({ ...value, form: { ...value.form, ...day } }) },
+    { adapt: (value) => ({ ...value, form: onItsDay(formOf(value.form)) }) },
   );
   const setForm = (next) => kept.set((now) => ({ ...now, form: typeof next === 'function' ? next(now.form) : next }));
   const setShareWithCouple = (shareWithCouple) => kept.set((now) => ({ ...now, shareWithCouple }));

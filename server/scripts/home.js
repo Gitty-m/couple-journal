@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import path from 'node:path';
 import { setTimeout as wait } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { keepHomeLog } from './homeLog.js';
 import { prepareRelease, prepareSettings } from './homeRelease.js';
 
 const serverDir = fileURLToPath(new URL('..', import.meta.url));
@@ -30,7 +31,7 @@ function openInBrowser(url) {
   }).unref();
 }
 
-async function main() {
+async function main(log) {
   const { settings, secretCreated } = await prepareSettings(serverDir);
   const port = Number(settings.PORT) || 4000;
   const url = `http://127.0.0.1:${port}`;
@@ -38,7 +39,8 @@ async function main() {
 
   const running = await whoIsOn(url);
   if (running === 'journal') {
-    console.log(`The journal is already running: ${address}`);
+    log.note('Already running in another window');
+    console.log(`The journal is already running, in another window: ${address}`);
     return openInBrowser(address);
   }
   if (running)
@@ -60,11 +62,12 @@ async function main() {
     if (Date.now() > deadline) throw new Error('The journal did not start in time.');
     await wait(300);
   }
+  log.running();
   console.log('Keep this window open: closing it stops the journal.');
   openInBrowser(address);
 }
 
-main().catch((error) => {
+main(keepHomeLog(path.join(serverDir, 'data/home.log'))).catch((error) => {
   console.error(`\nThe journal did not start.\n${error.message}`);
   process.exit(1);
 });

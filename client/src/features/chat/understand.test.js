@@ -19,7 +19,7 @@ test.each([
   ['בא לי שנקבע ערב סרטים בעוד שבועיים', 'ערב סרטים', '2026-12-27', 'date'],
   ['תקבע לנו את הרעיון של הקרמיקה לשבוע הבא ביום שלישי', 'הקרמיקה', '2026-12-22', 'other'],
   ['ארוחת שישי אצל ההורים ביום שישי', 'ארוחת שישי אצל ההורים', '2026-12-18', 'other'],
-  ['אפשר להוסיף תור לרופא ב-20.1 ב-16:00?', 'תור לרופא ב-16:00', '2027-01-20', 'other'],
+  ['אפשר להוסיף תור לרופא ב-20.1 ב-16:00?', 'תור לרופא', '2027-01-20', 'other'],
   ['לקבוע דייט', 'דייט', null, 'date'],
   ['דייט', 'דייט', null, 'date'],
   ['תוסיף למחר', '', '2026-12-14', 'other'],
@@ -58,6 +58,61 @@ test('an end alone, or one it does not know, is asked about', () => {
   expect(ask('תקבע פגישה עם 2-3 חברים מחר')).toMatchObject({ title: 'פגישה עם 2-3 חברים', date: '2026-12-14' });
 });
 test('what happens once has no repeat', () => expect(ask('תקבע סרט מחר')).not.toHaveProperty('repeat'));
+
+const hourOf = (text) => ask(text)?.hour?.time;
+test.each([
+  ['קניות מחר ב-18:00', '18:00'],
+  ['קניות מחר ב־18:00', '18:00'],
+  ['דייט מחר בשעה 20:30', '20:30'],
+  ['דייט מחר בשעה 9 בערב', '21:00'],
+  ['דייט מחר ב-8 בערב', '20:00'],
+  ['דייט מחר בערב ב-8', '20:00'],
+  ['סרט הערב ב-9', '21:00'],
+  ['סרט הלילה ב-12', '00:00'],
+  ['תור לרופא מחר בשמונה וחצי בבוקר', '08:30'],
+  ['ארוחה מחר בשתיים בצהריים', '14:00'],
+  ['פגישה מחר ב-4 אחר הצהריים', '16:00'],
+  ['טיסה מחר בשעה 2 בלילה', '02:00'],
+  ['טיסה מחר ב-06:15', '06:15'],
+  ['פגישה עם דנה ב-12.3 ב-11', '11:00'],
+])('hears the hour: %s', (text, time) => {
+  expect(hourOf(text)).toBe(time);
+  expect(ask(text)).toMatchObject({ action: 'add', unsure: false });
+  expect(ask(text).title).not.toMatch(/\d|שעה|בערב|בבוקר|וחצי/);
+});
+test('an hour that may be either is guessed, and the other one is kept', () => {
+  expect(ask('קניות מחר ב-6').hour).toMatchObject({ time: '18:00', other: '06:00' });
+  expect(ask('קניות מחר ב-8:30').hour).toMatchObject({ time: '08:30', other: '20:30' });
+  expect(ask('קניות מחר ב-08:30').hour).not.toHaveProperty('other');
+  expect(ask('קניות מחר ב-18:00').hour).not.toHaveProperty('other');
+});
+test('an hour it ends at is kept as it was said', () => {
+  const [title, hour] = ['חוג ריקוד', { time: '18:00', until: '20:00' }];
+  for (const text of ['חוג ריקוד מחר 18:00-20:00', 'חוג ריקוד מחר מ-18:00 עד 20:00', 'חוג ריקוד מחר בין 18:00 ל-20:00'])
+    expect(ask(text)).toMatchObject({ title, hour, unsure: false });
+});
+test('a number that is not an hour stays in the name', () => {
+  expect(ask('שולחן ל-4 מחר')).toMatchObject({ title: 'שולחן ל-4', unsure: true });
+  expect(ask('תוסיף שולחן ל-4 מחר')).toMatchObject({ title: 'שולחן ל-4' });
+  expect(ask('תקבע פגישה עם 2-3 חברים מחר')).not.toHaveProperty('hour');
+  expect(ask('תוסיף ביקור ב-3 מוזיאונים ביום שני')).not.toHaveProperty('hour');
+  expect(ask('ארוחה ב-20.1')).toMatchObject({ date: '2027-01-20' });
+  expect(ask('ארוחה ב-20.1')).not.toHaveProperty('hour');
+});
+test('an hour with no day, and moving to another hour', () => {
+  expect(ask('קניות ב-18:00')).toMatchObject({ title: 'קניות', date: null, hour: { time: '18:00' } });
+  expect(ask('ב-18:00')).toBeNull();
+  expect(ask('תעביר את הקניות ל-19:00')).toMatchObject({ title: 'הקניות', to: null, hour: { time: '19:00' } });
+  expect(ask('תזיז את הקניות למחר ב-10:00')).toMatchObject({
+    title: 'הקניות',
+    to: '2026-12-14',
+    hour: { time: '10:00' },
+  });
+  expect(ask('תשנה את הקניות לשעה 8 בערב')).toMatchObject({ action: 'move', hour: { time: '20:00' } });
+  expect(ask('תבטל את הפגישה של מחר ב-18:00')).toMatchObject({ title: 'הפגישה', hour: { time: '18:00' } });
+});
+test('today with an hour is something to set, and not only talk', () =>
+  expect(ask('קניות היום ב-18:00')).toMatchObject({ action: 'add', title: 'קניות', unsure: false }));
 
 test('a Hebrew date says that it is one', () => {
   expect(ask('יום הולדת לסבתא בט״ו בשבט')).toMatchObject({ date: '2027-01-23', type: 'birthday', hebrew: true });

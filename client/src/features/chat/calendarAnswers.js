@@ -1,7 +1,7 @@
 import { formatDate, isSameDay, occurrencesBetween, parseIsoDate, upcomingEvents } from '../../utils/dates.js';
 import { holidayOn } from '../../utils/holidays.js';
 import { countLabel } from '../../utils/text.js';
-import { SHOWN, dayName, onDay } from './answerParts.js';
+import { SHOWN, dayName, onDay, whenIs } from './answerParts.js';
 import { bestMatches, matchingEvents } from './matching.js';
 
 const shortDate = (date) => formatDate(date, { day: 'numeric', month: 'long' });
@@ -20,7 +20,7 @@ export function calendarAnswers(journal, answer) {
     const label = oneDay ? dayName(from) : `${shortDate(from)} – ${shortDate(to)}`;
     const found = occurrencesBetween(journal.events, from, to).map(({ event, date }) => onDay(event, date));
     const holiday = oneDay && journal.showHebrew ? holidayOn(from) : null;
-    journal.showDay(found[0]?.next ?? from);
+    journal.showDay(found[0]?.next > from ? found[0].next : from);
     const day = holiday ? `${label}, ${holiday}` : label;
     if (!found.length)
       return {
@@ -53,10 +53,12 @@ export function calendarAnswers(journal, answer) {
 
   function find(command) {
     const events = matchingEvents(journal.events, command);
-    const memories = bestMatches(journal.memories, command, (memory) => parseIsoDate(memory.date));
+    const memories = bestMatches(journal.memories, command, (memory, date) =>
+      isSameDay(parseIsoDate(memory.date), date),
+    );
     if (!events.length && !memories.length) return { text: `לא מצאתי ביומן "${command.title}".` };
     const [first] = events;
-    const text = first && first.daysLeft >= 0 ? `${first.title}: ${dayName(first.next)}.` : 'זה מה שמצאתי:';
+    const text = first && first.daysLeft >= 0 ? `${first.title}: ${whenIs(first)}.` : 'זה מה שמצאתי:';
     return { text, events: events.slice(0, SHOWN), memories: memories.slice(0, SHOWN) };
   }
 }

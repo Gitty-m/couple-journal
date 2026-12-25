@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'dotenv';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { prepareRelease, prepareSettings } from '../scripts/homeRelease.js';
@@ -101,6 +101,51 @@ describe('the version that runs', () => {
     expect(fallback.dir).toBe(first.dir);
     expect(fallback.error.message).toBe('build failed');
     expect(await appIn(await prepareRelease(dir, { build }))).toBe('second');
+  });
+});
+
+describe('the log of the window', () => {
+  const LOG = fileURLToPath(new URL('../scripts/homeLog.js', import.meta.url));
+  /** Runs `code` in a program of its own, with the log kept as `log`. Returns { code, text }: how it ended, and the file. */
+  async function run(code, during = () => {}) {
+    const file = path.join(dir, 'data/home.log');
+    const script = `import { keepHomeLog } from ${JSON.stringify(pathToFileURL(LOG).href)};
+      const log = keepHomeLog(${JSON.stringify(file)});
+      ${code}`;
+    const child = spawn(process.execPath, ['--input-type=module', '-e', script], {
+      stdio: ['ignore', 'pipe', 'ignore'],
+    });
+    child.stdout.once('data', () => during(child));
+    const exit = await new Promise((resolve) => child.once('exit', resolve));
+    return { code: exit, text: await fs.readFile(file, 'utf8') };
+  }
+
+  test('an error is written with its place, and what was said on the way', async () => {
+    const { code, text } = await run("console.error('the disk is slow'); throw new Error('no such table');");
+    expect(code).toBe(1);
+    for (const said of ['Starting', 'the disk is slow', 'Error: no such table', 'Ended with code 1'])
+      expect(text).toContain(said);
+  });
+
+  test('a journal that ran and ended quietly is told from one that never had to start', async () => {
+    const already = await run("log.note('Already running');");
+    expect(already.code).toBe(0);
+    const stopped = await run('log.running(); process.exit(0);');
+    expect(stopped.code).toBe(3);
+    expect(stopped.text).toContain('Ended with code 3');
+  });
+
+  test.skipIf(process.platform === 'win32')('closing the window is written too', async () => {
+    const { text } = await run("log.running(); setInterval(() => {}, 1000); console.log('ready');", (child) =>
+      child.kill('SIGHUP'),
+    );
+    expect(text).toContain('The window was closed (SIGHUP)');
+  });
+
+  test('stays small', async () => {
+    await fs.mkdir(path.join(dir, 'data'));
+    await fs.writeFile(path.join(dir, 'data/home.log'), 'x'.repeat(300 * 1024));
+    expect((await run('')).text.length).toBeLessThan(110 * 1024);
   });
 });
 

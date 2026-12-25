@@ -24,7 +24,7 @@
 | POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
 | POST | `/couple/join` 🔒 | הצטרפות עם קוד |
 | PATCH / DELETE | `/couple` 🔒 | עדכון תאריך תחילת הזוגיות / ניתוק |
-| GET / POST | `/spaces/:spaceId/events` 🔒 | אירועים |
+| GET / POST | `/spaces/:spaceId/events` 🔒 | אירועים. אפשר לתת `time` (‏`"18:30"`) ולאירוע חד־פעמי גם `endDate` (היום האחרון) |
 | PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
 | GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
 | PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |

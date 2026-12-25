@@ -2,7 +2,8 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { eventsApi } from '../../api/events.api.js';
 import { ideasApi } from '../../api/ideas.api.js';
 import { trashApi } from '../../api/trash.api.js';
-import { addDays, formatDate, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { addDays, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { dayName } from './answerParts.js';
 import { createAnswers } from './answers.js';
 
 vi.mock('../../api/events.api.js', () => ({
@@ -76,16 +77,56 @@ test('an event that returns is set so, and says it', async () => {
   expect(answer.text).toBe('נקבע למחר, ומשם כל שבוע.');
 });
 
-test('the last day of what goes on is kept: of a repeat as its end, and of a holiday in its notes', async () => {
+test('the last day of what goes on is kept: of a repeat as its end, and of a holiday as its last day', async () => {
   const answer = createAnswers(journalWith());
   const weekly = { action: 'add', title: 'חוג', date: inDays(1), type: 'other', repeat: 'weekly', until: inDays(29) };
   await answer(weekly);
   const saved = () => eventsApi.create.mock.lastCall[1];
   expect(saved()).toMatchObject({ date: toIsoDate(inDays(1)), repeat: 'weekly', repeatUntil: toIsoDate(inDays(29)) });
   const said = await answer({ action: 'add', title: 'חופשה', date: inDays(1), type: 'trip', until: inDays(4) });
-  expect(saved()).toMatchObject({ date: toIsoDate(inDays(1)), notes: `עד ${formatDate(inDays(4))}` });
+  expect(saved()).toMatchObject({ date: toIsoDate(inDays(1)), endDate: toIsoDate(inDays(4)) });
+  expect(saved()).not.toHaveProperty('notes');
   expect(saved()).not.toHaveProperty('repeatUntil');
-  expect(said.text).toBe(`נקבע למחר, ובהערות כתוב: עד ${formatDate(inDays(4))}.`);
+  expect(said.text).toBe(`נקבע ממחר עד ${dayName(inDays(4))}.`);
+});
+
+test('the hour is set and said, and the other half of the day is a press away', async () => {
+  const answer = createAnswers(journalWith());
+  const command = { action: 'add', title: 'קניות', date: inDays(1), type: 'other' };
+  const said = await answer({ ...command, hour: { time: '18:00', until: '20:00' } });
+  expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ time: '18:00', notes: 'עד 20:00' });
+  expect(said.text).toBe('נקבע למחר ב־18:00, ובהערות כתוב: עד 20:00.');
+  expect(labels(said.buttons)).toEqual(['ביטול']);
+
+  const guessed = await answer({ ...command, hour: { time: '08:00', other: '20:00' } });
+  eventsApi.update.mockResolvedValue({ ...event('new', 'קניות', 1), time: '20:00' });
+  expect((await press(guessed, 'לא, ב־20:00')).text).toBe('עבר ל־20:00.');
+  expect(eventsApi.update.mock.lastCall[2]).toMatchObject({ time: '20:00' });
+  expect(eventsApi.update.mock.lastCall[2]).not.toHaveProperty('date');
+});
+
+test('an hour, or a day with one, answers "when?"', async () => {
+  const answer = createAnswers(journalWith());
+  const when = await answer({ action: 'add', title: 'קניות', date: null, type: 'other' });
+  await when.next('מחר ב-18:00', null);
+  expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ date: toIsoDate(inDays(1)), time: '18:00' });
+  await when.next('23:59', null);
+  expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ date: toIsoDate(inDays(0)), time: '23:59' });
+  const what = await answer({ action: 'add', title: '', date: inDays(1), type: 'other' });
+  await what.next('קניות ב-18:00', { action: 'add', title: 'קניות', date: null, hour: { time: '18:00' } });
+  expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ title: 'קניות', time: '18:00' });
+});
+
+test('a holiday is found on any of its days, and says when it is', async () => {
+  const trip = { ...event('t', 'אילת', -1, 'trip'), endDate: toIsoDate(inDays(2)) };
+  const journal = journalWith({ events: [trip] });
+  const answer = createAnswers(journal);
+  const shown = await answer({ action: 'show', from: inDays(1), to: inDays(1) });
+  expect(shown.events[0]).toMatchObject({ id: 't', ongoing: true });
+  expect(journal.showDay).toHaveBeenCalledWith(inDays(1));
+  expect((await answer({ action: 'find', title: 'אילת' })).text).toBe(`אילת: עכשיו, עד ${dayName(inDays(2))}.`);
+  const sure = await answer({ action: 'delete', title: 'החופשה', date: inDays(1) });
+  expect(sure.events[0].id).toBe('t');
 });
 
 test('what is missing is asked for, and what is written next answers it', async () => {

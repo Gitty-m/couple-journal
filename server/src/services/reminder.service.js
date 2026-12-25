@@ -1,7 +1,7 @@
 import { Op, UniqueConstraintError } from 'sequelize';
 import { Event, PushSubscription, SentReminder } from '../models/index.js';
 // The same arithmetic the calendar on the screen uses, so a reminder comes for the day the app shows, by either calendar.
-import { addDays, daysBetween, occurrencesBetween, toIsoDate } from '../../../client/src/utils/dates.js';
+import { addDays, daysBetween, occurrencesBetween, spanLabel, toIsoDate } from '../../../client/src/utils/dates.js';
 import { pushService } from './push.service.js';
 import { spaceService } from './space.service.js';
 
@@ -15,7 +15,7 @@ const KEEP_SENT_MS = 30 * 24 * 60 * 60 * 1000;
 /** Which of those a weekly or a monthly event gets: a week before a weekly one is the day of the one before. */
 const remindsOn = ({ repeat }) => ({ weekly: [0], monthly: [1, 0] })[repeat] ?? [7, 1, 0];
 
-/** The hour and the date in Israel now, whatever clock the server's computer keeps. */
+/** The hour, the time ("18:05") and the date in Israel now, whatever clock the server's computer keeps. */
 function israelNow(now) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', {
@@ -24,12 +24,14 @@ function israelNow(now) {
       month: 'numeric',
       day: 'numeric',
       hour: 'numeric',
+      minute: 'numeric',
       hourCycle: 'h23',
     })
       .formatToParts(now)
       .map(({ type, value }) => [type, Number(value)]),
   );
-  return { hour: parts.hour, today: new Date(parts.year, parts.month - 1, parts.day) };
+  const time = [parts.hour, parts.minute].map((n) => String(n).padStart(2, '0')).join(':');
+  return { hour: parts.hour, time, today: new Date(parts.year, parts.month - 1, parts.day) };
 }
 
 /** The events of the user's journals of now (one that ended is closed to both), as the calendar reads them. */
@@ -37,6 +39,12 @@ async function eventsOf(userId) {
   const spaces = await spaceService.listForUser(userId);
   const events = await Event.findAll({ where: { spaceId: spaces.map((space) => space.id) } });
   return events.map((event) => event.get({ plain: true }));
+}
+
+/** "מחר ב־18:30: קניות", "בעוד שבוע: חופשה, 3–7 בפברואר" */
+function bodyOf({ title, date, endDate, time }, daysLeft) {
+  const when = time ? `${DAYS_BEFORE[daysLeft]} ב־${time}` : DAYS_BEFORE[daysLeft];
+  return `${when}: ${title}${endDate ? `, ${spanLabel(date, endDate)}` : ''}`;
 }
 
 /**
@@ -54,7 +62,7 @@ async function remind(userId, { event, date, daysLeft }, now) {
   }
   const { delivered, failed } = await pushService.sendTo(userId, {
     title: 'יומן זוגי',
-    body: `${DAYS_BEFORE[daysLeft]}: ${event.title}`,
+    body: bodyOf(event, daysLeft),
     url: '/events',
     // A later reminder of the same day replaces the earlier one on the phone.
     tag: `event-${event.id}-${day}`,
@@ -66,11 +74,11 @@ async function remind(userId, { event, date, daysLeft }, now) {
 export const reminderService = {
   /**
    * Sends whatever reminder is due now to each user who turned reminders on, each once. Runs every hour; outside the
-   * daytime it waits. What the notification says is the event's name and when: nothing else from the journal.
+   * daytime it waits. One of today whose hour has passed stays quiet. What the notification says is the event's name and when: nothing else from the journal.
    * Returns how many went.
    */
   async sendDue(now = new Date()) {
-    const { hour, today } = israelNow(now);
+    const { hour, time, today } = israelNow(now);
     if (hour < FIRST_HOUR || hour >= LAST_HOUR) return 0;
 
     const users = await PushSubscription.findAll({ attributes: ['userId'], group: ['userId'] });
@@ -79,7 +87,8 @@ export const reminderService = {
       const occurrences = occurrencesBetween(await eventsOf(userId), today, addDays(today, 7));
       for (const { event, date } of occurrences) {
         const daysLeft = daysBetween(today, date);
-        const due = DAYS_BEFORE[daysLeft] && remindsOn(event).includes(daysLeft);
+        const isOver = daysLeft === 0 && event.time && event.time <= time;
+        const due = DAYS_BEFORE[daysLeft] && remindsOn(event).includes(daysLeft) && !isOver;
         if (due && (await remind(userId, { event, date, daysLeft }, now))) sent += 1;
       }
     }

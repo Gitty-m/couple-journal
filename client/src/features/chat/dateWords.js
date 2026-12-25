@@ -25,7 +25,7 @@ const MONTHS = [
   'דצמבר',
 ];
 const WEEKDAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-const NUMBERS = {
+export const NUMBERS = {
   'אחד|אחת': 1,
   'שניים|שתיים|שני|שתי': 2,
   'שלושה|שלוש': 3,
@@ -52,9 +52,9 @@ const UNITS = {
 const HEBREW_MONTHS =
   "ניסן|אייר|סיוון|סיון|תמוז|אב|אלול|תשרי|מרחשוון|חשוון|חשון|כסלו|כסליו|טבת|שבט|אדר(?: [אב]'?(?= |$))?";
 
-const words = (table) => Object.keys(table).join('|');
+export const words = (table) => Object.keys(table).join('|');
 const valueOf = (table, word) => table[Object.keys(table).find((key) => key.split('|').includes(word))];
-const numberOf = (word) => (/^\d+$/.test(word) ? Number(word) : valueOf(NUMBERS, word));
+export const numberOf = (word) => (/^\d+$/.test(word) ? Number(word) : valueOf(NUMBERS, word));
 
 export const plainText = (text) =>
   text
@@ -64,8 +64,8 @@ export const plainText = (text) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-/** A whole phrase: between spaces, or beside a comma or the end of a sentence. */
-const phrase = (source) => new RegExp(`(^|[\\s,(])(?:${source})(?=[\\s,.?!)]|$)`, 'g');
+/** A whole phrase: between spaces, or beside a comma or the end of a sentence. `also`: what else may come right after it. */
+export const phrase = (source, also = '') => new RegExp(`(^|[\\s,(])(?:${source})(?=[\\s,.?!)${also}]|$)`, 'g');
 
 const validDate = (year, month, day) => {
   const date = new Date(year, month, day);

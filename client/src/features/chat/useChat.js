@@ -3,17 +3,19 @@ import { ApiError } from '../../api/http.js';
 import { startOfToday } from '../../utils/dates.js';
 import { createAnswers, EXAMPLES } from './answers.js';
 import { understand } from './understand.js';
+import { useFresh } from './useFresh.js';
 
 const UNKNOWN = { text: 'לא הצלחתי להבין. אפשר לבקש למשל:', examples: EXAMPLES };
 
 /**
  * The conversation, kept only while the page is open: messages of { from: 'us' | 'chat', ...answer }. `send(text)` is what the
- * user wrote, and `press(button, message)` one of the buttons under an answer.
+ * user wrote, and `press(button, message)` one of the buttons under an answer. `isRefreshing`: the journal is being read
+ * again, so what is asked now is answered once it's here: it may be about what was changed a moment ago.
  */
-export function useChat(journal) {
+export function useChat(journal, { isRefreshing }) {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(false);
-  const answer = createAnswers(journal);
+  const fresh = useFresh(journal, isRefreshing);
 
   const say = (message) => setMessages((list) => [...list, message]);
 
@@ -34,6 +36,7 @@ export function useChat(journal) {
     const last = messages.at(-1);
     say({ from: 'us', text });
     return reply(async () => {
+      const answer = createAnswers(await fresh());
       const command = understand(text, startOfToday());
       // Right after a question, what is written answers it, unless it asks for something else by itself
       const follows = await last?.next?.(text, command);

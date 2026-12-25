@@ -25,6 +25,10 @@ Event.init(
     },
     title: { type: DataTypes.STRING(100), allowNull: false },
     date: { type: DataTypes.DATEONLY, allowNull: false },
+    // The hour it's at, in Israel ("18:30"); null: the whole day.
+    time: { type: DataTypes.STRING(5), allowNull: true },
+    // The last day of one that goes on for days. Null: it's only on its date.
+    endDate: { type: DataTypes.DATEONLY, allowNull: true },
     yearly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     repeat: { type: DataTypes.STRING(10), allowNull: true, validate: { isIn: [EVENT_REPEATS] } },
     repeatUntil: { type: DataTypes.DATEONLY, allowNull: true },

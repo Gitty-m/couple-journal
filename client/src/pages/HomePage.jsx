@@ -4,7 +4,7 @@ import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
-import { formatDate, relativeDayLabel, timeSince, toIsoDate, upcomingEvents } from '../utils/dates.js';
+import { formatDate, timeSince, toIsoDate, upcomingEvents, upcomingLabel } from '../utils/dates.js';
 import { spaceTitle } from '../components/layout/navigation.js';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
@@ -22,6 +22,10 @@ import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 
 const REMINDER_DAYS = 7;
+
+/** "מחר ב־18:00", or without an hour as on any row. */
+const soonLabel = (event) =>
+  event.time && !event.ongoing ? `${upcomingLabel(event).replace('!', '')} ב־${event.time}` : upcomingLabel(event);
 
 /**
  * Our space, where the app opens: private couple content only. Its name with a beating heart, all our memories at a
@@ -80,7 +84,14 @@ export default function HomePage() {
       {!coupleSpace && memories?.length > 0 && <InvitePartnerCard />}
       <TodayStrip events={events} memories={memories} />
       {/* It answers from both, so without one of them it would say things that aren't so */}
-      {allLoaded && <Chat key={currentSpace.id} events={events} memories={memories} />}
+      {allLoaded && (
+        <Chat
+          key={currentSpace.id}
+          events={events}
+          memories={memories}
+          isRefreshing={loadedEvents.loading || loadedMemories.loading}
+        />
+      )}
 
       <section className="calendar-block">
         <div className="section-title">
@@ -98,7 +109,7 @@ export default function HomePage() {
             {soon.map((e, i) => (
               <span key={e.id}>
                 {i > 0 && ' · '}
-                <b>{e.title}</b> {relativeDayLabel(e.daysLeft)}
+                <b>{e.title}</b> {soonLabel(e)}
               </span>
             ))}
           </p>

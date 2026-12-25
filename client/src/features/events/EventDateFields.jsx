@@ -1,5 +1,6 @@
+import { useRef } from 'react';
 import { useHebrewCalendar } from '../../context/HebrewCalendarContext.jsx';
-import { addDays, parseIsoDate } from '../../utils/dates.js';
+import { addDays, movedTo, parseIsoDate } from '../../utils/dates.js';
 import { formatHebrew } from '../../utils/hebrewDate.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
@@ -23,7 +24,7 @@ const CALENDAR_OPTIONS = [
 ];
 
 /**
- * When an event is, and how it returns. One that returns by its Hebrew date already (`alreadyHebrew`) says so even where
+ * When an event is, its hour, how it returns, and the last day of one that doesn't. One that returns by its Hebrew date already (`alreadyHebrew`) says so even where
  * Hebrew dates are switched off.
  */
 export default function EventDateFields({ form, set, alreadyHebrew }) {
@@ -33,9 +34,29 @@ export default function EventDateFields({ form, set, alreadyHebrew }) {
   const hebrewDate =
     offersHebrew && form.date && formatHebrew(addDays(parseIsoDate(form.date), byHebrew && form.afterSunset ? 1 : 0));
 
+  const before = useRef(form); // The dates when the first day began to change
+  const keepDates = () => (before.current = { date: form.date, endDate: form.endDate });
+  const isOnce = !form.yearly && !form.repeat;
+
   return (
     <>
-      <FormField label="תאריך" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
+      <div className="field-pair">
+        <FormField
+          label="תאריך"
+          type="date"
+          required
+          value={form.date}
+          onFocus={keepDates}
+          onChange={(e) => set(movedTo(e.target.value, before.current))}
+        />
+        <FormField
+          label="שעה (לא חובה)"
+          type="time"
+          value={form.time ?? ''}
+          onChange={(e) => set({ time: e.target.value || null })}
+          onClear={() => set({ time: null })}
+        />
+      </div>
       {hebrewDate && <p className="muted hint">{hebrewDate}</p>}
       <FormField label="חוזר" as="select" value={returnsOf(form)} onChange={(e) => set(fromReturns(e.target.value))}>
         {RETURNS.map(([value, label]) => (
@@ -44,6 +65,16 @@ export default function EventDateFields({ form, set, alreadyHebrew }) {
           </option>
         ))}
       </FormField>
+      {isOnce && (
+        <FormField
+          label="תאריך סיום, למשל לחופשה (לא חובה)"
+          type="date"
+          min={form.date || undefined}
+          value={form.endDate ?? ''}
+          onChange={(e) => set({ endDate: e.target.value || null })}
+          onClear={() => set({ endDate: null })}
+        />
+      )}
       {form.repeat && !form.yearly && (
         <FormField
           label="עד מתי? (אפשר להשאיר ריק)"

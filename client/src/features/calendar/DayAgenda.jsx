@@ -19,7 +19,7 @@ export default function DayAgenda({ date, loading, occurrences, holiday, showHeb
       </div>
       <div className="list">
         {occurrences.map((o) => (
-          <CalendarEventRow key={o.event.id} occurrence={o} onOpen={onOpen} />
+          <CalendarEventRow key={o.event.id} occurrence={o} day={date} onOpen={onOpen} />
         ))}
         {!loading && occurrences.length === 0 && <EmptyState>אין אירועים ביום הזה</EmptyState>}
       </div>

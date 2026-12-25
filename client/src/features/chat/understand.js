@@ -1,4 +1,5 @@
 import { findDates, findRange, plainText, spellOut } from './dateWords.js';
+import { findTime } from './timeWords.js';
 import {
   COURTESY,
   EVERY_WEEKDAY,
@@ -20,12 +21,12 @@ import {
  * Turns a request in everyday Hebrew into a command, with rules only: it is immediate, works on the device and sends
  * nothing anywhere. What the rules don't know is null.
  *
- * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly'), until? } ·
+ * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly'), until?, hour? } ·
  * { action: 'idea', title, category } ·
  * { action: 'suggest', category } · { action: 'show', from, to } · { action: 'upcoming' } · { action: 'find', title } ·
- * { action: 'remember', title, date, text } · { action: 'delete', title, date, type } ·
- * { action: 'move', title, date, type, to } · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
- * `date` and `to` are null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
+ * { action: 'remember', title, date, text } · { action: 'delete', title, date, type, hour? } ·
+ * { action: 'move', title, date, type, to, hour? } · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
+ * `hour`: { time, other?, until? }, as `findTime` found it. `date` and `to` are null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
  */
 
 const without = (text, source) => text.replace(word(source), '$1').replace(/\s+/g, ' ').trim();
@@ -34,7 +35,7 @@ const EDGES = /^[\s,.:;!?-]+|[\s,.:;!?-]+$/g;
 /** What is left of a request without its dates, its verb and its courtesies: the name of the thing itself. */
 function subjectOf(text, { cut = [], drop = [] }) {
   let rest = text;
-  for (const { start, end } of [...cut].sort((a, b) => b.start - a.start))
+  for (const { start, end } of cut.filter(Boolean).sort((a, b) => b.start - a.start))
     rest = rest.slice(0, start) + rest.slice(end);
   rest = rest.replace(/\s+/g, ' ').trim();
   for (const source of [...drop, COURTESY, COURTESY]) rest = without(rest, source);
@@ -92,11 +93,13 @@ function readRepeat(text) {
 function readRequest(input, today) {
   const { text, repeat } = readRepeat(spellOut(plainText(input)));
   const dates = findDates(text, { today });
+  const isMove = any(text, `${VERBS.move}|${VERBS.change}`);
   return {
     input,
     today,
     text,
     dates,
+    hour: findTime(text, dates, { isMove }),
     first: dates.find((said) => !said.isEnd),
     end: dates.find((said) => said.isEnd),
     type: typeOf(text),
@@ -115,19 +118,19 @@ function together({ text }) {
   if (/כמה (?:זמן|ימים|שנים) (?:אנחנו|כבר|אנו)(?: \S+)* ?(?:ביחד|יחד|זוג)/.test(text)) return { action: 'together' };
 }
 
-function remove({ text, dates, first, type }) {
+function remove({ text, dates, first, type, hour }) {
   if (!any(text, VERBS.remove)) return;
-  const title = subjectOf(text, { cut: dates, drop: [VERBS.remove] });
-  return { action: 'delete', title, date: first?.date ?? null, type };
+  const title = subjectOf(text, { cut: [...dates, hour], drop: [VERBS.remove] });
+  return { action: 'delete', title, date: first?.date ?? null, type, ...(hour && { hour }) };
 }
 
-function move({ text, dates, first, type }) {
-  if (!any(text, VERBS.move) && !(any(text, VERBS.change) && first)) return;
+function move({ text, dates, first, type, hour }) {
+  if (!any(text, VERBS.move) && !(any(text, VERBS.change) && (first || hour))) return;
   // "של מחר ליום ראשון": the date it goes to is the last one
   const to = dates.at(-1)?.date ?? null;
   const date = dates.length > 1 ? first.date : null;
-  const title = subjectOf(text, { cut: dates, drop: [VERBS.move, VERBS.change] });
-  return { action: 'move', title, date, type, to };
+  const title = subjectOf(text, { cut: [...dates, hour], drop: [VERBS.move, VERBS.change] });
+  return { action: 'move', title, date, type, to, ...(hour && { hour }) };
 }
 
 /** "רעיון: צניחה חופשית". */
@@ -204,16 +207,16 @@ function saveIdea({ text, dates, first }) {
 }
 
 /** "בסוף לא נלך לסרט מחר", "חם היום". */
-function justTalking({ text, today, asked, type, first }) {
+function justTalking({ text, today, asked, type, first, hour }) {
   if (asked) return;
-  if (any(text, 'לא') || (!type && first?.date.getTime() === today.getTime())) return null;
+  if (any(text, 'לא') || (!type && !hour && first?.date.getTime() === today.getTime())) return null;
 }
 
-function add({ text, question, asked, type, first, end, repeat }) {
-  if (!asked && !first && !end && !(type && wordCount(text) <= 5)) return;
-  const cut = [first, end].filter(Boolean);
+function add({ text, question, asked, type, first, end, repeat, hour }) {
+  if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
+  const cut = [first, end, hour];
   const title = subjectOf(text, { cut, drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
-  if (asked && !title && !first) return;
+  if (!title && !first) return;
   // An end that wasn't understood ("עד הקיץ"), or that comes before the beginning: ask, rather than set something else
   const isOdd = any(title, 'ו?עד') || Boolean(first && end && end.date <= first.date);
   return {
@@ -222,8 +225,10 @@ function add({ text, question, asked, type, first, end, repeat }) {
     date: first?.date ?? null,
     type: type ?? 'other',
     hebrew: Boolean(first?.hebrew),
-    unsure: isOdd || (!asked && (!type || question)),
+    // A day and an hour are an appointment, also of a kind that isn't known
+    unsure: isOdd || (!asked && (question || !(type || (first && hour)))),
     ...(repeat && { repeat }),
     ...(end && !isOdd && { until: end.date }),
+    ...(hour && { hour }),
   };
 }

@@ -13,28 +13,32 @@ const MAX_LENGTH = 300;
 
 /**
  * The chat on the home page: what is written here is set in the journal, or found in it. One line when it isn't used,
- * so the calendar below stays the main thing; it opens as the conversation goes on.
+ * so the calendar below stays the main thing; it opens as the conversation goes on. `isRefreshing`: the events or the
+ * memories are being read again.
  */
-export default function Chat({ events, memories }) {
+export default function Chat({ events, memories, isRefreshing }) {
   const { currentSpace, coupleSpace, isPrivate, isSharedItem, relationshipStart } = useSpace();
   const { openDialog, refreshData } = useAppLayout();
   const { showHebrew } = useHebrewCalendar();
   const { view, show } = useCalendarPlace();
   const goTo = useNavigate();
-  const { messages, pending, send, press, clear } = useChat({
-    spaceId: currentSpace.id,
-    coupleSpace,
-    isPrivate,
-    isSharedItem,
-    relationshipStart,
-    events: events ?? [],
-    memories: memories ?? [],
-    showHebrew,
-    openDialog,
-    refreshData,
-    showDay: (date) => show(view === 'year' ? 'month' : view, date),
-    goTo,
-  });
+  const { messages, pending, send, press, clear } = useChat(
+    {
+      spaceId: currentSpace.id,
+      coupleSpace,
+      isPrivate,
+      isSharedItem,
+      relationshipStart,
+      events: events ?? [],
+      memories: memories ?? [],
+      showHebrew,
+      openDialog,
+      refreshData,
+      showDay: (date) => show(view === 'year' ? 'month' : view, date),
+      goTo,
+    },
+    { isRefreshing },
+  );
   const [text, setText] = useState('');
   const log = useRef(null);
   const input = useRef(null);

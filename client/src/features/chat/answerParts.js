@@ -1,4 +1,4 @@
-import { daysUntil, formatDate, formatWeekdayDate } from '../../utils/dates.js';
+import { daysUntil, formatDate, formatWeekdayDate, lastDayOf, withNext } from '../../utils/dates.js';
 
 /** How many things one answer shows. */
 export const SHOWN = 4;
@@ -15,7 +15,14 @@ export function dayName(date) {
 }
 
 /** An event as the rows show it, on one of its days. */
-export const onDay = (event, date) => ({ ...event, next: date, daysLeft: daysUntil(date) });
+export const onDay = withNext;
+
+/** When an event is, in a sentence: "מחר ב־18:00", "עכשיו, עד יום ראשון, 3 בינואר". */
+export function whenIs({ next, time, endDate, date, ongoing }) {
+  const until = endDate ? `עד ${dayName(lastDayOf({ date, endDate }))}` : '';
+  if (ongoing) return `עכשיו, ${until}`;
+  return `${dayName(next)}${time ? ` ב־${time}` : ''}${until && `, ${until}`}`;
+}
 
 /** Asks first, when it isn't clear that this is what was meant. */
 export const onceSure = (command, question, act) =>

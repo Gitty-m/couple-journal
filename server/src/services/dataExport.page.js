@@ -51,8 +51,9 @@ ${media
 
 const REPEATS = { weekly: 'כל שבוע', monthly: 'כל חודש' };
 
-function eventHtml({ title, date, yearly, repeat, notes }) {
-  return `<li><b>${escapeHtml(title)}</b> · ${line([formatDate(date), yearly ? 'כל שנה' : REPEATS[repeat], notes])}</li>`;
+function eventHtml({ title, date, time, endDate, yearly, repeat, notes }) {
+  const when = endDate ? `${formatDate(date)} עד ${formatDate(endDate)}` : formatDate(date);
+  return `<li><b>${escapeHtml(title)}</b> · ${line([when, time, yearly ? 'כל שנה' : REPEATS[repeat], notes])}</li>`;
 }
 
 const section = (title, items, content) => (items.length ? `<h3>${title} (${items.length})</h3>\n${content}` : '');

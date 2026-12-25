@@ -1,4 +1,4 @@
-import { parseIsoDate, pastEvents, toIsoDate, upcomingEvents } from '../../utils/dates.js';
+import { isSameDay, lastDayOf, parseIsoDate, pastEvents, upcomingEvents } from '../../utils/dates.js';
 import { onDay } from './answerParts.js';
 import { plainText } from './dateWords.js';
 
@@ -30,21 +30,28 @@ function likeness(said, text, type) {
 
 /**
  * The items that fit best what was said (`title`, and a `date` when there was one): all that fit equally well, or none
- * when only half of the words fit, or less. `dateOf(item)` is the day it's looked for by.
+ * when only half of the words fit, or less. `isOn(item, date)`: whether it's on that day.
  */
-export function bestMatches(items, { title, date }, dateOf) {
+export function bestMatches(items, { title, date }, isOn) {
   const said = wordsOf(title ?? '');
   const scored = items
-    .filter((item) => !date || toIsoDate(dateOf(item)) === toIsoDate(date))
+    .filter((item) => !date || isOn(item, date))
     .map((item) => ({ item, score: likeness(said, `${item.title} ${item.place ?? ''}`, item.type) }));
   const best = Math.max(...scored.map(({ score }) => score), 0);
   return best <= 0.5 ? [] : scored.filter(({ score }) => score === best).map(({ item }) => item);
 }
 
+/** On its day, or on any of the days it goes on for. */
+const isEventOn = (event, date) =>
+  event.endDate ? date >= event.next && date <= lastDayOf(event) : isSameDay(event.next, date);
+
 /** The events a command is about: of those still ahead, or else of those that passed. */
 export function matchingEvents(events, command) {
-  const ahead = bestMatches(upcomingEvents(events), command, (event) => event.next);
-  if (ahead.length) return ahead;
+  const ahead = bestMatches(upcomingEvents(events), command, isEventOn);
+  // The hour it's at now, when several fit ("לבטל את הפגישה של 18:00")
+  const hour = command.action === 'delete' && command.hour?.time;
+  const atThatHour = hour ? ahead.filter((event) => event.time === hour) : [];
+  if (ahead.length) return atThatHour.length ? atThatHour : ahead;
   const past = pastEvents(events).map((event) => onDay(event, parseIsoDate(event.date)));
-  return bestMatches(past, command, (event) => event.next);
+  return bestMatches(past, command, isEventOn);
 }

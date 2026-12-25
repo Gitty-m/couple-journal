@@ -18,6 +18,9 @@ export const isoDate = z
     return year >= FIRST_YEAR && year <= LAST_YEAR;
   }, 'השנה לא נראית נכון');
 
+/** An hour of the day, as "HH:MM". */
+export const timeOfDay = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'שעה לא תקינה');
+
 /** Optional free text: trimmed, empty string becomes null. */
 export const optionalText = (max) =>
   z

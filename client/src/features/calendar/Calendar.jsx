@@ -21,7 +21,7 @@ export default function Calendar({ events, onOpen, onAdd }) {
 
   const [start, end] = config.range(anchor);
   const byDay = useMemo(
-    () => groupByDay(occurrencesBetween(events ?? [], start, end)),
+    () => groupByDay(occurrencesBetween(events ?? [], start, end), start, end),
     // Dates are rebuilt every render; their values are what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [events, start.getTime(), end.getTime()],

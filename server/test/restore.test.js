@@ -173,3 +173,19 @@ test('the day we got together comes back with our own journal, where there is no
   await restore(g, copy);
   expect(await startOf()).toBe('2021-06-06');
 });
+
+test('the hour of an event and the last day of a holiday come back with the copy, and its page says them', async () => {
+  const f = await client.register('restore-hours');
+  const trip = { title: 'אילת', type: 'trip', date: '2027-02-03', endDate: '2027-02-07', time: '18:00' };
+  await client.ok(f.cookie, 'POST', `/spaces/${f.spaceId}/events`, trip);
+  const res = await fetch(`${app.baseUrl}/users/me/export`, { headers: { cookie: f.cookie } });
+  const copy = Buffer.from(await res.arrayBuffer());
+  const g = await client.register('restore-hours-2');
+  expect((await restore(g, copy)).data).toMatchObject({ events: 1 });
+  expect(await client.ok(g.cookie, 'GET', `/spaces/${g.spaceId}/events`)).toMatchObject([trip]);
+
+  const { exportPage } = await import('../src/services/dataExport.page.js');
+  const journal = { type: 'personal', members: ['דנה'], memories: [], ideas: [], events: [trip] };
+  const page = exportPage({ exportedAt: '2027-01-01T00:00:00Z', journals: [journal], missingPhotos: 0 });
+  expect(page).toContain('3 בפברואר 2027 עד 7 בפברואר 2027 · 18:00');
+});

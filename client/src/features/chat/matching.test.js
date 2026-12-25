@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseIsoDate } from '../../utils/dates.js';
+import { isSameDay, parseIsoDate } from '../../utils/dates.js';
 import { bestMatches } from './matching.js';
 
 const events = [
@@ -9,9 +9,9 @@ const events = [
   { title: 'יום הולדת של אמא', type: 'birthday', date: '2027-03-12' },
 ];
 const find = (title, date = null) =>
-  bestMatches(events, { title, date: date && parseIsoDate(date) }, (event) => parseIsoDate(event.date)).map(
-    (e) => e.title,
-  );
+  bestMatches(events, { title, date: date && parseIsoDate(date) }, (event, day) =>
+    isSameDay(parseIsoDate(event.date), day),
+  ).map((e) => e.title);
 
 test('by its name, also with a letter before it', () => {
   expect(find('הסרט')).toEqual(['סרט']);

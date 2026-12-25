@@ -1,4 +1,4 @@
-import { addMonths, daysBetween, isSameDay, parseIsoDate, startOfToday } from './dates.js';
+import { addMonths, daysBetween, isSameDay, lastDayOf, parseIsoDate, startOfToday } from './dates.js';
 
 /** When there's nothing from this day in other years: exactly this many months ago. */
 const MONTHS_AGO = [6, 1];
@@ -42,13 +42,15 @@ const RECAP_TYPES = ['date', 'trip'];
 const RECAP_DAYS = 7;
 
 /**
- * The date or trip to ask "איך היה?" about: the last one, 1 to 7 days ago, that no one wrote about or
+ * The date or trip to ask "איך היה?" about: the last one, over for 1 to 7 days, that no one wrote about or
  * dismissed. A memory of that day counts as written, even one that isn't linked to it. Null when there's none.
  */
 export function eventToRecap(events, memories, today = startOfToday()) {
-  const writtenAbout = new Set(memories.flatMap((memory) => [memory.eventId, memory.date]));
+  const writtenAbout = new Set(memories.map((memory) => memory.eventId));
+  const isWritten = ({ id, date, endDate }) =>
+    writtenAbout.has(id) || memories.some((memory) => memory.date >= date && memory.date <= (endDate ?? date));
   const waiting = events.filter((event) => {
-    const daysAgo = daysBetween(parseIsoDate(event.date), today);
+    const daysAgo = daysBetween(lastDayOf(event), today);
     return (
       RECAP_TYPES.includes(event.type) &&
       !event.yearly &&
@@ -56,9 +58,8 @@ export function eventToRecap(events, memories, today = startOfToday()) {
       !event.recapDismissedAt &&
       daysAgo >= 1 &&
       daysAgo <= RECAP_DAYS &&
-      !writtenAbout.has(event.id) &&
-      !writtenAbout.has(event.date)
+      !isWritten(event)
     );
   });
-  return waiting.sort((a, b) => b.date.localeCompare(a.date))[0] ?? null;
+  return waiting.sort((a, b) => lastDayOf(b) - lastDayOf(a))[0] ?? null;
 }

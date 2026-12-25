@@ -105,6 +105,20 @@ test('a week before, the day before and on the day, once each, in the daytime; t
   expect(sent).toHaveLength(3);
 });
 
+test('the hour is in the reminder, and so are the days of a holiday; one that is over today is quiet', async () => {
+  const user = await client.register('push-hours');
+  const phone = await turnOn(user);
+  const add = (title, date, more) => addEvent(user, user.spaceId, { title, date, ...more });
+  await add('קניות', '2027-03-11', { time: '18:30' });
+  await add('הצגה', '2027-03-10', { time: '20:00' });
+  await add('ריצה', '2027-03-10', { time: '07:00' });
+  await add('אילת', '2027-03-17', { endDate: '2027-03-20' });
+  await add('כבר באמצע', '2027-03-09', { endDate: '2027-03-12' });
+  expect(await reminderService.sendDue(MORNING)).toBe(3);
+  const bodies = texts(phone).map((text) => JSON.parse(text).body);
+  expect(bodies.sort()).toEqual(['היום ב־20:00: הצגה', 'מחר ב־18:30: קניות', 'בעוד שבוע: אילת, 17–20 במרץ'].sort());
+});
+
 test('a weekly event is told of on its day only, a monthly one the day before and on the day', async () => {
   const user = await client.register('push-repeats');
   const phone = await turnOn(user);

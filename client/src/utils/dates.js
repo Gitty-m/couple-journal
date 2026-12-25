@@ -124,29 +124,65 @@ export function nextOccurrence(event) {
   return thisYear >= today ? thisYear : dateInYear(base, today.getFullYear() + 1);
 }
 
-/** Events still ahead, soonest first, each with `next` (Date) and `daysLeft`. */
+/** The last day of an event that happens once: its only one, unless it goes on for days (`endDate`). */
+export const lastDayOf = (event) => parseIsoDate(event.endDate ?? event.date);
+
+/** Of the same day: what goes on for days first, then what has no hour, and then by the hour. */
+const byHour = (a, b) => Boolean(b.endDate) - Boolean(a.endDate) || (a.time ?? '').localeCompare(b.time ?? '');
+
+/**
+ * An event as it's shown by one of its times: `next` is the day it begins on, and `daysLeft` until then. One that began
+ * and isn't over yet is `ongoing`, with nothing left to wait for.
+ */
+export function withNext(event, next) {
+  const daysLeft = daysUntil(next);
+  const ongoing = daysLeft < 0 && Boolean(event.endDate) && daysUntil(lastDayOf(event)) >= 0;
+  return { ...event, next, daysLeft: ongoing ? 0 : daysLeft, ongoing };
+}
+
+/** Events still ahead, or going on now, soonest first, each `withNext`. */
 export function upcomingEvents(events) {
   return events
-    .map((event) => {
-      const next = nextOccurrence(event);
-      return { ...event, next, daysLeft: daysUntil(next) };
-    })
+    .map((event) => withNext(event, nextOccurrence(event)))
     .filter((event) => event.daysLeft >= 0)
-    .sort((a, b) => a.next - b.next);
+    .sort((a, b) => a.next - b.next || byHour(a, b));
 }
 
 /** One-time events that already happened, and weekly or monthly ones that ended, most recent first. */
 export function pastEvents(events) {
-  const lastDay = (event) => (event.repeat ? lastReturn(event) : parseIsoDate(event.date));
+  const lastDay = (event) => (event.repeat ? lastReturn(event) : lastDayOf(event));
+  const sortedBy = (event) => event.endDate ?? event.date;
   return events
     .filter((event) => !event.yearly && lastDay(event) && daysUntil(lastDay(event)) < 0)
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => sortedBy(b).localeCompare(sortedBy(a)));
 }
 
 export function relativeDayLabel(daysLeft) {
   if (daysLeft === 0) return 'היום!';
   if (daysLeft === 1) return 'מחר';
   return `בעוד ${daysLeft} ימים`;
+}
+
+/** The day an upcoming event is on, in a word: "היום!", "מחר", "בעוד 3 ימים", or "עכשיו" in the middle of it. */
+export const upcomingLabel = ({ ongoing, daysLeft }) => (ongoing ? 'עכשיו' : relativeDayLabel(daysLeft));
+
+/**
+ * The dates of an event whose first day becomes `date`: the last one moves with it, so it goes on for as many days.
+ * `from`: how it was before. A date still being typed ("0002-03-05") moves nothing.
+ */
+export function movedTo(date, from) {
+  if (!from.endDate || !(from.date >= '1000') || !(date >= '1000')) return { date };
+  const days = daysBetween(parseIsoDate(from.date), parseIsoDate(from.endDate));
+  return { date, endDate: toIsoDate(addDays(parseIsoDate(date), days)) };
+}
+
+/** The days from one to another, as short as they can be said: "3–7 בפברואר", "28 בינואר – 3 בפברואר". */
+export function spanLabel(from, to, { year = false } = {}) {
+  const [start, end] = [from, to].map((day) => (typeof day === 'string' ? parseIsoDate(day) : day));
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const full = { day: 'numeric', month: 'long', ...((year || !sameYear) && { year: 'numeric' }) };
+  if (sameYear && start.getMonth() === end.getMonth()) return `${start.getDate()}–${formatDate(end, full)}`;
+  return `${formatDate(start, sameYear ? { day: 'numeric', month: 'long' } : full)} – ${formatDate(end, full)}`;
 }
 
 /* ---------- Calendar ---------- */
@@ -186,7 +222,8 @@ function dateInYear(base, year) {
 /**
  * Every date an event happens on between `start` and `end` (inclusive), soonest first, as
  * { event, date }. Yearly events repeat every year from their original date onwards, each by its own calendar;
- * weekly and monthly ones from their date until their `repeatUntil`.
+ * weekly and monthly ones from their date until their `repeatUntil`. One that goes on for days is one occurrence, with
+ * the day it begins on (which may be before `start`) and its last one, `end`.
  */
 export function occurrencesBetween(events, start, end) {
   const occurrences = [];
@@ -197,7 +234,8 @@ export function occurrencesBetween(events, start, end) {
       continue;
     }
     if (!event.yearly) {
-      if (base >= start && base <= end) occurrences.push({ event, date: base });
+      const last = lastDayOf(event);
+      if (last >= start && base <= end) occurrences.push({ event, date: base, ...(event.endDate && { end: last }) });
       continue;
     }
     if (event.calendar === 'hebrew') {
@@ -209,15 +247,27 @@ export function occurrencesBetween(events, start, end) {
       if (date >= start && date <= end) occurrences.push({ event, date });
     }
   }
-  return occurrences.sort((a, b) => a.date - b.date);
+  return occurrences.sort((a, b) => a.date - b.date || byHour(a.event, b.event));
 }
 
-/** Occurrences grouped by day, keyed by YYYY-MM-DD. */
-export function groupByDay(occurrences) {
+/**
+ * Occurrences grouped by day, keyed by YYYY-MM-DD, in the order they came. One that goes on for days is in each of its
+ * days between `start` and `end`.
+ */
+export function groupByDay(occurrences, start, end) {
   const byDay = new Map();
-  for (const occurrence of occurrences) {
-    const key = toIsoDate(occurrence.date);
+  const put = (day, occurrence) => {
+    const key = toIsoDate(day);
     byDay.set(key, [...(byDay.get(key) ?? []), occurrence]);
+  };
+  for (const occurrence of occurrences) {
+    const last = occurrence.end ?? occurrence.date;
+    for (
+      let day = occurrence.date < start ? start : occurrence.date;
+      day <= last && !(day > end);
+      day = addDays(day, 1)
+    )
+      put(day, occurrence);
   }
   return byDay;
 }

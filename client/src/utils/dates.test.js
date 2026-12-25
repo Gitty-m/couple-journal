@@ -5,15 +5,18 @@ import {
   daysUntil,
   groupByDay,
   monthGridDays,
+  movedTo,
   nextOccurrence,
   occurrencesBetween,
   parseIsoDate,
   pastEvents,
   relativeDayLabel,
+  spanLabel,
   startOfWeek,
   timeSince,
   toIsoDate,
   upcomingEvents,
+  upcomingLabel,
   yearsSince,
 } from './dates.js';
 import { formatHebrewDay } from './hebrewDate.js';
@@ -233,5 +236,59 @@ describe('weekly and monthly', () => {
   test('one that ended is past; one that goes on is never past', () => {
     expect(upcomingEvents([pilates, course, rent]).map((e) => e.id)).toEqual(['pilates', 'rent']);
     expect(pastEvents([pilates, course, rent]).map((e) => e.id)).toEqual(['course']);
+  });
+});
+
+describe('an hour, and a last day', () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date(2027, 1, 5, 12) })); // 5 February 2027
+  afterEach(() => vi.useRealTimers());
+  const once = (title, date, more) => ({ id: title, title, date, yearly: false, ...more });
+  const trip = once('אילת', '2027-02-03', { endDate: '2027-02-07' });
+  const titles = (events) => events.map((e) => e.title);
+
+  test('on one day: what goes on for days, then the whole day, then by the hour', () => {
+    const events = [
+      once('ערב', '2027-02-08', { time: '20:00' }),
+      once('בוקר', '2027-02-08', { time: '09:30' }),
+      once('כל היום', '2027-02-08'),
+      once('סופ״ש', '2027-02-08', { endDate: '2027-02-09' }),
+    ];
+    const order = ['סופ״ש', 'כל היום', 'בוקר', 'ערב'];
+    expect(titles(upcomingEvents(events))).toEqual(order);
+    const [start, end] = [new Date(2027, 1, 1), new Date(2027, 1, 28)];
+    expect(occurrencesBetween(events, start, end).map((o) => o.event.title)).toEqual(order);
+  });
+
+  test('a holiday is ahead until its last day, going on in the middle of it, and past the day after', () => {
+    expect(upcomingEvents([trip])[0]).toMatchObject({ daysLeft: 0, ongoing: true });
+    expect(upcomingLabel(upcomingEvents([trip])[0])).toBe('עכשיו');
+    expect(pastEvents([trip])).toEqual([]);
+    vi.setSystemTime(new Date(2027, 1, 3, 12));
+    expect(upcomingLabel(upcomingEvents([trip])[0])).toBe('היום!');
+    vi.setSystemTime(new Date(2027, 1, 8, 12));
+    expect(upcomingEvents([trip])).toEqual([]);
+    expect(pastEvents([trip])).toEqual([trip]);
+  });
+
+  test('it is on each of its days in the calendar, also when it began before what is shown', () => {
+    const [start, end] = [new Date(2027, 1, 5), new Date(2027, 1, 28)];
+    const occurrences = occurrencesBetween([trip], start, end);
+    expect(occurrences).toEqual([{ event: trip, date: new Date(2027, 1, 3), end: new Date(2027, 1, 7) }]);
+    expect([...groupByDay(occurrences, start, end).keys()]).toEqual(['2027-02-05', '2027-02-06', '2027-02-07']);
+    expect(occurrencesBetween([trip], new Date(2027, 1, 8), end)).toEqual([]);
+  });
+
+  test('its days in words', () => {
+    expect(spanLabel('2027-02-03', '2027-02-07')).toBe('3–7 בפברואר');
+    expect(spanLabel('2027-02-03', '2027-02-07', { year: true })).toBe('3–7 בפברואר 2027');
+    expect(spanLabel('2027-01-28', '2027-02-03')).toBe('28 בינואר – 3 בפברואר');
+    expect(spanLabel('2027-12-30', '2028-01-02')).toBe('30 בדצמבר 2027 – 2 בינואר 2028');
+  });
+
+  test('when its first day moves, the last one moves with it, but not while a date is being typed', () => {
+    expect(movedTo('2027-03-30', trip)).toEqual({ date: '2027-03-30', endDate: '2027-04-03' });
+    expect(movedTo('0002-03-30', trip)).toEqual({ date: '0002-03-30' });
+    expect(movedTo('', trip)).toEqual({ date: '' });
+    expect(movedTo('2027-03-30', once('א', '2027-02-03'))).toEqual({ date: '2027-03-30' });
   });
 });

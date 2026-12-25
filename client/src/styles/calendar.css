@@ -62,13 +62,78 @@
   border-radius: 50%;
   background: var(--tone, var(--accent));
 }
+.cal-chip-time {
+  flex: none;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
 .cal-chip-title {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+/*
+ * An event that goes on for days: one bar over them. Every day keeps a line for it (.cal-lane) at the same height, and the
+ * bar is drawn from the first one's, as wide as its days: --cell-x is what is between the lines of two days beside
+ * each other (a day's padding on both sides, and the gap).
+ */
+.cal-lane {
+  position: relative;
+  display: block;
+  height: var(--bar-height);
+  margin-bottom: 3px;
+  pointer-events: none;
+}
+.cal-bar {
+  --round: 7px;
+  position: absolute;
+  z-index: 1; /* Over the days after its first */
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: calc(var(--days) * 100% + (var(--days) - 1) * var(--cell-x));
+  min-width: 0;
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--round);
+  background: var(--tone-soft, var(--red-soft));
+  color: var(--ink);
+  font-size: 0.8rem;
+  text-align: start;
+  pointer-events: auto;
+}
+span.cal-bar {
+  padding: 0;
+  background: var(--tone, var(--accent));
+  pointer-events: none;
+}
+button.cal-bar {
+  cursor: pointer;
+}
+button.cal-bar:hover {
+  background: color-mix(in srgb, var(--tone, var(--accent)) 20%, #fff);
+}
+.cal-bar.starts-before {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+.cal-bar.goes-on {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.cal-bar-note {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--ink-2);
+  font-size: 0.72rem;
+}
+
 .cal-month {
+  --bar-height: 5px;
+  --cell-x: 6px;
   padding: 12px;
   background: var(--surface);
   border-radius: var(--radius);
@@ -200,6 +265,7 @@ h2 .cal-holiday {
 }
 
 .cal-week {
+  --bar-height: 28px;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -239,6 +305,17 @@ h2 .cal-holiday {
 .cal-week-day.today .cal-week-head span {
   color: inherit;
   opacity: 0.85;
+}
+.cal-week .cal-lane {
+  margin: 0;
+}
+.cal-week .cal-lane.empty {
+  display: none;
+}
+/* Stacked, each day by itself */
+.cal-week .cal-bar {
+  width: 100%;
+  border-radius: var(--round);
 }
 .cal-week-items {
   flex: 1;
@@ -328,6 +405,10 @@ h2 .cal-holiday {
 }
 
 @container (min-width: 480px) {
+  .cal-month {
+    --bar-height: 25px;
+    --cell-x: 12px;
+  }
   .cal-cell {
     min-height: 86px;
     padding: 34px 5px 5px;
@@ -380,6 +461,28 @@ h2 .cal-holiday {
   }
   .cal-week-items {
     flex: 1;
+  }
+  /* Side by side: one bar from its first day */
+  .cal-week .cal-lane.empty {
+    display: block;
+  }
+  .cal-week .cal-bar {
+    --cell-x: 28px;
+    width: calc(var(--days) * 100% + (var(--days) - 1) * var(--cell-x));
+  }
+  .cal-week .cal-bar.starts-before {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+  .cal-week .cal-bar.goes-on {
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  .cal-week .cal-bar.later-day {
+    visibility: hidden;
+  }
+  .cal-week .cal-bar-note {
+    display: none;
   }
   .cal-add {
     width: 100%;
