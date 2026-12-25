@@ -412,3 +412,69 @@
   color: var(--ink-3);
   font-size: 0.82rem;
 }
+
+/* ---------- The question of the day, for both (QuestionOfTheDay) ---------- */
+.question-today {
+  margin-top: 16px;
+  padding: 16px 18px;
+}
+.question-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.question-head h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.15rem;
+}
+.question-head h2 svg {
+  color: var(--accent);
+}
+.question-text {
+  margin: 10px 0 12px;
+  font-size: 1.15rem;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.question-form .field {
+  margin-bottom: 6px;
+}
+.question-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.question-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin: 0 0 10px;
+}
+.question-answers > div {
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+}
+.question-answers dt {
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
+.question-answers dd {
+  margin: 4px 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.question-history {
+  display: grid;
+  gap: 14px;
+  margin: 14px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid var(--line);
+  list-style: none;
+}
+.question-history-q {
+  margin: 0 0 6px;
+}

@@ -49,7 +49,12 @@ function eventHtml({ title, date, yearly, repeat, notes }) {
 
 const section = (title, items, content) => (items.length ? `<h3>${title} (${items.length})</h3>\n${content}` : '');
 
-function journalHtml({ type, members, relationshipStart, memories, events, ideas }) {
+function questionHtml({ day, question, answers }) {
+  const said = answers.map((a) => `<li>${line([a.writtenBy, a.text])}</li>`).join('');
+  return `<li><b>${escapeHtml(question)}</b> · ${formatDate(day)}<ul>${said}</ul></li>`;
+}
+
+function journalHtml({ type, members, relationshipStart, memories, events, ideas, questions = [] }) {
   const ideaLists = Object.entries(IDEAS).map(([category, title]) => {
     const own = ideas.filter((idea) => idea.category === category);
     return section(title, own, `<ul class="list">${own.map((i) => `<li>${escapeHtml(i.text)}</li>`).join('')}</ul>`);
@@ -62,6 +67,7 @@ ${isEmpty ? '<p>אין ביומן הזה עדיין כלום.</p>' : ''}
 ${section('חוויות', memories, memories.map(memoryHtml).join('\n'))}
 ${section('אירועים', events, `<ul class="list">${events.map(eventHtml).join('')}</ul>`)}
 ${ideaLists.join('')}
+${section('שאלות היום', questions, `<ul class="list">${questions.map(questionHtml).join('')}</ul>`)}
 </section>`;
 }
 

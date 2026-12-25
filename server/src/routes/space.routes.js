@@ -10,6 +10,7 @@ import photoRoutes from './photo.routes.js';
 import photoImportRoutes from './photoImport.routes.js';
 import trashRoutes from './trash.routes.js';
 import newsRoutes from './news.routes.js';
+import questionRoutes from './question.routes.js';
 import profileRoutes from './profile.routes.js';
 import feedRoutes from './feed.routes.js';
 import followRoutes from './follow.routes.js';
@@ -35,6 +36,7 @@ router.use('/:spaceId/photos', photoRoutes);
 router.use('/:spaceId/photo-import', photoImportRoutes);
 router.use('/:spaceId/trash', trashRoutes);
 router.use('/:spaceId/news', newsRoutes);
+router.use('/:spaceId/questions', questionRoutes);
 
 // Social: each journal acts as its profile ("שלי" personal, "שלנו" couple)
 router.use('/:spaceId/profile', profileRoutes);

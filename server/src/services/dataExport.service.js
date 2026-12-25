@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import yazl from 'yazl';
-import { Event, Idea, Memory, Photo } from '../models/index.js';
+import { COUPLE_QUESTIONS } from '../data/coupleQuestions.js';
+import { CoupleAnswer, Event, Idea, Memory, Photo } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { exportPage } from './dataExport.page.js';
@@ -46,6 +47,20 @@ async function photoOf({ id, takenAt, takenOn, latitude, longitude, width, heigh
 }
 
 /** Everything of one journal. Its photos are added to `files`, each with a name of its own. */
+/** The days both answered the question of the day: neither sees the other's answer here before answering too. */
+async function questionsOf(spaceId, nameOf) {
+  const answers = await CoupleAnswer.findAll({ where: { spaceId }, order: [['day', 'DESC']] });
+  const byDay = new Map();
+  for (const answer of answers) byDay.set(answer.day, [...(byDay.get(answer.day) ?? []), answer]);
+  return [...byDay.entries()]
+    .filter(([, both]) => both.length > 1)
+    .map(([day, both]) => ({
+      day,
+      question: COUPLE_QUESTIONS[both[0].question],
+      answers: both.map((a) => ({ text: a.text, writtenBy: nameOf.get(a.userId) ?? null })),
+    }));
+}
+
 async function journalOf({ id: spaceId, type, members, relationshipStart }, files, usedFolders) {
   const nameOf = new Map(members.map((member) => [member.id, member.name || null]));
   const byDate = [
@@ -80,6 +95,7 @@ async function journalOf({ id: spaceId, type, members, relationshipStart }, file
     memories: exported,
     events: events.map((event) => eventOf(event, nameOf.get(event.createdBy) ?? null)),
     ideas: ideas.map((idea) => ideaOf(idea, nameOf.get(idea.createdBy) ?? null)),
+    questions: type === 'couple' ? await questionsOf(spaceId, nameOf) : [],
   };
 }
 

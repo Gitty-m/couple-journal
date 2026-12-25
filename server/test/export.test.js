@@ -57,6 +57,16 @@ describe('a copy of the journals', () => {
     const event = { title: 'יום נישואין', type: 'anniversary', date: '2020-06-14', yearly: true };
     await client.ok(a.cookie, 'POST', `/spaces/${couple.id}/events`, event);
     await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/ideas`, { category: 'dates', text: 'קרמיקה' });
+    // The question of the day: both answered today; an older day only Yoav answered stays his
+    await client.ok(a.cookie, 'PUT', `/spaces/${couple.id}/questions/today`, { text: 'התשובה של דנה' });
+    await client.ok(b.cookie, 'PUT', `/spaces/${couple.id}/questions/today`, { text: 'התשובה של יואב' });
+    await app.models.CoupleAnswer.create({
+      spaceId: couple.id,
+      userId: b.id,
+      day: '2025-01-01',
+      question: 3,
+      text: 'רק יואב ענה',
+    });
   });
 
   test('holds exactly what the journals list, with every photo whole', async () => {
@@ -75,6 +85,17 @@ describe('a copy of the journals', () => {
     expect(events).toMatchObject([{ title: 'יום נישואין', date: '2020-06-14', yearly: true, writtenBy: 'דנה' }]);
     expect(ideas).toEqual([{ category: 'dates', text: 'קרמיקה', writtenBy: 'יואב' }]);
     expect(members.sort()).toEqual(['דנה', 'יואב']);
+    expect(data.journals[1].questions).toEqual([
+      {
+        day: expect.any(String),
+        question: expect.any(String),
+        answers: expect.arrayContaining([
+          { text: 'התשובה של דנה', writtenBy: 'דנה' },
+          { text: 'התשובה של יואב', writtenBy: 'יואב' },
+        ]),
+      },
+    ]);
+    expect(JSON.stringify(data)).not.toContain('רק יואב ענה');
 
     const named = data.journals.flatMap((j) => j.memories.flatMap((m) => m.photos.map((p) => p.file)));
     expect(photos.sort()).toEqual(named.sort());

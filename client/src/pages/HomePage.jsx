@@ -12,6 +12,7 @@ import LeavingNotice from '../features/couple/LeavingNotice.jsx';
 import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
 import PartnerNews from '../features/news/PartnerNews.jsx';
+import QuestionOfTheDay from '../features/questions/QuestionOfTheDay.jsx';
 import FirstSteps from '../features/home/FirstSteps.jsx';
 import TodayStrip from '../features/home/TodayStrip.jsx';
 import Calendar from '../features/calendar/Calendar.jsx';
@@ -67,6 +68,7 @@ export default function HomePage() {
 
       <LeavingNotice />
       <PartnerNews />
+      <QuestionOfTheDay />
       <LoadStatus of={loadedMemories} title="החוויות לא נטענו" shape={null} />
       {memories?.length === 0 && <FirstSteps />}
       {!loadedMemories.error && memories?.length !== 0 && <MemoryMosaic memories={memories} />}

@@ -65,12 +65,12 @@ export const newsService = {
       if (now - (lastTold.get(partner.id) ?? 0) < QUIET_MS) return;
       lastTold.set(partner.id, now);
       const who = user.name || 'בן/בת הזוג';
-      const body =
-        what.count > 1
-          ? `${who}: ${what.count} חוויות חדשות ביומן`
-          : `${who}: ${what.kind === 'event' ? 'אירוע חדש' : 'חוויה חדשה'}, ${what.title}`;
+      let body = `${who}: ${what.kind === 'event' ? 'אירוע חדש' : 'חוויה חדשה'}, ${what.title}`;
+      if (what.count > 1) body = `${who}: ${what.count} חוויות חדשות ביומן`;
+      if (what.kind === 'answer') body = `${who} ענה/תה על שאלת היום. התשובה נפתחת כשגם את/ה עונה`;
       let url = '/memories';
       if (what.kind === 'event') url = '/events';
+      else if (what.kind === 'answer') url = '/';
       else if (what.count === 1 && what.id) url = `/memories/${what.id}`;
       await pushService.sendTo(
         partner.id,

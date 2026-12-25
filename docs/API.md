@@ -29,6 +29,9 @@
 | POST | `/spaces/:spaceId/memories/:id/versions/:versionId/restore` 🔒 | החזרת גרסה קודמת (נשמרת כעריכה, ומה שהיה כתוב נשמר כגרסה) |
 | GET | `/spaces/:spaceId/news` 🔒 | מה בן/בת הזוג הוסיפו ביומן הזוגי מאז הביקור האחרון (הביקור הראשון מתחיל את הספירה) |
 | POST | `/spaces/:spaceId/news/seen` 🔒 | ראיתי: הספירה מתחילה מעכשיו |
+| GET | `/spaces/:spaceId/questions/today` 🔒 | שאלת היום ביומן הזוגי: התשובה שלי, והתשובה של בן/בת הזוג רק אחרי שגם אני עניתי |
+| PUT | `/spaces/:spaceId/questions/today` 🔒 | `{ text }` התשובה שלי לשאלת היום (חדשה או מתוקנת) |
+| GET | `/spaces/:spaceId/questions` 🔒 | ימים קודמים ששנינו ענינו בהם, מהחדש לישן |
 | POST / PUT | `/push/subscriptions/partner-news` 🔒 | האם הדפדפן הזה (לפי ה־endpoint) מקבל הודעה כשבן/בת הזוג מוסיפים חוויה או אירוע |
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | רעיון עובר לסל המחזור |
