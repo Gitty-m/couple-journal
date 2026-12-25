@@ -110,16 +110,20 @@ function readMove({ text, dates, hour }) {
   const until = dates.find((said) => said.isEnd && !said.isTo);
   const days = dates.filter((said) => said !== until);
   const rest = [...dates, ...(hour?.cut ?? [])].reduce(blank, text);
-  const by = isMove && !days.length && !hour && !toNextWeek ? findShift(rest) : null; // "תדחה את הקניות בשעה"
+  const by =
+    isMove && !days.some((said) => !said.words.startsWith('של ')) && !hour && !toNextWeek ? findShift(rest) : null; // "תדחה את הקניות בשעה"
   const isStart = days.length > 0 && any(text, `(?:את )?${THE_START}`);
-  return { days, until, by, toNextWeek, isStart, asksHour: isOfHour && !hour && !by };
+  // The day it's on now: the first of two, or "של מחר" by itself
+  const now = days.length > 1 || days[0]?.words.startsWith('של ') ? days[0] : null;
+  const to = days.length === 1 && now ? null : days.at(-1);
+  return { now, to, until, by, toNextWeek, isStart, asksHour: isOfHour && !hour && !by };
 }
 
 export function move(said) {
   const { text, dates, type, hour } = said;
   const read = readMove(said);
   if (!read) return;
-  const { days, until, by, toNextWeek, isStart, asksHour } = read;
+  const { now, to, until, by, toNextWeek, isStart, asksHour } = read;
   const title = subjectOf(text, {
     cut: [...dates, ...(hour?.cut ?? []), by],
     drop: [VERBS.move, VERBS.change, ANOTHER_HOUR, ANOTHER_DAY, NEXT_WEEK],
@@ -127,9 +131,9 @@ export function move(said) {
   return {
     action: 'move',
     title: ofIt(isStart ? ofIt(title, THE_START) : title, THE_HOUR),
-    date: days.length > 1 ? days[0].date : null,
+    date: now?.date ?? null,
     type,
-    to: days.at(-1)?.date ?? null,
+    to: to?.date ?? null,
     ...(until && { until: until.date }),
     ...(toNextWeek && { toNextWeek }),
     ...(isStart && { isStart }),

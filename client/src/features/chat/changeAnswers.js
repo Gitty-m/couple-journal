@@ -71,7 +71,8 @@ export function changeAnswers(journal, { withEvent, changed }) {
       const day = to ?? nextOccurrence(event);
       const meant = timely(day, hour);
       const target = { ...((to || meant.date > day) && { date: meant.date }), until, ...meant.hour };
-      if (command.isStart && event.endDate && toIsoDate(to) < event.endDate) target.until = parseIsoDate(event.endDate);
+      if (command.isStart && to && event.endDate && toIsoDate(to) < event.endDate)
+        target.until = parseIsoDate(event.endDate);
       const where = [target.date && `ל${dayName(target.date)}`, target.time && `ל־${target.time}`].filter(Boolean);
       return onceSure(command, `להעביר את "${event.title}" ${where.join(', ')}?`, () => moveEvent(event, target));
     });
