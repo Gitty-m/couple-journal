@@ -40,7 +40,14 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
       <div className="comment-main">
         <div className="comment-body">
           <div className="comment-head">
-            <ProfileName profile={comment.author} />
+            {/* Between the two of them, the one who wrote it; to anyone else, their journal's profile */}
+            {comment.writtenBy ? (
+              <span className="profile-name">
+                <span className="pn-name">{comment.writtenBy}</span>
+              </span>
+            ) : (
+              <ProfileName profile={comment.author} />
+            )}
             <span className="post-meta">{timeAgo(comment.createdAt)}</span>
           </div>
           <p>{withMentions(comment.text)}</p>

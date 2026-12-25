@@ -11,6 +11,8 @@ MemoryComment.init(
     // A reply's top-level comment (replies are one level deep).
     parentId: { type: DataTypes.UUID, allowNull: true },
     text: { type: DataTypes.STRING(500), allowNull: false },
+    // Which member of the profile's journal wrote it: shown only to that journal's members (engagement.service.js).
+    writtenBy: { type: DataTypes.UUID, allowNull: true },
     // Hidden after a report, from everyone but its space's members (audience.service.js).
     hiddenAt: { type: DataTypes.DATE, allowNull: true },
   },

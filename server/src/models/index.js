@@ -83,6 +83,7 @@ UserMemory.belongsTo(User, { foreignKey: 'userId', onDelete: 'CASCADE' });
 Memory.hasMany(MemoryComment, { foreignKey: 'memoryId', as: 'comments', onDelete: 'CASCADE' });
 MemoryComment.belongsTo(Memory, { foreignKey: 'memoryId' });
 MemoryComment.belongsTo(Profile, { foreignKey: 'profileId', as: 'author', onDelete: 'CASCADE' });
+MemoryComment.belongsTo(User, { foreignKey: 'writtenBy', as: 'writer', onDelete: 'SET NULL' });
 // Replies: one level under a top-level comment
 MemoryComment.hasMany(MemoryComment, { foreignKey: 'parentId', as: 'replies', onDelete: 'CASCADE' });
 MemoryComment.hasMany(CommentLike, { foreignKey: 'commentId', onDelete: 'CASCADE' });

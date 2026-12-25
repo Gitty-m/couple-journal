@@ -27,9 +27,17 @@ test('the partner comments on a private memory of the couple journal, and both r
     text: 'נכון',
     parentId: said.data.id,
   });
-  const thread = await client.ok(a.cookie, 'GET', `/social/memories/${memory.id}/comments`);
-  expect(JSON.stringify(thread)).toContain('איזה ערב');
-  expect(JSON.stringify(thread)).toContain('נכון');
+  const [thread] = await client.ok(a.cookie, 'GET', `/social/memories/${memory.id}/comments`);
+  // Between the two of them, each comment says who of them wrote it
+  expect(thread).toMatchObject({ text: 'איזה ערב', writtenBy: 'יואב', replies: [{ text: 'נכון', writtenBy: 'נועה' }] });
+});
+
+test("to anyone else, a comment of the couple is the couple's, never one of them", async () => {
+  const public_ = await client.createMemory(a, couple.id, { title: 'לכולם' });
+  await client.ok(a.cookie, 'PATCH', `/spaces/${couple.id}/memories/${public_.id}/visibility`, { visibility: 'link' });
+  await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/comments`, { memoryId: public_.id, text: 'שלנו' });
+  const seen = await client.ok(stranger.cookie, 'GET', `/social/memories/${public_.id}/comments`);
+  expect(seen).toMatchObject([{ text: 'שלנו', writtenBy: null }]);
 });
 
 test('nobody else reads or writes there', async () => {

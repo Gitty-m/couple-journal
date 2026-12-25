@@ -321,4 +321,7 @@ test('in the couple journal the two of them comment on a private memory, on its 
   await page.getByRole('textbox', { name: 'תגובה', exact: true }).fill('נכון!');
   await page.getByRole('button', { name: 'שליחה', exact: true }).click();
   await expect(page.getByText('נכון!')).toBeVisible();
+  // Each says who of the two wrote it
+  await expect(page.locator('.comment', { hasText: 'איזה ערב' }).locator('.pn-name').first()).toHaveText('יואב');
+  await expect(page.locator('.comment', { hasText: 'נכון!' }).locator('.pn-name').first()).toHaveText('נועה');
 });

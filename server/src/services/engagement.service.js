@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { CommentLike, Memory, MemoryComment, MemoryLike, Profile } from '../models/index.js';
+import { CommentLike, Memory, MemoryComment, MemoryLike, Profile, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { countBy } from '../utils/countBy.js';
 import { audienceService } from './audience.service.js';
@@ -23,6 +23,7 @@ const shownComments = (viewer) => ({
   profileId: audienceService.notBlocked(viewer),
 });
 const AUTHOR_INCLUDE = { model: Profile, as: 'author', include: PROFILE_INCLUDE };
+const WRITER_INCLUDE = { model: User, as: 'writer', attributes: ['id', 'name'] };
 
 /** One of them, on a memory the viewer may see. */
 async function visibleComment(viewer, commentId, where = {}) {
@@ -61,6 +62,8 @@ function toCommentDto(comment, viewer, memory, likes) {
     likedByMe: likes.mine.has(comment.id),
     canDelete: canDelete(viewer, memory, comment.author),
     isMine: audienceService.isMember(viewer, comment.author.spaceId),
+    // Between the members of the journal it came from (a couple's two), the one who wrote it. Never to anyone else.
+    writtenBy: audienceService.isMember(viewer, comment.author.spaceId) ? (comment.writer?.name ?? null) : null,
     // Hidden after a report: only its author's members still get it.
     hidden: Boolean(comment.hiddenAt),
   };
@@ -98,7 +101,7 @@ export const engagementService = {
     const { memory } = await visibleMemory(viewer, memoryId);
     const rows = await MemoryComment.findAll({
       where: { memoryId: memory.id, ...shownComments(viewer) },
-      include: AUTHOR_INCLUDE,
+      include: [AUTHOR_INCLUDE, WRITER_INCLUDE],
       order: [['createdAt', 'ASC']],
       limit: COMMENTS_LIMIT,
     });
@@ -126,6 +129,7 @@ export const engagementService = {
       profileId: me.id,
       parentId: repliedTo ? (repliedTo.parentId ?? repliedTo.id) : null,
       text,
+      writtenBy: viewer.userId ?? null,
     });
 
     const about = { actorProfileId: me.id, memoryId: memory.id, commentId: comment.id, text };
@@ -137,6 +141,7 @@ export const engagementService = {
     }
 
     comment.author = me;
+    comment.writer = viewer.userId ? await User.findByPk(viewer.userId, { attributes: ['id', 'name'] }) : null;
     const dto = toCommentDto(comment, viewer, memory, NO_LIKES);
     return comment.parentId ? dto : { ...dto, replies: [] };
   },
