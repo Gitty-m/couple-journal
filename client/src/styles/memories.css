@@ -255,3 +255,132 @@
   min-width: 140px;
   min-height: var(--hit);
 }
+
+/* ---------- ספר השנה: one year as a book, to print or keep as a PDF (YearBookPage) ---------- */
+.book-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 20px;
+}
+.book-tools select {
+  min-height: var(--hit);
+}
+.book-cover {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 48px 24px;
+  margin-bottom: 24px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  text-align: center;
+}
+.book-kicker {
+  margin: 0;
+  color: var(--ink-3);
+}
+.book-year {
+  margin: 0;
+  font-size: clamp(3.5rem, 2rem + 8vw, 6rem);
+  line-height: 1;
+}
+.book-names {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.book-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px 32px;
+  margin: 24px 0 0;
+}
+.book-numbers div {
+  display: grid;
+  justify-items: center;
+}
+.book-numbers dt {
+  order: 2;
+  color: var(--ink-3);
+  font-size: 0.85rem;
+}
+.book-numbers dd {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.book-memory {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+  break-inside: avoid;
+}
+.book-memory h2 {
+  margin: 2px 0 10px;
+  font-size: 1.3rem;
+}
+.book-date {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.9rem;
+}
+.book-photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.book-photos.n1 {
+  grid-template-columns: minmax(0, 2fr) 1fr;
+}
+.book-photos.n2 {
+  grid-template-columns: 1fr 1fr;
+}
+.book-photos img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-md);
+}
+.book-text {
+  margin: 0;
+  max-width: 65ch;
+  white-space: pre-wrap;
+  line-height: 1.6;
+}
+
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --ink: #111;
+    --ink-3: #555;
+    --line: #ccc;
+  }
+  body,
+  .shell,
+  main {
+    background: #fff !important;
+    color: #111;
+  }
+  .sidebar,
+  .nav,
+  header.phone-only,
+  .skip-link,
+  .offline-bar,
+  .no-print {
+    display: none !important;
+  }
+  .shell {
+    max-width: none;
+    padding: 0;
+  }
+  .year-book .book-cover {
+    min-height: 90vh;
+    align-content: center;
+    border: 0;
+    break-after: page;
+  }
+}

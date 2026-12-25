@@ -63,6 +63,13 @@ export default function MemoriesPage() {
             <Icon name="search" size={16} />
             חיפוש
           </Link>
+          <Link
+            to={filters.year ? `/memories/book?year=${filters.year}` : '/memories/book'}
+            className="btn small ghost"
+          >
+            <Icon name="book" size={16} />
+            ספר השנה
+          </Link>
           <button type="button" className="btn small ghost" onClick={surprise}>
             <Icon name="shuffle" size={16} />
             הפתיעו אותי

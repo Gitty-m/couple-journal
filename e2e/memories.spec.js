@@ -249,3 +249,35 @@ test('memories are chosen by year and place, and the choice stays in the address
   await expect(page.locator('.timeline .memory')).toHaveCount(3);
   await expect(filters.getByRole('button', { name: 'ניקוי הסינון' })).toHaveCount(0);
 });
+
+test("a year's book: a cover with what the year came to, its memories in order, ready to print", async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, spaceId } = couple;
+  const photoIds = [(await client.uploadPhoto(noa, spaceId)).id];
+  await client.createMemory(noa, spaceId, { title: 'קיץ בגליל', date: '2025-08-01', place: 'גליל', photoIds });
+  await client.createMemory(noa, spaceId, { title: 'חורף באילת', date: '2025-01-15', place: 'אילת' });
+  await client.createMemory(noa, spaceId, { title: 'שנה קודמת', date: '2024-05-01' });
+  await page.goto('/memories');
+  await page.getByRole('link', { name: 'ספר השנה' }).click();
+  await expect(page).toHaveURL(/\/memories\/book$/);
+  await expect(page.getByRole('heading', { level: 1, name: '2025' })).toBeVisible();
+  const cover = page.locator('.book-cover');
+  await expect(cover).toContainText('נועה');
+  await expect(cover.locator('dd')).toHaveText(['2', '1', '2', '2']);
+  await expect(page.locator('.book-memory h2')).toHaveText([/חורף באילת/, /קיץ בגליל/]);
+  await expect(page.locator('.book-memory img')).toHaveCount(1);
+
+  await page.evaluate(() => {
+    window.printed = 0;
+    window.print = () => (window.printed += 1);
+  });
+  await page.getByRole('button', { name: 'הדפסה או שמירה כ־PDF' }).click();
+  expect(await page.evaluate(() => window.printed)).toBe(1);
+
+  await page.getByLabel('שנה').selectOption('2024');
+  await expect(page.getByRole('heading', { level: 1, name: '2024' })).toBeVisible();
+  await expect(page.locator('.book-memory h2')).toHaveText([/שנה קודמת/]);
+});
