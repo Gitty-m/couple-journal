@@ -111,6 +111,8 @@ test('a forgotten password: the recovery code saved in the settings chooses a ne
   await page.goto('/login');
   await page.getByRole('link', { name: 'שכחתי סיסמה' }).click();
   await expect(page).toHaveURL(/\/recover$/);
+  // The address changes a moment before the page, and the login page has an email field too
+  await expect(page.getByRole('heading', { level: 1, name: 'שכחתי סיסמה' })).toBeVisible();
   await page.getByLabel('אימייל').fill(user.email);
   await page.getByLabel('קוד השחזור').fill(code.toLowerCase());
   await page.getByLabel('הסיסמה החדשה').fill('a fresh pass phrase');

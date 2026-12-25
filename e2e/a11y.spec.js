@@ -31,6 +31,10 @@ const SCREENS = [
   ['privacy', '/privacy'],
   ['profile', '/profile'],
   ['settings', '/settings'],
+  ['the account settings', '/settings/account'],
+  ['the settings of this device', '/settings/device'],
+  ['a copy and backups', '/settings/data'],
+  ['leaving', '/settings/leaving'],
   ['trash', '/trash'],
   ['activity', '/activity?list=saved'],
   ['a problem', '/problem?page=/settings&error=a1b2c3d4'],
@@ -72,6 +76,12 @@ async function expectNoNewProblems(page, known = KNOWN) {
 test('accessibility: login', async ({ page }) => {
   await page.goto('/login');
   await expect(page.getByLabel('אימייל')).toBeVisible();
+  await expectNoNewProblems(page);
+});
+
+test('accessibility: a forgotten password', async ({ page }) => {
+  await page.goto('/recover');
+  await expect(page.getByLabel('קוד השחזור')).toBeVisible();
   await expectNoNewProblems(page);
 });
 
@@ -120,6 +130,17 @@ for (const [name, path] of SCREENS) {
     await expectNoNewProblems(page);
   });
 }
+
+// The night colors (styles/dark.css) on the screens with the most kinds of color, when the device is dark.
+for (const [name, path] of SCREENS.filter(([, p]) =>
+  ['/', '/events', '/memories/', '/settings/device', '/trash'].includes(p),
+))
+  test(`accessibility at night: ${name}`, async ({ page, couple, client }) => {
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await openScreen(page, path, await fillJournal(client, couple));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await expectNoNewProblems(page);
+  });
 
 test('accessibility: a conversation with the journal', async ({ page, couple, client, onPhone }) => {
   await openScreen(page, '/', await fillJournal(client, couple));
@@ -210,4 +231,11 @@ test('accessibility: a form in a dialog, and a question above it', async ({ page
   await page.keyboard.press('Escape');
   await expect(page.getByRole('alertdialog')).toBeVisible();
   await expectNoNewProblems(page, {});
+});
+
+test("accessibility: a year's book", async ({ page, couple, client }) => {
+  await client.createMemory(couple.noa, couple.spaceId, { title: 'פיקניק', date: '2025-05-01', place: 'גליל' });
+  await page.goto('/memories/book');
+  await expect(page.getByRole('heading', { level: 1, name: '2025' })).toBeVisible();
+  await expectNoNewProblems(page);
 });

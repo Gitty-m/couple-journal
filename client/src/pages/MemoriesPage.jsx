@@ -28,8 +28,13 @@ export default function MemoriesPage() {
   const shown = memories && filterMemories(memories, filters);
   const part = useShowMore(shown);
   const setFilters = (next) => {
-    const merged = { ...filters, ...next };
-    setParams(Object.fromEntries(Object.entries(merged).filter(([, value]) => value)), { replace: true });
+    // Over what the address says now: a second choice right after the first may come before the page is drawn again
+    const merged = new URLSearchParams(window.location.search);
+    for (const [name, value] of Object.entries(next)) {
+      if (value) merged.set(name, value);
+      else merged.delete(name);
+    }
+    setParams(merged, { replace: true });
   };
 
   const surprise = () => {

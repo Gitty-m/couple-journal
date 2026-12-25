@@ -354,6 +354,8 @@ test('a long list builds a part at a time: the rest comes when scrolling near it
       client.createMemory(couple.noa, couple.spaceId, { title: `ערב ${i + 1}`, date: day(-i - 1) }),
     ),
   );
+  // A low window: in a tall one 40 short cards in columns already end near the screen, and the rest comes at once
+  await page.setViewportSize({ width: page.viewportSize().width, height: 480 });
   await page.goto('/memories');
   const cards = page.locator('.timeline > *');
   await expect(cards).toHaveCount(40);
