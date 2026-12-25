@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
 import { photosApi } from '../../api/photos.api.js';
@@ -25,6 +25,7 @@ import DraftNotice from './DraftNotice.jsx';
 import MemoryAudience from './MemoryAudience.jsx';
 import { memoryDrafts } from './memoryDrafts.js';
 import SavingState from './SavingState.jsx';
+import WritingPrompt from './WritingPrompt.jsx';
 import { useMemoryDraft } from './useMemoryDraft.js';
 import { useSaveOnceOnline } from './useSaveOnceOnline.js';
 
@@ -95,6 +96,24 @@ export default function MemoryForm({ memory = {}, onDone }) {
       }
       onDone={onDone}
     />
+  );
+}
+
+/** A memory's words, with an idea to write from while they're empty. */
+function MemoryWords({ value, onChange }) {
+  const promptId = useId();
+  return (
+    <>
+      <FormField
+        label="כמה מילים לזכור"
+        as="textarea"
+        maxLength={5000}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        aria-describedby={value ? undefined : promptId}
+      />
+      {!value && <WritingPrompt id={promptId} />}
+    </>
   );
 }
 
@@ -218,13 +237,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
         value={form.mood}
         onChange={(mood) => set({ mood })}
       />
-      <FormField
-        label="כמה מילים לזכור"
-        as="textarea"
-        maxLength={5000}
-        value={form.text}
-        onChange={(e) => set({ text: e.target.value })}
-      />
+      <MemoryWords value={form.text} onChange={(text) => set({ text })} />
       {!isEdit && <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />}
       {isEdit && <MemoryAudience memory={memory} onLeave={onDone} />}
       <EditConflict edit={edit} />

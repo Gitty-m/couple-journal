@@ -207,3 +207,19 @@ test('when there is no room left, the memory is saved with the photos that did f
   await expect(card(page, 'מה שנכנס').locator('img')).toHaveCount(1);
   expect((await client.ok(couple.yoav.cookie, 'GET', `/spaces/${couple.spaceId}/memories`))[0].photos).toHaveLength(1);
 });
+
+test('an idea to write from waits under the empty text, and another one on request', async ({ page, couple }) => {
+  expect(couple.spaceId).toBeTruthy();
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  const words = dialog.getByLabel('כמה מילים לזכור');
+  const idea = dialog.locator('.writing-prompt');
+  await expect(words).toHaveAccessibleDescription(/^רעיון לכתיבה: .+\?/);
+  const first = await idea.textContent();
+  await idea.getByRole('button', { name: 'רעיון אחר' }).click();
+  await expect(idea).not.toHaveText(first);
+  await words.fill('היה רוח');
+  await expect(idea).toHaveCount(0);
+  await expect(words).not.toHaveAttribute('aria-describedby');
+});
