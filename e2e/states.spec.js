@@ -21,7 +21,8 @@ const SCREENS = [
   { path: '/activity', title: 'הרשימה לא נטענה', empty: ['חוויות שפתחת יופיעו כאן.'] },
   { path: '/trash', title: 'סל המחזור לא נטען', empty: ['הסל ריק.'] },
   { path: '/couple', title: 'המספרים לא נטענו', empty: ['במספרים'] },
-  { path: '/feed', title: 'הפיד לא נטען', empty: ['הפיד ריק', 'כאן יופיעו הסטוריז'] },
+  // The feed and its stories load apart: both say so, and the count of retry buttons waits for the second.
+  { path: '/feed', title: 'הפיד לא נטען', also: 'הסטוריז לא נטענו', empty: ['הפיד ריק', 'כאן יופיעו הסטוריז'] },
   { path: '/notifications', title: 'ההתראות לא נטענו', empty: ['אין התראות עדיין.'] },
   { path: '/privacy', title: 'מרכז הפרטיות לא נטען', empty: ['עוד אין עוקבים.'] },
   { path: '/memories/:id', title: 'החוויה לא נטענה', empty: ['החוויה לא נמצאה'] },
@@ -29,7 +30,7 @@ const SCREENS = [
   { path: '/u/:handle', title: 'הפרופיל לא נטען', empty: ['הפרופיל לא נמצא', 'עוד לא פרסמתם חוויות.'] },
 ];
 
-for (const { path, title, empty } of SCREENS) {
+for (const { path, title, also, empty } of SCREENS) {
   test(`${path} that can't load says so, never that it's empty, and trying again brings it`, async ({
     page,
     couple,
@@ -41,6 +42,7 @@ for (const { path, title, empty } of SCREENS) {
     await page.goto(path.replace(':id', memory.id).replace(':handle', handle));
     const alert = page.getByRole('alert').filter({ hasText: title });
     await expect(alert).toBeVisible();
+    if (also) await expect(page.getByRole('alert').filter({ hasText: also })).toBeVisible();
     for (const text of empty) await expect(page.getByText(text)).toBeHidden();
 
     await page.unroute(CONTENT);
