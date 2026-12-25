@@ -19,6 +19,7 @@
 | PUT | `/users/me/password` 🔒 | סיסמה חדשה (`currentPassword`, `newPassword`): שאר המכשירים מתנתקים |
 | POST | `/users/me/recovery-code` 🔒 | `{ currentPassword }` קוד שחזור חדש `{ code }`, מוצג רק בתשובה הזו, ומחליף את הקודם |
 | DELETE | `/users/me/recovery-code` 🔒 | מחיקת קוד השחזור |
+| POST | `/users/me/restore` 🔒 | multipart `archive`: קובץ ה־ZIP של העותק. כל יומן בו חוזר ליומן מאותו סוג, פרטי ובשמי; מה שכבר קיים (אותו שם ותאריך) לא משתכפל. `{ memories, photos, events, ideas, alreadyThere, skipped, missingPhotos, noCouple, full }` |
 | GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
 | POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
 | POST | `/couple/join` 🔒 | הצטרפות עם קוד |
