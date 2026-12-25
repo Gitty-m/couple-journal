@@ -113,23 +113,26 @@ test('an hour and a holiday are set in a sentence each, and an hour that was gue
   const { log, say, press } = chatOf(page);
   await say('קניות מחר ב-18:00');
   await expect(log).toContainText('נקבע למחר ב־18:00.');
-  await say('סרט מחר ב-8');
+  await say('פגישה מחר ב-8');
   await press('לא, ב־20:00');
   await expect(log).toContainText('עבר ל־20:00.');
+  await say('סרט מחר ב-9'); // In the evening, of course
+  await expect(log).toContainText('נקבע למחר ב־21:00.');
   await say('חופשה באילת מ-3 עד 7 בפברואר');
   await expect(log).toContainText(/נקבע מ.* עד יום .*7 בפברואר/);
   const events = await eventsOf(client, couple);
   expect(
     events
       .map(({ title, time }) => [title, time])
-      .slice(0, 2)
+      .slice(0, 3)
       .sort(),
   ).toEqual([
-    ['סרט', '20:00'],
+    ['סרט', '21:00'],
+    ['פגישה', '20:00'],
     ['קניות', '18:00'],
   ]);
-  expect(events[2].date.slice(5)).toBe('02-03');
-  expect(events[2].endDate.slice(5)).toBe('02-07');
+  expect(events[3].date.slice(5)).toBe('02-03');
+  expect(events[3].endDate.slice(5)).toBe('02-07');
   await say('מתי הקניות?');
   await expect(log).toContainText('קניות: מחר ב־18:00.');
 });
