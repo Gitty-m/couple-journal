@@ -11,6 +11,8 @@ const LAST_HOUR = 21;
 /** A week before, the day before, and on the day. */
 const DAYS_BEFORE = { 7: 'בעוד שבוע', 1: 'מחר', 0: 'היום' };
 const KEEP_SENT_MS = 30 * 24 * 60 * 60 * 1000;
+/** Which of those a weekly or a monthly event gets: a week before a weekly one is the day of the one before. */
+const remindsOn = ({ repeat }) => ({ weekly: [0], monthly: [1, 0] })[repeat] ?? [7, 1, 0];
 
 /** The hour and the date in Israel now, whatever clock the server's computer keeps. */
 function israelNow(now) {
@@ -76,7 +78,8 @@ export const reminderService = {
       const occurrences = occurrencesBetween(await eventsOf(userId), today, addDays(today, 7));
       for (const { event, date } of occurrences) {
         const daysLeft = daysBetween(today, date);
-        if (DAYS_BEFORE[daysLeft] && (await remind(userId, { event, date, daysLeft }, now))) sent += 1;
+        const due = DAYS_BEFORE[daysLeft] && remindsOn(event).includes(daysLeft);
+        if (due && (await remind(userId, { event, date, daysLeft }, now))) sent += 1;
       }
     }
     return sent;

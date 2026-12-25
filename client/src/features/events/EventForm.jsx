@@ -28,7 +28,9 @@ const TYPE_OPTIONS = Object.entries(EVENT_TYPES).map(([value, t]) => ({
 }));
 
 /** How an event returns, in words. */
-const returns = ({ yearly, calendar }) => {
+const returns = ({ yearly, calendar, repeat, repeatUntil }) => {
+  if (repeat && !yearly)
+    return `, ${repeat === 'weekly' ? 'כל שבוע' : 'כל חודש'}${repeatUntil ? ` עד ${formatDate(repeatUntil)}` : ''}`;
   if (!yearly) return '';
   return calendar === 'hebrew' ? ', כל שנה לפי התאריך העברי' : ', כל שנה';
 };
@@ -39,7 +41,7 @@ const FIELDS = [
   { label: 'שם האירוע', keys: ['title'], show: (form) => form.title },
   {
     label: 'התאריך',
-    keys: ['date', 'yearly', 'calendar', 'afterSunset'],
+    keys: ['date', 'yearly', 'calendar', 'afterSunset', 'repeat', 'repeatUntil'],
     show: (form) => `${formatDate(form.date)}${returns(form)}`,
   },
   { label: 'הערות', keys: ['notes'], show: (form) => form.notes },
@@ -53,6 +55,8 @@ function formOf({ type = 'anniversary', ...event }) {
     yearly: event.yearly ?? EVENT_TYPES[type].yearly,
     calendar: event.calendar ?? 'gregorian',
     afterSunset: event.afterSunset ?? false,
+    repeat: event.repeat ?? null,
+    repeatUntil: event.repeatUntil ?? null,
     notes: event.notes ?? '',
   };
 }

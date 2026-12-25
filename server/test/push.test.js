@@ -105,6 +105,25 @@ test('a week before, the day before and on the day, once each, in the daytime; t
   expect(sent).toHaveLength(3);
 });
 
+test('a weekly event is told of on its day only, a monthly one the day before and on the day', async () => {
+  const user = await client.register('push-repeats');
+  const phone = await turnOn(user);
+  // MORNING is Wednesday 10 March 2027
+  await addEvent(user, user.spaceId, { title: 'פילאטיס', date: '2027-01-06', repeat: 'weekly' }); // Wednesdays
+  await addEvent(user, user.spaceId, { title: 'חוג', date: '2027-01-11', repeat: 'weekly' }); // Mondays: not 7 days ahead
+  await addEvent(user, user.spaceId, { title: 'שכר דירה', date: '2026-12-11', repeat: 'monthly' }); // tomorrow
+  await addEvent(user, user.spaceId, {
+    title: 'נגמר',
+    date: '2027-01-06',
+    repeat: 'weekly',
+    repeatUntil: '2027-02-24',
+  });
+
+  expect(await reminderService.sendDue(MORNING)).toBe(2);
+  const bodies = texts(phone).map((text) => JSON.parse(text).body);
+  expect(bodies.sort()).toEqual(['היום: פילאטיס', 'מחר: שכר דירה'].sort());
+});
+
 test('a yearly event comes back by its own calendar, the Hebrew one too; a deleted one is quiet', async () => {
   const user = await client.register('push-yearly');
   const phone = await turnOn(user);

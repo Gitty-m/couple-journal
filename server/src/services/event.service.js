@@ -15,11 +15,21 @@ const crud = createSpaceScopedCrudService(Event, {
 const calendarOf = ({ yearly, calendar, afterSunset }) =>
   yearly && calendar === 'hebrew' ? { calendar, afterSunset } : { calendar: 'gregorian', afterSunset: false };
 
+/**
+ * A weekly or monthly return, and its end, only for an event that isn't yearly; an end before the date is refused.
+ * Without a repeat there is no end.
+ */
+function repeatOf({ yearly, repeat, repeatUntil, date }) {
+  if (yearly || !repeat) return { repeat: null, repeatUntil: null };
+  if (repeatUntil && repeatUntil < date) throw AppError.badRequest('החזרה צריכה להיגמר אחרי התאריך של האירוע');
+  return { repeat, repeatUntil: repeatUntil ?? null };
+}
+
 export const eventService = {
   ...crud,
 
   create(space, userId, data) {
-    return crud.create(space, userId, { ...data, ...calendarOf(data) });
+    return crud.create(space, userId, { ...data, ...calendarOf(data), ...repeatOf(data) });
   },
 
   /** `revision`: the version that was edited (findToEdit). */
@@ -28,6 +38,7 @@ export const eventService = {
       const event = await crud.findToEdit(space, id, revision, { transaction });
       event.set(data);
       event.set(calendarOf(event));
+      event.set(repeatOf(event));
       return event.save({ transaction });
     });
   },

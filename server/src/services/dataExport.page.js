@@ -41,8 +41,10 @@ ${images.length ? `<div class="photos">${images.join('')}</div>` : ''}
 </article>`;
 }
 
-function eventHtml({ title, date, yearly, notes }) {
-  return `<li><b>${escapeHtml(title)}</b> · ${line([formatDate(date), yearly && 'כל שנה', notes])}</li>`;
+const REPEATS = { weekly: 'כל שבוע', monthly: 'כל חודש' };
+
+function eventHtml({ title, date, yearly, repeat, notes }) {
+  return `<li><b>${escapeHtml(title)}</b> · ${line([formatDate(date), yearly ? 'כל שנה' : REPEATS[repeat], notes])}</li>`;
 }
 
 const section = (title, items, content) => (items.length ? `<h3>${title} (${items.length})</h3>\n${content}` : '');

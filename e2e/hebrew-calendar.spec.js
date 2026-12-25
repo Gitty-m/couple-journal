@@ -39,7 +39,7 @@ test('a wedding after sunset returns every year on its Hebrew date', async ({ pa
   let dialog = page.getByRole('dialog', { name: 'אירוע חדש' });
   await dialog.getByLabel('שם האירוע').fill('החתונה שלנו');
   await dialog.getByLabel('תאריך', { exact: true }).fill('2021-02-25');
-  await expect(dialog.getByRole('checkbox', { name: 'חוזר כל שנה' })).toBeChecked();
+  await expect(dialog.getByLabel('חוזר', { exact: true })).toHaveValue('yearly');
   await dialog.getByText('לפי התאריך העברי').click();
   await expect(dialog.getByText('י״ג באדר תשפ״א')).toBeVisible();
   await dialog.getByRole('checkbox', { name: 'היה אחרי השקיעה' }).check();

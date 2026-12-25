@@ -52,6 +52,7 @@ export function eventToRecap(events, memories, today = startOfToday()) {
     return (
       RECAP_TYPES.includes(event.type) &&
       !event.yearly &&
+      !event.repeat &&
       !event.recapDismissedAt &&
       daysAgo >= 1 &&
       daysAgo <= RECAP_DAYS &&

@@ -79,9 +79,40 @@ export function yearsSince(event, date) {
   return date.getFullYear() - parseIsoDate(event.date).getFullYear();
 }
 
-/** The next date an event happens on; yearly events roll over to next year. */
+/** The `k`-th return of a weekly or monthly event (0 is its own date). Monthly keeps the day, or the month's last. */
+const nthReturn = (event, base, k) => (event.repeat === 'weekly' ? addDays(base, 7 * k) : addMonths(base, k));
+
+/** The dates between `start` and `end` on which a weekly or monthly event happens, up to its `repeatUntil`. */
+function repeatOccurrences(event, start, end) {
+  const base = parseIsoDate(event.date);
+  const until = event.repeatUntil ? parseIsoDate(event.repeatUntil) : null;
+  const last = until && until < end ? until : end;
+  let k = 0;
+  if (start > base)
+    k =
+      event.repeat === 'weekly'
+        ? Math.floor(daysBetween(base, start) / 7)
+        : Math.max(0, (start.getFullYear() - base.getFullYear()) * 12 + start.getMonth() - base.getMonth() - 1);
+  const dates = [];
+  for (let date = nthReturn(event, base, k); date <= last; date = nthReturn(event, base, ++k))
+    if (date >= start) dates.push(date);
+  return dates;
+}
+
+/** The last date a weekly or monthly event happened or will happen on, or null when it goes on. */
+function lastReturn(event) {
+  if (!event.repeatUntil) return null;
+  return repeatOccurrences(event, parseIsoDate(event.date), parseIsoDate(event.repeatUntil)).at(-1);
+}
+
+/** The next date an event happens on; yearly events roll over to next year, weekly and monthly ones to their next. */
 export function nextOccurrence(event) {
   const base = parseIsoDate(event.date);
+  if (event.repeat && !event.yearly) {
+    const today = startOfToday();
+    const from = base > today ? base : today;
+    return repeatOccurrences(event, from, addMonths(from, 2))[0] ?? lastReturn(event);
+  }
   if (!event.yearly) return base;
 
   const today = startOfToday();
@@ -104,10 +135,11 @@ export function upcomingEvents(events) {
     .sort((a, b) => a.next - b.next);
 }
 
-/** One-time events that already happened, most recent first. */
+/** One-time events that already happened, and weekly or monthly ones that ended, most recent first. */
 export function pastEvents(events) {
+  const lastDay = (event) => (event.repeat ? lastReturn(event) : parseIsoDate(event.date));
   return events
-    .filter((event) => !event.yearly && daysUntil(parseIsoDate(event.date)) < 0)
+    .filter((event) => !event.yearly && lastDay(event) && daysUntil(lastDay(event)) < 0)
     .sort((a, b) => b.date.localeCompare(a.date));
 }
 
@@ -153,12 +185,17 @@ function dateInYear(base, year) {
 
 /**
  * Every date an event happens on between `start` and `end` (inclusive), soonest first, as
- * { event, date }. Yearly events repeat every year from their original date onwards, each by its own calendar.
+ * { event, date }. Yearly events repeat every year from their original date onwards, each by its own calendar;
+ * weekly and monthly ones from their date until their `repeatUntil`.
  */
 export function occurrencesBetween(events, start, end) {
   const occurrences = [];
   for (const event of events) {
     const base = parseIsoDate(event.date);
+    if (event.repeat && !event.yearly) {
+      occurrences.push(...repeatOccurrences(event, start, end).map((date) => ({ event, date })));
+      continue;
+    }
     if (!event.yearly) {
       if (base >= start && base <= end) occurrences.push({ event, date: base });
       continue;

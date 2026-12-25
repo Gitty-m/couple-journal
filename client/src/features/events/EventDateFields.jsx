@@ -4,6 +4,19 @@ import { formatHebrew } from '../../utils/hebrewDate.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 
+/** How it returns: one value for the form's `yearly` and `repeat`. */
+const RETURNS = [
+  ['none', 'לא חוזר'],
+  ['weekly', 'כל שבוע'],
+  ['monthly', 'כל חודש'],
+  ['yearly', 'כל שנה'],
+];
+const returnsOf = (form) => (form.yearly ? 'yearly' : (form.repeat ?? 'none'));
+const fromReturns = (value) => ({
+  yearly: value === 'yearly',
+  repeat: value === 'weekly' || value === 'monthly' ? value : null,
+});
+
 const CALENDAR_OPTIONS = [
   { value: 'gregorian', label: 'לפי התאריך הלועזי' },
   { value: 'hebrew', label: 'לפי התאריך העברי' },
@@ -24,10 +37,22 @@ export default function EventDateFields({ form, set, alreadyHebrew }) {
     <>
       <FormField label="תאריך" type="date" required value={form.date} onChange={(e) => set({ date: e.target.value })} />
       {hebrewDate && <p className="muted hint">{hebrewDate}</p>}
-      <label className="check">
-        <input type="checkbox" checked={form.yearly} onChange={(e) => set({ yearly: e.target.checked })} />
-        חוזר כל שנה
-      </label>
+      <FormField label="חוזר" as="select" value={returnsOf(form)} onChange={(e) => set(fromReturns(e.target.value))}>
+        {RETURNS.map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </FormField>
+      {form.repeat && !form.yearly && (
+        <FormField
+          label="עד מתי? (אפשר להשאיר ריק)"
+          type="date"
+          min={form.date || undefined}
+          value={form.repeatUntil ?? ''}
+          onChange={(e) => set({ repeatUntil: e.target.value || null })}
+        />
+      )}
       {form.yearly && offersHebrew && (
         <ChoiceChips
           name="calendar"

@@ -6,13 +6,19 @@ import Icon from '../../components/common/Icon.jsx';
 import DateTile from './DateTile.jsx';
 import { occurrenceSuffix } from './occurrenceSuffix.js';
 
+const REPEATS = { weekly: 'כל שבוע', monthly: 'כל חודש' };
+
 /** An upcoming event (with `next` and `daysLeft`) or a past one (`past`). */
 export default function EventRow({ event, past = false, onClick }) {
   const type = getEventType(event.type);
   const label = useSpace().itemLabel(event);
   const when = past
     ? formatDate(event.date)
-    : [formatWeekdayDate(event.next), event.yearly && event.calendar === 'hebrew' && formatHebrewDay(event.next)]
+    : [
+        formatWeekdayDate(event.next),
+        event.yearly && event.calendar === 'hebrew' && formatHebrewDay(event.next),
+        !event.yearly && REPEATS[event.repeat],
+      ]
         .filter(Boolean)
         .join(' · ') + occurrenceSuffix(event, event.next);
   return (

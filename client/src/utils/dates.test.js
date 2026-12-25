@@ -209,3 +209,29 @@ describe('yearly by the Hebrew date', () => {
     expect(upcomingEvents([event('2020-12-19')])[0].daysLeft).toBe(1);
   });
 });
+
+describe('weekly and monthly', () => {
+  const pilates = { id: 'pilates', date: '2026-11-03', repeat: 'weekly' }; // Tuesdays
+  const rent = { id: 'rent', date: '2026-01-31', repeat: 'monthly' };
+  const course = { id: 'course', date: '2026-10-01', repeat: 'weekly', repeatUntil: '2026-11-26' };
+
+  test('the next time is the next week or month from the first date, and a month keeps the day or its last', () => {
+    expect(toIsoDate(nextOccurrence(pilates))).toBe('2026-12-15');
+    expect(toIsoDate(nextOccurrence(rent))).toBe('2026-12-31');
+    setNow(2027, 1, 1, 9, 0);
+    expect(toIsoDate(nextOccurrence(rent))).toBe('2027-02-28');
+  });
+
+  test('in the calendar every time from the first date on, until its end', () => {
+    const dates = (event, from, to) =>
+      occurrencesBetween([event], parseIsoDate(from), parseIsoDate(to)).map((o) => toIsoDate(o.date));
+    expect(dates(pilates, '2026-10-20', '2026-11-20')).toEqual(['2026-11-03', '2026-11-10', '2026-11-17']);
+    expect(dates(rent, '2026-02-01', '2026-04-30')).toEqual(['2026-02-28', '2026-03-31', '2026-04-30']);
+    expect(dates(course, '2026-11-15', '2026-12-31')).toEqual(['2026-11-19', '2026-11-26']);
+  });
+
+  test('one that ended is past; one that goes on is never past', () => {
+    expect(upcomingEvents([pilates, course, rent]).map((e) => e.id)).toEqual(['pilates', 'rent']);
+    expect(pastEvents([pilates, course, rent]).map((e) => e.id)).toEqual(['course']);
+  });
+});

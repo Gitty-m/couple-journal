@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EVENT_CALENDARS, EVENT_TYPES } from '../models/Event.js';
+import { EVENT_CALENDARS, EVENT_REPEATS, EVENT_TYPES } from '../models/Event.js';
 import { isoDate, partialWithoutDefaults, requiredText, revision } from './common.js';
 
 export const createEventSchema = z.object({
@@ -9,6 +9,8 @@ export const createEventSchema = z.object({
   yearly: z.boolean().default(false),
   calendar: z.enum(EVENT_CALENDARS, { error: 'לוח שנה לא תקין' }).default('gregorian'),
   afterSunset: z.boolean().default(false),
+  repeat: z.enum(EVENT_REPEATS, { error: 'חזרה לא תקינה' }).nullable().default(null),
+  repeatUntil: isoDate.nullable().default(null),
   notes: z.string().trim().max(1000).default(''),
 });
 

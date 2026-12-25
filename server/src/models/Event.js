@@ -6,6 +6,9 @@ export const EVENT_TYPES = Object.freeze(['anniversary', 'birthday', 'met', 'dat
 /** Which calendar a yearly event returns by. */
 export const EVENT_CALENDARS = Object.freeze(['gregorian', 'hebrew']);
 
+/** How a not-yearly event may return, from its date on (until `repeatUntil`, when there is one). */
+export const EVENT_REPEATS = Object.freeze(['weekly', 'monthly']);
+
 /** Deleting one moves it to the trash: the row stays, with `deletedAt`, and queries skip it (`paranoid`). */
 export class Event extends Model {}
 
@@ -23,6 +26,8 @@ Event.init(
     title: { type: DataTypes.STRING(100), allowNull: false },
     date: { type: DataTypes.DATEONLY, allowNull: false },
     yearly: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
+    repeat: { type: DataTypes.STRING(10), allowNull: true, validate: { isIn: [EVENT_REPEATS] } },
+    repeatUntil: { type: DataTypes.DATEONLY, allowNull: true },
     calendar: {
       type: DataTypes.STRING(10),
       allowNull: false,

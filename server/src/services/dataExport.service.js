@@ -29,8 +29,8 @@ const exists = (file) =>
   );
 
 /** What to say about each kind of content. Ids, and anything about what others did, stay out. */
-const eventOf = ({ title, type, date, yearly, calendar, afterSunset, notes }, writtenBy) => {
-  return { title, type, date, yearly, calendar, afterSunset, notes, writtenBy };
+const eventOf = ({ title, type, date, yearly, calendar, afterSunset, repeat, repeatUntil, notes }, writtenBy) => {
+  return { title, type, date, yearly, calendar, afterSunset, repeat, repeatUntil, notes, writtenBy };
 };
 const ideaOf = ({ category, text }, writtenBy) => ({ category, text, writtenBy });
 const memoryOf = ({ title, date, mood, text, place, visibility, createdAt }, writtenBy, photos) => {
