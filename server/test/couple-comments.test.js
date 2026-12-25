@@ -29,7 +29,11 @@ test('the partner comments on a private memory of the couple journal, and both r
   });
   const [thread] = await client.ok(a.cookie, 'GET', `/social/memories/${memory.id}/comments`);
   // Between the two of them, each comment says who of them wrote it
-  expect(thread).toMatchObject({ text: 'איזה ערב', writtenBy: 'יואב', replies: [{ text: 'נכון', writtenBy: 'נועה' }] });
+  expect(thread).toMatchObject({
+    text: 'איזה ערב',
+    writer: { name: 'יואב', isMe: false },
+    replies: [{ text: 'נכון', writer: { name: 'נועה', isMe: true } }],
+  });
 });
 
 test("to anyone else, a comment of the couple is the couple's, never one of them", async () => {
@@ -37,7 +41,7 @@ test("to anyone else, a comment of the couple is the couple's, never one of them
   await client.ok(a.cookie, 'PATCH', `/spaces/${couple.id}/memories/${public_.id}/visibility`, { visibility: 'link' });
   await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/comments`, { memoryId: public_.id, text: 'שלנו' });
   const seen = await client.ok(stranger.cookie, 'GET', `/social/memories/${public_.id}/comments`);
-  expect(seen).toMatchObject([{ text: 'שלנו', writtenBy: null }]);
+  expect(seen).toMatchObject([{ text: 'שלנו', writer: null }]);
 });
 
 test('nobody else reads or writes there', async () => {
@@ -48,4 +52,14 @@ test('nobody else reads or writes there', async () => {
     text: 'שלום',
   });
   expect(theirs.status).toBe(404);
+});
+
+test('without names, each still tells "me" from the partner', async () => {
+  const c = await client.register('cc-d');
+  const d = await client.register('cc-e');
+  const theirs = await client.pair(c, d);
+  const memory2 = await client.createMemory(c, theirs.id, { title: 'בלי שמות' });
+  await client.ok(d.cookie, 'POST', `/spaces/${theirs.id}/comments`, { memoryId: memory2.id, text: 'שלי' });
+  const [comment] = await client.ok(c.cookie, 'GET', `/social/memories/${memory2.id}/comments`);
+  expect(comment.writer).toEqual({ name: null, isMe: false });
 });

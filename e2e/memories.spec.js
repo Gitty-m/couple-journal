@@ -325,3 +325,21 @@ test('in the couple journal the two of them comment on a private memory, on its 
   await expect(page.locator('.comment', { hasText: 'איזה ערב' }).locator('.pn-name').first()).toHaveText('יואב');
   await expect(page.locator('.comment', { hasText: 'נכון!' }).locator('.pn-name').first()).toHaveText('נועה');
 });
+
+test('a voice note is recorded right in the form, and goes into the memory', async ({ page, couple, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium has a pretend microphone for tests');
+  expect(couple.spaceId).toBeTruthy();
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await dialog.getByLabel('מה עשיתם?').fill('שיר ערש');
+  await dialog.getByRole('button', { name: 'הקלטה קולית' }).click();
+  const stop = dialog.getByRole('button', { name: /^עצירה ושמירה/ });
+  await expect(stop).toBeVisible();
+  await expect(stop).toContainText('(0:02)', { timeout: 5000 });
+  await stop.click();
+  await expect(dialog.locator('.media-list audio')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'שמירה' }).click();
+  await page.getByRole('link', { name: /שיר ערש/ }).click();
+  await expect(page.locator('.memory-view audio')).toHaveCount(1);
+});

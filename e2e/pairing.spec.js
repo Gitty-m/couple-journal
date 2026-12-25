@@ -149,3 +149,21 @@ test('"us" with no date yet asks when it all started', async ({ page, couple, cl
   await expect(page.locator('.row', { hasText: '100 ימים ביחד' })).toContainText('בעוד 100 ימים');
   await expect(page.getByText('הדרך שלנו')).toHaveCount(0);
 });
+
+test('what I wrote alone before we were connected: said once, with the way to share it', async ({
+  page,
+  user,
+  newUser,
+  client,
+}) => {
+  await client.createMemory(user, user.spaceId, { title: 'לפני שהכרנו את היומן' });
+  await client.pair(user, await newUser('יואב'));
+  await page.goto('/');
+  const notice = page.getByRole('status').filter({ hasText: 'שכתבת לפני החיבור' });
+  await expect(notice).toContainText('חוויה אחת שכתבת לפני החיבור נשארה ביומן האישי שלך');
+  await notice.getByRole('button', { name: 'הבנתי' }).click();
+  await expect(notice).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText('שכתבת לפני החיבור')).toHaveCount(0);
+});

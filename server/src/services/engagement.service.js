@@ -62,8 +62,12 @@ function toCommentDto(comment, viewer, memory, likes) {
     likedByMe: likes.mine.has(comment.id),
     canDelete: canDelete(viewer, memory, comment.author),
     isMine: audienceService.isMember(viewer, comment.author.spaceId),
-    // Between the members of the journal it came from (a couple's two), the one who wrote it. Never to anyone else.
-    writtenBy: audienceService.isMember(viewer, comment.author.spaceId) ? (comment.writer?.name ?? null) : null,
+    // Between the members of the journal it came from (a couple's two), the one who wrote it: their name (null when
+    // they gave none) and whether it was the viewer. Never to anyone else.
+    writer:
+      audienceService.isMember(viewer, comment.author.spaceId) && comment.writtenBy
+        ? { name: comment.writer?.name ?? null, isMe: comment.writtenBy === viewer.userId }
+        : null,
     // Hidden after a report: only its author's members still get it.
     hidden: Boolean(comment.hiddenAt),
   };

@@ -99,3 +99,28 @@ test('only for someone signed in, and only a zip', async () => {
   form.set('archive', new Blob(['x'], { type: 'image/png' }), 'x.png');
   expect((await client.api(a.cookie, 'POST', '/users/me/restore', form)).status).toBe(400);
 });
+
+test('two of the same name and date in a copy both come back, and only once', async () => {
+  const e = await client.register('restore-e');
+  const twice = { title: 'יום בתל אביב', date: '2026-07-10' };
+  const data = {
+    journals: [
+      {
+        type: 'personal',
+        memories: [
+          { ...twice, text: 'בבוקר' },
+          { ...twice, text: 'בערב' },
+        ],
+        ideas: [
+          { category: 'dates', text: 'סדנה' },
+          { category: 'dates', text: 'סדנה' },
+        ],
+      },
+    ],
+  };
+  const copy = await zipOf({ 'data.json': JSON.stringify(data) });
+  expect((await restore(e, copy)).data).toMatchObject({ memories: 2, ideas: 2, alreadyThere: 0 });
+  const texts = (await client.ok(e.cookie, 'GET', `/spaces/${e.spaceId}/memories`)).map((m) => m.text).sort();
+  expect(texts).toEqual(['בבוקר', 'בערב']);
+  expect((await restore(e, copy)).data).toMatchObject({ memories: 0, ideas: 0, alreadyThere: 4 });
+});

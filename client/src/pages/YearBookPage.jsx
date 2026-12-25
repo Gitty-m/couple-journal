@@ -86,22 +86,17 @@ export default function YearBookPage() {
             <h1 className="book-year">{year}</h1>
             {names.length > 0 && <p className="book-names">{names.join(' ו')}</p>}
             <dl className="book-numbers">
-              <div>
-                <dt>חוויות</dt>
-                <dd>{book.count}</dd>
-              </div>
-              <div>
-                <dt>תמונות</dt>
-                <dd>{book.photos}</dd>
-              </div>
-              <div>
-                <dt>מקומות</dt>
-                <dd>{book.places}</dd>
-              </div>
-              <div>
-                <dt>חודשים עם זיכרון</dt>
-                <dd>{book.months}</dd>
-              </div>
+              {[
+                [book.count, 'חוויה', 'חוויות'],
+                [book.photos, 'תמונה', 'תמונות'],
+                [book.places, 'מקום', 'מקומות'],
+                [book.months, 'חודש עם זיכרון', 'חודשים עם זיכרון'],
+              ].map(([count, one, many]) => (
+                <div key={many}>
+                  <dt>{count === 1 ? one : many}</dt>
+                  <dd>{count}</dd>
+                </div>
+              ))}
             </dl>
           </section>
           {book.memories.map((memory) => (

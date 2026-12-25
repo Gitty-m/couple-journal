@@ -41,9 +41,9 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
         <div className="comment-body">
           <div className="comment-head">
             {/* Between the two of them, the one who wrote it; to anyone else, their journal's profile */}
-            {comment.writtenBy ? (
+            {comment.writer ? (
               <span className="profile-name">
-                <span className="pn-name">{comment.writtenBy}</span>
+                <span className="pn-name">{comment.writer.name || (comment.writer.isMe ? 'אני' : 'בן/בת הזוג')}</span>
               </span>
             ) : (
               <ProfileName profile={comment.author} />

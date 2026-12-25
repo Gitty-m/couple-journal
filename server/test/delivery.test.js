@@ -122,6 +122,8 @@ test('the page never sends the browser to https for its own files, or Safari sho
 
 test('every answer switches off browser features the app never uses', async () => {
   for (const url of ['/', '/assets/index-a1b2c3.js', '/api/health', '/api/nothing-here']) {
-    expect((await get(url)).headers['permissions-policy']).toBe('camera=(), microphone=(), geolocation=(), payment=()');
+    expect((await get(url)).headers['permissions-policy']).toBe(
+      'microphone=(self), camera=(), geolocation=(), payment=()',
+    );
   }
 });

@@ -231,12 +231,16 @@ export const memoryService = {
 
   /** Early, only its writer, and only while every photo in it is theirs too (see crud.purge). */
   async purge(space, id, userId) {
+    // Not found in this journal comes first: what's in another one is never even hinted at
+    const inTrash = await Memory.findOne({ where: { id, spaceId: space.id }, paranoid: false, attributes: ['id'] });
+    if (!inTrash) throw AppError.notFound('החוויה לא נמצאה');
     await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
     await crud.purge(space, id, userId);
   },
 
   async move(userId, space, id, targetSpaceId) {
     // Out of the couple journal, the partner's photos would go with it.
+    await crud.find(space, id); // not found in this journal comes first
     if (space.type === 'couple') await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
     const memory = await crud.move(userId, space, id, targetSpaceId);
     // Its photos go along, and so do those taken out of it that wait in the trash.

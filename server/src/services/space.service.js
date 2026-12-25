@@ -10,6 +10,7 @@ function toSpaceDto(space) {
     id: space.id,
     type: space.type,
     relationshipStart: space.relationshipStart ?? null,
+    createdAt: space.createdAt,
     memberLeftAt: space.memberLeftAt ?? null,
     members: space.members.map((m) => ({ id: m.id, name: m.name, avatarUrl: m.avatarUrl })),
   };

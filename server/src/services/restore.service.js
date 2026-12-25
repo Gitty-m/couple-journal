@@ -96,7 +96,16 @@ function read(zip, entry, max) {
 }
 
 const sameText = (a, b) => (a ?? '').trim() === (b ?? '').trim();
-const has = (list, item, keys) => list.some((there) => keys.every((key) => sameText(there[key], item[key])));
+/**
+ * Whether the journal had this item before the restore, by `keys`. Each one there answers for one item of the copy
+ * only, so two of the same name and date in the copy come back as two (the import names many alike).
+ */
+function takeMatch(list, item, keys) {
+  const index = list.findIndex((there) => keys.every((key) => sameText(there[key], item[key])));
+  if (index === -1) return false;
+  list.splice(index, 1);
+  return true;
+}
 
 /** The photos of one memory, stored in `space`: their new ids. One that isn't a whole image is counted as missing. */
 async function photosOf({ zip, entries }, photos, space, userId, counts) {
@@ -139,16 +148,15 @@ async function mediaOf({ zip, entries }, media, space, userId, counts) {
 
 /**
  * One kind of item of a journal into `space`: each checked by the rules of its kind, and left out when the journal
- * already has one with the same `keys`. `add` stores one.
+ * had one with the same `keys` before the restore (`there`, used up as it matches). `add` stores one.
  */
 async function restoreItems(items, { schema, there, keys, add }, counts, kind) {
   for (const raw of items) {
     const parsed = schema.safeParse(raw);
     if (!parsed.success) counts.skipped += 1;
-    else if (has(there, parsed.data, keys)) counts.alreadyThere += 1;
+    else if (takeMatch(there, parsed.data, keys)) counts.alreadyThere += 1;
     else {
       await add(parsed.data);
-      there.push(parsed.data);
       counts[kind] += 1;
     }
   }

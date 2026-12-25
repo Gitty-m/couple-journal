@@ -8,6 +8,7 @@ import { formatDate, relativeDayLabel, timeSince, toIsoDate, upcomingEvents } fr
 import { spaceTitle } from '../components/layout/navigation.js';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
+import EarlierMineNotice from '../features/couple/EarlierMineNotice.jsx';
 import LeavingNotice from '../features/couple/LeavingNotice.jsx';
 import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryMosaic from '../features/mosaic/MemoryMosaic.jsx';
@@ -67,6 +68,7 @@ export default function HomePage() {
       </div>
 
       <LeavingNotice />
+      <EarlierMineNotice />
       <PartnerNews />
       <QuestionOfTheDay />
       <LoadStatus of={loadedMemories} title="החוויות לא נטענו" shape={null} />

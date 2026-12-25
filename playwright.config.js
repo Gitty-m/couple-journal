@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const PORT = 4599;
+const fakeMic = {
+  launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] },
+  permissions: ['microphone'],
+};
 const baseURL = `http://127.0.0.1:${PORT}`;
 
 /** Browser tests of the built app (e2e/), in the engines of Chrome, Safari and Firefox. See "Tests" in CLAUDE.md. */
@@ -24,8 +28,12 @@ export default defineConfig({
     serviceWorkers: 'block',
   },
   projects: [
-    { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'chromium-phone', use: { ...devices['Pixel 7'] } },
+    // A pretend microphone in Chromium, for the voice note (memories.spec.js)
+    {
+      name: 'chromium-desktop',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, ...fakeMic },
+    },
+    { name: 'chromium-phone', use: { ...devices['Pixel 7'], ...fakeMic } },
     { name: 'webkit-phone', use: { ...devices['iPhone 14'] } },
     { name: 'firefox-desktop', use: { ...devices['Desktop Firefox'], viewport: { width: 1440, height: 900 } } },
   ],

@@ -95,7 +95,9 @@ export const profileViewService = {
   /** Public profiles to discover (the feed's suggestions), most followed first. `q` searches handles and names. */
   async directory(viewer, { q, offset }) {
     const where = { visibility: 'public', id: audienceService.notBlocked(viewer) };
-    const term = q?.replace(/[%_\\]/g, '');
+    // Wildcards and control characters (a NUL breaks SQLite's LIKE) are dropped: only what a name can hold is searched
+    // eslint-disable-next-line no-control-regex
+    const term = q?.replace(/[%_\\\u0000-\u001f]/g, '');
     if (term) where[Op.or] = [{ handle: { [Op.like]: `%${term}%` } }, { displayName: { [Op.like]: `%${term}%` } }];
 
     const profiles = await Profile.findAll({
