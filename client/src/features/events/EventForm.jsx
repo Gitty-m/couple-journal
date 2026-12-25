@@ -87,7 +87,14 @@ function useEventForm(event, spaceId) {
       clientKey: newUuid(),
       base: event.id ? { ...formOf(event), id: event.id, revision: event.revision } : null,
     },
-    { adapt: (value) => ({ ...value, form: onItsDay(formOf(value.form)) }) },
+    {
+      // What a form kept by an earlier version of the app didn't have yet is as it is in the event, and not erased
+      adapt: ({ form, base, ...value }) => ({
+        ...value,
+        form: onItsDay({ ...formOf(event), ...form }),
+        base: base && { ...formOf(event), ...base },
+      }),
+    },
   );
   const setForm = (next) => kept.set((now) => ({ ...now, form: typeof next === 'function' ? next(now.form) : next }));
   const setShareWithCouple = (shareWithCouple) => kept.set((now) => ({ ...now, shareWithCouple }));

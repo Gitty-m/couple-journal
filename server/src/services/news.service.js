@@ -56,7 +56,7 @@ export const newsService = {
     };
     const [memories, events, ideas, comments] = await Promise.all([
       Memory.findAll({ where, attributes: ['id', 'title', 'date', 'createdAt', 'sharedAt'] }),
-      Event.findAll({ where, attributes: ['id', 'title', 'date', 'type', 'createdAt', 'sharedAt'] }),
+      Event.findAll({ where, attributes: ['id', 'title', 'date', 'time', 'endDate', 'type', 'createdAt', 'sharedAt'] }),
       Idea.findAll({ where, attributes: ['id', 'text', 'category', 'createdAt', 'sharedAt'] }),
       MemoryComment.findAll({
         where: { writtenBy: partner.id, createdAt: isNew },
@@ -66,7 +66,10 @@ export const newsService = {
     ]);
     const items = [
       ...memories.map((m) => ({ kind: 'memory', id: m.id, title: m.title, date: m.date, at: cameAt(m) })),
-      ...events.map((e) => ({ kind: 'event', id: e.id, title: e.title, date: e.date, type: e.type, at: cameAt(e) })),
+      ...events.map((e) => ({
+        ...{ kind: 'event', id: e.id, title: e.title, type: e.type, at: cameAt(e) },
+        ...{ date: e.date, time: e.time, endDate: e.endDate },
+      })),
       ...ideas.map((i) => ({ kind: 'idea', id: i.id, title: i.text, category: i.category, at: cameAt(i) })),
       ...comments.map((c) => ({
         ...{ kind: 'comment', id: c.id, memoryId: c.memoryId, title: c.text, memoryTitle: c.Memory.title },

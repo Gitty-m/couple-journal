@@ -185,6 +185,16 @@ export function spanLabel(from, to, { year = false } = {}) {
   return `${formatDate(start, sameYear ? { day: 'numeric', month: 'long' } : full)} – ${formatDate(end, full)}`;
 }
 
+/** When an event is, short, without how it returns: "3 בפברואר · 18:00", "3–7 בפברואר". Its year too, when it isn't this one. */
+export function eventDays({ date, endDate, time }) {
+  const day = parseIsoDate(date);
+  const year = day.getFullYear() !== new Date().getFullYear();
+  const days = endDate
+    ? spanLabel(date, endDate, { year })
+    : formatDate(day, { day: 'numeric', month: 'long', ...(year && { year: 'numeric' }) });
+  return time ? `${days} · ${time}` : days;
+}
+
 /* ---------- Calendar ---------- */
 
 export function addDays(date, days) {

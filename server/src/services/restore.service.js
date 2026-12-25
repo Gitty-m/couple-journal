@@ -154,17 +154,18 @@ async function mediaOf({ zip, entries }, media, space, userId, counts) {
 
 /**
  * One kind of item of a journal into `space`: each checked by the rules of its kind, and left out when the journal
- * had one with the same `keys` before the restore (`there`, used up as it matches). `add` stores one.
+ * had one with the same `keys` before the restore (`there`, used up as it matches). Those that also have the same `first`
+ * keys are matched before the others, so of two alike it's the right one that is missing. `add` stores one.
  */
-async function restoreItems(items, { schema, there, keys, add }, counts, kind) {
-  for (const raw of items) {
-    const parsed = schema.safeParse(raw);
-    if (!parsed.success) counts.skipped += 1;
-    else if (takeMatch(there, parsed.data, keys)) counts.alreadyThere += 1;
-    else {
-      await add(parsed.data);
-      counts[kind] += 1;
-    }
+async function restoreItems(items, { schema, there, keys, first = keys, add }, counts, kind) {
+  const parsed = items.map((raw) => schema.safeParse(raw)).filter((item) => item.success);
+  counts.skipped += items.length - parsed.length;
+  const left = parsed.map(({ data }) => data).filter((item) => !takeMatch(there, item, first));
+  const missing = first === keys ? left : left.filter((item) => !takeMatch(there, item, keys));
+  counts.alreadyThere += parsed.length - missing.length;
+  for (const item of missing) {
+    await add(item);
+    counts[kind] += 1;
   }
 }
 
@@ -173,7 +174,7 @@ async function restoreJournal(archive, journal, { space, userId }, counts) {
   const where = { where: { spaceId: space.id } };
   const [memories, events, ideas] = await Promise.all([
     Memory.findAll({ ...where, attributes: ['title', 'date'] }),
-    Event.findAll({ ...where, attributes: ['title', 'date'] }),
+    Event.findAll({ ...where, attributes: ['title', 'date', 'time', 'endDate'] }),
     Idea.findAll({ ...where, attributes: ['category', 'text'] }),
   ]);
   const addMemory = async ({ photos, media, ...memory }) => {
@@ -191,7 +192,7 @@ async function restoreJournal(archive, journal, { space, userId }, counts) {
   const addEvent = (event) => eventService.create(space, userId, event);
   await restoreItems(
     journal.events,
-    { schema: createEventSchema, there: events, keys: byTitle, add: addEvent },
+    { schema: createEventSchema, there: events, keys: byTitle, first: [...byTitle, 'time', 'endDate'], add: addEvent },
     counts,
     'events',
   );

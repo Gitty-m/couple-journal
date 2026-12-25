@@ -5,7 +5,7 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAppLayout } from '../../hooks/useAppLayout.js';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
-import { timeAgo } from '../../utils/dates.js';
+import { eventDays, timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 
 const ICON = { memory: 'image', event: 'calendar', idea: 'lightbulb', comment: 'message' };
@@ -58,7 +58,9 @@ export default function PartnerNews() {
               <span className="body">
                 <span className="title">{item.title}</span>
                 <span className="sub">
-                  {whatOf(item)} · {timeAgo(item.at)}
+                  {whatOf(item)}
+                  {item.kind === 'event' && ` ל־${eventDays(item)}`} · {item.kind === 'event' && 'נוסף '}
+                  {timeAgo(item.at)}
                 </span>
               </span>
             </Link>

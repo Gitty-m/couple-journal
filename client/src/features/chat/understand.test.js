@@ -111,6 +111,65 @@ test('an hour with no day, and moving to another hour', () => {
   expect(ask('תשנה את הקניות לשעה 8 בערב')).toMatchObject({ action: 'move', hour: { time: '20:00' } });
   expect(ask('תבטל את הפגישה של מחר ב-18:00')).toMatchObject({ title: 'הפגישה', hour: { time: '18:00' } });
 });
+test.each([
+  ['סרט מחר בשמונה', 'סרט', '08:00'],
+  ['קניות מחר בשש', 'קניות', '18:00'],
+  ['סרט מחר ב-20.30', 'סרט', '20:30'],
+  ['סרט מחר ברבע לשמונה בערב', 'סרט', '19:45'],
+  ['ערב בשניים מחר', 'ערב בשניים', undefined],
+])('an hour in a word, or with a dot: %s', (text, title, time) => {
+  expect(ask(text).title).toBe(title);
+  expect(hourOf(text)).toBe(time);
+});
+test.each([
+  ['תעביר את הקניות מ-18:00 ל-20:00', { title: 'הקניות', to: null, hour: { time: '20:00', from: '18:00' } }],
+  ['תעביר את הקניות של 18:00 ל-20:00', { title: 'הקניות', to: null, hour: { time: '20:00', from: '18:00' } }],
+  ['תזיז את הפגישה מ-6 ל-8 בערב', { title: 'הפגישה', hour: { time: '20:00', from: '18:00' } }],
+  ['תעביר את הקניות מ-18:00 למחר ב-20:00', { title: 'הקניות', to: '2026-12-14', hour: { time: '20:00' } }],
+  ['תשנה את השעה של הקניות ל-20:00', { title: 'הקניות', hour: { time: '20:00' } }],
+  ['תשנה את השעה של הקניות', { title: 'הקניות', hour: { isAsked: true } }],
+  ['תוריד את השעה מהקניות', { title: 'הקניות', hour: { time: null } }],
+  ['תדחה את הקניות בשעה', { title: 'הקניות', by: { minutes: 60 } }],
+  ['תקדים את הקניות בחצי שעה', { title: 'הקניות', by: { minutes: -30 } }],
+  ['תדחה את החופשה ביומיים', { title: 'החופשה', by: { days: 2, months: 0 } }],
+  ['תעביר את החופשה ל-3 עד 7 בפברואר', { title: 'החופשה', to: '2027-02-03', until: '2027-02-07' }],
+  ['תעביר את החופשה ל-3-7 בפברואר', { title: 'החופשה', to: '2027-02-03', until: '2027-02-07' }],
+  ['תעביר את החופשה מ-3 ל-7 בפברואר', { title: 'החופשה', date: '2027-02-03', to: '2027-02-07' }],
+  ['תעביר את הסרט מיום שני ליום שלישי', { title: 'הסרט', date: '2026-12-14', to: '2026-12-15' }],
+])('changes when it is: %s', (text, expected) => expect(ask(text)).toMatchObject({ action: 'move', ...expected }));
+test('a date is not an hour, and moving to it brings none', () => {
+  for (const text of ['תעביר את החופשה ל-3 עד 7 בפברואר', 'תעביר את החופשה ל-3 בפברואר'])
+    expect(ask(text)).not.toHaveProperty('hour');
+});
+test.each([
+  ['תאריך את החופשה עד 9 בפברואר', { until: '2027-02-09' }],
+  ['תאריכי את החופשה ביומיים', { by: { days: 2 } }],
+  ['להאריך את החופשה בעוד יום', { by: { days: 1 } }],
+  ['תקצר את החופשה ביום', { by: { days: -1 } }],
+  ['תקצר את החופשה ל-3 ימים', { length: { days: 3 } }],
+  ['תשנה את תאריך הסיום של החופשה ל-9 בפברואר', { until: '2027-02-09' }],
+  ['תשנה את הסוף של החופשה ל-9 בפברואר', { until: '2027-02-09' }],
+  ['תאריך את החופשה', {}],
+])('changes until when: %s', (text, expected) =>
+  expect(ask(text)).toMatchObject({ action: 'stretch', title: 'החופשה', ...expected }),
+);
+test.each([
+  ['חופשה מראשון לרביעי', '2026-12-20', '2026-12-23'],
+  ['חופשה ב-3 בפברואר לשבוע', '2027-02-03', '2027-02-09'],
+  ['חופשה מחר ל-5 ימים', '2026-12-14', '2026-12-18'],
+  ['חופשה ביום ראשון לשלושה ימים', '2026-12-20', '2026-12-22'],
+  ['צימר ב-3 בפברואר ליומיים', '2027-02-03', '2027-02-04'],
+])('goes on for days: %s', (text, date, until) => {
+  expect(ask(text)).toMatchObject({ action: 'add', date, until, unsure: false });
+  expect(ask(text).title).toMatch(/^(חופשה|צימר)$/);
+});
+test('asks about the hour, the end, and a day in a month', () => {
+  expect(ask('באיזו שעה הקניות?')).toEqual({ action: 'find', title: 'הקניות' });
+  expect(ask('מתי נגמרת החופשה?')).toEqual({ action: 'find', title: 'החופשה' });
+  expect(ask('מה יש ב-3 בפברואר?')).toEqual({ action: 'show', from: '2027-02-03', to: '2027-02-03' });
+  expect(ask('מה יש לנו מ-3 עד 7 בפברואר?')).toEqual({ action: 'show', from: '2027-02-03', to: '2027-02-07' });
+  expect(ask('מה יש בפברואר?')).toEqual({ action: 'show', from: '2027-02-01', to: '2027-02-28' });
+});
 test('today with an hour is something to set, and not only talk', () =>
   expect(ask('קניות היום ב-18:00')).toMatchObject({ action: 'add', title: 'קניות', unsure: false }));
 

@@ -1,14 +1,16 @@
-import { findDates, findRange, plainText, spellOut } from './dateWords.js';
+import { addDays, addMonths } from '../../utils/dates.js';
+import { move, removeHour, stretch } from './changeRules.js';
+import { blank, findDates, findRange, plainText, spellOut } from './dateWords.js';
+import { findLength } from './lengthWords.js';
+import { subjectOf, without } from './subject.js';
 import { findTime } from './timeWords.js';
 import {
-  COURTESY,
   EVERY_WEEKDAY,
   OPEN,
   PAST,
   QUESTION,
   REPEATS,
   SOMEDAY,
-  TIES,
   VERBS,
   any,
   categoryOf,
@@ -25,26 +27,9 @@ import {
  * { action: 'idea', title, category } ·
  * { action: 'suggest', category } · { action: 'show', from, to } · { action: 'upcoming' } · { action: 'find', title } ·
  * { action: 'remember', title, date, text } · { action: 'delete', title, date, type, hour? } ·
- * { action: 'move', title, date, type, to, hour? } · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
- * `hour`: { time, other?, until? }, as `findTime` found it. `date` and `to` are null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
+ * 'move' and 'stretch' (changeRules.js) · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
+ * `hour`: as `findTime` found it. `date` is null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
  */
-
-const without = (text, source) => text.replace(word(source), '$1').replace(/\s+/g, ' ').trim();
-const EDGES = /^[\s,.:;!?-]+|[\s,.:;!?-]+$/g;
-
-/** What is left of a request without its dates, its verb and its courtesies: the name of the thing itself. */
-function subjectOf(text, { cut = [], drop = [] }) {
-  let rest = text;
-  for (const { start, end } of cut.filter(Boolean).sort((a, b) => b.start - a.start))
-    rest = rest.slice(0, start) + rest.slice(end);
-  rest = rest.replace(/\s+/g, ' ').trim();
-  for (const source of [...drop, COURTESY, COURTESY]) rest = without(rest, source);
-  for (let before = null; before !== rest;) {
-    before = rest;
-    rest = rest.replace(EDGES, '').replace(new RegExp(`^(?:${TIES})(?=\\s|$)\\s*`), '');
-  }
-  return rest;
-}
 
 const isQuestion = (text) => /\?/.test(text) || any(text.split(' ').slice(0, 3).join(' '), `ו?(?:${QUESTION})`);
 const wordCount = (text) => text.split(' ').length;
@@ -56,7 +41,9 @@ const wordCount = (text) => text.split(' ').length;
 const RULES = [
   help,
   together,
+  removeHour,
   remove,
+  stretch,
   move,
   writtenIdea,
   askForIdea,
@@ -91,9 +78,10 @@ function readRepeat(text) {
 }
 
 function readRequest(input, today) {
-  const { text, repeat } = readRepeat(spellOut(plainText(input)));
+  const plain = plainText(input);
+  const isMove = any(plain, `${VERBS.move}|${VERBS.change}`);
+  const { text, repeat } = readRepeat(spellOut(plain, { isMove }));
   const dates = findDates(text, { today });
-  const isMove = any(text, `${VERBS.move}|${VERBS.change}`);
   return {
     input,
     today,
@@ -120,17 +108,8 @@ function together({ text }) {
 
 function remove({ text, dates, first, type, hour }) {
   if (!any(text, VERBS.remove)) return;
-  const title = subjectOf(text, { cut: [...dates, hour], drop: [VERBS.remove] });
+  const title = subjectOf(text, { cut: [...dates, ...(hour?.cut ?? [])], drop: [VERBS.remove] });
   return { action: 'delete', title, date: first?.date ?? null, type, ...(hour && { hour }) };
-}
-
-function move({ text, dates, first, type, hour }) {
-  if (!any(text, VERBS.move) && !(any(text, VERBS.change) && (first || hour))) return;
-  // "של מחר ליום ראשון": the date it goes to is the last one
-  const to = dates.at(-1)?.date ?? null;
-  const date = dates.length > 1 ? first.date : null;
-  const title = subjectOf(text, { cut: [...dates, hour], drop: [VERBS.move, VERBS.change] });
-  return { action: 'move', title, date, type, to, ...(hour && { hour }) };
 }
 
 /** "רעיון: צניחה חופשית". */
@@ -156,26 +135,34 @@ function askForIdea({ text, first }) {
 
 function askAboutCalendar(said) {
   if (!said.question) return;
-  if (any(said.text, 'מתי|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)'))
+  if (
+    any(
+      said.text,
+      'מתי|ב?איז[וה] שעה|מה השעה של|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)',
+    )
+  )
     return askWhen(said);
   return askWhatIsPlanned(said);
 }
 
 function askWhen({ text, dates }) {
-  const ties = 'מתי|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
+  const ties =
+    'מתי|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
   const title = subjectOf(text, { cut: dates, drop: [...Array(5).fill(ties), PAST] });
   if (title) return { action: 'find', title };
 }
 
-function askWhatIsPlanned({ text, first, today }) {
+function askWhatIsPlanned({ text, first, end, today }) {
   const plans = any(
     text,
     'יש|קורה|מתוכנן|מתוכננת|מתוכננים|קבוע|קבענו|תכננו|התוכניות|תוכניות|הולך|פנוי|פנויים|עושים|מחכה|האירוע הבא|הדבר הבא',
   );
   if (!plans) return;
   const range = findRange(text, today);
-  if (range) return { action: 'show', from: range.from, to: range.to };
-  if (first) return { action: 'show', from: first.date, to: first.date };
+  // "ב-3 בפברואר" is a day, though "בפברואר" alone is the whole month
+  const isInDay = first && range && first.start < range.end && range.start < first.end;
+  if (range && !isInDay) return { action: 'show', from: range.from, to: range.to };
+  if (first) return { action: 'show', from: first.date, to: end?.date > first.date ? end.date : first.date };
   if (any(text, 'יש לנו|יש לי|יש|מתוכנן|בקרוב|הקרוב|הבא|תוכניות|התוכניות|קבענו')) return { action: 'upcoming' };
 }
 
@@ -212,23 +199,37 @@ function justTalking({ text, today, asked, type, first, hour }) {
   if (any(text, 'לא') || (!type && !hour && first?.date.getTime() === today.getTime())) return null;
 }
 
-function add({ text, question, asked, type, first, end, repeat, hour }) {
+/** Until when: the last day that was said, or "לשבוע" and "ל-5 ימים" from the first day on. */
+function untilOf({ text, dates, first, end, repeat }) {
+  const length = first && !end && !repeat ? findLength(dates.reduce(blank, text)) : null;
+  const until = length ? addDays(addMonths(first.date, length.months), length.days - 1) : end?.date;
+  return {
+    length,
+    until: until > (first?.date ?? 0) ? until : null,
+    isBefore: Boolean(first && end && end.date <= first.date),
+  };
+}
+
+function add(said) {
+  const { text, question, asked, type, first, end, repeat, hour } = said;
   if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
-  const cut = [first, end, hour];
+  const { length, until, isBefore } = untilOf(said);
+  const cut = [first, end, length, ...(hour?.cut ?? [])];
   const title = subjectOf(text, { cut, drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
   if (!title && !first) return;
   // An end that wasn't understood ("עד הקיץ"), or that comes before the beginning: ask, rather than set something else
-  const isOdd = any(title, 'ו?עד') || Boolean(first && end && end.date <= first.date);
+  const isOdd = isBefore || any(title, 'ו?עד');
+  // A day and an hour are an appointment, also of a kind that isn't known
+  const isClear = asked || (!question && (type || (first && hour)));
   return {
     action: 'add',
     title,
     date: first?.date ?? null,
     type: type ?? 'other',
     hebrew: Boolean(first?.hebrew),
-    // A day and an hour are an appointment, also of a kind that isn't known
-    unsure: isOdd || (!asked && (question || !(type || (first && hour)))),
+    unsure: isOdd || !isClear,
     ...(repeat && { repeat }),
-    ...(end && !isOdd && { until: end.date }),
+    ...(until && !isOdd && { until }),
     ...(hour && { hour }),
   };
 }

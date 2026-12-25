@@ -479,6 +479,7 @@ h2 .cal-holiday {
     border-end-end-radius: 0;
   }
   .cal-week .cal-bar.later-day {
+    width: 100%; /* Its own place only, or the page grows with it */
     visibility: hidden;
   }
   .cal-week .cal-bar-note {

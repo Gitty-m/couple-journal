@@ -22,6 +22,9 @@ export const VERBS = {
   remove: [...['מחו?ק', 'בטל'].map(light), ...['ורי?ד', 'סי?ר'].map(heavy)].join('|'),
   move: [...['עבי?ר', 'זי?ז', 'קדי?[מם]'].map(heavy), 'ש?[תנל]?דח(?:ה|י|ו|ות)|נדחתה'].join('|'),
   change: 'ש?[תנל]שנ(?:ה|י|ו|ות)',
+  earlier: heavy('קדי?[מם]'),
+  extend: heavy('ארי?[כך]'),
+  shorten: 'ש?[תנל]קצר[יו]?',
 };
 
 /** Said before or after what is asked, and not a part of it. */

@@ -48,8 +48,8 @@ const isEventOn = (event, date) =>
 /** The events a command is about: of those still ahead, or else of those that passed. */
 export function matchingEvents(events, command) {
   const ahead = bestMatches(upcomingEvents(events), command, isEventOn);
-  // The hour it's at now, when several fit ("לבטל את הפגישה של 18:00")
-  const hour = command.action === 'delete' && command.hour?.time;
+  // The hour it's at now, when several fit ("לבטל את הפגישה של 18:00", "להעביר מ-18:00 ל-20:00")
+  const hour = command.action === 'delete' ? command.hour?.time : command.hour?.from;
   const atThatHour = hour ? ahead.filter((event) => event.time === hour) : [];
   if (ahead.length) return atThatHour.length ? atThatHour : ahead;
   const past = pastEvents(events).map((event) => onDay(event, parseIsoDate(event.date)));

@@ -14,6 +14,9 @@ export function dayName(date) {
     : formatDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 }
 
+/** " ב־18:00", or nothing. */
+export const atHour = (time) => (time ? ` ב־${time}` : '');
+
 /** An event as the rows show it, on one of its days. */
 export const onDay = withNext;
 
@@ -21,7 +24,7 @@ export const onDay = withNext;
 export function whenIs({ next, time, endDate, date, ongoing }) {
   const until = endDate ? `עד ${dayName(lastDayOf({ date, endDate }))}` : '';
   if (ongoing) return `עכשיו, ${until}`;
-  return `${dayName(next)}${time ? ` ב־${time}` : ''}${until && `, ${until}`}`;
+  return `${dayName(next)}${atHour(time)}${until && `, ${until}`}`;
 }
 
 /** Asks first, when it isn't clear that this is what was meant. */

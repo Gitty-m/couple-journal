@@ -189,3 +189,21 @@ test('the hour of an event and the last day of a holiday come back with the copy
   const page = exportPage({ exportedAt: '2027-01-01T00:00:00Z', journals: [journal], missingPhotos: 0 });
   expect(page).toContain('3 בפברואר 2027 עד 7 בפברואר 2027 · 18:00');
 });
+
+test('of two with the same name on the same day, the one that is missing comes back, and not the other again', async () => {
+  const h = await client.register('restore-two');
+  const at = `/spaces/${h.spaceId}/events`;
+  const add = (time) => client.ok(h.cookie, 'POST', at, { type: 'other', title: 'פגישה', date: '2027-02-03', time });
+  await add('10:00');
+  const evening = await add('17:00');
+  const res = await fetch(`${app.baseUrl}/users/me/export`, { headers: { cookie: h.cookie } });
+  const copy = Buffer.from(await res.arrayBuffer());
+  await client.ok(h.cookie, 'DELETE', `${at}/${evening.id}`);
+  expect((await restore(h, copy)).data).toMatchObject({ events: 1, alreadyThere: 1 });
+  const hours = async () => (await client.ok(h.cookie, 'GET', at)).map((event) => event.time).sort();
+  expect(await hours()).toEqual(['10:00', '17:00']);
+  // One whose hour changed since is still the same one
+  const [first] = await client.ok(h.cookie, 'GET', at);
+  await client.edit(h, `${at}/${first.id}`, { time: '11:00' });
+  expect((await restore(h, copy)).data).toMatchObject({ events: 0, alreadyThere: 2 });
+});

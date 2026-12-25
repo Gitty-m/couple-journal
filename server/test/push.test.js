@@ -119,6 +119,28 @@ test('the hour is in the reminder, and so are the days of a holiday; one that is
   expect(bodies.sort()).toEqual(['היום ב־20:00: הצגה', 'מחר ב־18:30: קניות', 'בעוד שבוע: אילת, 17–20 במרץ'].sort());
 });
 
+test('a weekly event early in the morning is told of the day before, and one whose hour moved is told of again', async () => {
+  const user = await client.register('push-early');
+  const phone = await turnOn(user);
+  const bodies = () => texts(phone).map((text) => JSON.parse(text).body);
+  const add = (title, date, more) => addEvent(user, user.spaceId, { title, date, ...more });
+  await add('פילאטיס', '2027-03-04', { repeat: 'weekly', time: '08:00' });
+  await add('חוג', '2027-03-03', { repeat: 'weekly', time: '19:00' });
+  const shopping = await add('קניות', '2027-03-10', { time: '18:00' });
+  expect(await reminderService.sendDue(MORNING)).toBe(3);
+  expect(bodies().sort()).toEqual(['היום ב־18:00: קניות', 'היום ב־19:00: חוג', 'מחר ב־08:00: פילאטיס']);
+
+  await client.edit(user, `/spaces/${user.spaceId}/events/${shopping.id}`, { time: '12:30' });
+  const hourLater = new Date(MORNING.getTime() + 60 * 60 * 1000);
+  expect(await reminderService.sendDue(hourLater)).toBe(1);
+  expect(bodies().at(-1)).toBe('היום ב־12:30: קניות');
+  const tags = texts(phone)
+    .map((text) => JSON.parse(text))
+    .filter(({ body }) => body.includes('קניות'));
+  expect(new Set(tags.map(({ tag }) => tag)).size).toBe(1); // In place of the earlier one
+  expect(await reminderService.sendDue(hourLater)).toBe(0);
+});
+
 test('a weekly event is told of on its day only, a monthly one the day before and on the day', async () => {
   const user = await client.register('push-repeats');
   const phone = await turnOn(user);

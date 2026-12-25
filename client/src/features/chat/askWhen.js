@@ -1,0 +1,53 @@
+import { addDays, isSameDay, startOfToday } from '../../utils/dates.js';
+import { findDates, plainText } from './dateWords.js';
+import { findTime } from './timeWords.js';
+
+const timeNow = () => new Date().toTimeString().slice(0, 5);
+
+/**
+ * A day and an hour as they were meant, now: "היום ב-8" in the afternoon is 20:00, and "הלילה ב-2" is already tomorrow.
+ * Both as they are when that can't be told, and `hour` may be null.
+ */
+export function timely(date, hour) {
+  const isOver = hour?.time && date && isSameDay(date, startOfToday()) && hour.time <= timeNow();
+  if (!isOver) return { date, hour };
+  if (hour.isAfterMidnight) return { date: addDays(date, 1), hour };
+  const { other, ...rest } = hour;
+  return { date, hour: other > timeNow() ? { ...rest, time: other } : hour };
+}
+
+/** A day, an hour or both, as an answer to "מתי?": { date, hebrew, hour }, or null. With no day, the next time it's that hour. */
+export function readWhen(input) {
+  const text = plainText(input);
+  const today = startOfToday();
+  const found = [text, `ב${text}`].map((words) => [words, findDates(words, { today })]); // Also "שבת" by itself
+  const [words, dates] = found.find(([, days]) => days.length) ?? found[0];
+  const hour = findTime(words, dates, { isMove: true }) ?? findTime(`ב-${words}`, dates, { isMove: true }); // Also "8"
+  if (dates.length) return { ...dates[0], hour };
+  if (!hour) return null;
+  const said = timely(today, hour);
+  return said.hour.time > timeNow() ? said : { ...said, date: addDays(today, 1) };
+}
+
+/** Whether what was written is a request by itself, and not an answer to a question. */
+const isNewRequest = (command) => command && (command.action !== 'add' || (command.title && !command.unsure));
+
+/** Asks for the day. The usual ones are buttons, and anything written is read as a date. */
+export function askWhen(text, then) {
+  const today = startOfToday();
+  const choices = [
+    ['מחר', addDays(today, 1)],
+    ['ביום שישי', addDays(today, (5 - today.getDay() + 7) % 7 || 7)],
+    ['בעוד שבוע', addDays(today, 7)],
+  ];
+  return { ...askFor(text, then), buttons: choices.map(([label, date]) => ({ label, run: () => then({ date }) })) };
+}
+
+/** The same with no buttons: `then` gets { date, hour }, as they were written. */
+export const askFor = (text, then) => ({
+  text,
+  next(input, command) {
+    const said = isNewRequest(command) ? null : readWhen(input);
+    return said ? then(said) : null;
+  },
+});

@@ -1,55 +1,24 @@
 import { eventsApi } from '../../api/events.api.js';
 import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
-import { addDays, nextOccurrence, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { toIsoDate } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
-import { SHOWN, dayName, onDay, onceSure, whenIs } from './answerParts.js';
-import { findDates, plainText } from './dateWords.js';
+import { SHOWN, atHour, dayName, onDay, onceSure } from './answerParts.js';
+import { askWhen, timely } from './askWhen.js';
+import { changeAnswers } from './changeAnswers.js';
 import { matchingEvents } from './matching.js';
-import { findTime } from './timeWords.js';
 import { typeOf } from './vocabulary.js';
 
 const MAX_TITLE = 100;
 const EVERY = { weekly: 'כל שבוע', monthly: 'כל חודש', yearly: 'כל שנה' };
 
-const atHour = (time) => (time ? ` ב־${time}` : '');
-
-/** A day, an hour or both, as an answer to "מתי?": { date, hebrew, hour }, or null. With no day, the next time it's that hour. */
-function readWhen(input) {
-  const text = plainText(input);
-  const today = startOfToday();
-  const found = [text, `ב${text}`].map((words) => [words, findDates(words, { today })]); // Also "שבת" by itself
-  const [words, dates] = found.find(([, days]) => days.length) ?? found[0];
-  const hour = findTime(words, dates, { isMove: true });
-  if (dates.length) return { ...dates[0], hour };
-  const now = new Date().toTimeString().slice(0, 5);
-  return hour && { date: hour.time > now ? today : addDays(today, 1), hour };
-}
-
-/** Asks for the day. The usual ones are buttons, and anything written is read as a date. */
-function askWhen(text, then) {
-  const today = startOfToday();
-  const choices = [
-    ['מחר', addDays(today, 1)],
-    ['ביום שישי', addDays(today, (5 - today.getDay() + 7) % 7 || 7)],
-    ['בעוד שבוע', addDays(today, 7)],
-  ];
-  return {
-    text,
-    buttons: choices.map(([label, date]) => ({ label, run: () => then({ date }) })),
-    next(input, command) {
-      const isNewRequest = command && (command.action !== 'add' || (command.title && !command.unsure));
-      const said = isNewRequest ? null : readWhen(input);
-      return said ? then(said) : null;
-    },
-  };
-}
-
 /** Setting, moving and deleting events. */
 export function eventAnswers(journal, answer) {
-  return { add, move, delete: remove };
+  const { move, stretch, moveEvent } = changeAnswers(journal, { withEvent, changed });
+  return { add, move, stretch, delete: remove };
 
-  function add(command) {
+  function add(said) {
+    const command = { ...said, ...timely(said.date, said.hour) };
     const { date, type } = command;
     const title = (command.title || (type !== 'other' && EVENT_TYPES[type].label) || '').slice(0, MAX_TITLE);
     const nameIt = (input, other) => {
@@ -142,60 +111,5 @@ export function eventAnswers(journal, answer) {
       return { text: 'האירוע חזר ליומן.' };
     };
     return { text, buttons: [{ label: 'להחזיר', run: restore }] };
-  }
-
-  function move(command) {
-    const hour = command.hour?.time;
-    return withEvent(command, (event) => {
-      if (!command.to && !hour)
-        return askWhen(`לאיזה יום להעביר את "${event.title}"?`, (said) =>
-          moveEvent(event, { date: said.date, time: said.hour?.time }),
-        );
-      const to = [command.to && `ל${dayName(command.to)}`, hour && `${command.to ? 'ב' : 'ל'}־${hour}`];
-      return onceSure(command, `להעביר את "${event.title}" ${to.filter(Boolean).join(' ')}?`, () =>
-        moveEvent(event, { date: command.to, time: hour }),
-      );
-    });
-  }
-
-  /**
-   * Saves the event's day, its hour or both (the server moves the last day of a holiday with the first). If someone changed
-   * it since it was shown here, what to say instead (`changedMeanwhile`).
-   */
-  async function saveWhen(event, { date, time }) {
-    const change = { ...(date && { date: toIsoDate(date) }), ...(time !== undefined && { time }) };
-    try {
-      return { moved: await eventsApi.update(event.spaceId, event.id, { ...change, revision: event.revision }) };
-    } catch (err) {
-      if (err.details?.code !== 'edit_conflict') throw err;
-      journal.refreshData();
-      const { current } = err.details;
-      const next = nextOccurrence(current) ?? parseIsoDate(current.date);
-      const changedMeanwhile = (again) => ({
-        text: `האירוע השתנה בינתיים: "${current.title}", ${whenIs(onDay(current, next))}. להעביר אותו בכל זאת?`,
-        buttons: [{ label: 'כן, להעביר', run: () => again({ ...current, next }) }],
-      });
-      return { changedMeanwhile };
-    }
-  }
-
-  /** `to`: { date, time }, the one that isn't there stays as it was. */
-  async function moveEvent(event, to) {
-    const { moved, changedMeanwhile } = await saveWhen(event, to);
-    if (changedMeanwhile) return changedMeanwhile((current) => moveEvent(current, to));
-    changed(to.date);
-    const before = {
-      ...(to.date && { date: parseIsoDate(event.date) }),
-      ...(to.time !== undefined && { time: event.time ?? null }),
-    };
-    const undo = async () => {
-      const back = await saveWhen(moved, before);
-      if (back.changedMeanwhile) return back.changedMeanwhile((current) => moveEvent(current, before));
-      changed(to.date && event.next);
-      return { text: to.date ? 'האירוע חזר לתאריך הקודם.' : 'השעה חזרה להיות כמו שהייתה.' };
-    };
-    const day = to.date ?? nextOccurrence(moved);
-    const where = to.date ? `ל${dayName(to.date)}${atHour(to.time)}` : `ל־${to.time}`;
-    return { text: `עבר ${where}.`, events: [onDay(moved, day)], buttons: [{ label: 'ביטול', run: undo }] };
   }
 }

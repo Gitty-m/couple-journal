@@ -180,3 +180,21 @@ test('a holiday that began is still ahead, and "how was it?" waits for its end',
   await expect(page.locator('.today-strip')).toContainText('דרום');
   await expect(page.locator('.calendar-soon')).toContainText('צפון עכשיו');
 });
+
+test('a week with a holiday is no wider than the page', async ({ page, couple, client }) => {
+  const trip = { title: 'אילת', type: 'trip', date: '2027-02-01', endDate: '2027-02-06' };
+  await client.ok(couple.noa.cookie, 'POST', `/spaces/${couple.spaceId}/events`, trip);
+  await page.goto('/?view=week&date=2027-02-03');
+  await expect(page.locator('.cal-week .cal-bar:visible').first()).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('emptying the hour by keyboard leaves the focus in its field', async ({ page, user, client }) => {
+  const event = { title: 'קניות', type: 'other', date: day(1), time: '18:00' };
+  await client.ok(user.cookie, 'POST', `/spaces/${user.spaceId}/events`, event);
+  await page.goto('/events');
+  await page.getByRole('button', { name: /קניות/ }).click();
+  await page.getByRole('button', { name: /ניקוי של שעה/ }).press('Enter');
+  await expect(page.getByLabel('שעה (לא חובה)')).toBeFocused();
+  await expect(page.getByLabel('שעה (לא חובה)')).toHaveValue('');
+});

@@ -12,8 +12,14 @@ const LAST_HOUR = 21;
 /** A week before, the day before, and on the day. */
 const DAYS_BEFORE = { 7: 'בעוד שבוע', 1: 'מחר', 0: 'היום' };
 const KEEP_SENT_MS = 30 * 24 * 60 * 60 * 1000;
-/** Which of those a weekly or a monthly event gets: a week before a weekly one is the day of the one before. */
-const remindsOn = ({ repeat }) => ({ weekly: [0], monthly: [1, 0] })[repeat] ?? [7, 1, 0];
+/** At an hour before this one, a reminder in the morning of the day itself comes too late, or just as it begins. */
+const EARLY = '10:00';
+/**
+ * Which of those a weekly or a monthly event gets: a week before a weekly one is the day of the one before. A weekly one
+ * early in the morning is told of the day before.
+ */
+const remindsOn = ({ repeat, time }) =>
+  ({ weekly: [time && time < EARLY ? 1 : 0], monthly: [1, 0] })[repeat] ?? [7, 1, 0];
 
 /** The hour, the time ("18:05") and the date in Israel now, whatever clock the server's computer keeps. */
 function israelNow(now) {
@@ -53,7 +59,8 @@ function bodyOf({ title, date, endDate, time }, daysLeft) {
  */
 async function remind(userId, { event, date, daysLeft }, now) {
   const day = toIsoDate(date);
-  const key = `${userId}:${event.id}:${day}:${daysLeft}`;
+  // With its hour: one that moved is told of again, in place of the earlier one (`tag`)
+  const key = [userId, event.id, day, daysLeft, event.time].filter((part) => part !== null).join(':');
   try {
     await SentReminder.create({ key, sentAt: now });
   } catch (err) {

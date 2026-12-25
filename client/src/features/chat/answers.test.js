@@ -1,10 +1,11 @@
-import { beforeEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { eventsApi } from '../../api/events.api.js';
 import { ideasApi } from '../../api/ideas.api.js';
 import { trashApi } from '../../api/trash.api.js';
-import { addDays, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { addDays, formatDate, startOfToday, toIsoDate } from '../../utils/dates.js';
 import { dayName } from './answerParts.js';
 import { createAnswers } from './answers.js';
+import { understand } from './understand.js';
 
 vi.mock('../../api/events.api.js', () => ({
   eventsApi: { create: vi.fn(), update: vi.fn(), remove: vi.fn(), move: vi.fn() },
@@ -234,4 +235,78 @@ test('the rest of what the chat does', async () => {
     text: 'היה פיקניק',
   });
   expect((await answer({ action: 'help' })).examples.length).toBeGreaterThan(2);
+});
+
+/** An answer to a journal with one event, whose updates are saved over it as the server would. */
+function changing(one) {
+  let saved = { revision: 1, yearly: false, repeat: null, notes: '', ...one };
+  eventsApi.update.mockImplementation((_space, _id, change) => Promise.resolve((saved = { ...saved, ...change })));
+  const journal = Object.defineProperty(journalWith({}), 'events', { get: () => [saved] });
+  return { answer: createAnswers(journal), now: () => saved };
+}
+const trip = { ...event('t', 'חופשה', 10, 'trip'), endDate: toIsoDate(inDays(14)) };
+
+test('a holiday is made longer or shorter, and as it was again', async () => {
+  const { answer, now } = changing(trip);
+  const stretch = { action: 'stretch', title: 'החופשה', date: null };
+  const said = await answer({ ...stretch, until: inDays(16) });
+  expect(said.text).toBe(`עודכן: עד ${dayName(inDays(16))}.`);
+  expect(now()).toMatchObject({ date: trip.date, endDate: toIsoDate(inDays(16)) });
+  await press(said, 'ביטול');
+  expect(now().endDate).toBe(trip.endDate);
+  await answer({ ...stretch, by: { days: -1, months: 0 } });
+  expect(now().endDate).toBe(toIsoDate(inDays(13)));
+  await answer({ ...stretch, length: { days: 3, months: 0 } });
+  expect(now().endDate).toBe(toIsoDate(inDays(12)));
+  expect((await answer({ ...stretch, length: { days: 1, months: 0 } })).text).toBe('עודכן: ליום אחד.');
+  expect(now().endDate).toBe(null);
+  expect((await answer({ ...stretch, until: inDays(3) })).text).toContain('צריך להיות אחרי זה');
+  const until = await answer(stretch);
+  expect(until.text).toBe('עד מתי "חופשה"?');
+  await until.next(formatDate(inDays(12), { day: 'numeric', month: 'long' }), null);
+  expect(now().endDate).toBe(toIsoDate(inDays(12)));
+});
+
+test('a holiday moves whole, or to new days, and back', async () => {
+  const { answer, now } = changing(trip);
+  const move = { action: 'move', title: 'החופשה', date: null };
+  const said = await answer({ ...move, to: inDays(20) });
+  expect(now()).toMatchObject({ date: toIsoDate(inDays(20)), endDate: toIsoDate(inDays(24)) });
+  await press(said, 'ביטול');
+  expect(now()).toMatchObject({ date: trip.date, endDate: trip.endDate });
+  await answer({ ...move, to: inDays(20), until: inDays(21) });
+  expect(now()).toMatchObject({ date: toIsoDate(inDays(20)), endDate: toIsoDate(inDays(21)) });
+  expect(now()).not.toHaveProperty('time');
+});
+
+test('an hour moves, by how much too, goes away and comes back; an end in the notes goes with it', async () => {
+  const { answer, now } = changing({ ...event('a', 'קניות', 2), time: '23:30', notes: 'עד 23:50' });
+  const move = { action: 'move', title: 'קניות', date: null, to: null };
+  const later = await answer({ ...move, by: { minutes: 60 } });
+  expect(now()).toMatchObject({ date: toIsoDate(inDays(3)), time: '00:30', notes: 'עד 00:50' });
+  await press(later, 'ביטול');
+  expect(now()).toMatchObject({ date: toIsoDate(inDays(2)), time: '23:30', notes: 'עד 23:50' });
+  expect((await answer({ ...move, hour: { time: '20:00', from: '23:30' } })).text).toBe('עבר ל־20:00.');
+  const gone = await answer({ ...move, hour: { time: null } });
+  expect(gone.text).toBe('השעה ירדה, והאירוע ליום שלם.');
+  expect(now().time).toBe(null);
+  await press(gone, 'ביטול');
+  expect(now().time).toBe('20:00');
+  const which = await answer({ ...move, hour: { isAsked: true } });
+  await which.next('8 בערב', null);
+  expect(now().time).toBe('20:00');
+});
+
+describe('at five in the afternoon', () => {
+  beforeEach(() => vi.useFakeTimers({ now: new Date(2027, 1, 3, 17), toFake: ['Date'] }));
+  afterEach(() => vi.useRealTimers());
+  test.each([
+    ['קניות היום ב-8', '2027-02-03', '20:00'],
+    ['טיסה הלילה ב-2', '2027-02-04', '02:00'],
+    ['סרט הלילה ב-12', '2027-02-04', '00:00'],
+    ['קניות היום ב-18:00', '2027-02-03', '18:00'],
+  ])('an hour that has passed is not the one that was meant: %s', async (text, date, time) => {
+    await createAnswers(journalWith())(understand(text, startOfToday()));
+    expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ date, time });
+  });
 });

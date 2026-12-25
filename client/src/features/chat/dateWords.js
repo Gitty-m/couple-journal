@@ -38,7 +38,7 @@ export const NUMBERS = {
   'עשרה|עשר': 10,
 };
 /** What a length of time is made of: [days, months]. */
-const UNITS = {
+export const UNITS = {
   'יום|ימים': [1, 0],
   יומיים: [2, 0],
   'שבוע|שבועות': [7, 0],
@@ -53,8 +53,11 @@ const HEBREW_MONTHS =
   "ניסן|אייר|סיוון|סיון|תמוז|אב|אלול|תשרי|מרחשוון|חשוון|חשון|כסלו|כסליו|טבת|שבט|אדר(?: [אב]'?(?= |$))?";
 
 export const words = (table) => Object.keys(table).join('|');
-const valueOf = (table, word) => table[Object.keys(table).find((key) => key.split('|').includes(word))];
+export const valueOf = (table, word) => table[Object.keys(table).find((key) => key.split('|').includes(word))];
 export const numberOf = (word) => (/^\d+$/.test(word) ? Number(word) : valueOf(NUMBERS, word));
+
+/** The text with nothing where `said` ({ start, end }) was, so that every other word stays in its place. */
+export const blank = (text, { start, end }) => text.slice(0, start) + ' '.repeat(end - start) + text.slice(end);
 
 export const plainText = (text) =>
   text
@@ -167,12 +170,12 @@ const RULES = [
   },
   {
     pattern: phrase(
-      `(?:(?:[בלמה]|של |מיום )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
+      `(?:(?:[בלמה]|של |מיום )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|מ(?<from>${WEEKDAYS.join('|')})(?= (?:עד |ל))|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
     ),
-    date: ({ weekday, letter, short, bare, last }, { today, past }) =>
+    date: ({ weekday, letter, short, from, bare, last }, { today, past }) =>
       weekdayFrom(
         today,
-        letter ? 'אבגדהו'.indexOf(letter) : WEEKDAYS.indexOf(weekday ?? short ?? bare),
+        letter ? 'אבגדהו'.indexOf(letter) : WEEKDAYS.indexOf(weekday ?? short ?? from ?? bare),
         past || Boolean(last),
       ),
   },
@@ -203,15 +206,21 @@ function weekendOf(today) {
 
 /** "מ-3 עד 7 בפברואר", "3-7.2": the month is said once, for both. Gives each its own. */
 const SHARED_MONTH = new RegExp(
-  `(^|[\\s,])(?:מ-?ה?-?|ב-?|בין ה?-?)?(\\d{1,2})(?: ?- ?| עד ה?-?| ל-?| ו-?)(\\d{1,2})( ?[בל]?-?(?:${MONTHS.join('|')})|[./]\\d{1,2}(?:[./]\\d{2,4})?)(?=[\\s,.?!]|$)`,
+  `(^|[\\s,])(?<from>מ-?ה?-?|[בל]-?ה?-?|בין ה?-?)?(?<first>\\d{1,2})(?<to> ?- ?| עד ה?-?| ל-?ה?-?| ו-?)(?<last>\\d{1,2})(?<month> ?[בל]?-?(?:${MONTHS.join('|')})|[./]\\d{1,2}(?:[./]\\d{2,4})?)(?=[\\s,.?!]|$)`,
   'g',
 );
-export const spellOut = (text) =>
-  text.replace(SHARED_MONTH, (all, before, first, last, month) =>
-    Number(first) < Number(last) ? `${before}ב-${first}${month} עד ${last}${month}` : all,
-  );
+/** `isMove`: "מ-3 ל-7 בפברואר" is from one day to another, and not all the days between. */
+export const spellOut = (text, { isMove = false } = {}) =>
+  text.replace(SHARED_MONTH, (all, before, ...rest) => {
+    const { from, first, to, last, month } = rest.at(-1);
+    if (isMove && from?.startsWith('מ') && to.startsWith(' ל')) return `${before}מ-${first}${month} ל-${last}${month}`;
+    return Number(first) < Number(last) ? `${before}ב-${first}${month} עד ${last}${month}` : all;
+  });
 
-/** The date a stretch ends on ("עד יום שישי", or the second of "מ... ל..."): `isEnd`, with the word that says so. */
+/**
+ * The date a stretch ends on ("עד יום שישי", or the second of "מ... ל..."): `isEnd`, with the word that says so.
+ * `isTo`: said with "ל", which may also be where something moves to.
+ */
 function markEnds(text, dates) {
   const isWeekday = new RegExp(WEEKDAYS.join('|'));
   return dates.map((said, i) => {
@@ -221,7 +230,7 @@ function markEnds(text, dates) {
     if (!until && !isTo) return said;
     // "מיום ראשון עד יום שלישי": the one after it
     const date = from && said.date <= from.date && isWeekday.test(said.words) ? addDays(said.date, 7) : said.date;
-    return { ...said, date, start: said.start - (until?.[1].length ?? 0), isEnd: true };
+    return { ...said, date, start: said.start - (until?.[1].length ?? 0), isEnd: true, ...(!until && { isTo: true }) };
   });
 }
 

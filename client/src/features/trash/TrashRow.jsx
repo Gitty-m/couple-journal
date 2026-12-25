@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
-import { relativeDayLabel } from '../../utils/dates.js';
+import { eventDays, relativeDayLabel } from '../../utils/dates.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import DateTile from '../events/DateTile.jsx';
@@ -51,6 +51,7 @@ export default function TrashRow({ kind, item, onChanged }) {
       <span className="body">
         <span className="title">{title}</span>
         <span className="sub">
+          {kind === 'events' && (item.time || item.endDate) && `${eventDays(item)} · `}
           {/* In a personal journal it can only be its owner */}
           {isShared && item.deletedByName && `${removedWord} על ידי ${item.deletedByName} · `}
           {taken ? 'תימחק' : 'יימחק'} לצמיתות {relativeDayLabel(item.daysLeft)}

@@ -87,7 +87,7 @@ async function journalOf({ id: spaceId, type, members, relationshipStart }, user
       ],
       order: [...byDate, ['id', 'DESC'], ...PHOTO_ORDER.map((by) => [{ model: Photo, as: 'photos' }, ...by])],
     }),
-    Event.findAll({ where: { spaceId }, order: byDate }),
+    Event.findAll({ where: { spaceId }, order: [byDate[0], ['time', 'ASC'], byDate[1]] }),
     Idea.findAll({ where: { spaceId }, order: [['createdAt', 'DESC']] }),
   ]);
 
