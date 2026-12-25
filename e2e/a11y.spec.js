@@ -131,12 +131,12 @@ for (const [name, path] of SCREENS) {
   });
 }
 
-// The night colors (styles/dark.css) on the screens with the most kinds of color, when the device is dark.
+// The night colors (styles/dark.css) on the screens with the most kinds of color, when chosen in the settings.
 for (const [name, path] of SCREENS.filter(([, p]) =>
   ['/', '/events', '/memories/', '/settings/device', '/trash'].includes(p),
 ))
   test(`accessibility at night: ${name}`, async ({ page, couple, client }) => {
-    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.addInitScript(() => localStorage.setItem('zugi_theme', 'dark'));
     await openScreen(page, path, await fillJournal(client, couple));
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
     await expectNoNewProblems(page);

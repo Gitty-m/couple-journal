@@ -1,5 +1,8 @@
 import { expect, test } from './fixtures.js';
 
+// A story runs on its own animation (its progress bar), which the tests otherwise keep still
+test.use({ reducedMotion: 'no-preference' });
+
 /** Someone with a public profile, a public memory with a comment of theirs, and a story. */
 async function makeNeighbor({ newUser, client }) {
   const neighbor = await newUser('רוני');

@@ -19,17 +19,22 @@ test('the settings are a short menu: each group opens on its own page, and back'
   expect(couple.spaceId).toBeTruthy();
 });
 
-test('dark, light or like the device: it changes at once, and stays on this device', async ({ page, couple }) => {
+test('light until another choice; dark or like the device changes at once, and stays on this device', async ({
+  page,
+  couple,
+}) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/settings/device');
   const html = page.locator('html');
   await expect(html).toHaveAttribute('data-theme', 'light');
   const choices = page.getByRole('radiogroup', { name: 'מראה' });
-  await expect(choices.getByRole('radio', { name: 'כמו במכשיר' })).toBeChecked();
+  await expect(choices.getByRole('radio', { name: 'בהיר' })).toBeChecked();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(html).toHaveAttribute('data-theme', 'light'); // a dark device alone doesn't change it
 
   await choices.getByText('כהה').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(13, 33, 37)');
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 22, 28)');
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('radio', { name: 'כהה' })).toBeChecked();

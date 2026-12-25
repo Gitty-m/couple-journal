@@ -299,7 +299,13 @@ a.card:active {
   }
   .side-area-head.on,
   .side-links a.on {
-    color: var(--area);
+    color: var(--area-ink);
+  }
+  .side-area {
+    --area-ink: var(--accent-ink);
+  }
+  .side-area.community {
+    --area-ink: var(--petrol-ink);
   }
   .area-icon {
     border-radius: 12px;
