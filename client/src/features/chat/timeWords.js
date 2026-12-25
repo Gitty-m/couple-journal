@@ -61,24 +61,26 @@ const RULES = [
   phrase(`(?:[בל]?-?שעה |[בל]-?)(?<hour>\\d{1,2})\\.(?<minutes>[0-5]\\d)${THEN_PART}`),
   phrase(`[בל]?-?רבע ל-?(?<beforeHour>${HOUR_WORD})${THEN_PART}`),
   phrase(`[בל]?-?שעה ${HOUR}${THEN_PART}`),
-  phrase(`[בלמ]-?${HOUR},? (?<part>${ANY_PART})`),
+  phrase(`(?:[בלמ]-?)?${HOUR},? (?<part>${ANY_PART})`),
   phrase(`(?<partFirst>${ANY_PART}),? ב-?${HOUR}`),
   phrase(`[בל]-?(?<hour>${HOUR_WORD}) (?<more>וחצי|ורבע)`),
 ];
+/** "מ-4 עד 7", with a day. */
+const FROM_TO = phrase(`(?:מ-?|בין )(?<hour>${HOUR_WORD})(?= ?(?:עד |- ?)\\d{1,2}(?:[\\s,.?!)]|$))`, '-');
 /** An hour alone ("מחר ב-8"), only where nothing it could count comes after it, or right beside a day. */
 const ALONE = { set: phrase(`ב-?(?<hour>${HOUR_WORD})`), move: phrase(`(?:[בלמ]-?|של )(?<hour>${HOUR_WORD})`) };
 const NOTHING_COUNTED = /^ *(?:$|[,.?!]|(?:עם|אצל) )/;
 /** "עד 20:00", "-20:00", or after "בין" the "ל-20:00", which when something moves is where it goes. */
 const untilWord = (isMove) =>
   new RegExp(
-    `^ ?(?:עד |- ?${isMove ? '' : '|ו?ל-?(?=\\d{1,2}:)'})(?:השעה |שעה )?-?(\\d{1,2}(?::[0-5]\\d)?)${THEN_PART}(?=[\\s,.?!)]|$)`,
+    `^ ?(?:עד |- ?${isMove ? '' : '|ו?ל-?(?=\\d{1,2}:)'})(?:השעה |שעה )?-?(\\d{1,2}(?:[:.][0-5]\\d)?)${THEN_PART}(?=[\\s,.?!)]|$)`,
   );
 const UNTIL = { set: untilWord(false), move: untilWord(true) };
 
 const isHour = ({ groups }) => hourOf(groups.hour ?? groups.beforeHour) < 24;
 
 function firstMatch(text, dates, isMove) {
-  for (const pattern of RULES) {
+  for (const pattern of dates.length ? [...RULES, FROM_TO] : RULES) {
     const match = [...text.matchAll(pattern)].find(isHour);
     if (match) return match;
   }
@@ -89,6 +91,12 @@ function firstMatch(text, dates, isMove) {
     const [start, end] = [match.index + match[1].length, match.index + match[0].length];
     return isHour(match) && (NOTHING_COUNTED.test(text.slice(end)) || isBeside(start, end));
   });
+}
+
+/** "עד 7" after 16:00 is 19:00. */
+function untilTime(said, clock) {
+  const [hour, minutes = 0] = said.split(/[:.]/).map(Number);
+  return asTime((hour < NOON && hour <= clock ? hour + NOON : hour) * 60 + minutes);
 }
 
 /** The first hour in `text`, where the dates are already blank. `dayPart`: the part of the day that they said. */
@@ -113,15 +121,14 @@ function readTime(text, dates, { isMove, dayPart }) {
     start,
     end,
     ...(isEither && { other: asTime(inMinutes + NOON * 60) }),
-    ...(until && { until: until[1] }),
+    ...(until && { until: untilTime(until[1], clock) }),
     ...(half === 'night' && clock < 6 && { isAfterMidnight: true }),
   };
 }
 
 /**
  * The hour in `said`: { time: "18:00", cut, other?, until?, from?, isAfterMidnight? }, or null. `cut`: where its words are.
- * `other`: the same hour on the other half of the day, when what was said may be either. `until`: the hour it ends at, as it
- * was said. `isAfterMidnight`: "ב-2 בלילה", so "הלילה" it's already the next day.
+ * `other`: the same hour on the other half of the day, when what was said may be either. `until`: the hour it ends at. `isAfterMidnight`: "ב-2 בלילה", so "הלילה" it's already the next day.
  * `dates` are those found in it (`findDates`): their words aren't an hour, but "הערב" says which half of the day it is.
  * `isMove`: "ל-8" is an hour too, and not eight people; of two, it goes to the last one, and `from` is the one it's at now.
  */

@@ -1,7 +1,6 @@
-import { addDays, addMonths } from '../../utils/dates.js';
-import { move, removeHour, stretch } from './changeRules.js';
+import { addDaysTo, move, removeEnd, removeHour, stretch } from './changeRules.js';
 import { blank, findDates, findRange, plainText, spellOut } from './dateWords.js';
-import { findLength } from './lengthWords.js';
+import { findLength, lastOf } from './lengthWords.js';
 import { subjectOf, without } from './subject.js';
 import { findTime } from './timeWords.js';
 import {
@@ -42,7 +41,9 @@ const RULES = [
   help,
   together,
   removeHour,
+  removeEnd,
   remove,
+  addDaysTo,
   stretch,
   move,
   writtenIdea,
@@ -138,7 +139,7 @@ function askAboutCalendar(said) {
   if (
     any(
       said.text,
-      'מתי|ב?איז[וה] שעה|מה השעה של|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)',
+      'מתי|ב?איז[וה] שעה|מה השעה של|כמה (?:זמן|ימים)(?= ה)|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)',
     )
   )
     return askWhen(said);
@@ -147,7 +148,7 @@ function askAboutCalendar(said) {
 
 function askWhen({ text, dates }) {
   const ties =
-    'מתי|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
+    'מתי|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|חוזר(?:ים|ות)|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
   const title = subjectOf(text, { cut: dates, drop: [...Array(5).fill(ties), PAST] });
   if (title) return { action: 'find', title };
 }
@@ -201,8 +202,8 @@ function justTalking({ text, today, asked, type, first, hour }) {
 
 /** Until when: the last day that was said, or "לשבוע" and "ל-5 ימים" from the first day on. */
 function untilOf({ text, dates, first, end, repeat }) {
-  const length = first && !end && !repeat ? findLength(dates.reduce(blank, text)) : null;
-  const until = length ? addDays(addMonths(first.date, length.months), length.days - 1) : end?.date;
+  const length = !end && !repeat ? findLength(dates.reduce(blank, text)) : null;
+  const until = length && first ? lastOf(first.date, length) : end?.date;
   return {
     length,
     until: until > (first?.date ?? 0) ? until : null,
@@ -210,8 +211,11 @@ function untilOf({ text, dates, first, end, repeat }) {
   };
 }
 
+/** What may be set at once: what was asked for, a thing of a known kind, or a day with an hour, which is an appointment. */
+const isClear = ({ asked, question, type, first, hour }) => asked || (!question && Boolean(type || (first && hour)));
+
 function add(said) {
-  const { text, question, asked, type, first, end, repeat, hour } = said;
+  const { text, asked, type, first, end, repeat, hour } = said;
   if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
   const { length, until, isBefore } = untilOf(said);
   const cut = [first, end, length, ...(hour?.cut ?? [])];
@@ -219,17 +223,16 @@ function add(said) {
   if (!title && !first) return;
   // An end that wasn't understood ("עד הקיץ"), or that comes before the beginning: ask, rather than set something else
   const isOdd = isBefore || any(title, 'ו?עד');
-  // A day and an hour are an appointment, also of a kind that isn't known
-  const isClear = asked || (!question && (type || (first && hour)));
   return {
     action: 'add',
     title,
     date: first?.date ?? null,
     type: type ?? 'other',
     hebrew: Boolean(first?.hebrew),
-    unsure: isOdd || !isClear,
+    unsure: isOdd || !isClear(said),
     ...(repeat && { repeat }),
     ...(until && !isOdd && { until }),
+    ...(length && !first && { length }),
     ...(hour && { hour }),
   };
 }

@@ -6,6 +6,7 @@ import { newUuid } from '../../utils/uuid.js';
 import { SHOWN, atHour, dayName, onDay, onceSure } from './answerParts.js';
 import { askWhen, timely } from './askWhen.js';
 import { changeAnswers } from './changeAnswers.js';
+import { lastOf } from './lengthWords.js';
 import { matchingEvents } from './matching.js';
 import { typeOf } from './vocabulary.js';
 
@@ -19,6 +20,7 @@ export function eventAnswers(journal, answer) {
 
   function add(said) {
     const command = { ...said, ...timely(said.date, said.hour) };
+    if (command.length && command.date) command.until ??= lastOf(command.date, command.length);
     const { date, type } = command;
     const title = (command.title || (type !== 'other' && EVENT_TYPES[type].label) || '').slice(0, MAX_TITLE);
     const nameIt = (input, other) => {

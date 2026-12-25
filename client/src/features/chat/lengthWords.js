@@ -1,9 +1,11 @@
+import { addDays, addMonths } from '../../utils/dates.js';
 import { NUMBERS, UNITS, numberOf, phrase, valueOf, words } from './dateWords.js';
 
 /** How long something goes on ("לשבוע", "ל-5 ימים"), and by how much it moves ("ביומיים", "בחצי שעה"). */
 
 const COUNT = `(?<count>\\d{1,2}|${words(NUMBERS)})`;
-const DAYS = `(?:${COUNT} )?(?<unit>${words(UNITS)})(?! (?:הבא|הקרוב|הזה|שעבר))`;
+/** "יומיים", "3 ימים", "שבוע". */
+export const DAYS = `(?:${COUNT} )?(?<unit>${words(UNITS)})(?! (?:הבא|הקרוב|הזה|שעבר))`;
 const MINUTES = {
   'חצי שעה': 30,
   'רבע שעה': 15,
@@ -12,7 +14,11 @@ const MINUTES = {
   שעתיים: 120,
   שעה: 60,
 };
-const FOR_DAYS = phrase(`ל-?${DAYS}`);
+/** Not "ליום הולדת", nor "לשבוע הספר" and "לשנה החדשה". */
+const LENGTHS = Object.keys(UNITS)
+  .filter((unit) => !unit.startsWith('יום|'))
+  .join('|');
+const FOR_DAYS = phrase(`ל-?(?:${COUNT} (?<unit>${words(UNITS)})|(?<alone>${LENGTHS}|יום אחד))(?! (?:ה\\S|שעבר))`);
 const BY_DAYS = phrase(`ב(?:עוד )?-?${DAYS}`);
 const BY_TIME = phrase(`ב(?:עוד )?-?(?:(?<named>${words(MINUTES)})|${COUNT} (?<unit>שעות|דקות))`);
 
@@ -23,12 +29,16 @@ const firstIn = (text, pattern) => {
 
 function inDays(found) {
   if (!found) return null;
-  const { count, unit, start, end } = found;
+  const { count, alone, start, end } = found;
+  const unit = found.unit ?? alone.replace(' אחד', '');
   if (!count && /ימים|שבועות|חודשים|שנים/.test(unit)) return null; // "לימים": how many?
   const [days, months] = valueOf(UNITS, unit);
   const times = count ? numberOf(count) : 1;
   return { days: days * times, months: months * times, start, end };
 }
+
+/** The last day of what goes on for `length`, from `first` on. */
+export const lastOf = (first, { days, months }) => addDays(addMonths(first, months), days - 1);
 
 /** "לשבוע", "לשלושה ימים": { days, months, start, end }, or null. */
 export const findLength = (text) => inDays(firstIn(text, FOR_DAYS));

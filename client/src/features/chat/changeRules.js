@@ -1,5 +1,5 @@
 import { blank } from './dateWords.js';
-import { findLength, findShift } from './lengthWords.js';
+import { DAYS, findLength, findShift } from './lengthWords.js';
 import { subjectOf } from './subject.js';
 import { VERBS, any } from './vocabulary.js';
 
@@ -10,6 +10,8 @@ import { VERBS, any } from './vocabulary.js';
  * later (or earlier, below zero) it moves, as { days, months } or { minutes }. `hour.time` null: with no hour any more.
  */
 
+const ANOTHER_HOUR = 'לשעה (?:אחרת|מאוחרת(?: יותר)?|מוקדמת(?: יותר)?)';
+const ANOTHER_DAY = 'ל(?:יום|תאריך|מועד) אחר';
 const THE_HOUR = 'ה?שעה';
 const THE_END = '(?:ה?תאריך |תאריך )?ה?(?:סיום|סוף)';
 
@@ -23,6 +25,22 @@ export function removeHour({ text, dates, first, type }) {
   if (!any(text, VERBS.remove) || !any(text, `(?:את )?${THE_HOUR}`)) return;
   const title = ofIt(subjectOf(text, { cut: dates, drop: [VERBS.remove] }), THE_HOUR);
   return { action: 'move', title, date: first?.date ?? null, type, to: null, hour: { time: null } };
+}
+
+/** "תוריד את תאריך הסיום של החופשה": it's on its first day alone. */
+export function removeEnd({ text, type }) {
+  if (!any(text, VERBS.remove) || !any(text, `(?:את )?${THE_END}`)) return;
+  const title = ofIt(subjectOf(text, { drop: [VERBS.remove] }), THE_END);
+  return { action: 'stretch', title, date: null, type, length: { days: 1, months: 0 } };
+}
+
+const MORE_DAYS = new RegExp(`^(?:\\S+ )?(?:${VERBS.add}) (?:עוד )?(?=${DAYS} ל)`);
+/** "תוסיף עוד יום לחופשה", and not "תוסיף יום הולדת". */
+export function addDaysTo({ text, type }) {
+  if (type !== 'trip' || !MORE_DAYS.test(text)) return;
+  const rest = `ב${text.replace(MORE_DAYS, '')}`; // As in "להאריך ביום"
+  const by = findShift(rest);
+  return by && { action: 'stretch', title: subjectOf(rest, { cut: [by] }).replace(/^ל/, 'ה'), date: null, type, by };
 }
 
 /** "תאריך את החופשה עד 9 בפברואר", "תקצר את החופשה ביום", "תשנה את הסיום של החופשה ל-9 בפברואר". */
@@ -52,14 +70,17 @@ export function stretch({ text, dates, type, hour, asked }) {
 
 export function move({ text, dates, type, hour }) {
   const isMove = any(text, VERBS.move);
-  const isOfHour = any(text, `(?:את )?${THE_HOUR}`);
+  const isOfHour = any(text, `(?:את )?${THE_HOUR}|${ANOTHER_HOUR}`);
   if (!isMove && !(any(text, VERBS.change) && (dates.length || hour || isOfHour))) return;
   // "ל-3 עד 7 בפברואר": its new last day. "של מחר ליום ראשון": the day it goes to is the last one
   const until = dates.find((said) => said.isEnd && !said.isTo);
   const days = dates.filter((said) => said !== until);
   const rest = [...dates, ...(hour?.cut ?? [])].reduce(blank, text);
   const by = isMove && !days.length && !hour ? findShift(rest) : null; // "תדחה את הקניות בשעה"
-  const title = subjectOf(text, { cut: [...dates, ...(hour?.cut ?? []), by], drop: [VERBS.move, VERBS.change] });
+  const title = subjectOf(text, {
+    cut: [...dates, ...(hour?.cut ?? []), by],
+    drop: [VERBS.move, VERBS.change, ANOTHER_HOUR, ANOTHER_DAY],
+  });
   return {
     action: 'move',
     title: ofIt(title, THE_HOUR),
@@ -69,6 +90,6 @@ export function move({ text, dates, type, hour }) {
     ...(until && { until: until.date }),
     ...(hour && { hour }),
     ...(by && { by: any(text, VERBS.earlier) ? negative(by) : by }),
-    ...(isOfHour && !hour && { hour: { isAsked: true } }),
+    ...(isOfHour && !hour && !by && { hour: { isAsked: true } }),
   };
 }

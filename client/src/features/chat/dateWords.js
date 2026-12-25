@@ -170,12 +170,12 @@ const RULES = [
   },
   {
     pattern: phrase(
-      `(?:(?:[בלמה]|של |מיום )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|מ(?<from>${WEEKDAYS.join('|')})(?= (?:עד |ל))|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
+      `(?:(?:[בלמה]|של |מיום )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|מ(?<from>${WEEKDAYS.join('|')})(?= (?:עד |ל))|(?:ב?מוצאי |(?<=עד ))(?<till>${WEEKDAYS.join('|')})|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
     ),
-    date: ({ weekday, letter, short, from, bare, last }, { today, past }) =>
+    date: ({ weekday, letter, short, from, till, bare, last }, { today, past }) =>
       weekdayFrom(
         today,
-        letter ? 'אבגדהו'.indexOf(letter) : WEEKDAYS.indexOf(weekday ?? short ?? from ?? bare),
+        letter ? 'אבגדהו'.indexOf(letter) : WEEKDAYS.indexOf(weekday ?? short ?? from ?? till ?? bare),
         past || Boolean(last),
       ),
   },
@@ -209,9 +209,14 @@ const SHARED_MONTH = new RegExp(
   `(^|[\\s,])(?<from>מ-?ה?-?|[בל]-?ה?-?|בין ה?-?)?(?<first>\\d{1,2})(?<to> ?- ?| עד ה?-?| ל-?ה?-?| ו-?)(?<last>\\d{1,2})(?<month> ?[בל]?-?(?:${MONTHS.join('|')})|[./]\\d{1,2}(?:[./]\\d{2,4})?)(?=[\\s,.?!]|$)`,
   'g',
 );
+/** "3.2-7.2", "28 בינואר - 3 בפברואר": from one whole date to another. */
+const DASHED = new RegExp(
+  `((?:${MONTHS.join('|')})|[./]\\d{1,4}) ?- ?(?=\\d{1,2}(?:[./]\\d| ?[בל]?-?(?:${MONTHS.join('|')})))`,
+  'g',
+);
 /** `isMove`: "מ-3 ל-7 בפברואר" is from one day to another, and not all the days between. */
 export const spellOut = (text, { isMove = false } = {}) =>
-  text.replace(SHARED_MONTH, (all, before, ...rest) => {
+  text.replace(DASHED, '$1 עד ').replace(SHARED_MONTH, (all, before, ...rest) => {
     const { from, first, to, last, month } = rest.at(-1);
     if (isMove && from?.startsWith('מ') && to.startsWith(' ל')) return `${before}מ-${first}${month} ל-${last}${month}`;
     return Number(first) < Number(last) ? `${before}ב-${first}${month} עד ${last}${month}` : all;

@@ -2,6 +2,7 @@ import { eventsApi } from '../../api/events.api.js';
 import { addDays, addMonths, formatDate, movedTo, nextOccurrence, parseIsoDate, toIsoDate } from '../../utils/dates.js';
 import { atHour, dayName, onDay, onceSure, whenIs } from './answerParts.js';
 import { askFor, askWhen, timely } from './askWhen.js';
+import { lastOf } from './lengthWords.js';
 
 const DAY_MINUTES = 24 * 60;
 const inMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
@@ -117,7 +118,7 @@ export function changeAnswers(journal, { withEvent, changed }) {
       if (command.until) return setEnd(event, command);
       if (event.repeat || !(command.length || command.by)) return ask();
       const end = parseIsoDate(event.endDate ?? event.date);
-      const until = command.length ? addDays(later(start, command.length), -1) : later(end, command.by);
+      const until = command.length ? lastOf(start, command.length) : later(end, command.by);
       return setEnd(event, { until });
     });
   }
