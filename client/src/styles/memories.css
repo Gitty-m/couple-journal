@@ -234,3 +234,24 @@
   color: var(--ink-2);
   font-size: 0.92rem;
 }
+
+/* ---------- Choosing a year and a place (MemoryFilters) ---------- */
+.memory-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+}
+.memory-filter {
+  display: grid;
+  gap: 4px;
+}
+.memory-filter label {
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}
+.memory-filter select {
+  min-width: 140px;
+  min-height: var(--hit);
+}

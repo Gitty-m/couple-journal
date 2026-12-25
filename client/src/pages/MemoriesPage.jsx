@@ -1,10 +1,12 @@
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryCard from '../features/memories/MemoryCard.jsx';
+import MemoryFilters from '../features/memories/MemoryFilters.jsx';
+import { filterMemories } from '../features/memories/memoryFilters.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
@@ -19,6 +21,14 @@ export default function MemoriesPage() {
   const { currentSpace, isPrivate } = useSpace();
   const loaded = useAsyncData(() => memoriesApi.list(currentSpace.id), [currentSpace.id], { version: dataVersion });
   const memories = loaded.data;
+  // The filters live in the address, so they stay on refresh and Back, and can be shared
+  const [params, setParams] = useSearchParams();
+  const filters = { year: params.get('year') ?? '', place: params.get('place') ?? '' };
+  const shown = memories && filterMemories(memories, filters);
+  const setFilters = (next) => {
+    const merged = { ...filters, ...next };
+    setParams(Object.fromEntries(Object.entries(merged).filter(([, value]) => value)), { replace: true });
+  };
 
   const surprise = () => {
     const { id } = memories[Math.floor(Math.random() * memories.length)];
@@ -65,9 +75,19 @@ export default function MemoriesPage() {
           )}
         </div>
       )}
-      {memories?.length > 0 && (
+      {memories?.length > 1 && <MemoryFilters memories={memories} filters={filters} onChange={setFilters} />}
+      {memories?.length > 0 && shown.length === 0 && (
+        <EmptyState icon="search" card>
+          אין חוויות שמתאימות לסינון.
+          <br />
+          <button type="button" className="link-btn" onClick={() => setFilters({ year: '', place: '' })}>
+            להציג את כל החוויות
+          </button>
+        </EmptyState>
+      )}
+      {shown?.length > 0 && (
         <div className="timeline">
-          {memories.map((m) => (
+          {shown.map((m) => (
             <MemoryCard key={m.id} memory={m} />
           ))}
         </div>

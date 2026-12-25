@@ -223,3 +223,29 @@ test('an idea to write from waits under the empty text, and another one on reque
   await expect(idea).toHaveCount(0);
   await expect(words).not.toHaveAttribute('aria-describedby');
 });
+
+test('memories are chosen by year and place, and the choice stays in the address', async ({ page, couple, client }) => {
+  const { noa, spaceId } = couple;
+  await client.createMemory(noa, spaceId, { title: 'גליל בקיץ', date: '2025-08-01', place: 'גליל' });
+  await client.createMemory(noa, spaceId, { title: 'גליל באביב', date: '2024-04-01', place: 'גליל' });
+  await client.createMemory(noa, spaceId, { title: 'ים באילת', date: '2025-02-01', place: 'אילת' });
+  await page.goto('/memories');
+  await expect(page.locator('.timeline .memory')).toHaveCount(3);
+
+  const filters = page.getByRole('group', { name: 'סינון החוויות' });
+  await filters.getByLabel('שנה').selectOption('2025');
+  await expect(page.locator('.timeline .memory')).toHaveCount(2);
+  await filters.getByLabel('מקום').selectOption('גליל');
+  await expect(page.locator('.timeline .memory')).toHaveCount(1);
+  await expect(page.locator('.timeline')).toContainText('גליל בקיץ');
+  await expect(page).toHaveURL(/year=2025/);
+  await page.reload();
+  await expect(page.locator('.timeline .memory')).toHaveCount(1);
+
+  await filters.getByLabel('מקום').selectOption('אילת');
+  await filters.getByLabel('שנה').selectOption('2024');
+  await expect(page.getByText('אין חוויות שמתאימות לסינון.')).toBeVisible();
+  await page.getByRole('button', { name: 'להציג את כל החוויות' }).click();
+  await expect(page.locator('.timeline .memory')).toHaveCount(3);
+  await expect(filters.getByRole('button', { name: 'ניקוי הסינון' })).toHaveCount(0);
+});
