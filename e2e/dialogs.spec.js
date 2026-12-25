@@ -50,6 +50,8 @@ test('an untouched form closes at once, and one with something in it asks first'
 
   // However many times in a row: Chrome closes a dialog by itself on the second.
   for (let i = 0; i < 4; i++) await page.keyboard.press('Escape');
+  // Chrome's own closing comes as a later event: let it arrive, so it doesn't find the form already emptied below
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 400)));
   await expect(title).toHaveValue('שקיעה');
   if (await unsaved(page).isVisible()) await page.getByRole('button', { name: 'להמשיך לערוך' }).click();
 
