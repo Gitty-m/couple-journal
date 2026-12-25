@@ -97,9 +97,14 @@ export const authService = {
 
   /** A new password from inside the app: the current one is checked first. Every session of the account ends. */
   async changePassword(user, { currentPassword, newPassword }) {
+    await this.checkPassword(user, currentPassword);
+    return this.setPassword(user, newPassword);
+  },
+
+  /** Before a change that needs it: the account's current password, when it has one (Google-only accounts don't). */
+  async checkPassword(user, currentPassword) {
     if (user.passwordHash && !(await bcrypt.compare(currentPassword ?? '', user.passwordHash)))
       throw AppError.badRequest('הסיסמה הנוכחית לא נכונה');
-    return this.setPassword(user, newPassword);
   },
 
   /**

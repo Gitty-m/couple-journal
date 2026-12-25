@@ -35,6 +35,16 @@ export const loginSchema = z.object({
   password: z.string(whenMissing('נא להזין סיסמה')).min(1, 'נא להזין סיסמה').max(MAX_PASSWORD_LENGTH),
 });
 
+/** A new password with a saved recovery code (recoveryService). */
+export const recoverSchema = z.object({
+  email,
+  code: z.string(whenMissing('נא להזין את קוד השחזור')).trim().min(1, 'נא להזין את קוד השחזור').max(64),
+  newPassword,
+});
+
+/** Making a recovery code asks for the current password, like changing it does. */
+export const recoveryCodeSchema = z.object({ currentPassword: z.string().max(MAX_PASSWORD_LENGTH).optional() });
+
 export const googleSchema = z.object({
   credential: z.string(whenMissing('חסר טוקן של Google')).min(10),
 });

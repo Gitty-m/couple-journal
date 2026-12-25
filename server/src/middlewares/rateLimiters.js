@@ -31,6 +31,17 @@ export const accountGuessLimiter = rateLimit({
   },
 });
 
+/** Recovery codes for one account: 10 wrong ones an hour, from anywhere. A code is far too long to guess anyway. */
+export const recoveryGuessLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => `recover:${req.body.email}`,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'יותר מדי קודים שגויים לחשבון הזה בשעה האחרונה. אפשר לנסות שוב בעוד שעה' } },
+});
+
 /** Likes, comments, follows, tags and stories: generous for people, a wall for spam. */
 export const socialWriteLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,

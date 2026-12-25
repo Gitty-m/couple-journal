@@ -214,10 +214,18 @@ test('the migration can be reverted, and knows who pressed only on likes from a 
   const { up, down } = await import('../src/db/migrations/0021-activity.js');
   const context = { queryInterface: sequelize.getQueryInterface(), Sequelize: (await import('sequelize')).Sequelize };
   const rows = (sql) => sequelize.query(sql, { type: 'SELECT' });
-  const schema = () =>
-    rows(
-      "SELECT name, sql FROM sqlite_master WHERE tbl_name IN ('memory_likes', 'users', 'user_memories') ORDER BY name",
-    );
+  // A column added back comes last, after columns of later migrations: the users table is compared by its columns.
+  const columnsOf = (sql) =>
+    sql
+      ?.replace(/^[^(]*\(|\)$/g, '')
+      .split(', ')
+      .sort();
+  const schema = async () =>
+    (
+      await rows(
+        "SELECT name, sql FROM sqlite_master WHERE tbl_name IN ('memory_likes', 'users', 'user_memories') ORDER BY name",
+      )
+    ).map(({ name, sql }) => ({ name, sql: name === 'users' ? columnsOf(sql) : sql }));
   const mine = await client.createMemory(a, a.spaceId, { title: 'רק שלי' });
   await ok(a, 'POST', `/spaces/${a.spaceId}/likes/${mine.id}`);
   const { id: profileId } = await app.models.Profile.findOne({ where: { spaceId: couple.id } });

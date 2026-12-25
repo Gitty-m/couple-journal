@@ -5,6 +5,8 @@ export const authApi = {
   register: (credentials) => http.post('/auth/register', credentials),
   login: (credentials) => http.post('/auth/login', credentials),
   loginWithGoogle: (credential) => http.post('/auth/google', { credential }),
+  /** { email, code, newPassword }: a new password with a saved recovery code, signed in here. */
+  recover: (details) => http.post('/auth/recover', details),
   logout: () => http.post('/auth/logout'),
   /** Ends every session of the account, on every device, this one too. */
   logoutEverywhere: () => http.post('/auth/logout-everywhere'),

@@ -20,6 +20,9 @@ export default function LoginPage() {
       }
     >
       <AuthForm mode="login" />
+      <p className="auth-forgot">
+        <Link to="/recover">שכחתי סיסמה</Link>
+      </p>
     </AuthLayout>
   );
 }

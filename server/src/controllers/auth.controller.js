@@ -1,4 +1,5 @@
 import { authService } from '../services/auth.service.js';
+import { recoveryService } from '../services/recovery.service.js';
 import { sessionService } from '../services/session.service.js';
 import { setAuthCookie, clearAuthCookie, readAuthCookie } from '../utils/authCookie.js';
 import { rememberDevice } from '../utils/deviceCookie.js';
@@ -25,6 +26,11 @@ export const authController = {
   async google(req, res) {
     const { user, isNewUser, linked } = await authService.loginWithGoogle(req.body.credential);
     await signIn(req, res, user, { isNewUser, linked });
+  },
+
+  /** A new password with a saved recovery code, and signed in here. */
+  async recover(req, res) {
+    await signIn(req, res, await recoveryService.recover(req.body));
   },
 
   async logout(req, res) {

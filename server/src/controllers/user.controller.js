@@ -3,6 +3,7 @@ import { authService } from '../services/auth.service.js';
 import { dataExportService } from '../services/dataExport.service.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
 import { accountDeletionService } from '../services/accountDeletion.service.js';
+import { recoveryService } from '../services/recovery.service.js';
 import { userService } from '../services/user.service.js';
 
 export const userController = {
@@ -32,6 +33,17 @@ export const userController = {
   async changePassword(req, res) {
     const user = await authService.changePassword(req.user, req.body);
     setAuthCookie(res, await authService.issueToken(user, req.get('user-agent')));
+    res.status(204).end();
+  },
+
+  /** The code is in this answer only: it isn't kept anywhere it could be read again. */
+  async makeRecoveryCode(req, res) {
+    res.set('Cache-Control', 'no-store');
+    res.status(201).json({ code: await recoveryService.make(req.user, req.body) });
+  },
+
+  async removeRecoveryCode(req, res) {
+    await recoveryService.remove(req.user);
     res.status(204).end();
   },
 

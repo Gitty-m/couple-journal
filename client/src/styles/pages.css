@@ -431,3 +431,27 @@
   color: var(--ink-3);
   font-size: 0.82rem;
 }
+
+/* ---------- A recovery code for the password (RecoveryCodeCard) ---------- */
+.recovery-code {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  margin: 8px 0;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+}
+.recovery-code p {
+  margin: 0;
+}
+.recovery-code code {
+  font-size: 1.1rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  user-select: all;
+}
+.auth-forgot {
+  margin: 12px 0 0;
+  text-align: center;
+}

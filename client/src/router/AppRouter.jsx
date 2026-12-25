@@ -4,6 +4,7 @@ import { useScrollPosition } from '../hooks/useScrollPosition.js';
 import { GuestOnly, RequireAuth, SignedInOrPublic } from './guards.jsx';
 import AppLayout from '../components/layout/AppLayout.jsx';
 import LoginPage from '../pages/LoginPage.jsx';
+import RecoverPage from '../pages/RecoverPage.jsx';
 import RegisterPage from '../pages/RegisterPage.jsx';
 import WelcomePage from '../pages/WelcomePage.jsx';
 import HomePage from '../pages/HomePage.jsx';
@@ -42,6 +43,7 @@ export default function AppRouter() {
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
+        <Route path="/recover" element={<RecoverPage />} />
       </Route>
 
       {/* Shared links: they open for anyone the content is shared with, signed in or not */}

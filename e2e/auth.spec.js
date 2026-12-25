@@ -96,3 +96,27 @@ test('a session that ended is noticed on the way to another page, and signing in
   await expect(page).toHaveURL(/\/memories$/);
   await expect(page.getByRole('heading', { level: 1, name: 'החוויות שלנו' })).toBeVisible();
 });
+
+test('a forgotten password: the recovery code saved in the settings chooses a new one', async ({ page, user }) => {
+  await page.goto('/settings/account');
+  const card = page.locator('#recovery');
+  await card.getByRole('button', { name: 'יצירת קוד שחזור' }).click();
+  await card.getByLabel('הסיסמה הנוכחית').fill(PASSWORD);
+  await card.getByRole('button', { name: 'יצירת הקוד' }).click();
+  const code = await card.locator('code').textContent();
+  expect(code).toMatch(/^([A-Z2-9]{4}-){4}[A-Z2-9]{4}$/);
+  await expect(card).toContainText('יש קוד שחזור מ־');
+
+  await page.context().clearCookies();
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'שכחתי סיסמה' }).click();
+  await expect(page).toHaveURL(/\/recover$/);
+  await page.getByLabel('אימייל').fill(user.email);
+  await page.getByLabel('קוד השחזור').fill(code.toLowerCase());
+  await page.getByLabel('הסיסמה החדשה').fill('a fresh pass phrase');
+  await page.getByRole('button', { name: 'שמירת הסיסמה וכניסה' }).click();
+  await expect(page).not.toHaveURL(/\/(recover|login)$/);
+
+  await page.goto('/settings/account');
+  await expect(page.locator('#recovery')).toContainText('אם תשכחו את הסיסמה'); // the code was used up
+});

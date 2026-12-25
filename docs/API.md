@@ -11,11 +11,14 @@
 | POST | `/auth/login` | התחברות |
 | POST | `/auth/google` | התחברות או הרשמה עם Google |
 | POST | `/auth/logout` | התנתקות: הכניסה הזו מפסיקה לעבוד גם בשרת, ושאר המכשירים נשארים מחוברים |
+| POST | `/auth/recover` | `{ email, code, newPassword }` סיסמה חדשה עם קוד שחזור (פעם אחת), וכניסה. אותה תשובה לאימייל לא קיים ולקוד שגוי; 10 קודים שגויים בשעה לחשבון |
 | POST | `/auth/logout-everywhere` 🔒 | התנתקות מכל המכשירים |
 | GET | `/auth/sessions` 🔒 | המכשירים המחוברים לחשבון: `[{ id, device, createdAt, lastSeenAt, current }]` |
 | DELETE | `/auth/sessions/:sessionId` 🔒 | ניתוק מכשיר אחד (גם המכשיר הזה, ואז העוגייה נמחקת) |
 | GET / PATCH | `/users/me` 🔒 | הפרופיל |
 | PUT | `/users/me/password` 🔒 | סיסמה חדשה (`currentPassword`, `newPassword`): שאר המכשירים מתנתקים |
+| POST | `/users/me/recovery-code` 🔒 | `{ currentPassword }` קוד שחזור חדש `{ code }`, מוצג רק בתשובה הזו, ומחליף את הקודם |
+| DELETE | `/users/me/recovery-code` 🔒 | מחיקת קוד השחזור |
 | GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |
 | POST | `/couple/invite` 🔒 | יצירת קוד הזמנה לבן/בת הזוג |
 | POST | `/couple/join` 🔒 | הצטרפות עם קוד |
