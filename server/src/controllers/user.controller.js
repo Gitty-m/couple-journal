@@ -31,7 +31,7 @@ export const userController = {
   /** Every other session ends; this device gets a new one, so it stays signed in. */
   async changePassword(req, res) {
     const user = await authService.changePassword(req.user, req.body);
-    setAuthCookie(res, authService.issueToken(user));
+    setAuthCookie(res, await authService.issueToken(user, req.get('user-agent')));
     res.status(204).end();
   },
 

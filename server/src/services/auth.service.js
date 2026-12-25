@@ -28,8 +28,11 @@ async function verifyGoogleCredential(credential) {
 }
 
 export const authService = {
-  issueToken(user) {
-    return signToken(user);
+  /** A new session token for `user`, listed among the account's devices by the browser's `userAgent`. */
+  async issueToken(user, userAgent) {
+    const token = signToken(user);
+    await sessionService.open(user.id, verifyToken(token), userAgent);
+    return token;
   },
 
   /**
@@ -37,10 +40,17 @@ export const authService = {
    * sessionService), or with all the account's sessions (`tokenVersion`).
    */
   async findSessionUser(token) {
+    return (await this.findSession(token))?.user ?? null;
+  },
+
+  /** { user, sessionId } of a session token that still opens the app (findSessionUser), or null. */
+  async findSession(token) {
     const session = verifyToken(token);
     if (!session || (await sessionService.isEnded(session.sessionId))) return null;
     const user = await userService.findById(session.userId);
-    return user && user.tokenVersion === session.version ? user : null;
+    if (user?.tokenVersion !== session.version) return null;
+    await sessionService.seen(session.sessionId);
+    return { user, sessionId: session.sessionId };
   },
 
   /**
@@ -56,7 +66,8 @@ export const authService = {
   },
 
   /** "Sign out everywhere": every open session of the account ends, on every device. */
-  endAllSessions(user) {
+  async endAllSessions(user) {
+    await sessionService.forgetAll(user.id);
     return user.update({ tokenVersion: user.tokenVersion + 1 });
   },
 
@@ -97,6 +108,7 @@ export const authService = {
    */
   async setPassword(user, password) {
     const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    await sessionService.forgetAll(user.id);
     return user.update({ passwordHash, tokenVersion: user.tokenVersion + 1 });
   },
 
@@ -129,7 +141,7 @@ export const authService = {
         avatarUrl: byEmail.avatarUrl || picture || null,
         ...(linked && { passwordHash: null, tokenVersion: byEmail.tokenVersion + 1 }),
       });
-      if (linked) await coupleService.cancelInvites(user.id);
+      if (linked) await Promise.all([coupleService.cancelInvites(user.id), sessionService.forgetAll(user.id)]);
       return { user, isNewUser: false, linked };
     }
 

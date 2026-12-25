@@ -399,3 +399,35 @@
 .settings-menu > .btn.block {
   margin-top: 14px;
 }
+
+/* ---------- The account's signed-in devices (DevicesCard) ---------- */
+.devices-title {
+  margin: 4px 0 6px;
+  font-size: 1rem;
+}
+.devices-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.devices-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: var(--hit);
+}
+.devices-row .body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.devices-row .title {
+  font-weight: 600;
+}
+.devices-row .sub {
+  color: var(--ink-3);
+  font-size: 0.82rem;
+}

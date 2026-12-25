@@ -141,7 +141,7 @@ button.card:hover,
 a.card:hover {
   border-color: var(--ink);
 }
-:where(.row, .partner-news-item) .badge {
+:where(.row, .partner-news-item, .devices-row) .badge {
   flex: none;
   width: 44px;
   height: 44px;

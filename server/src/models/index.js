@@ -26,6 +26,7 @@ import { AppSetting } from './AppSetting.js';
 import { SentReminder } from './SentReminder.js';
 import { MemoryVersion } from './MemoryVersion.js';
 import { CoupleAnswer } from './CoupleAnswer.js';
+import { OpenSession } from './OpenSession.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -111,6 +112,7 @@ User.hasMany(PushSubscription, { foreignKey: 'userId', onDelete: 'CASCADE' });
 PushSubscription.belongsTo(User, { foreignKey: 'userId' });
 
 export {
+  OpenSession,
   CoupleAnswer,
   sequelize,
   User,

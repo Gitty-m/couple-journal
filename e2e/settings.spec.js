@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { PASSWORD, expect, test } from './fixtures.js';
 
 test('the settings are a short menu: each group opens on its own page, and back', async ({ page, couple }) => {
   await page.goto('/settings');
@@ -40,4 +40,24 @@ test('dark, light or like the device: it changes at once, and stays on this devi
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(html).toHaveAttribute('data-theme', 'light');
   expect(couple.spaceId).toBeTruthy();
+});
+
+test('the signed-in devices are listed, and a lost one is signed out from here', async ({ page, couple, client }) => {
+  const { noa } = couple;
+  const phone = (await client.api(null, 'POST', '/auth/login', { email: noa.email, password: PASSWORD })).cookie;
+  await page.goto('/settings/account');
+  const devices = page.locator('#devices');
+  await expect(devices.getByRole('heading', { name: 'המכשירים המחוברים' })).toBeVisible();
+  await expect(devices.getByText('המכשיר הזה')).toHaveCount(1);
+  const others = devices.getByRole('button', { name: /^ניתוק / });
+  const before = await others.count();
+  expect(before).toBeGreaterThan(0);
+
+  await others.last().click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'ניתוק', exact: true }).click();
+  await expect(others).toHaveCount(before - 1);
+  await expect(page.getByText(/נותק$/)).toBeVisible();
+  const lists = [];
+  for (const cookie of [noa.cookie, phone]) lists.push((await client.api(cookie, 'GET', '/users/me')).status);
+  expect(lists.filter((status) => status === 401)).toHaveLength(1);
 });

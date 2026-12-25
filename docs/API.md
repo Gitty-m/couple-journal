@@ -12,6 +12,8 @@
 | POST | `/auth/google` | התחברות או הרשמה עם Google |
 | POST | `/auth/logout` | התנתקות: הכניסה הזו מפסיקה לעבוד גם בשרת, ושאר המכשירים נשארים מחוברים |
 | POST | `/auth/logout-everywhere` 🔒 | התנתקות מכל המכשירים |
+| GET | `/auth/sessions` 🔒 | המכשירים המחוברים לחשבון: `[{ id, device, createdAt, lastSeenAt, current }]` |
+| DELETE | `/auth/sessions/:sessionId` 🔒 | ניתוק מכשיר אחד (גם המכשיר הזה, ואז העוגייה נמחקת) |
 | GET / PATCH | `/users/me` 🔒 | הפרופיל |
 | PUT | `/users/me/password` 🔒 | סיסמה חדשה (`currentPassword`, `newPassword`): שאר המכשירים מתנתקים |
 | GET | `/spaces` 🔒 | היומנים של המשתמש: אישי וזוגי |

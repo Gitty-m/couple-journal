@@ -1,9 +1,10 @@
 import { authService } from '../services/auth.service.js';
+import { sessionService } from '../services/session.service.js';
 import { setAuthCookie, clearAuthCookie, readAuthCookie } from '../utils/authCookie.js';
 import { rememberDevice } from '../utils/deviceCookie.js';
 
-function signIn(req, res, user, { isNewUser = false, linked = false } = {}) {
-  setAuthCookie(res, authService.issueToken(user));
+async function signIn(req, res, user, { isNewUser = false, linked = false } = {}) {
+  setAuthCookie(res, await authService.issueToken(user, req.get('user-agent')));
   rememberDevice(req, res, user.email);
   res.status(isNewUser ? 201 : 200).json({ user, isNewUser, linked });
 }
@@ -14,21 +15,32 @@ export const authController = {
   },
 
   async register(req, res) {
-    signIn(req, res, await authService.register(req.body), { isNewUser: true });
+    await signIn(req, res, await authService.register(req.body), { isNewUser: true });
   },
 
   async login(req, res) {
-    signIn(req, res, await authService.login(req.body));
+    await signIn(req, res, await authService.login(req.body));
   },
 
   async google(req, res) {
     const { user, isNewUser, linked } = await authService.loginWithGoogle(req.body.credential);
-    signIn(req, res, user, { isNewUser, linked });
+    await signIn(req, res, user, { isNewUser, linked });
   },
 
   async logout(req, res) {
     await authService.logout(readAuthCookie(req));
     clearAuthCookie(res);
+    res.status(204).end();
+  },
+
+  async sessions(req, res) {
+    res.json(await sessionService.list(req.user.id, req.sessionId));
+  },
+
+  /** Signs out one device. When it's this one, its cookie goes too. */
+  async endSession(req, res) {
+    await sessionService.endOne(req.user.id, req.params.sessionId);
+    if (req.params.sessionId === req.sessionId) clearAuthCookie(res);
     res.status(204).end();
   },
 

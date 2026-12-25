@@ -9,6 +9,7 @@ import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import BackupCard from '../features/account/BackupCard.jsx';
 import DeleteAccountCard from '../features/account/DeleteAccountCard.jsx';
+import DevicesCard from '../features/account/DevicesCard.jsx';
 import ExportCard from '../features/account/ExportCard.jsx';
 import PasswordCard from '../features/account/PasswordCard.jsx';
 import ThemeSetting from '../features/appearance/ThemeSetting.jsx';
@@ -109,6 +110,7 @@ function AccountSection() {
             {user.hasGoogle && ' · דרך Google'}
           </div>
           <PasswordCard />
+          <DevicesCard />
           <button type="button" className="btn ghost" disabled={everywhere.pending} onClick={askEverywhere}>
             התנתקות מכל המכשירים
           </button>
