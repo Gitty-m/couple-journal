@@ -73,7 +73,7 @@ test('photos alone are worth asking about, and leaving the file picker empty-han
   expect(user.spaceId).toBeTruthy();
   await page.goto('/memories');
   await addMemory(page).click();
-  const files = form(page).locator('input[type=file]');
+  const files = form(page).locator('input[type=file][accept="image/*"]');
   await files.evaluate((input) => input.dispatchEvent(new Event('cancel', { bubbles: true })));
   await expect(form(page)).toBeVisible();
   await files.setInputFiles(photo);

@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { Memory, MemoryVersion, Photo, sequelize, User } from '../models/index.js';
+import { Memory, MemoryMedia, MemoryVersion, Photo, sequelize, User } from '../models/index.js';
 import { VERSIONED_FIELDS } from '../models/MemoryVersion.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
@@ -8,6 +8,7 @@ import { audienceService } from './audience.service.js';
 import { createSpaceScopedCrudService } from './spaceScopedCrud.service.js';
 import { engagementService } from './engagement.service.js';
 import { eventService } from './event.service.js';
+import { mediaService } from './media.service.js';
 import { photoService } from './photo.service.js';
 import { storyService } from './story.service.js';
 import { tagService } from './tag.service.js';
@@ -31,11 +32,19 @@ const crud = createSpaceScopedCrudService(Memory, {
       // Where each photo was taken puts the memory on the globe (only members list memories).
       attributes: ['id', 'spaceId', 'width', 'height', 'takenAt', 'latitude', 'longitude'],
     },
+    {
+      model: MemoryMedia,
+      as: 'media',
+      attributes: ['id', 'spaceId', 'kind', 'mime', 'position'],
+      separate: true, // its own query: next to the photos it would multiply the rows
+      order: [['position', 'ASC']],
+    },
   ],
   notFoundMessage: 'החוויה לא נמצאה',
   // Its likes and comments go with the row; photos have files, and tags aren't tied to it in the database.
   beforePurge: async (memory) => {
     await photoService.removeForMemory(memory.id);
+    await mediaService.removeForMemory(memory.id);
     await tagService.removeForSubjects('memory', [memory.id]);
   },
 });
@@ -66,15 +75,22 @@ async function findSaved(userId, clientKey, space, transaction) {
 }
 
 /** Saves what a memory says now over what was saved with the same key, unless someone has edited it since. */
-async function saveAgain(memory, { photoIds, ...data }, userId, transaction) {
+async function saveAgain(memory, { photoIds, mediaIds, ...data }, userId, transaction) {
   const photos = await Photo.findAll({ where: { memoryId: memory.id }, order: PHOTO_ORDER, transaction });
+  const media = await MemoryMedia.findAll({
+    where: { memoryId: memory.id },
+    order: [['position', 'ASC']],
+    transaction,
+  });
   const isSame =
     Object.entries(data).every(([key, value]) => (memory[key] ?? null) === (value ?? null)) &&
-    photos.map((photo) => photo.id).join() === photoIds.join();
+    photos.map((photo) => photo.id).join() === photoIds.join() &&
+    media.map((row) => row.id).join() === mediaIds.join();
   if (isSame) return { saved: memory };
   const row = await crud.findToEdit({ id: memory.spaceId }, memory.id, 1, { transaction });
   const removed = await photoService.setForMemory(row, photoIds, userId, transaction);
-  return { saved: await row.set(data).save({ transaction }), removed };
+  const removedMedia = await mediaService.setForMemory(row, mediaIds, userId, transaction);
+  return { saved: await row.set(data).save({ transaction }), removed, removedMedia };
 }
 
 /**
@@ -121,16 +137,22 @@ export const memoryService = {
    * `photoIds`: photos uploaded for it, in order (see photoService.setForMemory). `eventId`: the event it tells about.
    * `clientKey`: one the user already saved with, when the answer never came back, is the same memory, with what it says now.
    */
-  async create(space, userId, { photoIds = [], ...data }) {
-    const { saved, removed = [] } = await sequelize.transaction(async (transaction) => {
+  async create(space, userId, { photoIds = [], mediaIds = [], ...data }) {
+    const {
+      saved,
+      removed = [],
+      removedMedia = [],
+    } = await sequelize.transaction(async (transaction) => {
       const earlier = await findSaved(userId, data.clientKey, space, transaction);
-      if (earlier) return saveAgain(earlier, { ...data, photoIds }, userId, transaction);
+      if (earlier) return saveAgain(earlier, { ...data, photoIds, mediaIds }, userId, transaction);
       if (data.eventId) await eventService.checkLinkable(userId, data.eventId, { transaction });
       const memory = await Memory.create({ ...data, spaceId: space.id, createdBy: userId }, { transaction });
       await photoService.setForMemory(memory, photoIds, userId, transaction);
+      await mediaService.setForMemory(memory, mediaIds, userId, transaction);
       return { saved: memory };
     });
     await photoService.removeFiles(removed);
+    await mediaService.removeFiles(removedMedia);
     return saved;
   },
 
@@ -138,16 +160,19 @@ export const memoryService = {
    * With `photoIds`, its photos become exactly these, in this order: the others go to the trash. `revision`: the version
    * that was edited (findToEdit).
    */
-  async update(space, id, { photoIds, revision, ...data }, userId) {
+  async update(space, id, { photoIds, mediaIds, revision, ...data }, userId) {
     let removed = [];
+    let removedMedia = [];
     const memory = await sequelize.transaction(async (transaction) => {
       const row = await crud.findToEdit(space, id, revision, { transaction });
       await keepVersion(row, data, userId, transaction);
       if (photoIds) removed = await photoService.setForMemory(row, photoIds, userId, transaction);
+      if (mediaIds) removedMedia = await mediaService.setForMemory(row, mediaIds, userId, transaction);
       // Not row.update(data): it would leave out the revision, which findToEdit changed
       return row.set(data).save({ transaction });
     });
     await photoService.removeFiles(removed);
+    await mediaService.removeFiles(removedMedia);
     return memory;
   },
 
@@ -217,6 +242,7 @@ export const memoryService = {
     // Its photos go along, and so do those taken out of it that wait in the trash.
     const photosOfIt = { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
     await Photo.update({ spaceId: memory.spaceId }, { where: photosOfIt });
+    await MemoryMedia.update({ spaceId: memory.spaceId }, { where: { memoryId: memory.id } });
     const isShared = space.type === 'personal' && memory.spaceId !== space.id;
     if (isShared) await activityService.shared(userId, memory.id);
     return memory;

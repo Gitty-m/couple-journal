@@ -23,6 +23,12 @@ export const createMemorySchema = z.object({
     .max(MAX_IMPORT_PHOTOS)
     .refine((ids) => new Set(ids).size === ids.length, 'אותה תמונה הופיעה פעמיים')
     .optional(),
+  // Its voice recordings and videos, in order (mediaService.setForMemory). Left out of an update, they stay.
+  mediaIds: z
+    .array(uuid)
+    .max(10)
+    .refine((ids) => new Set(ids).size === ids.length, 'אותה הקלטה הופיעה פעמיים')
+    .optional(),
   // The event it tells about. Only when creating: editing never changes it.
   eventId: uuid.optional(),
   // The browser's own id for it: saved again, because the answer was lost, it is the same memory.

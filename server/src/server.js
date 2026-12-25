@@ -4,6 +4,7 @@ import { prepareDatabase } from './config/database.js';
 import { sequelize } from './models/index.js';
 import { runMigrations } from './db/runMigrations.js';
 import { photoService } from './services/photo.service.js';
+import { mediaService } from './services/media.service.js';
 import { backupService } from './services/backup.service.js';
 import { problemService } from './services/problem.service.js';
 import { pushService } from './services/push.service.js';
@@ -28,6 +29,7 @@ async function backUpIfDue() {
 
 async function cleanUp() {
   await photoService.removeAbandoned();
+  await mediaService.removeAbandoned();
   await storyService.removeExpired();
   await trashService.removeExpired();
   await sessionService.removeExpired();

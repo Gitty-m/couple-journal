@@ -28,7 +28,7 @@ test('a reload in the middle of writing loses nothing: the words, the photo, and
   await expect(form.dialog.getByText(onDevice)).toBeHidden(); // Nothing to keep yet
   await form.title.fill('שקיעה ב־Tel Aviv בשעה 19:30');
   await form.text.fill('התחלתי לכתוב');
-  await form.dialog.locator('input[type=file]').setInputFiles(photo('galilee-1'));
+  await form.dialog.locator('input[type=file][accept="image/*"]').setInputFiles(photo('galilee-1'));
   await expect(form.button('שמירה')).toBeEnabled();
   await expect(form.dialog.getByText(onDevice)).toBeVisible();
 

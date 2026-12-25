@@ -29,7 +29,7 @@ const IDEAS = { dates: 'רעיונות לדייטים', gifts: 'רעיונות �
 
 const line = (parts) => escapeHtml(parts.filter(Boolean).join(' · '));
 
-function memoryHtml({ title, date, mood, place, writtenBy, text, photos }) {
+function memoryHtml({ title, date, mood, place, writtenBy, text, photos, media = [] }) {
   const images = photos
     .filter((photo) => photo.file)
     .map((photo) => `<a href="${href(photo.file)}"><img src="${href(photo.file)}" alt="" loading="lazy"></a>`);
@@ -38,6 +38,14 @@ function memoryHtml({ title, date, mood, place, writtenBy, text, photos }) {
 <p class="about">${line([formatDate(date), place, mood, writtenBy && `נכתב על ידי ${writtenBy}`])}</p>
 ${text ? `<p class="text">${escapeHtml(text)}</p>` : ''}
 ${images.length ? `<div class="photos">${images.join('')}</div>` : ''}
+${media
+  .filter((item) => item.file)
+  .map((item) =>
+    item.kind === 'video'
+      ? `<video controls preload="metadata" src="${href(item.file)}"></video>`
+      : `<audio controls preload="metadata" src="${href(item.file)}"></audio>`,
+  )
+  .join('\n')}
 </article>`;
 }
 

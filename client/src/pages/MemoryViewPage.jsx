@@ -13,6 +13,7 @@ import MemoryHistory from '../features/memories/MemoryHistory.jsx';
 import MemoryMeta from '../features/memories/MemoryMeta.jsx';
 import MemoryNeighbors from '../features/memories/MemoryNeighbors.jsx';
 import PhotoLightbox from '../features/photos/PhotoLightbox.jsx';
+import MediaList from '../features/media/MediaList.jsx';
 import BookmarkButton from '../features/activity/BookmarkButton.jsx';
 import { useRecordView } from '../features/activity/useRecordView.js';
 import PhotoCarousel from '../features/social/PhotoCarousel.jsx';
@@ -83,6 +84,7 @@ export default function MemoryViewPage() {
         <h1>{memory.title}</h1>
         <MemoryMeta memory={memory} />
         {memory.text && <p className="memory-view-text">{memory.text}</p>}
+        <MediaList media={memory.media} />
 
         <div className="memory-view-actions">
           <button type="button" className="btn small ghost" onClick={() => openDialog('memory', memory)}>

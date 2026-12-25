@@ -33,6 +33,23 @@ export const photoStorage = {
     return fs.readFile(this.pathFor(photoId, size));
   },
 
+  /** A voice recording or a video (mediaService), kept as it came. */
+  mediaPathFor(mediaId) {
+    return path.join(ROOT, 'media', mediaId);
+  },
+
+  /** Puts an uploaded file (at `from`, on the disk) in its place. It may be on another disk, so it's copied. */
+  async saveMedia(mediaId, from) {
+    await fs.mkdir(path.join(ROOT, 'media'), { recursive: true });
+    const file = this.mediaPathFor(mediaId);
+    await fs.copyFile(from, file + PARTIAL_FILE);
+    await fs.rename(file + PARTIAL_FILE, file);
+  },
+
+  async removeMedia(mediaIds) {
+    await Promise.all(mediaIds.map((id) => fs.rm(this.mediaPathFor(id), { force: true })));
+  },
+
   /** Deletes the files of these photos. Missing files are fine (already gone). */
   async removeAll(photoIds) {
     const paths = photoIds.flatMap((id) => Object.keys(PHOTO_SIZES).map((size) => this.pathFor(id, size)));

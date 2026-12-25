@@ -1,3 +1,7 @@
+import { randomUUID } from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import yauzl from 'yauzl';
 import { z } from 'zod';
 import { AppError } from '../utils/AppError.js';
@@ -6,9 +10,11 @@ import { createIdeaSchema } from '../validators/idea.validator.js';
 import { MAX_IMPORT_PHOTOS, memoryFields } from '../validators/memory.validator.js';
 import { uploadPhotoSchema } from '../validators/photo.validator.js';
 import { Event, Idea, Memory } from '../models/index.js';
+import { MEDIA_KINDS } from '../models/MemoryMedia.js';
 import { eventService } from './event.service.js';
 import { ideaService } from './idea.service.js';
 import { memoryService } from './memory.service.js';
+import { mediaService, MAX_MEDIA_BYTES, MAX_MEMORY_MEDIA } from './media.service.js';
 import { photoService } from './photo.service.js';
 import { spaceService } from './space.service.js';
 
@@ -41,6 +47,10 @@ const memorySchema = z.object({
   photos: z
     .array(z.object({ file: z.string().max(300).nullable() }).passthrough())
     .max(MAX_IMPORT_PHOTOS)
+    .default([]),
+  media: z
+    .array(z.object({ file: z.string().max(300).nullable(), kind: z.enum(MEDIA_KINDS) }))
+    .max(MAX_MEMORY_MEDIA)
     .default([]),
 });
 
@@ -106,6 +116,27 @@ async function photosOf({ zip, entries }, photos, space, userId, counts) {
   return ids;
 }
 
+/** The recordings and videos of one memory, stored in `space`: their new ids. Each goes through a file of its own. */
+async function mediaOf({ zip, entries }, media, space, userId, counts) {
+  const ids = [];
+  for (const item of media) {
+    const content = item.file && (await read(zip, entries.get(item.file), MAX_MEDIA_BYTES[item.kind]));
+    const file = content && path.join(os.tmpdir(), `restore-${randomUUID()}`);
+    try {
+      if (!content) throw AppError.badRequest('missing');
+      await fs.writeFile(file, content);
+      ids.push((await mediaService.create(space, userId, { file, size: content.length, kind: item.kind })).id);
+      counts.media += 1;
+    } catch (err) {
+      if (!NOT_AN_IMAGE.includes(err.status)) throw err;
+      counts.missingMedia += 1;
+    } finally {
+      if (file) await fs.rm(file, { force: true });
+    }
+  }
+  return ids;
+}
+
 /**
  * One kind of item of a journal into `space`: each checked by the rules of its kind, and left out when the journal
  * already has one with the same `keys`. `add` stores one.
@@ -131,9 +162,10 @@ async function restoreJournal(archive, journal, { space, userId }, counts) {
     Event.findAll({ ...where, attributes: ['title', 'date'] }),
     Idea.findAll({ ...where, attributes: ['category', 'text'] }),
   ]);
-  const addMemory = async ({ photos, ...memory }) => {
+  const addMemory = async ({ photos, media, ...memory }) => {
     const photoIds = await photosOf(archive, photos, space, userId, counts);
-    await memoryService.create(space, userId, { ...memory, photoIds });
+    const mediaIds = await mediaOf(archive, media, space, userId, counts);
+    await memoryService.create(space, userId, { ...memory, photoIds, mediaIds });
   };
   const byTitle = ['title', 'date'];
   await restoreItems(
@@ -194,7 +226,17 @@ export const restoreService = {
       } catch {
         throw AppError.badRequest(NOT_A_COPY);
       }
-      const counts = { memories: 0, photos: 0, events: 0, ideas: 0, alreadyThere: 0, skipped: 0, missingPhotos: 0 };
+      const counts = {
+        memories: 0,
+        photos: 0,
+        media: 0,
+        events: 0,
+        ideas: 0,
+        alreadyThere: 0,
+        skipped: 0,
+        missingPhotos: 0,
+        missingMedia: 0,
+      };
       let noCouple = false;
       let full = false;
       try {

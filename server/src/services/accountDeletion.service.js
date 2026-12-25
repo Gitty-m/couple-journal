@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
-import { sequelize, Photo, Space, SpaceMember, User } from '../models/index.js';
+import { sequelize, MemoryMedia, Photo, Space, SpaceMember, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { photoStorage } from './photoStorage.service.js';
 
@@ -22,7 +22,7 @@ export const accountDeletionService = {
       throw AppError.badRequest('האימייל לא תואם לחשבון');
     }
 
-    const photoIds = await sequelize.transaction(async (transaction) => {
+    const { photoIds, mediaIds } = await sequelize.transaction(async (transaction) => {
       const memberships = await SpaceMember.findAll({ where: { userId: user.id }, transaction });
       const spaces = await Space.findAll({ where: { id: memberships.map((m) => m.spaceId) }, transaction });
       const others = await SpaceMember.findAll({
@@ -34,6 +34,7 @@ export const accountDeletionService = {
       const stays = spaces.filter((space) => !goes.includes(space.id));
 
       const photos = await Photo.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
+      const media = await MemoryMedia.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
       // Not tied to the user in the database, so cleared here: who took a photo out of a shared memory.
       await Photo.update({ removedBy: null }, { where: { removedBy: user.id }, transaction });
       // Also one disconnected already: the other one keeps it, and is told.
@@ -42,9 +43,10 @@ export const accountDeletionService = {
       // "created by" in what stays (SET NULL).
       await Space.destroy({ where: { id: goes }, transaction });
       await User.destroy({ where: { id: user.id }, transaction });
-      return photos.map((photo) => photo.id);
+      return { photoIds: photos.map((photo) => photo.id), mediaIds: media.map((row) => row.id) };
     });
     // After the database: a file left behind by a failure here is only wasted room, never a missing photo.
     await photoStorage.removeAll(photoIds).catch((err) => console.error('Deleted photos left on disk:', err));
+    await photoStorage.removeMedia(mediaIds).catch((err) => console.error('Deleted recordings left on disk:', err));
   },
 };

@@ -71,7 +71,9 @@ test('two people, a phone and a computer, and someone who stays outside', async 
       await first;
       return route.abort('internetdisconnected');
     });
-    await form.locator('input[type=file]').setInputFiles(['galilee-1', 'galilee-2', 'galilee-3'].map(photo));
+    await form
+      .locator('input[type=file][accept="image/*"]')
+      .setInputFiles(['galilee-1', 'galilee-2', 'galilee-3'].map(photo));
     await first;
     await phone.context().setOffline(true);
     await expect(form.getByText(/2 תמונות לא עלו/)).toBeVisible();

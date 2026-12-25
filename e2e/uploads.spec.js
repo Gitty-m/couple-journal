@@ -29,7 +29,7 @@ async function newMemory(page) {
   await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
   const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
   await dialog.getByLabel('מה עשיתם?').fill('טיול');
-  return { dialog, pick: (files) => dialog.locator('input[type=file]').setInputFiles(files) };
+  return { dialog, pick: (files) => dialog.locator('input[type=file][accept="image/*"]').setInputFiles(files) };
 }
 
 test.describe('a memory', () => {

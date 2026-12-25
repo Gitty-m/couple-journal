@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
 import yazl from 'yazl';
 import { COUPLE_QUESTIONS } from '../data/coupleQuestions.js';
-import { CoupleAnswer, Event, Idea, Memory, Photo } from '../models/index.js';
+import { CoupleAnswer, Event, Idea, Memory, MemoryMedia, Photo } from '../models/index.js';
+import { MEDIA_EXTENSIONS } from '../utils/mediaType.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { exportPage } from './dataExport.page.js';
@@ -34,9 +35,17 @@ const eventOf = ({ title, type, date, yearly, calendar, afterSunset, repeat, rep
   return { title, type, date, yearly, calendar, afterSunset, repeat, repeatUntil, notes, writtenBy };
 };
 const ideaOf = ({ category, text }, writtenBy) => ({ category, text, writtenBy });
-const memoryOf = ({ title, date, mood, text, place, visibility, createdAt }, writtenBy, photos) => {
-  return { title, date, mood, text, place, visibility, writtenBy, createdAt, photos };
+const memoryOf = ({ title, date, mood, text, place, visibility, createdAt }, writtenBy, photos, media) => {
+  return { title, date, mood, text, place, visibility, writtenBy, createdAt, photos, media };
 };
+
+/** A voice recording or a video in the archive, as its file there and what it is. */
+async function mediaOf({ id, kind }, file, files) {
+  const path = photoStorage.mediaPathFor(id);
+  const isThere = await exists(path);
+  if (isThere) files.push({ path, file });
+  return { file: isThere ? file : null, kind };
+}
 
 /** Where this photo goes in the archive, and what is known about it. `file` is null when it's gone from the disk. */
 async function photoOf({ id, takenAt, takenOn, latitude, longitude, width, height }, file, files) {
@@ -70,7 +79,10 @@ async function journalOf({ id: spaceId, type, members, relationshipStart }, file
   const [memories, events, ideas] = await Promise.all([
     Memory.findAll({
       where: { spaceId },
-      include: { model: Photo, as: 'photos' },
+      include: [
+        { model: Photo, as: 'photos' },
+        { model: MemoryMedia, as: 'media', separate: true, order: [['position', 'ASC']] },
+      ],
       order: [...byDate, ['id', 'DESC'], ...PHOTO_ORDER.map((by) => [{ model: Photo, as: 'photos' }, ...by])],
     }),
     Event.findAll({ where: { spaceId }, order: byDate }),
@@ -86,7 +98,12 @@ async function journalOf({ id: spaceId, type, members, relationshipStart }, file
     const photos = [];
     for (const [i, photo] of memory.photos.entries())
       photos.push(await photoOf(photo, `photos/${folder}/${String(i + 1).padStart(2, '0')}.jpg`, files));
-    exported.push(memoryOf(memory, nameOf.get(memory.createdBy) ?? null, photos));
+    const media = [];
+    for (const [i, row] of memory.media.entries()) {
+      const name = `media/${folder}/${String(i + 1).padStart(2, '0')}.${MEDIA_EXTENSIONS[row.mime] ?? 'bin'}`;
+      media.push(await mediaOf(row, name, files));
+    }
+    exported.push(memoryOf(memory, nameOf.get(memory.createdBy) ?? null, photos, media));
   }
   return {
     type,

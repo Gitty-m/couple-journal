@@ -42,6 +42,9 @@
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | רעיון עובר לסל המחזור |
 | POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |
+| POST | `/spaces/:spaceId/media` 🔒 | multipart `file` + `kind` (`audio` / `video`): הקלטה קולית או סרטון לחוויה, עד 20MB / 100MB. נבדק לפי הבתים הראשונים, ממתין עד שנשמר בחוויה (`mediaIds`) |
+| GET | `/spaces/:spaceId/media/:id/file` 🔒 | הקובץ, רק לחברי היומן, עם הסוג שלו בלבד (תומך בניגון מנקודה) |
+| DELETE | `/spaces/:spaceId/media/:id` 🔒 | מחיקת הקלטה שעוד לא נשמרה בחוויה |
 | POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
 | GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
 | DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה שהעליתי ועוד לא נשמרה בחוויה |

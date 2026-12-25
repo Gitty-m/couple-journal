@@ -74,7 +74,7 @@ test('changed again while looking at the first change: told again, and still not
 test('photos added by both are all kept', async ({ page, couple, client }) => {
   const form = await openForm(page, couple, client);
   const photos = form.dialog.getByRole('list', { name: 'התמונות של החוויה' }).getByRole('listitem');
-  await form.dialog.locator('input[type=file]').setInputFiles(photo);
+  await form.dialog.locator('input[type=file][accept="image/*"]').setInputFiles(photo);
   await expect(photos).toHaveCount(1);
   const theirs = await client.uploadPhoto(couple.yoav, couple.spaceId);
   await form.yoavWrites({ photoIds: [theirs.id] });

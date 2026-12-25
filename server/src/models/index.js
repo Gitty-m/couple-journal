@@ -27,6 +27,7 @@ import { SentReminder } from './SentReminder.js';
 import { MemoryVersion } from './MemoryVersion.js';
 import { CoupleAnswer } from './CoupleAnswer.js';
 import { OpenSession } from './OpenSession.js';
+import { MemoryMedia } from './MemoryMedia.js';
 
 // Membership: users ↔ spaces
 Space.belongsToMany(User, { through: SpaceMember, foreignKey: 'spaceId', otherKey: 'userId', as: 'members' });
@@ -56,6 +57,9 @@ Photo.belongsTo(Space, { foreignKey: { name: 'spaceId', allowNull: false } });
 Photo.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'SET NULL' });
 Memory.hasMany(Photo, { foreignKey: 'memoryId', as: 'photos', onDelete: 'CASCADE' });
 Photo.belongsTo(Memory, { foreignKey: 'memoryId' });
+// Voice recordings and videos: the same way as photos, without a trash of their own
+Space.hasMany(MemoryMedia, { foreignKey: { name: 'spaceId', allowNull: false }, onDelete: 'CASCADE' });
+Memory.hasMany(MemoryMedia, { foreignKey: 'memoryId', as: 'media', onDelete: 'CASCADE' });
 Photo.belongsTo(User, { foreignKey: 'removedBy', as: 'remover', onDelete: 'SET NULL', constraints: false });
 
 CoupleInvite.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'CASCADE' });
@@ -112,6 +116,7 @@ User.hasMany(PushSubscription, { foreignKey: 'userId', onDelete: 'CASCADE' });
 PushSubscription.belongsTo(User, { foreignKey: 'userId' });
 
 export {
+  MemoryMedia,
   OpenSession,
   CoupleAnswer,
   sequelize,

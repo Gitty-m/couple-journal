@@ -17,6 +17,8 @@ import EditConflict from '../edits/EditConflict.jsx';
 import { useConcurrentEdit } from '../edits/useConcurrentEdit.js';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
+import MediaField from '../media/MediaField.jsx';
+import { useMediaField } from '../media/useMediaField.js';
 import PhotoField from '../photos/PhotoField.jsx';
 import { usePhotoField } from '../photos/usePhotoField.js';
 import { usePlaceOf } from '../photos/usePlaceOf.js';
@@ -129,6 +131,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
   const [photosSpaceId] = useState(memory.spaceId ?? currentSpace.id);
   const photoField = usePhotoField(memory.photos, photosSpaceId, draft?.photos);
   const photoPlace = usePlaceOf(photoField.photos, photosSpaceId);
+  const mediaField = useMediaField(memory.media, photosSpaceId);
   const [shareWithCouple, setShareWithCouple] = useState(draft?.shareWithCouple ?? memory.shareWithCouple ?? false);
   const [form, setForm] = useState(() => draft?.form ?? formOf(memory));
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
@@ -136,7 +139,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
   // Until a date is chosen: the day the first photo was taken, or today.
   const date = form.date ?? photoField.photos.find((p) => p.takenOn)?.takenOn ?? toIsoDate();
 
-  const isDirty = isDifferent(form, formOf(memory)) || photoField.changed;
+  const isDirty = isDifferent(form, formOf(memory)) || [photoField, mediaField].some((field) => field.changed);
   const { id, spaceId, revision, photos } = edit.base;
   const kept = useMemoryDraft(
     user.id,
@@ -158,7 +161,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
   });
 
   const save = useSaveOnceOnline(async () => {
-    const data = { ...form, date, photoIds: photoField.photoIds };
+    const data = { ...form, date, photoIds: photoField.photoIds, ...mediaField.toSend(Boolean(id)) };
     const isSaved = await edit.save((baseRevision) =>
       id
         ? memoriesApi.update(spaceId, id, { ...data, revision: baseRevision })
@@ -238,11 +241,12 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
         onChange={(mood) => set({ mood })}
       />
       <MemoryWords value={form.text} onChange={(text) => set({ text })} />
+      <MediaField field={mediaField} />
       {!isEdit && <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />}
       {isEdit && <MemoryAudience memory={memory} onLeave={onDone} />}
       <EditConflict edit={edit} />
       <ErrorMessage error={save.error || trash.error} />
-      <button className="btn block" disabled={save.pending || photoField.uploading}>
+      <button className="btn block" disabled={save.pending || [photoField, mediaField].some((f) => f.uploading)}>
         {photoField.uploading
           ? `מעלה תמונות: ${photoField.progress.done} מתוך ${photoField.progress.total}`
           : saveLabel}

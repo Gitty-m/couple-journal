@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Op, UniqueConstraintError } from 'sequelize';
 import { config } from '../config/index.js';
-import { Memory, Photo, sequelize, User } from '../models/index.js';
+import { Memory, MemoryMedia, Photo, sequelize, User } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { MAX_MEMORY_PHOTOS } from '../validators/memory.validator.js';
@@ -42,7 +42,7 @@ async function findInSpace(space, id) {
  * less than minFreeBytes there is refused, whoever sends it, so many people's photos can't fill the disk the database
  * and its backups need. The message says nothing about that computer.
  */
-async function assertDiskRoom(bytes) {
+export async function assertDiskRoom(bytes) {
   const dir = path.resolve(config.uploads.dir);
   await fs.mkdir(dir, { recursive: true });
   const { bavail, bsize } = await fs.statfs(dir);
@@ -51,14 +51,20 @@ async function assertDiskRoom(bytes) {
   }
 }
 
+/** Refuses `bytes` more in the space when its photos, recordings and videos already take its room (quotaBytes). */
+export async function assertQuota(spaceId, bytes, transaction) {
+  const where = { where: { spaceId }, transaction };
+  const used = ((await Photo.sum('bytes', where)) ?? 0) + ((await MemoryMedia.sum('bytes', where)) ?? 0);
+  if (used + bytes > config.uploads.quotaBytes) {
+    throw new AppError(413, 'נגמר המקום לתמונות ביומן הזה', { code: 'quota_exceeded' });
+  }
+}
+
 /** Adds the photo's row, unless its space has no room left for it. In a transaction, so uploads at once can't all fit. */
 async function createWithinQuota(data) {
   await assertDiskRoom(data.bytes);
   return sequelize.transaction(async (transaction) => {
-    const used = (await Photo.sum('bytes', { where: { spaceId: data.spaceId }, transaction })) ?? 0;
-    if (used + data.bytes > config.uploads.quotaBytes) {
-      throw new AppError(413, 'נגמר המקום לתמונות ביומן הזה', { code: 'quota_exceeded' });
-    }
+    await assertQuota(data.spaceId, data.bytes, transaction);
     return Photo.create(data, { transaction });
   });
 }
@@ -199,7 +205,9 @@ export const photoService = {
    */
   async assertOnlyOwnPhotos(memoryId, userId, message) {
     const where = { [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }], createdBy: { [Op.ne]: userId } };
-    if ((await Photo.count({ where })) > 0) throw AppError.forbidden(message);
+    const recordings = { memoryId, createdBy: { [Op.ne]: userId } }; // its voice recordings and videos too
+    if ((await Photo.count({ where })) + (await MemoryMedia.count({ where: recordings })) > 0)
+      throw AppError.forbidden(message);
   },
 
   /** Deletes every photo of a memory, and those taken out of it that wait in the trash (when it is deleted for good). */

@@ -101,7 +101,9 @@ test('a memory is written with its photos: their date, the cover, and one taken 
   await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
   let dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
   await dialog.getByLabel('מה עשיתם?').fill('טיול בגליל');
-  await dialog.locator('input[type=file]').setInputFiles(['galilee-1', 'galilee-2', 'galilee-3'].map(photo));
+  await dialog
+    .locator('input[type=file][accept="image/*"]')
+    .setInputFiles(['galilee-1', 'galilee-2', 'galilee-3'].map(photo));
   const photos = dialog.getByRole('list', { name: 'התמונות של החוויה' }).getByRole('listitem');
   await expect(photos).toHaveCount(3);
   await expect(dialog.getByLabel('מתי?')).toHaveValue('2026-05-08');
@@ -137,7 +139,7 @@ test('photos that fail can be tried again, a chosen date stays, and closing with
   const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
   await dialog.getByLabel('מתי?').fill('2026-01-02');
   await page.route('**/photos', (route) => route.fulfill({ status: 500, json: {} }), { times: 1 });
-  await dialog.locator('input[type=file]').setInputFiles([
+  await dialog.locator('input[type=file][accept="image/*"]').setInputFiles([
     { name: 'eilat-1.jpg', mimeType: 'image/jpeg', buffer: await fs.readFile(photo('eilat-1')) },
     { name: 'broken.jpg', mimeType: 'image/jpeg', buffer: Buffer.from('not a picture') },
   ]);
@@ -198,7 +200,7 @@ test('when there is no room left, the memory is saved with the photos that did f
   const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
   await dialog.getByLabel('מה עשיתם?').fill('מה שנכנס');
   await dialog
-    .locator('input[type=file]')
+    .locator('input[type=file][accept="image/*"]')
     .setInputFiles(['galilee-1', 'galilee-2', 'galilee-3', 'eilat-1', 'eilat-2', 'no-details'].map(photo));
   await expect(dialog.getByText('נגמר המקום לתמונות ביומן הזה. 5 תמונות לא צורפו.')).toBeVisible();
   await expect(dialog.getByRole('list', { name: 'התמונות של החוויה' }).getByRole('listitem')).toHaveCount(1);
@@ -280,4 +282,28 @@ test("a year's book: a cover with what the year came to, its memories in order, 
   await page.getByLabel('שנה').selectOption('2024');
   await expect(page.getByRole('heading', { level: 1, name: '2024' })).toBeVisible();
   await expect(page.locator('.book-memory h2')).toHaveText([/שנה קודמת/]);
+});
+
+test('a voice recording and a video go into a memory, and play on its page', async ({ page, couple }) => {
+  expect(couple.spaceId).toBeTruthy();
+  const sound = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(400, 1)]);
+  const film = Buffer.concat([Buffer.from([0, 0, 0, 0x20]), Buffer.from('ftypisom'), Buffer.alloc(400, 1)]);
+  await page.goto('/memories');
+  await page.getByRole('button', { name: 'חוויה', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'חוויה חדשה' });
+  await dialog.getByLabel('מה עשיתם?').fill('ערב שירה');
+  const pick = dialog.getByLabel('סרטון או הקלטה מהמכשיר');
+  await pick.setInputFiles({ name: 'voice.mp3', mimeType: 'audio/mpeg', buffer: sound });
+  await expect(dialog.locator('.media-list audio')).toHaveCount(1);
+  await pick.setInputFiles({ name: 'clip.mp4', mimeType: 'video/mp4', buffer: film });
+  await expect(dialog.locator('.media-list video')).toHaveCount(1);
+  await dialog.getByRole('button', { name: 'הסרת הסרטון' }).click();
+  await expect(dialog.locator('.media-list video')).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'שמירה' }).click();
+
+  await page.getByRole('link', { name: /ערב שירה/ }).click();
+  const voice = page.locator('.memory-view audio');
+  await expect(voice).toHaveCount(1);
+  await expect(voice).toHaveAccessibleName('הקלטה 1');
+  expect(await voice.getAttribute('src')).toMatch(/\/api\/spaces\/[^/]+\/media\/[^/]+\/file$/);
 });
