@@ -14,6 +14,7 @@ import MemoryMeta from '../features/memories/MemoryMeta.jsx';
 import MemoryNeighbors from '../features/memories/MemoryNeighbors.jsx';
 import PhotoLightbox from '../features/photos/PhotoLightbox.jsx';
 import MediaList from '../features/media/MediaList.jsx';
+import CommentsSection from '../features/social/CommentsSection.jsx';
 import BookmarkButton from '../features/activity/BookmarkButton.jsx';
 import { useRecordView } from '../features/activity/useRecordView.js';
 import PhotoCarousel from '../features/social/PhotoCarousel.jsx';
@@ -25,7 +26,7 @@ export default function MemoryViewPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const { openDialog, dataVersion } = useAppLayout();
-  const { currentSpace } = useSpace();
+  const { currentSpace, coupleSpace } = useSpace();
   const [zoomed, setZoomed] = useState(null);
   const loaded = useAsyncData(() => memoriesApi.get(currentSpace.id, id), [currentSpace.id, id], {
     version: dataVersion,
@@ -99,6 +100,9 @@ export default function MemoryViewPage() {
           )}
           <BookmarkButton memory={memory} isSaved={memory.savedByMe} />
         </div>
+
+        {/* In the couple journal the two of them talk about it here, private or not: nobody else reads it */}
+        {memory.spaceId === coupleSpace?.id && <CommentsSection memoryId={memory.id} />}
 
         <MemoryHistory
           key={`${memory.id}/${memory.revision}`}

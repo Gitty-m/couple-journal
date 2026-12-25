@@ -307,3 +307,18 @@ test('a voice recording and a video go into a memory, and play on its page', asy
   await expect(voice).toHaveAccessibleName('הקלטה 1');
   expect(await voice.getAttribute('src')).toMatch(/\/api\/spaces\/[^/]+\/media\/[^/]+\/file$/);
 });
+
+test('in the couple journal the two of them comment on a private memory, on its own page', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, yoav, spaceId } = couple;
+  const memory = await client.createMemory(noa, spaceId, { title: 'רק שלנו' });
+  await client.ok(yoav.cookie, 'POST', `/spaces/${spaceId}/comments`, { memoryId: memory.id, text: 'איזה ערב' });
+  await page.goto(`/memories/${memory.id}`);
+  await expect(page.getByText('איזה ערב')).toBeVisible();
+  await page.getByRole('textbox', { name: 'תגובה', exact: true }).fill('נכון!');
+  await page.getByRole('button', { name: 'שליחה', exact: true }).click();
+  await expect(page.getByText('נכון!')).toBeVisible();
+});
