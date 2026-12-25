@@ -36,7 +36,8 @@ async function request(method, path, body) {
     throw new ApiError('אין חיבור לשרת, בדקו את החיבור ונסו שוב', 0);
   }
 
-  connection.report(true);
+  // An answer the offline worker kept from before (public/sw.js) means the server wasn't reached
+  connection.report(response.headers.get('X-Zugi-Kept') !== '1');
   if (response.status === 401) unauthorizedListeners.forEach((listener) => listener());
 
   if (response.status === 204) return null;

@@ -3,6 +3,7 @@ import { authApi } from '../api/auth.api.js';
 import { onUnauthorized } from '../api/http.js';
 import { usersApi } from '../api/users.api.js';
 import { ownStore } from '../utils/ownStore.js';
+import { tellWorkerWho } from '../features/offline/offlineWorker.js';
 import { forgetHere } from '../features/reminders/pushReminders.js';
 import { markSignedIn } from '../utils/returningVisitor.js';
 import { useToast } from './ToastContext.jsx';
@@ -27,6 +28,12 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     signedIn.current = Boolean(user);
   }, [user]);
+
+  // Once it's known who is signed in, what is kept here for offline is theirs alone (features/offline).
+  const userId = user?.id ?? null;
+  useEffect(() => {
+    if (!initializing) tellWorkerWho(userId);
+  }, [initializing, userId]);
 
   // The session ended while the app was open (it expired, or was ended from another device). The guards lead to the
   // login page and back here afterwards. Of the requests refused together, only the first one says so.

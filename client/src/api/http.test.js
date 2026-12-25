@@ -25,3 +25,15 @@ test('a request that never arrives means no connection, and any answer means the
   expect(seen).toEqual([false, true]);
   unsubscribe();
 });
+
+test('an answer the offline worker kept from before gives its data, and says the server was not reached', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => new Response(JSON.stringify([{ id: 1 }]), { status: 200, headers: { 'X-Zugi-Kept': '1' } })),
+  );
+  expect(await http.get('/spaces')).toEqual([{ id: 1 }]);
+  expect(connection.isOnline()).toBe(false);
+  vi.stubGlobal('fetch', answer(200, []));
+  await http.get('/spaces');
+  expect(connection.isOnline()).toBe(true);
+});

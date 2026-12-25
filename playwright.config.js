@@ -19,6 +19,9 @@ export default defineConfig({
     timezoneId: 'Asia/Jerusalem',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // The offline worker (client/public/sw.js) stays out of the way of the tests that route requests; offline.spec.js
+    // allows it.
+    serviceWorkers: 'block',
   },
   projects: [
     { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
