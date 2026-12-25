@@ -1,13 +1,13 @@
 import { useEffect } from 'react';
 
 /**
- * A soft light behind a list of links (`.side-glide` inside the element of `ref`): it glides to whichever link the
- * pointer or the keyboard is on, and back to the page that is open. Its color follows the link's area.
+ * A soft light behind the links of the element of `ref` (its `.side-glide`): it glides to whichever link the pointer
+ * or the keyboard is on, and back to the page that is open. Its color follows the link's area.
  */
 export function useGlide(ref, pathname) {
   useEffect(() => {
-    const nav = ref.current;
-    const glide = nav?.querySelector('.side-glide');
+    const holder = ref.current;
+    const glide = holder?.querySelector('.side-glide');
     if (!glide) return undefined;
 
     const show = (link, hover) => {
@@ -15,31 +15,35 @@ export function useGlide(ref, pathname) {
         glide.classList.remove('on');
         return;
       }
-      const top = link.getBoundingClientRect().top - nav.getBoundingClientRect().top;
-      glide.style.setProperty('--glide-y', `${top}px`);
-      glide.style.setProperty('--glide-h', `${link.offsetHeight}px`);
+      const box = holder.getBoundingClientRect();
+      const at = link.getBoundingClientRect();
+      glide.style.setProperty('--glide-x', `${at.left - box.left}px`);
+      glide.style.setProperty('--glide-y', `${at.top - box.top + holder.scrollTop}px`);
+      glide.style.setProperty('--glide-w', `${at.width}px`);
+      glide.style.setProperty('--glide-h', `${at.height}px`);
       glide.classList.add('on');
       glide.classList.toggle('is-hover', hover && !link.classList.contains('on'));
       glide.classList.toggle('community', Boolean(link.closest('.side-area.community')) && !hover);
     };
-    const open = () => nav.querySelector('a.on');
+    const links = 'nav a, .side-foot a';
+    const open = () => holder.querySelector('a.on:is(nav a, .side-foot a)');
     const rest = () => show(open(), false);
     const follow = (e) => {
-      const link = e.target.closest?.('a');
-      if (link && nav.contains(link)) show(link, true);
+      const link = e.target.closest?.(links);
+      if (link && holder.contains(link)) show(link, true);
     };
 
     rest();
-    nav.addEventListener('pointerover', follow);
-    nav.addEventListener('focusin', follow);
-    nav.addEventListener('pointerleave', rest);
-    nav.addEventListener('focusout', rest);
+    holder.addEventListener('pointerover', follow);
+    holder.addEventListener('focusin', follow);
+    holder.addEventListener('pointerleave', rest);
+    holder.addEventListener('focusout', rest);
     window.addEventListener('resize', rest);
     return () => {
-      nav.removeEventListener('pointerover', follow);
-      nav.removeEventListener('focusin', follow);
-      nav.removeEventListener('pointerleave', rest);
-      nav.removeEventListener('focusout', rest);
+      holder.removeEventListener('pointerover', follow);
+      holder.removeEventListener('focusin', follow);
+      holder.removeEventListener('pointerleave', rest);
+      holder.removeEventListener('focusout', rest);
       window.removeEventListener('resize', rest);
     };
   }, [ref, pathname]);

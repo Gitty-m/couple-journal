@@ -26,47 +26,47 @@
   }
 }
 
-/* The page: each of its first parts a moment after the one before */
+/* The page: each of its first parts a moment after the one before. All of it has arrived within about 0.4s */
 main.page-in > * {
-  animation: page-in 0.42s var(--ease-out) both;
+  animation: page-in 0.28s var(--ease-out) both;
 }
 main.page-in > :nth-child(2) {
-  animation-delay: 0.04s;
+  animation-delay: 0.03s;
 }
 main.page-in > :nth-child(3) {
-  animation-delay: 0.08s;
+  animation-delay: 0.06s;
 }
 main.page-in > :nth-child(4) {
-  animation-delay: 0.12s;
+  animation-delay: 0.09s;
 }
 main.page-in > :nth-child(5) {
-  animation-delay: 0.16s;
+  animation-delay: 0.12s;
 }
 main.page-in > :nth-child(n + 6) {
-  animation-delay: 0.2s;
+  animation-delay: 0.12s;
 }
 
 /* Cards in a list or a grid, the first twelve in turn */
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(-n + 12) {
-  animation: rise-in 0.5s var(--ease-out) both;
+  animation: rise-in 0.34s var(--ease-out) both;
 }
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(2) {
-  animation-delay: 0.04s;
+  animation-delay: 0.03s;
 }
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(3) {
-  animation-delay: 0.08s;
+  animation-delay: 0.06s;
 }
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(4) {
-  animation-delay: 0.12s;
+  animation-delay: 0.09s;
 }
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(5) {
-  animation-delay: 0.16s;
+  animation-delay: 0.12s;
 }
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(6) {
-  animation-delay: 0.2s;
+  animation-delay: 0.15s;
 }
 :is(.timeline, .list:not(.grouped), .list-grid) > :nth-child(n + 7):nth-child(-n + 12) {
-  animation-delay: 0.24s;
+  animation-delay: 0.15s;
 }
 
 /* The photos of the home mosaic settle in */

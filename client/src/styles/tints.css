@@ -1,22 +1,22 @@
 /* ---------- Tinted icon tiles (after the components, so they win over a row's plain badge) ---------- */
-/* Flat inks, as on a printed sheet */
+/* Soft fills of the morning's colors, each with its own ink at 4.5:1 or more */
 .g-red {
   background: var(--red-soft);
   color: var(--accent);
 }
 .g-amber {
-  background: #fbd78c;
-  color: #6f4500;
+  background: #fdebc2;
+  color: #7a4a00;
 }
 .g-petrol {
-  background: #bcd9d6;
+  background: #d6f1ec;
   color: var(--petrol);
 }
 .g-mint {
-  background: #cfe3c4;
-  color: #24593a;
+  background: #dcf3e2;
+  color: #1f6a3e;
 }
 .g-sky {
-  background: #f4b7a8;
-  color: #7d1a0b;
+  background: #dcecfb;
+  color: #1f5a8a;
 }

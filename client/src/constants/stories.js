@@ -6,12 +6,12 @@ export const STORY_KINDS = [
   { value: 'memory', icon: 'image', label: 'חוויה' },
 ];
 
-/** Backgrounds for text stories: flat poster colors, dark enough for white words. Keys match the server's STORY_BACKGROUNDS. */
+/** Backgrounds for text stories: the journal's colors, dark enough for white words. Keys match the server's STORY_BACKGROUNDS. */
 export const STORY_BACKGROUNDS = {
-  rose: '#cf3219',
+  rose: '#d63a5c',
   sunset: '#a94a00',
   ocean: '#1a647b',
-  night: '#10333a',
+  night: '#262a3a',
   mint: '#2a6b44',
   gold: '#855600',
 };

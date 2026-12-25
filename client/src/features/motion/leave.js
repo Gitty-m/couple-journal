@@ -11,6 +11,9 @@ const SHATTER_MS = 520;
 const COLUMNS = 4;
 const ROWS = 3;
 
+/** Until when pieces of a deletion are on the screen: a dialog under it then leaves without a copy, not over them. */
+let shatteringUntil = 0;
+
 const calm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
 
 /** A copy of `card` at the same place on the screen, with what was typed in it, that nobody can touch. */
@@ -48,6 +51,7 @@ function backdropFading(ms) {
 }
 
 function fade(card, rect) {
+  if (Date.now() < shatteringUntil) return;
   const copy = copyOf(card, rect);
   // Inside the dialog's own layer it would go with the dialog: on the page, above everything
   document.body.append(copy);
@@ -72,6 +76,7 @@ function drift(i) {
 }
 
 function shatter(card, rect) {
+  shatteringUntil = Date.now() + SHATTER_MS;
   const pieces = [];
   for (let i = 0; i < COLUMNS * ROWS; i++) {
     const piece = copyOf(card, rect);

@@ -5,7 +5,7 @@
   margin-inline: -16px;
   padding-bottom: 22px;
   overflow: hidden;
-  background: #061a1f;
+  background: #0e1222;
   color: #fff4ef;
 }
 .journey-view {
@@ -128,7 +128,7 @@
 }
 .journey-rank span {
   margin-bottom: 6px;
-  color: #ffc2b4;
+  color: #ffb3c4;
   font-size: 0.95rem;
 }
 .journey-numbers {

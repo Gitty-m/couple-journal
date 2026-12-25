@@ -6,9 +6,18 @@
  * ===================================================================== */
 
 body {
-  background: var(--glow), var(--bg);
-  background-repeat: no-repeat;
+  background: transparent; /* the page's color is on <html> (base.css), so the light below shows through */
   font-weight: 460; /* Assistant reads best a touch above regular */
+}
+/* The morning light stays where it is while the page scrolls: a layer of its own, behind everything, that costs
+   nothing to scroll over */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--glow);
+  pointer-events: none;
 }
 ::selection {
   background: #ffd3dd;
@@ -145,13 +154,22 @@ a.card {
     border-color 0.2s,
     background 0.2s;
 }
-button.row:hover,
-a.row:hover,
-button.card:hover,
-a.card:hover {
-  border-color: var(--line-2);
-  box-shadow: var(--shadow-md);
-  transform: translateY(-2px);
+@media (hover: hover) {
+  button.row:hover,
+  a.row:hover,
+  button.card:hover,
+  a.card:hover,
+  .memory:hover {
+    border-color: var(--line-2);
+    box-shadow: var(--shadow-md);
+    transform: translateY(-2px);
+  }
+}
+.memory {
+  transition:
+    transform 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out),
+    border-color 0.2s;
 }
 button.row:active,
 a.row:active,
@@ -210,6 +228,15 @@ a.card:active {
   background: #fcfbfd;
   border-color: var(--line-2);
 }
+.field input,
+.field select,
+.field textarea,
+.search-input,
+.comment-form input,
+.memory-filter select,
+.book-tools select {
+  border-color: var(--field-line);
+}
 .field input:focus,
 .field select:focus,
 .field textarea:focus,
@@ -239,8 +266,12 @@ a.card:active {
   border: 1px solid var(--line-2);
 }
 .chat {
-  border: 1px solid var(--line-2);
+  border: 1px solid var(--field-line);
   box-shadow: var(--shadow-sm);
+}
+.chat:focus-within {
+  border-color: var(--red);
+  box-shadow: var(--ring);
 }
 .skeleton {
   background: #efecf1;
@@ -252,9 +283,8 @@ a.card:active {
 /* ---------- The bars ---------- */
 .nav {
   border-top: 1px solid var(--line);
-  background: rgb(255 255 255 / 0.93);
-  backdrop-filter: saturate(1.6) blur(16px);
-  -webkit-backdrop-filter: saturate(1.6) blur(16px);
+  background: var(--surface); /* solid: nothing of the page shows through the bar */
+  box-shadow: 0 -6px 20px -14px rgb(27 31 42 / 0.25);
 }
 .nav .fab {
   border-radius: 16px;
@@ -280,8 +310,17 @@ a.card:active {
     background: var(--bg-deep);
     border-inline-end: 1px solid var(--line);
   }
-  .side-nav {
+  .sidebar {
+    isolation: isolate;
+  }
+  .side-foot a {
     position: relative;
+    z-index: 1;
+    border-radius: 12px;
+  }
+  .side-foot a:hover,
+  .side-foot a.on {
+    background: none;
   }
   .side-area-head,
   .side-links a {
@@ -307,6 +346,9 @@ a.card:active {
   .side-area.community {
     --area-ink: var(--petrol-ink);
   }
+  .side-foot {
+    --area-ink: var(--accent-ink);
+  }
   .area-icon {
     border-radius: 12px;
     background: var(--bg-2);
@@ -323,15 +365,17 @@ a.card:active {
   /* The light that follows the pointer between the links, and rests on the page that is open (useGlide) */
   .side-glide {
     position: absolute;
-    inset-inline: 0;
+    left: 0;
     top: 0;
+    width: var(--glide-w, 0);
     height: var(--glide-h, 0);
     border-radius: 12px;
     background: var(--red-soft);
     opacity: 0;
-    transform: translateY(var(--glide-y, 0));
+    transform: translate(var(--glide-x, 0), var(--glide-y, 0));
     transition:
       transform 0.32s var(--spring),
+      width 0.32s var(--spring),
       height 0.32s var(--spring),
       opacity 0.2s,
       background 0.25s;
@@ -346,4 +390,97 @@ a.card:active {
   .side-glide.community {
     background: var(--petrol-soft);
   }
+}
+
+/* ---------- What has no photo of its own gets one of the soft morning lights (aurora.js) ---------- */
+.aurora {
+  background-color: #fff6f3;
+}
+.aurora-0 {
+  background-image:
+    radial-gradient(at 18% 26%, rgb(255 190 150 / 0.9), transparent 58%),
+    radial-gradient(at 82% 18%, rgb(250 160 190 / 0.75), transparent 55%),
+    radial-gradient(at 62% 96%, rgb(150 226 216 / 0.8), transparent 58%);
+}
+.aurora-1 {
+  background-image:
+    radial-gradient(at 80% 30%, rgb(250 150 182 / 0.8), transparent 56%),
+    radial-gradient(at 15% 80%, rgb(255 205 160 / 0.9), transparent 58%),
+    radial-gradient(at 50% 0%, rgb(205 190 245 / 0.55), transparent 55%);
+}
+.aurora-2 {
+  background-image:
+    radial-gradient(at 22% 22%, rgb(150 220 236 / 0.85), transparent 56%),
+    radial-gradient(at 86% 70%, rgb(150 228 206 / 0.8), transparent 58%),
+    radial-gradient(at 55% 100%, rgb(255 200 170 / 0.75), transparent 55%);
+}
+.aurora-3 {
+  background-image:
+    radial-gradient(at 75% 20%, rgb(255 215 140 / 0.85), transparent 56%),
+    radial-gradient(at 20% 70%, rgb(250 165 180 / 0.75), transparent 58%),
+    radial-gradient(at 90% 100%, rgb(170 228 200 / 0.7), transparent 55%);
+}
+.mosaic-tile.plain.aurora .mosaic-name {
+  color: var(--ink);
+}
+/* A memory with no photo: a band of its light above its story */
+.memory-cover {
+  height: 64px;
+  margin: 0 -18px;
+}
+.memory:has(.memory-cover) {
+  padding-top: 0;
+  overflow: hidden;
+}
+.memory:has(.memory-cover) .memory-body {
+  padding-top: 14px;
+}
+/* One memory to read, with no photo, and a profile's cover: the same light, larger, no wallpaper */
+.memory-view-blank,
+.profile-cover {
+  background-color: #fff6f3;
+}
+.memory-view-blank::before,
+.profile-cover::before {
+  display: none;
+}
+.memory-view-blank {
+  height: 150px;
+  font-size: 2rem;
+  border-radius: var(--radius);
+}
+.profile-cover {
+  background-image:
+    radial-gradient(at 18% 26%, rgb(255 190 150 / 0.9), transparent 58%),
+    radial-gradient(at 82% 18%, rgb(250 160 190 / 0.75), transparent 55%),
+    radial-gradient(at 62% 96%, rgb(150 226 216 / 0.8), transparent 58%);
+}
+
+/* ---------- Phones: the memories' tools as one quiet row that scrolls, not a stack of buttons ---------- */
+@media (max-width: 767px) {
+  .memories-tools {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-inline: -16px;
+    padding: 2px 16px 6px;
+    mask-image: linear-gradient(to left, #000 88%, transparent);
+  }
+  .memories-tools::-webkit-scrollbar {
+    display: none;
+  }
+  .memories-tools .btn {
+    flex: none;
+    min-height: 38px;
+    padding: 6px 14px;
+    border-radius: 999px;
+  }
+}
+/* The community's links: the end fades, so it shows that more is there */
+.community-nav {
+  mask-image: linear-gradient(to left, #000 85%, transparent);
+}
+/* The mosaic keeps the same breath as everything above it */
+.mosaic {
+  margin-top: 16px;
 }

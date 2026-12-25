@@ -336,7 +336,7 @@
     inset-block: 0;
     right: 0;
     width: 62%;
-    background: linear-gradient(to left, #061a1f 38%, rgb(6 26 31 / 0.82) 55%, rgb(6 26 31 / 0.36) 78%, transparent);
+    background: linear-gradient(to left, #0e1222 38%, rgb(14 18 34 / 0.82) 55%, rgb(14 18 34 / 0.36) 78%, transparent);
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.5s var(--ease);

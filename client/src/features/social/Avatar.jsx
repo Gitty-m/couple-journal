@@ -3,8 +3,9 @@ import Icon from '../../components/common/Icon.jsx';
 
 const SIZES = { xs: 24, sm: 36, md: 56, lg: 96 };
 
-/** Flat inks for profiles without a picture; the handle picks one, so a profile keeps its color. */
-const FALLBACKS = ['#cf3219', '#9a5b00', '#10333a', '#1f6f86', '#a52c60', '#2d6e46'];
+/** Colors for profiles without a picture, each with white letters at 4.5:1 or more; the handle picks one, so a
+ * profile keeps its color. */
+const FALLBACKS = ['#d63a5c', '#a85a00', '#0f6e6a', '#1f6f86', '#a13d7a', '#3d7a3a'];
 
 function colorFor(text = '') {
   let hash = 0;

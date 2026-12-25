@@ -41,7 +41,7 @@ button.photo-thumb:focus-visible {
   inset: 0;
   display: grid;
   place-items: center;
-  background: rgb(12 38 44 / 0.45);
+  background: rgb(20 22 30 / 0.45);
   color: #fff;
   font-weight: 800;
   font-size: 1.1rem;
@@ -124,7 +124,7 @@ button.photo-thumb:focus-visible {
   min-height: 30px;
   padding: 2px 4px;
   border: 0;
-  background: rgb(12 38 44 / 0.62);
+  background: rgb(20 22 30 / 0.62);
   color: #fff;
   font-size: 0.74rem;
   font-weight: 600;
@@ -134,7 +134,7 @@ button.photo-cover {
   cursor: pointer;
 }
 button.photo-cover:hover {
-  background: rgb(12 38 44 / 0.8);
+  background: rgb(20 22 30 / 0.8);
 }
 span.photo-cover {
   background: var(--red);
@@ -169,10 +169,10 @@ span.photo-cover {
   box-sizing: content-box;
   padding: 5px;
   border-radius: 50%;
-  background: rgb(12 38 44 / 0.62);
+  background: rgb(20 22 30 / 0.62);
 }
 .photo-remove:hover .icon {
-  background: rgb(12 38 44 / 0.85);
+  background: rgb(20 22 30 / 0.85);
 }
 .photo-item button:focus-visible {
   outline: 3px solid var(--accent);
@@ -206,7 +206,7 @@ span.photo-cover {
 
 /* Photos shown large (PhotoLightbox): on a dark backdrop, like any photo viewer */
 .lightbox {
-  background: rgb(12 38 44 / 0.96);
+  background: rgb(20 22 30 / 0.96);
   color: #fff;
   animation: fade 0.2s ease-out;
 }

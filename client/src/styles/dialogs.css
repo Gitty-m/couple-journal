@@ -28,7 +28,7 @@ dialog::backdrop {
 .modal-backdrop {
   position: absolute;
   inset: 0;
-  background: rgb(12 38 44 / 0.42);
+  background: rgb(20 22 30 / 0.42);
   animation: fade 0.25s ease-out;
 }
 .modal-card {
@@ -152,7 +152,7 @@ dialog::backdrop {
   border: 0;
   border-radius: var(--radius-sm);
   background: none;
-  color: #ffc2b4;
+  color: #ffb3c4;
   font: inherit;
   font-weight: 700;
   cursor: pointer;

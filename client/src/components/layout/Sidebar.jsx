@@ -64,15 +64,15 @@ export default function Sidebar({ onAdd }) {
   const holdCommunity = useHold(toggleCommunity);
 
   return (
-    <aside className="sidebar">
+    <aside ref={navRef} className="sidebar">
+      <span className="side-glide" aria-hidden="true" />
       <TopBar />
       <SpaceSwitch />
       <button type="button" className="btn block" onClick={onAdd}>
         <Icon name="plus" size={18} />
         הוספה
       </button>
-      <nav ref={navRef} className="side-nav" aria-label="ניווט ראשי">
-        <span className="side-glide" aria-hidden="true" />
+      <nav className="side-nav" aria-label="ניווט ראשי">
         <SideArea
           area="space"
           here={area === 'space'}

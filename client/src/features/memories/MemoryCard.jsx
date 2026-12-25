@@ -4,6 +4,7 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import BookmarkButton from '../activity/BookmarkButton.jsx';
+import { auroraOf } from '../motion/aurora.js';
 import PhotoThumbs from '../photos/PhotoThumbs.jsx';
 
 /** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it to read; a photo shows large.
@@ -15,7 +16,11 @@ export default function MemoryCard({ memory }) {
 
   return (
     <article className="card memory">
-      <PhotoThumbs photos={memory.photos} layout="mosaic" max={3} zoomable caption={memory.title} />
+      {memory.photos?.length > 0 ? (
+        <PhotoThumbs photos={memory.photos} layout="mosaic" max={3} zoomable caption={memory.title} />
+      ) : (
+        <div className={`memory-cover ${auroraOf(memory.id)}`} aria-hidden="true" />
+      )}
       <div className="memory-body">
         <Link to={`/memories/${memory.id}`} state={{ fromList: true }} className="memory-open">
           <span className="date">

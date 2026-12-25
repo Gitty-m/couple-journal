@@ -226,8 +226,8 @@ a.card:hover {
 /* Tones: each event type's color (dots, icons), its tint (tiles, badges), and a darker shade for text on the tint */
 .tone-anniversary {
   --tone: var(--tone-anniversary);
-  --tone-soft: #fcd5cb;
-  --tone-ink: #992210;
+  --tone-soft: #fde2ea;
+  --tone-ink: #a5264c;
 }
 .tone-birthday {
   --tone: var(--tone-birthday);
@@ -762,11 +762,11 @@ a.card:hover {
   border: 1.5px solid var(--line-3);
 }
 .theme-swatch.is-light {
-  background: #f8e4dd;
+  background: #faf8f6;
 }
 .theme-swatch.is-dark {
   background: #0d2125;
 }
 .theme-swatch.is-system {
-  background: linear-gradient(90deg, #f8e4dd 50%, #0d2125 50%);
+  background: linear-gradient(90deg, #faf8f6 50%, #15161c 50%);
 }

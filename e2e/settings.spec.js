@@ -34,7 +34,7 @@ test('light until another choice; dark or like the device changes at once, and s
 
   await choices.getByText('כהה').click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(21, 22, 28)');
+  await expect(html).toHaveCSS('background-color', 'rgb(21, 22, 28)');
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   await expect(page.getByRole('radio', { name: 'כהה' })).toBeChecked();

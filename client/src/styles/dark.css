@@ -20,8 +20,10 @@
   --line-2: #383946;
   --line-3: #555666;
   --glow:
-    radial-gradient(60rem 26rem at 85% -8rem, rgb(255 160 120 / 0.1), transparent 70%),
-    radial-gradient(50rem 24rem at 15% -10rem, rgb(90 200 190 / 0.08), transparent 70%);
+    radial-gradient(46rem 30rem at 92% -6rem, rgb(255 150 110 / 0.12), transparent 70%),
+    radial-gradient(40rem 28rem at 8% -4rem, rgb(80 200 190 / 0.1), transparent 70%),
+    radial-gradient(44rem 30rem at 0% 108%, rgb(230 110 150 / 0.08), transparent 70%);
+  --field-line: #73748a; /* 3:1 on the dark fields */
 
   --red: #d63a5c; /* fills: white words on it 4.6:1 */
   --accent: #ff7f9b; /* icons and marks on the dark sheet */
@@ -99,13 +101,13 @@ html[data-theme='dark'] {
 [data-theme='dark'] .btn.light,
 [data-theme='dark'] .slide-arrow,
 [data-theme='dark'] .idea-pick .btn {
-  color: #10333a;
+  color: #1b1f2a;
 }
 [data-theme='dark'] .btn.light:hover {
-  background: #f7e6df;
+  background: #f3f0f5;
 }
 [data-theme='dark'] .idea-pick .btn:hover {
-  background: #10333a;
+  background: #1b1f2a;
   color: #fff;
 }
 [data-theme='dark'] .photo-retry {
@@ -220,9 +222,6 @@ html[data-theme='dark'] {
 [data-theme='dark'] .book-tools select {
   background: #191a21;
 }
-[data-theme='dark'] .nav {
-  background: rgb(27 28 35 / 0.86);
-}
 [data-theme='dark'] .skeleton {
   background: #262731;
 }
@@ -237,4 +236,10 @@ html[data-theme='dark'] {
 }
 [data-theme='dark'] ::selection {
   background: #6e3043;
+}
+
+/* The soft lights of what has no photo, at night: the same colors, deep */
+[data-theme='dark'] :is(.aurora, .memory-view-blank, .profile-cover) {
+  background-color: #2a2530;
+  background-blend-mode: multiply;
 }

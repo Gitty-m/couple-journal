@@ -27,9 +27,12 @@
   --line-2: #e2dde6;
   --line-3: #c4bdcb;
   --glow:
-    radial-gradient(60rem 26rem at 85% -8rem, rgb(255 185 140 / 0.28), transparent 70%),
-    radial-gradient(50rem 24rem at 15% -10rem, rgb(120 210 205 / 0.22), transparent 70%),
-    radial-gradient(40rem 22rem at 50% -12rem, rgb(240 140 175 / 0.2), transparent 70%); /* the page's morning light */
+    radial-gradient(46rem 30rem at 92% -6rem, rgb(255 178 130 / 0.42), transparent 70%),
+    radial-gradient(40rem 28rem at 8% -4rem, rgb(110 214 205 / 0.32), transparent 70%),
+    radial-gradient(36rem 24rem at 50% -10rem, rgb(246 128 168 / 0.3), transparent 70%),
+    radial-gradient(44rem 30rem at 0% 108%, rgb(255 190 150 / 0.22), transparent 70%),
+    radial-gradient(40rem 28rem at 100% 104%, rgb(150 205 240 / 0.2), transparent 70%); /* the morning light, all around */
+  --field-line: #958e9e; /* the edge of a field: 3:1 on white */
 
   /* Rose, the one that matters, and aqua, the second ink */
   --red: #d63a5c; /* fills with white words: 4.6:1 */

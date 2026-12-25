@@ -6,6 +6,7 @@ import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
 import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
+import { auroraOf } from '../features/motion/aurora.js';
 import EmptyState from '../components/common/EmptyState.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
@@ -73,7 +74,7 @@ export default function MemoryViewPage() {
         {photos.length > 0 ? (
           <PhotoCarousel key={memory.id} photos={photos} photoUrl={photosApi.fileUrl} onOpen={setZoomed} />
         ) : (
-          <div className="memory-view-blank" aria-hidden="true">
+          <div className={`memory-view-blank ${auroraOf(memory.id)}`} aria-hidden="true">
             {memory.mood}
           </div>
         )}

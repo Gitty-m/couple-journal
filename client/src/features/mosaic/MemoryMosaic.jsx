@@ -5,6 +5,7 @@ import { useElementWidth } from '../../hooks/useElementWidth.js';
 import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import { memoryTiles } from './memoryTiles.js';
+import { auroraOf } from '../motion/aurora.js';
 
 /** Kept low, so that the calendar below it leads the page. A few memories don't need all of it. */
 const HEIGHT = { phone: 250, wide: 280, few: 160 };
@@ -17,7 +18,6 @@ const NAME_FROM = { width: 80, height: 58 };
 const DETAILS_FROM = { width: 150, height: 104 };
 /** A preview is 480px on its long side. A tile larger than this takes the photo itself. */
 const PREVIEW_UP_TO_PX = 260;
-const TINTS = ['g-red', 'g-amber', 'g-petrol', 'g-mint', 'g-sky'];
 
 const fits = (tile, from) => tile.width >= from.width && tile.height >= from.height;
 const place = ({ x, y, width, height }) => ({ insetInlineStart: x, top: y, width, height });
@@ -71,8 +71,8 @@ export default function MemoryMosaic({ memories }) {
 
   return (
     <section ref={ref} className="mosaic" aria-label="כל החוויות" style={{ height }}>
-      {tiles.map((tile, i) => (
-        <MemoryTile key={tile.memory.id} tile={tile} tint={TINTS[i % TINTS.length]} />
+      {tiles.map((tile) => (
+        <MemoryTile key={tile.memory.id} tile={tile} tint={auroraOf(tile.memory.id)} />
       ))}
       {rest && (
         <Link
