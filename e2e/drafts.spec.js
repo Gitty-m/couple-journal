@@ -183,7 +183,7 @@ test('an edit that was left in the middle goes on, and still notices what the pa
   expect(memory).toMatchObject({ title: 'פיקניק ביער', text: 'טקסט שלי' });
 });
 
-test('signing out erases the drafts, and the next person on this device finds none', async ({
+test('signing out says that a draft will be lost, erases it, and the next person on this device finds none', async ({
   page,
   context,
   couple,
@@ -193,7 +193,14 @@ test('signing out erases the drafts, and the next person on this device finds no
   await openNew(page);
   await formOf(page).title.fill('סוד');
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'התנתקות', exact: true }).click();
+  const signOut = page.getByRole('button', { name: 'התנתקות', exact: true });
+  await signOut.click();
+  const question = page.getByRole('alertdialog', { name: 'להתנתק בלי לשמור?' });
+  await question.getByRole('button', { name: 'להישאר' }).click();
+  await expect(question).toBeHidden();
+  await expect(page).toHaveURL(/settings/);
+  await signOut.click();
+  await question.getByRole('button', { name: 'להתנתק ולמחוק' }).click();
   await expect(page).toHaveURL(/login/);
   expect(await page.evaluate(() => JSON.stringify({ ...localStorage }))).not.toContain('סוד');
   await signIn(context, couple.yoav);

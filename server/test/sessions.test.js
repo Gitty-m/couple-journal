@@ -88,3 +88,34 @@ test("a change sent from another site is refused, even with the user's cookie; r
   for (const site of ['same-origin', 'none', null]) expect((await send(site)).status).toBe(201);
   expect((await client.ok(user.cookie, 'GET', `/spaces/${user.spaceId}/ideas`)).length).toBe(3);
 });
+
+test('a session in use goes on; one left alone for a month ends; none goes on for more than a year', async () => {
+  const user = await client.register('goes-on');
+  const { jti, v } = jwt.decode(user.cookie.split('=')[1]);
+  const secondsAgo = (days) => Math.floor(Date.now() / 1000) - days * 86_400;
+  const madeOn = (days) =>
+    `zugi_token=${jwt.sign({ sub: user.id, v, iat: secondsAgo(days) }, app.config.jwt.secret, { expiresIn: '30d', jwtid: jti })}`;
+  expect((await me(user.cookie)).setCookie).toBeNull(); // Not every time
+
+  const answer = await me(madeOn(29));
+  expect(answer.status).toBe(200);
+  expect(answer.setCookie).toMatch(/^zugi_token=.*Max-Age=2592000.*HttpOnly/);
+  const next = jwt.decode(answer.cookie.split('=')[1]);
+  expect(next).toMatchObject({ sub: user.id, jti }); // The same session, still one device in the list
+  expect(next.exp - Date.now() / 1000).toBeGreaterThan(29.9 * 86_400);
+  expect(await client.ok(answer.cookie, 'GET', '/auth/sessions')).toHaveLength(1);
+  expect((await me(madeOn(31))).status).toBe(401);
+
+  await app.models.sequelize.query('UPDATE open_sessions SET created_at = :at WHERE id = :id', {
+    replacements: { at: new Date(Date.now() - 366 * 86_400_000).toISOString(), id: jti },
+  });
+  const late = await me(madeOn(29));
+  expect([late.status, late.setCookie]).toEqual([200, null]);
+
+  // Signed out, none of its tokens opens anything, the newer one too, and none is made again
+  await client.api(madeOn(29), 'POST', '/auth/logout');
+  for (const cookie of [answer.cookie, madeOn(29)])
+    expect(await me(cookie)).toMatchObject({ status: 401, setCookie: null });
+  const { expiresAt } = await app.models.EndedSession.findByPk(jti);
+  expect(expiresAt - Date.now()).toBeGreaterThan(31 * 86_400_000);
+});

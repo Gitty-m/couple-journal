@@ -1,7 +1,7 @@
 import { ideaService } from '../services/idea.service.js';
 import { createSpaceScopedCrudController } from './spaceScopedCrud.controller.js';
 
-const crud = createSpaceScopedCrudController(ideaService);
+const crud = createSpaceScopedCrudController(ideaService, 'idea');
 
 export const ideaController = {
   ...crud,

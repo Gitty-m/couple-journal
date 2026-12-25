@@ -1,14 +1,32 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
+import { useDialog } from '../../hooks/useDialog.js';
+import { UNSAVED_HERE, hasUnsavedHere } from '../../utils/unsavedHere.js';
 import Logo from '../../components/common/Logo.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import { MAX_FAILURES, PIN_LENGTH, appLock, checkBiometrics, pinMatches } from './appLock.js';
 
-/** The code, or the phone's fingerprint or face, before the journal shows. */
+const TITLE = 'היומן נעול · יומן זוגי';
+const NO_WAY_OUT = () => {}; // Escape, or the phone's back gesture, doesn't open it
+
+/** The tab says it's locked, and then again what it said before. */
+function useLockedTitle() {
+  useEffect(() => {
+    const before = document.title;
+    document.title = TITLE;
+    return () => {
+      if (document.title === TITLE) document.title = before;
+    };
+  }, []);
+}
+
+/** The code, or the phone's fingerprint or face, before the journal shows. Covers the page, and any dialog open in it. */
 export default function LockScreen({ user, settings, onUnlock, onChange }) {
   const { logout } = useAuth();
-  useDocumentTitle('היומן נעול');
+  useLockedTitle();
+  const ref = useDialog(NO_WAY_OUT);
+  const [warned, setWarned] = useState(false);
   const [pin, setPin] = useState('');
   const [message, setMessage] = useState('');
   const [checking, setChecking] = useState(false);
@@ -61,54 +79,64 @@ export default function LockScreen({ user, settings, onUnlock, onChange }) {
     }
   };
 
+  /** Signing out erases what wasn't saved, so with something unsaved the first press only says so. */
+  const forgot = () => {
+    if (warned || !hasUnsavedHere(user.id)) return signOut();
+    setWarned(true);
+    setMessage(`${UNSAVED_HERE} לחיצה נוספת תנתק בכל זאת.`);
+  };
+
   const tryBiometrics = async () => {
     if (await checkBiometrics(settings.credentialId)) succeeded();
     else setMessage('הזיהוי לא הצליח. אפשר לנסות שוב, או להקליד את הקוד');
   };
 
-  return (
-    <main className="auth fade-in" aria-labelledby="lock-title">
-      <div className="card lock-card">
-        <div className="head">
-          <Logo size={56} />
-          <h1 id="lock-title">היומן נעול</h1>
-          <p>מקלידים את הקוד של המכשיר הזה</p>
+  return createPortal(
+    <dialog ref={ref} className="lock-layer" data-cover="" aria-labelledby="lock-title">
+      <main className="auth fade-in">
+        <div className="card lock-card">
+          <div className="head">
+            <Logo size={56} />
+            <h1 id="lock-title">היומן נעול</h1>
+            <p>מקלידים את הקוד של המכשיר הזה</p>
+          </div>
+          <form className="form" onSubmit={tryPin}>
+            <label htmlFor="lock-pin" className="sr-only">
+              קוד הנעילה
+            </label>
+            <input
+              id="lock-pin"
+              className="search-input lock-pin"
+              type="password"
+              inputMode="numeric"
+              autoComplete="off"
+              pattern="\d*"
+              maxLength={PIN_LENGTH.max}
+              placeholder="הקוד"
+              value={pin}
+              disabled={waitSeconds > 0}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+              data-autofocus=""
+            />
+            <p className="lock-message" role="status">
+              {waitSeconds > 0 ? `אפשר לנסות שוב בעוד ${waitSeconds} שניות` : message}
+            </p>
+            <button className="btn block" disabled={waitSeconds > 0 || checking || pin.length < PIN_LENGTH.min}>
+              פתיחה
+            </button>
+          </form>
+          {settings.credentialId && (
+            <button type="button" className="btn ghost block" onClick={tryBiometrics}>
+              <Icon name="lock" size={18} />
+              פתיחה בטביעת אצבע או בפנים
+            </button>
+          )}
+          <button type="button" className="lock-forgot" onClick={forgot}>
+            שכחתי את הקוד: התנתקות, וכניסה מחדש עם הסיסמה
+          </button>
         </div>
-        <form className="form" onSubmit={tryPin}>
-          <label htmlFor="lock-pin" className="sr-only">
-            קוד הנעילה
-          </label>
-          <input
-            id="lock-pin"
-            className="search-input lock-pin"
-            type="password"
-            inputMode="numeric"
-            autoComplete="off"
-            pattern="\d*"
-            maxLength={PIN_LENGTH.max}
-            placeholder="הקוד"
-            value={pin}
-            disabled={waitSeconds > 0}
-            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
-            autoFocus
-          />
-          <p className="lock-message" role="status">
-            {waitSeconds > 0 ? `אפשר לנסות שוב בעוד ${waitSeconds} שניות` : message}
-          </p>
-          <button className="btn block" disabled={waitSeconds > 0 || checking || pin.length < PIN_LENGTH.min}>
-            פתיחה
-          </button>
-        </form>
-        {settings.credentialId && (
-          <button type="button" className="btn ghost block" onClick={tryBiometrics}>
-            <Icon name="lock" size={18} />
-            פתיחה בטביעת אצבע או בפנים
-          </button>
-        )}
-        <button type="button" className="lock-forgot" onClick={signOut}>
-          שכחתי את הקוד: התנתקות, וכניסה מחדש עם הסיסמה
-        </button>
-      </div>
-    </main>
+      </main>
+    </dialog>,
+    document.body,
   );
 }

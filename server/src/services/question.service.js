@@ -66,24 +66,25 @@ export const questionService = {
     return this.today(space, user.id, now);
   },
 
-  /** Earlier days both answered, newest first: { day, question, mine, partner }. */
+  /**
+   * Earlier days I answered, newest first: { day, question, mine, partner }. `partner` is null when only I did. A day
+   * only the partner answered isn't here: that answer still waits for no one to lean on it.
+   */
   async history(space, userId, now = new Date()) {
     const partner = await partnerOf(space, userId);
     const answers = await CoupleAnswer.findAll({
-      where: { spaceId: space.id, day: { [Op.lt]: israelDay(now) } },
+      where: { spaceId: space.id, userId, day: { [Op.lt]: israelDay(now) } },
       order: [['day', 'DESC']],
-      limit: HISTORY * 2,
+      limit: HISTORY,
     });
-    const byDay = new Map();
-    for (const answer of answers) byDay.set(answer.day, { ...byDay.get(answer.day), [answer.userId]: answer });
-    return [...byDay.entries()]
-      .filter(([, both]) => both[userId] && both[partner.id])
-      .slice(0, HISTORY)
-      .map(([day, both]) => ({
-        day,
-        question: COUPLE_QUESTIONS[both[userId].question],
-        mine: both[userId].text,
-        partner: both[partner.id].text,
-      }));
+    const days = answers.map((answer) => answer.day);
+    const theirs = await CoupleAnswer.findAll({ where: { spaceId: space.id, userId: partner.id, day: days } });
+    const partnerOn = new Map(theirs.map((answer) => [answer.day, answer.text]));
+    return answers.map(({ day, question, text }) => ({
+      day,
+      question: COUPLE_QUESTIONS[question],
+      mine: text,
+      partner: partnerOn.get(day) ?? null,
+    }));
   },
 };

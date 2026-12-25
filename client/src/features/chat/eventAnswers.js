@@ -1,7 +1,7 @@
 import { eventsApi } from '../../api/events.api.js';
 import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
-import { addDays, nextOccurrence, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { addDays, formatDate, nextOccurrence, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
 import { SHOWN, dayName, onDay, onceSure } from './answerParts.js';
 import { findDates, plainText } from './dateWords.js';
@@ -47,15 +47,20 @@ export function eventAnswers(journal, answer) {
         add({ ...command, title, date: said.date, hebrew: said.hebrew, unsure: false }),
       );
     const every = command.repeat ? `, ${EVERY[command.repeat]}` : '';
-    return onceSure(command, `לקבוע "${title}" ל${dayName(date)}${every}?`, () => createEvent({ ...command, title }));
+    const until = command.until ? ` עד ${dayName(command.until)}` : '';
+    return onceSure(command, `לקבוע "${title}" ל${dayName(date)}${every}${until}?`, () =>
+      createEvent({ ...command, title }),
+    );
   }
 
-  async function createEvent({ title, date, type, hebrew, repeat }) {
+  /** An event has one day. Of one that goes on (`until`, with no repeat) it's the first, and its notes say the last. */
+  async function createEvent({ title, date, type, hebrew, repeat, until }) {
     const yearly = repeat ? repeat === 'yearly' : EVENT_TYPES[type].yearly;
     const calendar = yearly && hebrew ? 'hebrew' : 'gregorian';
     const event = await eventsApi.create(journal.spaceId, {
       ...{ type, title, date: toIsoDate(date), yearly, calendar },
-      ...(repeat && !yearly && { repeat }),
+      ...(repeat && !yearly && { repeat, ...(until && { repeatUntil: toIsoDate(until) }) }),
+      ...(until && !repeat && { notes: `עד ${formatDate(until)}` }),
       clientKey: newUuid(),
     });
     changed(date);
@@ -64,8 +69,11 @@ export function eventAnswers(journal, answer) {
       journal.refreshData();
       return { text: 'שותף, ועכשיו הוא מופיע גם ביומן הזוגי.' };
     };
+    let more = '';
+    if (repeat) more = `, ומשם ${EVERY[repeat]}${until && !yearly ? ` עד ${dayName(until)}` : ''}`;
+    else if (until) more = `, ובהערות כתוב: עד ${formatDate(until)}`;
     return {
-      text: `נקבע ל${dayName(date)}${repeat ? `, ומשם ${EVERY[repeat]}` : ''}.`,
+      text: `נקבע ל${dayName(date)}${more}.`,
       events: [onDay(event, date)],
       buttons: [
         { label: 'ביטול', run: () => deleteEvent(event, 'בוטל.') },

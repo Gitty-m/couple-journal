@@ -1,4 +1,5 @@
 import { engagementService } from '../services/engagement.service.js';
+import { newsService } from '../services/news.service.js';
 
 /** Likes and comments (and likes on comments), made by the acting profile. */
 export const engagementController = {
@@ -13,7 +14,9 @@ export const engagementController = {
   },
 
   async addComment(req, res) {
-    res.status(201).json(await engagementService.addComment(req.viewer, req.body));
+    const comment = await engagementService.addComment(req.viewer, req.body);
+    res.status(201).json(comment);
+    await newsService.tellOfComment(req.user, comment.id);
   },
 
   async deleteComment(req, res) {

@@ -17,6 +17,7 @@ const MAX_DEVICES = 10;
 /** A reminder no one could get within a day is no longer worth showing. */
 const TTL_SECONDS = 24 * 60 * 60;
 const SEND_TIMEOUT_MS = 10_000;
+const KEPT_UNUSED_MS = 335 * 24 * 60 * 60 * 1000; // after its session ran out, 30 days
 
 const VAPID_KEYS = 'vapid_keys';
 const CONTACT = 'push_contact';
@@ -49,10 +50,12 @@ async function contact() {
   return (await AppSetting.findByPk(CONTACT))?.value ?? 'mailto:journal@example.com';
 }
 
-/** Still good: the session that made it is open, and the account hasn't signed out everywhere since. */
+/**
+ * Still good: no one signed out of the session that made it, nor everywhere. A session that only ran out, because the
+ * journal wasn't opened for a month, doesn't stop them: whoever counts on a reminder is who doesn't come to look.
+ */
 async function stillSignedIn(subscription, user) {
   if (!user || user.tokenVersion !== subscription.tokenVersion) return false;
-  if (subscription.sessionExpiresAt && subscription.sessionExpiresAt < new Date()) return false;
   return !(subscription.sessionId && (await sessionService.isEnded(subscription.sessionId)));
 }
 
@@ -65,7 +68,7 @@ export const pushService = {
   },
 
   /**
-   * This browser now gets the user's reminders. `session` is the one it's signed in with: when it ends, so does this.
+   * This browser now gets the user's reminders. `session` is the one it's signed in with: signing out stops them.
    * The same browser signed in as someone else before: it's theirs no more.
    */
   async subscribe(user, session, { endpoint, keys }, origin) {
@@ -158,8 +161,8 @@ export const pushService = {
     return { delivered, failed };
   },
 
-  /** Browsers whose session ended long ago would only be skipped on every send. */
-  async removeEnded() {
-    await PushSubscription.destroy({ where: { sessionExpiresAt: { [Op.lt]: new Date() } } });
+  /** A browser no one opened the journal in for a year: whose it is now isn't known any more. */
+  async removeOld() {
+    await PushSubscription.destroy({ where: { sessionExpiresAt: { [Op.lt]: new Date(Date.now() - KEPT_UNUSED_MS) } } });
   },
 };

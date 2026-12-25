@@ -8,11 +8,15 @@ import { useSubmit } from '../../hooks/useSubmit.js';
 import { timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 
-const ICON = { memory: 'image', event: 'calendar', idea: 'lightbulb' };
-const WHAT = { memory: 'חוויה', event: 'אירוע', idea: 'רעיון' };
+const ICON = { memory: 'image', event: 'calendar', idea: 'lightbulb', comment: 'message' };
+const whatOf = (item) =>
+  ({ memory: 'חוויה', event: 'אירוע', idea: 'רעיון', comment: `תגובה על ״${item.memoryTitle}״` })[item.kind];
 /** A few at first, so the calendar stays near the top; the rest on a press. */
 const FIRST = 3;
-const linkOf = (item) => ({ memory: `/memories/${item.id}`, event: '/events', idea: '/ideas' })[item.kind];
+const linkOf = (item) =>
+  ({ memory: `/memories/${item.id}`, event: '/events', idea: '/ideas', comment: `/memories/${item.memoryId}` })[
+    item.kind
+  ];
 
 /**
  * On the couple journal's home: what the partner added since I last looked, until I say I saw it. Nothing when there's
@@ -54,7 +58,7 @@ export default function PartnerNews() {
               <span className="body">
                 <span className="title">{item.title}</span>
                 <span className="sub">
-                  {WHAT[item.kind]} · {timeAgo(item.at)}
+                  {whatOf(item)} · {timeAgo(item.at)}
                 </span>
               </span>
             </Link>

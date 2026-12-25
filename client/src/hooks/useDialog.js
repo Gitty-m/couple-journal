@@ -30,11 +30,20 @@ function keepAboveKeyboard(dialog) {
 /** Open dialogs, innermost last: keys belong to the top one, and the page scrolls again when all are closed. */
 const layers = [];
 
+/** What covers everything (the lock) stays on top of a dialog that opens under it, as when a save it waited for ends. */
+function raiseCover(opened) {
+  const cover = layers.find((layer) => layer !== opened && 'cover' in layer.dataset);
+  if (!cover) return;
+  cover.close();
+  cover.showModal();
+}
+
 /**
  * Opens the <dialog> that gets the returned ref, over everything, for as long as the component is there. The browser
  * keeps the focus inside it, leaves the page behind out of reach, and gives the focus back at the end.
  * Escape (or Android's back gesture) calls `onClose` for the top dialog only. `onKeyDown` gets the other keys while
- * it's on top. The focus starts on the element with `data-autofocus`, if there is one.
+ * it's on top. The focus starts on the element with `data-autofocus`, if there is one. A dialog with `data-cover` stays
+ * over any other.
  */
 export function useDialog(onClose, { onKeyDown } = {}) {
   const ref = useRef(null);
@@ -47,6 +56,7 @@ export function useDialog(onClose, { onKeyDown } = {}) {
     const open = () => {
       dialog.showModal();
       dialog.querySelector('[data-autofocus]')?.focus();
+      raiseCover(dialog);
     };
     const onCancel = (e) => {
       // Leaving the file picker without choosing sends a "cancel" too, from inside the dialog.

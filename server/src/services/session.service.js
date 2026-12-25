@@ -1,10 +1,14 @@
 import { Op } from 'sequelize';
-import { EndedSession, OpenSession } from '../models/index.js';
+import { EndedSession, OpenSession, PushSubscription } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { deviceName } from '../utils/deviceName.js';
 
 /** How seldom a session's "last seen" is written: an hour is enough to tell an old device from one in use. */
 const SEEN_EVERY_MS = 60 * 60 * 1000;
+/** However much it's used, a session ends a year after signing in. */
+const LONGEST_MS = 365 * 24 * 60 * 60 * 1000;
+/** An ended session is remembered this long: past any token it may still have got as it ended. */
+const REMEMBERED_MS = LONGEST_MS;
 
 /**
  * Signed-in devices (OpenSession) and sessions that were signed out of (EndedSession). Each token has its own id, so
@@ -32,10 +36,21 @@ export const sessionService = {
     );
   },
 
-  /** `expiresAt`: when the token would expire anyway. Ending it twice is the same as once. */
-  async end(sessionId, expiresAt) {
+  /** Whether a session in use may go on until `expiresAt`: it's still listed, and began less than a year ago. */
+  async goesOn(sessionId, expiresAt) {
+    const began = { [Op.gt]: new Date(Date.now() - LONGEST_MS) };
+    const [goesOn] = await OpenSession.update({ expiresAt }, { where: { id: sessionId, createdAt: began } });
+    if (!goesOn) return false;
+    await PushSubscription.update({ sessionExpiresAt: expiresAt }, { where: { sessionId } });
+    return true;
+  },
+
+  /** Its reminders stop with it. Ending it twice is the same as once. */
+  async end(sessionId) {
+    const expiresAt = new Date(Date.now() + REMEMBERED_MS);
     await EndedSession.findOrCreate({ where: { id: sessionId }, defaults: { expiresAt } });
     await OpenSession.destroy({ where: { id: sessionId } });
+    await PushSubscription.destroy({ where: { sessionId } });
   },
 
   /** Every session of the account ended at once (its tokenVersion moved on): none is listed any more. */
@@ -65,7 +80,7 @@ export const sessionService = {
   async endOne(userId, sessionId) {
     const open = await OpenSession.findOne({ where: { id: sessionId, userId } });
     if (!open) throw AppError.notFound('המכשיר הזה כבר לא מחובר');
-    await this.end(open.id, open.expiresAt);
+    await this.end(open.id);
   },
 
   /** Forgets ended sessions whose tokens have expired, since those open nothing anyway, and expired devices. */

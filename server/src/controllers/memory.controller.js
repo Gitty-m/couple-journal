@@ -4,7 +4,7 @@ import { socialMemoryService } from '../services/socialMemory.service.js';
 import { tagService } from '../services/tag.service.js';
 import { createSpaceScopedCrudController } from './spaceScopedCrud.controller.js';
 
-const crud = createSpaceScopedCrudController(memoryService);
+const crud = createSpaceScopedCrudController(memoryService, 'memory');
 
 export const memoryController = {
   ...crud,

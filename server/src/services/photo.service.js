@@ -13,8 +13,8 @@ import { photoStorage } from './photoStorage.service.js';
 import { spaceService } from './space.service.js';
 import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js';
 
-/** Staged photos (uploaded but never saved into a memory) are deleted after a day. */
-const STAGED_PHOTO_TTL_MS = 24 * 60 * 60 * 1000;
+/** Staged photos (uploaded, not saved into a memory yet) wait as long as the draft they may belong to (memoryDrafts). */
+const STAGED_PHOTO_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** A photo taken out of a memory waits in the trash as long as a deleted memory does. */
 const TRASH_DAYS = 30;

@@ -3,7 +3,7 @@ import { newsService } from '../services/news.service.js';
 import { createSpaceScopedCrudController } from './spaceScopedCrud.controller.js';
 
 export const eventController = {
-  ...createSpaceScopedCrudController(eventService),
+  ...createSpaceScopedCrudController(eventService, 'event'),
 
   async create(req, res) {
     const event = await eventService.create(req.space, req.user.id, req.body);

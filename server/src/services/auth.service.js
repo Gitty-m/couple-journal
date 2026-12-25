@@ -9,6 +9,8 @@ import { aiDescriber } from './aiDescriber.service.js';
 import { coupleService } from './couple.service.js';
 import { userService } from './user.service.js';
 
+/** A session in use gets a new token this long after its last one. */
+const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
 const BCRYPT_ROUNDS = 12;
 const INVALID_CREDENTIALS = 'אימייל או סיסמה שגויים';
 
@@ -43,14 +45,24 @@ export const authService = {
     return (await this.findSession(token))?.user ?? null;
   },
 
-  /** { user, sessionId } of a session token that still opens the app (findSessionUser), or null. */
+  /** { user, sessionId, issuedAt } of a session token that still opens the app (findSessionUser), or null. */
   async findSession(token) {
     const session = verifyToken(token);
     if (!session || (await sessionService.isEnded(session.sessionId))) return null;
     const user = await userService.findById(session.userId);
     if (user?.tokenVersion !== session.version) return null;
     await sessionService.seen(session.sessionId);
-    return { user, sessionId: session.sessionId };
+    return { user, sessionId: session.sessionId, issuedAt: session.issuedAt };
+  },
+
+  /**
+   * A token that a session in use goes on with, once a day, or null when it's not time yet (or it can't go on): so who
+   * keeps coming is never signed out in the middle of the month.
+   */
+  async renew({ user, sessionId, issuedAt }) {
+    if (!sessionId || Date.now() - issuedAt < RENEW_AFTER_MS) return null;
+    const token = signToken(user, sessionId);
+    return (await sessionService.goesOn(sessionId, verifyToken(token).expiresAt)) ? token : null;
   },
 
   /**
@@ -60,7 +72,7 @@ export const authService = {
   async logout(token) {
     const session = verifyToken(token);
     if (!session) return;
-    if (session.sessionId) return sessionService.end(session.sessionId, session.expiresAt);
+    if (session.sessionId) return sessionService.end(session.sessionId);
     const user = await userService.findById(session.userId);
     if (user?.tokenVersion === session.version) await this.endAllSessions(user);
   },

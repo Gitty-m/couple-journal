@@ -226,3 +226,38 @@ test('the same browser signed in as someone else is theirs now', async () => {
   expect(await models.PushSubscription.count({ where: { userId: a.id } })).toBe(0);
   expect(await models.PushSubscription.count({ where: { userId: b.id } })).toBe(1);
 });
+
+test('a journal nobody opened for a month still reminds; signing out, here or from another device, stops it', async () => {
+  const user = await client.register('push-month');
+  const browser = await turnOn(user);
+  await addEvent(user, user.spaceId, { title: 'יום הולדת', date: '2027-03-11' });
+  const expired = (days) => ({ sessionExpiresAt: new Date(Date.now() - days * 86_400_000) });
+  await models.PushSubscription.update(expired(5), { where: { userId: user.id } });
+  expect(await reminderService.sendDue(MORNING)).toBe(1);
+  expect(JSON.parse(texts(browser)[0]).body).toBe('מחר: יום הולדת');
+  await pushService.removeOld();
+  expect(await models.PushSubscription.count()).toBe(1);
+
+  const other = (await client.api(null, 'POST', '/auth/login', { email: user.email, password: PASSWORD })).cookie;
+  const devices = await client.ok(other, 'GET', '/auth/sessions');
+  await client.ok(other, 'DELETE', `/auth/sessions/${devices.find((d) => !d.current).id}`);
+  expect(await models.PushSubscription.count()).toBe(0);
+
+  await turnOn(user, other);
+  await models.PushSubscription.update(expired(336), { where: { userId: user.id } });
+  await pushService.removeOld();
+  expect(await models.PushSubscription.count()).toBe(0);
+});
+
+test('a couple journal that ended reminds neither of the two', async () => {
+  const a = await client.register('push-end-a', { name: 'א' });
+  const b = await client.register('push-end-b', { name: 'ב' });
+  const couple = await client.pair(a, b);
+  await addEvent(a, couple.id, { title: 'יום השנה שלנו', date: '2027-03-11' });
+  await addEvent(b, b.spaceId, { title: 'שלי', date: '2027-03-11' });
+  await turnOn(a);
+  const own = await turnOn(b);
+  await client.ok(a.cookie, 'DELETE', '/couple');
+  expect(await reminderService.sendDue(MORNING)).toBe(1);
+  expect(texts(own).map((text) => JSON.parse(text).body)).toEqual(['מחר: שלי']);
+});

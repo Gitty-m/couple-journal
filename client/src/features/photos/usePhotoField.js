@@ -58,7 +58,7 @@ function useRetryOnceOnline(photos, retry) {
   }, [photos, retry]);
 }
 
-/** The server keeps photos nobody saved for a day: tells `onGone(ids)` which of the draft's are no longer there. */
+/** The server keeps photos nobody saved for a month: tells `onGone(ids)` which of the draft's are no longer there. */
 function useDraftPhotos(draft, spaceId, onGone) {
   const gone = useRef(onGone);
   useEffect(() => {
@@ -98,7 +98,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
     (key, changes) => change((list) => list.map((p) => (p.key === key ? { ...p, ...changes } : p))),
     [change],
   );
-  // The server deletes uploads nobody saved after a day, so a failure here leaves nothing behind for long.
+  // The server deletes uploads nobody saved after a month, so a failure here leaves nothing behind for good.
   const discard = useCallback((id) => photosApi.remove(spaceId, id).catch(() => {}), [spaceId]);
 
   /** Takes out photos the server has no room for, and remembers why. */

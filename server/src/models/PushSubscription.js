@@ -3,7 +3,7 @@ import { sequelize } from '../config/database.js';
 
 /**
  * One browser that agreed to get reminders: where its push service takes them, and the keys they're encrypted for.
- * It stays only while the session that made it is open (push.service.js checks before each send).
+ * It stays until that browser is signed out (push.service.js checks before each send).
  */
 export class PushSubscription extends Model {}
 

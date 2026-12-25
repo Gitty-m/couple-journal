@@ -5,6 +5,7 @@ import { useSpace } from '../context/SpaceContext.jsx';
 import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useSubmit } from '../hooks/useSubmit.js';
+import { UNSAVED_HERE, hasUnsavedHere } from '../utils/unsavedHere.js';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import BackupCard from '../features/account/BackupCard.jsx';
@@ -90,7 +91,7 @@ function AccountSection() {
   const askEverywhere = async () => {
     const yes = await confirm({
       title: 'להתנתק מכל המכשירים?',
-      body: 'כל טלפון ומחשב שמחובר לחשבון הזה יצטרך להתחבר מחדש, גם זה.',
+      body: `כל טלפון ומחשב שמחובר לחשבון הזה יצטרך להתחבר מחדש, גם זה.${hasUnsavedHere(user.id) ? ` ${UNSAVED_HERE}` : ''}`,
       confirmLabel: 'התנתקות מכולם',
     });
     if (yes) everywhere.run();

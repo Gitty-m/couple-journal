@@ -201,8 +201,32 @@ function weekendOf(today) {
   return [addDays(sunday, today.getDay() === SATURDAY ? SATURDAY : FRIDAY), addDays(sunday, SATURDAY)];
 }
 
+/** "מ-3 עד 7 בפברואר", "3-7.2": the month is said once, for both. Gives each its own. */
+const SHARED_MONTH = new RegExp(
+  `(^|[\\s,])(?:מ-?ה?-?|ב-?|בין ה?-?)?(\\d{1,2})(?: ?- ?| עד ה?-?| ל-?| ו-?)(\\d{1,2})( ?[בל]?-?(?:${MONTHS.join('|')})|[./]\\d{1,2}(?:[./]\\d{2,4})?)(?=[\\s,.?!]|$)`,
+  'g',
+);
+export const spellOut = (text) =>
+  text.replace(SHARED_MONTH, (all, before, first, last, month) =>
+    Number(first) < Number(last) ? `${before}ב-${first}${month} עד ${last}${month}` : all,
+  );
+
+/** The date a stretch ends on ("עד יום שישי", or the second of "מ... ל..."): `isEnd`, with the word that says so. */
+function markEnds(text, dates) {
+  const isWeekday = new RegExp(WEEKDAYS.join('|'));
+  return dates.map((said, i) => {
+    const from = dates[i - 1];
+    const until = /(?:^|\s)(ו?עד (?:ה-?)?)$/.exec(text.slice(0, said.start));
+    const isTo = from?.words.startsWith('מ') && said.words.startsWith('ל') && !text.slice(from.end, said.start).trim();
+    if (!until && !isTo) return said;
+    // "מיום ראשון עד יום שלישי": the one after it
+    const date = from && said.date <= from.date && isWeekday.test(said.words) ? addDays(said.date, 7) : said.date;
+    return { ...said, date, start: said.start - (until?.[1].length ?? 0), isEnd: true };
+  });
+}
+
 /**
- * The dates in a text, in their order: { date, start, end, words, hebrew }, where `start` and `end` say where the
+ * The dates in a text, in their order: { date, start, end, words, hebrew, isEnd? }, where `start` and `end` say where the
  * words are. A day with no year is the next one, or with `past` the last one.
  */
 export function findDates(text, { today, past = false }) {
@@ -216,7 +240,10 @@ export function findDates(text, { today, past = false }) {
       if (date) found.push({ date, start, end, words: text.slice(start, end), hebrew });
     }
   }
-  return found.sort((a, b) => a.start - b.start);
+  return markEnds(
+    text,
+    found.sort((a, b) => a.start - b.start),
+  );
 }
 
 const monthRange = (year, month) => [new Date(year, month, 1), new Date(year, month + 1, 0)];

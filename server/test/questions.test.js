@@ -43,16 +43,21 @@ test('only in a couple journal, only for its members, never empty', async () => 
   expect((await answer(a, '   ')).status).toBe(400);
 });
 
-test('earlier days show only where both answered; a day passes with Israel’s date', async () => {
+test('an earlier day I answered is always mine to read, and a day only the partner answered never shows; Israel’s date', async () => {
   const space = { id: couple.id, type: 'couple' };
   const day1 = new Date('2027-01-01T10:00:00Z');
   const day2 = new Date('2027-01-02T10:00:00Z');
   await questionService.answer(space, { id: a.id, name: 'נועה' }, 'שלי ביום הראשון', day1);
   await questionService.answer(space, { id: b.id, name: 'יואב' }, 'שלו ביום הראשון', day1);
   await questionService.answer(space, { id: b.id, name: 'יואב' }, 'רק יואב ביום השני', day2);
-  const days = await questionService.history(space, a.id, new Date('2027-01-03T10:00:00Z'));
-  expect(days).toEqual([
-    { day: '2027-01-01', question: expect.any(String), mine: 'שלי ביום הראשון', partner: 'שלו ביום הראשון' },
+  const later = new Date('2027-01-03T10:00:00Z');
+  const firstDay = { day: '2027-01-01', question: expect.any(String) };
+  expect(await questionService.history(space, a.id, later)).toEqual([
+    { ...firstDay, mine: 'שלי ביום הראשון', partner: 'שלו ביום הראשון' },
+  ]);
+  expect(await questionService.history(space, b.id, later)).toEqual([
+    { day: '2027-01-02', question: expect.any(String), mine: 'רק יואב ביום השני', partner: null },
+    { ...firstDay, mine: 'שלו ביום הראשון', partner: 'שלי ביום הראשון' },
   ]);
   // 23:30 UTC on Jan 1 is already Jan 2 in Israel
   expect((await questionService.today(space, a.id, new Date('2027-01-01T23:30:00Z'))).day).toBe('2027-01-02');

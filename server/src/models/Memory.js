@@ -32,6 +32,8 @@ Memory.init(
     eventId: { type: DataTypes.UUID, allowNull: true },
     // The browser's own id for it, so one that is saved twice is there once (memoryService.create).
     clientKey: { type: DataTypes.UUID, allowNull: true },
+    // When its writer brought it here from their own journal (crud.move); null: it was written here.
+    sharedAt: { type: DataTypes.DATE, allowNull: true },
     // Raised by every edit. An edit says which one it was written over (spaceScopedCrud.service.js, findToEdit).
     revision: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     deletedBy: { type: DataTypes.UUID, allowNull: true },

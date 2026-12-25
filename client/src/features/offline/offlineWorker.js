@@ -1,3 +1,5 @@
+import { IDEA_CATEGORIES } from '../../constants/ideas.js';
+
 /**
  * The service worker (public/sw.js) keeps the journal open without a connection. It needs to know who is signed in on
  * this device, so that it keeps only their journal and erases it when they sign out.
@@ -20,11 +22,12 @@ export async function keepJournal(userId, spaceIds) {
   if (!isSupported()) return;
   const registration = await navigator.serviceWorker.ready.catch(() => null);
   const loaded = performance.getEntriesByType('resource').map(({ name }) => name);
-  const lists = spaceIds.flatMap((id) => ['memories', 'events', 'ideas'].map((kind) => `/api/spaces/${id}/${kind}`));
+  const kinds = ['memories', 'events', 'ideas', ...Object.keys(IDEA_CATEGORIES).map((c) => `ideas?category=${c}`)];
+  const lists = spaceIds.flatMap((id) => kinds.map((kind) => `/api/spaces/${id}/${kind}`));
   registration?.active?.postMessage({
     type: 'keep',
     id: userId,
-    urls: ['/api/auth/config', '/api/users/me', '/api/spaces', ...lists, ...loaded],
+    urls: ['/api/auth/config', '/api/users/me', '/api/spaces', '/api/idea-suggestions', ...lists, ...loaded],
   });
 }
 

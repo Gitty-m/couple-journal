@@ -13,11 +13,16 @@ test('what the partner added since I last looked waits on our home, until I say 
 
   const memory = await client.createMemory(yoav, spaceId, { title: 'שקיעה בחוף' });
   await client.ok(yoav.cookie, 'POST', `/spaces/${spaceId}/ideas`, { category: 'dates', text: 'ערב קריוקי' });
+  await client.ok(yoav.cookie, 'POST', `/spaces/${spaceId}/comments`, { memoryId: memory.id, text: 'איזה ערב' });
   await page.reload();
   const news = page.locator('.partner-news');
   await expect(news.getByRole('heading', { name: 'חדש מיואב' })).toBeVisible();
-  await expect(news.getByRole('link')).toHaveText([/ערב קריוקי.*רעיון/, /שקיעה בחוף.*חוויה/]);
-  await news.getByRole('link', { name: /שקיעה בחוף/ }).click();
+  await expect(news.getByRole('link')).toHaveText([
+    /איזה ערב.*תגובה על ״שקיעה בחוף״/,
+    /ערב קריוקי.*רעיון/,
+    /שקיעה בחוף.*חוויה/,
+  ]);
+  await news.getByRole('link', { name: /^איזה ערב/ }).click();
   await expect(page).toHaveURL(new RegExp(`/memories/${memory.id}$`));
 
   await page.goto('/');

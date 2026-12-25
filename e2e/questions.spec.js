@@ -24,5 +24,5 @@ test("the question of the day: the partner's answer opens only after I answer to
   await expect(card.getByText('הקפה, ואתה')).toBeVisible();
 
   await card.getByRole('button', { name: 'ימים קודמים' }).click();
-  await expect(card.getByText('עוד אין ימים ששניכם עניתם בהם.')).toBeVisible();
+  await expect(card.getByText('עוד אין ימים קודמים שענית בהם.')).toBeVisible();
 });

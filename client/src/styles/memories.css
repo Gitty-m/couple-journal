@@ -27,6 +27,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere; /* a place may be a long link from a map */
 }
 .memory .date .icon {
   color: var(--accent);
@@ -177,6 +179,8 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .memory-view-meta .icon {
   color: var(--accent);

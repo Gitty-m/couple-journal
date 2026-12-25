@@ -12,8 +12,9 @@ export function useAppLock() {
 
 /**
  * Shows nothing of the journal while it is locked: when the app opens, and when it comes back to the screen after the
- * time the person chose. The journal isn't even in the page meanwhile, only the lock. Whoever signs in has their own
- * lock, locked until they open it, from the very first frame.
+ * time the person chose. Whoever signs in has their own lock, locked until they open it, from the very first frame.
+ * Until it is first opened the journal isn't in the page at all. Later the lock covers it, and what is under it stays as
+ * it was: a form in the middle, a recording that runs, a photo that is being chosen (the phone's gallery hides the page).
  */
 export default function LockGate({ children }) {
   const { user } = useAuth();
@@ -24,6 +25,8 @@ export default function LockGate({ children }) {
   const [unlockedFor, setUnlockedFor] = useState(null);
   const hiddenAt = useRef(null);
   const locked = Boolean(settings) && unlockedFor !== userId;
+  const [shownTo, setShownTo] = useState(null); // whose journal is in the page, covered or not
+  if (!locked && shownTo !== userId) setShownTo(userId);
 
   useEffect(() => {
     if (!settings) return undefined;
@@ -55,7 +58,8 @@ export default function LockGate({ children }) {
 
   return (
     <LockContext.Provider value={value}>
-      {locked ? <LockScreen user={user} settings={settings} onUnlock={unlock} onChange={changed} /> : children}
+      {(!locked || shownTo === userId) && children}
+      {locked && <LockScreen user={user} settings={settings} onUnlock={unlock} onChange={changed} />}
     </LockContext.Provider>
   );
 }

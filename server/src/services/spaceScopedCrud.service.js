@@ -165,12 +165,14 @@ export function createSpaceScopedCrudService(
     /**
      * Moves a row to another space the same user belongs to, e.g. sharing a personal idea with the couple.
      * Taking a shared row out of the couple space would hide it from the partner, so only its writer may.
+     * `sharedAt` is when it came to the couple's: that is when it's news to the partner (newsService).
      */
     async move(userId, space, id, targetSpaceId) {
       const row = await findInSpace(space, id);
       if (space.type === 'couple' && row.createdBy !== userId) throw AppError.notFound(notFoundMessage);
       const target = await spaceService.getForMember(userId, targetSpaceId);
-      return row.update({ spaceId: target.id });
+      if (target.id === row.spaceId) return row;
+      return row.update({ spaceId: target.id, sharedAt: target.type === 'couple' ? new Date() : null });
     },
   };
 }

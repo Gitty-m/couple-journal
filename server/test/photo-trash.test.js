@@ -84,11 +84,16 @@ test('a photo in the trash is no upload waiting to be saved: no import or memory
   expect((await client.api(a.cookie, 'DELETE', `/spaces/${couple.id}/photos/${removed}`)).status).toBe(404);
   const moments = [{ title: 'שוב', date: '2025-05-01', photoIds: [removed] }];
   expect((await client.api(a.cookie, 'POST', `/spaces/${couple.id}/photo-import`, { moments })).status).toBe(400);
-  // Even after a day, when unsaved uploads are cleaned up.
-  await app.models.Photo.update({ createdAt: new Date(Date.now() - 2 * 86_400_000) }, { where: { id: removed } });
+  // Even after a month, when unsaved uploads are cleaned up. One of a draft, which lives as long, still waits.
+  const uploads = [await client.uploadPhoto(a, couple.id), await client.uploadPhoto(a, couple.id)].map((p) => p.id);
+  const madeDaysAgo = (id, days) =>
+    app.models.Photo.update({ createdAt: new Date(Date.now() - days * 86_400_000) }, { where: { id }, silent: true });
+  await Promise.all([madeDaysAgo(removed, 31), madeDaysAgo(uploads[0], 31), madeDaysAgo(uploads[1], 29)]);
   const { photoService } = await import('../src/services/photo.service.js');
   await photoService.removeAbandoned();
   expect(await filesOf(removed)).toHaveLength(2);
+  const still = await client.ok(a.cookie, 'POST', `/spaces/${couple.id}/photos/staged`, { photoIds: uploads });
+  expect(still.map((photo) => photo.id)).toEqual([uploads[1]]);
 });
 
 test('after 30 days it is deleted for good; if its memory is gone, it is deleted with it', async () => {

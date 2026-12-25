@@ -1,4 +1,4 @@
-import { findDates, findRange, plainText } from './dateWords.js';
+import { findDates, findRange, plainText, spellOut } from './dateWords.js';
 import {
   COURTESY,
   EVERY_WEEKDAY,
@@ -20,7 +20,8 @@ import {
  * Turns a request in everyday Hebrew into a command, with rules only: it is immediate, works on the device and sends
  * nothing anywhere. What the rules don't know is null.
  *
- * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly') } · { action: 'idea', title, category } ·
+ * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly'), until? } ·
+ * { action: 'idea', title, category } ·
  * { action: 'suggest', category } · { action: 'show', from, to } · { action: 'upcoming' } · { action: 'find', title } ·
  * { action: 'remember', title, date, text } · { action: 'delete', title, date, type } ·
  * { action: 'move', title, date, type, to } · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
@@ -89,14 +90,15 @@ function readRepeat(text) {
 }
 
 function readRequest(input, today) {
-  const { text, repeat } = readRepeat(plainText(input));
+  const { text, repeat } = readRepeat(spellOut(plainText(input)));
   const dates = findDates(text, { today });
   return {
     input,
     today,
     text,
     dates,
-    first: dates[0],
+    first: dates.find((said) => !said.isEnd),
+    end: dates.find((said) => said.isEnd),
     type: typeOf(text),
     question: isQuestion(text),
     asked: any(text, VERBS.add),
@@ -187,8 +189,10 @@ function otherQuestion({ question, asked, type, first }) {
 /** Something that already happened: the words themselves are the beginning of the memory. */
 function remember({ input, text, today, asked }) {
   if (asked || !any(text, PAST)) return;
-  const [day] = findDates(text, { today, past: true });
-  const title = subjectOf(text, { cut: day ? [day] : [], drop: ['ו?היה \\S+(?: \\S+)?$', PAST] });
+  const days = findDates(text, { today, past: true });
+  const day = days.find((said) => !said.isEnd) ?? days[0];
+  const cut = days.filter((said) => said === day || said.isEnd);
+  const title = subjectOf(text, { cut, drop: ['ו?היה \\S+(?: \\S+)?$', PAST] });
   return { action: 'remember', title, date: day?.date ?? null, text: input.trim() };
 }
 
@@ -205,17 +209,21 @@ function justTalking({ text, today, asked, type, first }) {
   if (any(text, 'לא') || (!type && first?.date.getTime() === today.getTime())) return null;
 }
 
-function add({ text, question, asked, type, first, repeat }) {
-  if (!asked && !first && !(type && wordCount(text) <= 5)) return;
-  const title = subjectOf(text, { cut: first ? [first] : [], drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
+function add({ text, question, asked, type, first, end, repeat }) {
+  if (!asked && !first && !end && !(type && wordCount(text) <= 5)) return;
+  const cut = [first, end].filter(Boolean);
+  const title = subjectOf(text, { cut, drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
   if (asked && !title && !first) return;
+  // An end that wasn't understood ("עד הקיץ"), or that comes before the beginning: ask, rather than set something else
+  const isOdd = any(title, 'ו?עד') || Boolean(first && end && end.date <= first.date);
   return {
     action: 'add',
     title,
     date: first?.date ?? null,
     type: type ?? 'other',
     hebrew: Boolean(first?.hebrew),
-    unsure: !asked && (!type || question),
+    unsure: isOdd || (!asked && (!type || question)),
     ...(repeat && { repeat }),
+    ...(end && !isOdd && { until: end.date }),
   };
 }

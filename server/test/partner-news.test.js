@@ -94,3 +94,60 @@ test('what the partner added right after we connected is news on my very first l
   const first = await client.ok(c.cookie, 'GET', `/spaces/${ours.id}/news`);
   expect(first).toMatchObject({ partnerName: 'כרמל', count: 1, items: [{ kind: 'memory', title: 'אחרי' }] });
 });
+
+test('what the partner brings from their own journal is news from the moment it is shared, and so is a comment', async () => {
+  const e = await client.register('news-e', { name: 'שחר' });
+  const f = await client.register('news-f', { name: 'גל' });
+  const ours = await client.pair(e, f);
+  const get = async () => (await client.ok(e.cookie, 'GET', `/spaces/${ours.id}/news`)).items;
+  const old = await client.createMemory(f, f.spaceId, { title: 'סוד קטן', date: '2020-01-01' });
+  const event = { type: 'other', title: 'הפתעה', date: '2027-05-05' };
+  const planned = await client.ok(f.cookie, 'POST', `/spaces/${f.spaceId}/events`, event);
+  const idea = await client.ok(f.cookie, 'POST', `/spaces/${f.spaceId}/ideas`, { category: 'dates', text: 'קיאקים' });
+  await client.ok(e.cookie, 'POST', `/spaces/${ours.id}/news/seen`);
+  expect(await get()).toEqual([]);
+
+  const phone = fakeBrowser();
+  browsers.set(phone.subscription.endpoint, phone);
+  await client.ok(e.cookie, 'POST', '/push/subscriptions', phone.subscription);
+  const ask = { endpoint: phone.subscription.endpoint, partnerNews: true };
+  await client.ok(e.cookie, 'PUT', '/push/subscriptions/partner-news', ask);
+  const move = (kind, row, from, to) =>
+    client.ok(f.cookie, 'POST', `/spaces/${from}/${kind}/${row.id}/move`, { spaceId: to });
+  await move('memories', old, f.spaceId, ours.id);
+  await expect.poll(() => sent.length).toBe(1);
+  expect(JSON.parse(sent[0].text)).toMatchObject({ body: 'גל: חוויה חדשה, סוד קטן', url: `/memories/${old.id}` });
+  await move('events', planned, f.spaceId, ours.id);
+  await move('ideas', idea, f.spaceId, ours.id);
+  expect((await get()).map((i) => i.title)).toEqual(['קיאקים', 'הפתעה', 'סוד קטן']);
+
+  // A comment from either of their profiles; mine, and one in the trash's memory, aren't news
+  await client.ok(e.cookie, 'POST', `/spaces/${ours.id}/news/seen`);
+  newsService.forgetQuiet();
+  sent = [];
+  const comment = (user, spaceId, text) =>
+    client.ok(user.cookie, 'POST', `/spaces/${spaceId}/comments`, { memoryId: old.id, text });
+  await comment(e, ours.id, 'שלי');
+  await comment(f, ours.id, 'איזה יום');
+  await expect.poll(() => sent.length).toBe(1);
+  expect(JSON.parse(sent[0].text)).toMatchObject({ body: 'גל: תגובה על סוד קטן', url: `/memories/${old.id}` });
+  expect(sent[0].text).not.toContain('איזה יום');
+  await comment(f, f.spaceId, 'מהפרופיל שלי');
+  expect((await get()).map((i) => [i.kind, i.title, i.memoryId, i.memoryTitle])).toEqual([
+    ['comment', 'מהפרופיל שלי', old.id, 'סוד קטן'],
+    ['comment', 'איזה יום', old.id, 'סוד קטן'],
+  ]);
+  await client.ok(e.cookie, 'DELETE', `/spaces/${ours.id}/memories/${old.id}`);
+  expect(await get()).toEqual([]);
+
+  // Taken back, it's the writer's own again
+  await move('ideas', idea, ours.id, f.spaceId);
+  expect((await client.ok(f.cookie, 'GET', `/spaces/${ours.id}/ideas`)).map((i) => i.text)).toEqual([]);
+});
+
+test('the update can be undone and done again', async () => {
+  const { migrator } = await import('../src/db/migrator.js');
+  await migrator.down({ to: '0039-shared-at.js' });
+  await migrator.up();
+  expect((await news(a)).partnerName).toBe('יואב');
+});

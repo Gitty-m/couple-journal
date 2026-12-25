@@ -1,5 +1,10 @@
-/** HTTP handlers for a service built with createSpaceScopedCrudService. Expects req.space (requireSpaceMember). */
-export function createSpaceScopedCrudController(service) {
+import { newsService } from '../services/news.service.js';
+
+/**
+ * HTTP handlers for a service built with createSpaceScopedCrudService. Expects req.space (requireSpaceMember). `kind` is
+ * what the partner is told was added, when a row is shared with the couple journal.
+ */
+export function createSpaceScopedCrudController(service, kind) {
   return {
     async list(req, res) {
       res.json(await service.list(req.space, req.user.id));
@@ -28,7 +33,11 @@ export function createSpaceScopedCrudController(service) {
     },
 
     async move(req, res) {
-      res.json(await service.move(req.user.id, req.space, req.params.id, req.body.spaceId));
+      const row = await service.move(req.user.id, req.space, req.params.id, req.body.spaceId);
+      res.json(row);
+      if (row.spaceId === req.space.id || !row.sharedAt) return;
+      const what = { kind, id: row.id, title: row.title ?? row.text, count: 1 };
+      await newsService.tell({ id: row.spaceId, type: 'couple' }, req.user, what);
     },
   };
 }

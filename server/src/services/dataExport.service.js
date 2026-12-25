@@ -56,14 +56,13 @@ async function photoOf({ id, takenAt, takenOn, latitude, longitude, width, heigh
   return { file: isThere ? file : null, takenAt, takenOn, latitude, longitude, width, height };
 }
 
-/** Everything of one journal. Its photos are added to `files`, each with a name of its own. */
-/** The days both answered the question of the day: neither sees the other's answer here before answering too. */
-async function questionsOf(spaceId, nameOf) {
+/** The days this user answered the question of the day. The partner's answer is there when both did, as on the screen. */
+async function questionsOf(spaceId, userId, nameOf) {
   const answers = await CoupleAnswer.findAll({ where: { spaceId }, order: [['day', 'DESC']] });
   const byDay = new Map();
   for (const answer of answers) byDay.set(answer.day, [...(byDay.get(answer.day) ?? []), answer]);
   return [...byDay.entries()]
-    .filter(([, both]) => both.length > 1)
+    .filter(([, both]) => both.some((answer) => answer.userId === userId))
     .map(([day, both]) => ({
       day,
       question: COUPLE_QUESTIONS[both[0].question],
@@ -71,7 +70,8 @@ async function questionsOf(spaceId, nameOf) {
     }));
 }
 
-async function journalOf({ id: spaceId, type, members, relationshipStart }, files, usedFolders) {
+/** Everything of one journal, as `userId` sees it. Its photos are added to `files`, each with a name of its own. */
+async function journalOf({ id: spaceId, type, members, relationshipStart }, userId, { files, usedFolders }) {
   const nameOf = new Map(members.map((member) => [member.id, member.name || null]));
   const byDate = [
     ['date', 'DESC'],
@@ -114,7 +114,7 @@ async function journalOf({ id: spaceId, type, members, relationshipStart }, file
     memories: exported,
     events: events.map((event) => eventOf(event, nameOf.get(event.createdBy) ?? null)),
     ideas: ideas.map((idea) => ideaOf(idea, nameOf.get(idea.createdBy) ?? null)),
-    questions: type === 'couple' ? await questionsOf(spaceId, nameOf) : [],
+    questions: type === 'couple' ? await questionsOf(spaceId, userId, nameOf) : [],
   };
 }
 
@@ -123,7 +123,7 @@ async function gather(user) {
   const usedFolders = new Set();
   const journals = [];
   const spaces = [...(await spaceService.listForUser(user.id)), ...(await spaceService.listRecentlyEnded(user.id))];
-  for (const space of spaces) journals.push(await journalOf(space, files, usedFolders));
+  for (const space of spaces) journals.push(await journalOf(space, user.id, { files, usedFolders }));
   const photos = journals.flatMap((journal) => journal.memories.flatMap((memory) => memory.photos));
   const data = {
     exportedAt: new Date().toISOString(),

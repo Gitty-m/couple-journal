@@ -19,6 +19,8 @@ Idea.init(
     deletedBy: { type: DataTypes.UUID, allowNull: true },
     // The browser's own id for it: sent again because the answer was lost, it is the same one.
     clientKey: { type: DataTypes.UUID, allowNull: true },
+    // When its writer brought it here from their own journal (crud.move); null: it was written here.
+    sharedAt: { type: DataTypes.DATE, allowNull: true },
   },
   {
     sequelize,

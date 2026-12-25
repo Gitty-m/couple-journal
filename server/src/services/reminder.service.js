@@ -1,8 +1,9 @@
 import { Op, UniqueConstraintError } from 'sequelize';
-import { Event, PushSubscription, SentReminder, SpaceMember } from '../models/index.js';
+import { Event, PushSubscription, SentReminder } from '../models/index.js';
 // The same arithmetic the calendar on the screen uses, so a reminder comes for the day the app shows, by either calendar.
 import { addDays, daysBetween, occurrencesBetween, toIsoDate } from '../../../client/src/utils/dates.js';
 import { pushService } from './push.service.js';
+import { spaceService } from './space.service.js';
 
 const TIME_ZONE = 'Asia/Jerusalem';
 /** Reminders go out only in the daytime, Israel time: none wakes anyone up. */
@@ -31,10 +32,10 @@ function israelNow(now) {
   return { hour: parts.hour, today: new Date(parts.year, parts.month - 1, parts.day) };
 }
 
-/** The events of every space the user is in, as the calendar reads them. Deleted ones are in the trash, not here. */
+/** The events of the user's journals of now (one that ended is closed to both), as the calendar reads them. */
 async function eventsOf(userId) {
-  const memberships = await SpaceMember.findAll({ where: { userId }, attributes: ['spaceId'] });
-  const events = await Event.findAll({ where: { spaceId: memberships.map((m) => m.spaceId) } });
+  const spaces = await spaceService.listForUser(userId);
+  const events = await Event.findAll({ where: { spaceId: spaces.map((space) => space.id) } });
   return events.map((event) => event.get({ plain: true }));
 }
 

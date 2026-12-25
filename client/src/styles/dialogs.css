@@ -19,6 +19,24 @@
 dialog::backdrop {
   background: none;
 }
+/* The lock (features/lock): nothing of the page shows through, from its first frame */
+.lock-layer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: auto;
+  background: var(--bg);
+  color: inherit;
+}
+body:has(> .lock-layer[open]) > :not(.lock-layer) {
+  visibility: hidden; /* for what reads or searches the page, and not only for the eye */
+}
 .modal {
   display: grid;
   grid-template-rows: 100%;

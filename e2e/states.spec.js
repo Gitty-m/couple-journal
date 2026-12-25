@@ -1,4 +1,4 @@
-import { expect, test } from './fixtures.js';
+import { day, expect, test } from './fixtures.js';
 
 // Loading, nothing here yet, a failure and no connection never look alike, and each says what can be done.
 
@@ -94,4 +94,38 @@ test("opened with no connection it says so instead of asking to sign in, and ope
   await page.unroute(api);
   await page.evaluate(() => window.dispatchEvent(new Event('online')));
   await expect(page.getByRole('heading', { level: 1, name: 'אירועים ותאריכים' })).toBeVisible();
+});
+
+test('words with no space, like a long link from a map, never make a page wider than the screen', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, spaceId } = couple;
+  const link = 'https://www.google.com/maps/place/Beit+Yanai+Beach/@32.3859,34.8633,17z/data=!3m1!4b1!4m6';
+  const memory = await client.createMemory(noa, spaceId, { title: link, place: link, text: link });
+  await client.ok(noa.cookie, 'POST', `/spaces/${spaceId}/events`, {
+    type: 'date',
+    title: link,
+    date: day(1),
+    notes: link,
+  });
+  await client.ok(noa.cookie, 'POST', `/spaces/${spaceId}/ideas`, { category: 'dates', text: link });
+  await client.ok(noa.cookie, 'POST', `/spaces/${spaceId}/comments`, { memoryId: memory.id, text: link });
+  for (const path of [
+    '/',
+    '/memories',
+    `/memories/${memory.id}`,
+    '/events',
+    '/ideas',
+    '/places',
+    '/search?q=google',
+    '/couple',
+  ]) {
+    await page.goto(path);
+    await expect(page.getByText('google.com').first(), path).toBeAttached();
+    await page.waitForLoadState('networkidle');
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    expect(over, path).toBeLessThanOrEqual(0);
+  }
 });

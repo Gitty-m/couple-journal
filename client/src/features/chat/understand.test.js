@@ -40,6 +40,23 @@ test.each([
 ])('adds what returns: %s', (text, title, date, repeat) =>
   expect(ask(text)).toMatchObject({ action: 'add', title, date, repeat }),
 );
+test.each([
+  ['חופשה מ-3 עד 7 בפברואר', 'חופשה', '2027-02-03', '2027-02-07'],
+  ['תקבע צימר בגליל 3-7.2', 'צימר בגליל', '2027-02-03', '2027-02-07'],
+  ['חופשה בין ה-3 ל-7 בפברואר', 'חופשה', '2027-02-03', '2027-02-07'],
+  ['טיול לרומא מ-28 בפברואר עד 3 במרץ', 'טיול לרומא', '2027-02-28', '2027-03-03'],
+  ['תוסיף נופש מיום ראשון ליום שלישי', 'נופש', '2026-12-20', '2026-12-22'],
+  ['תקבע חוג ריקוד כל יום שלישי עד 31 בינואר', 'חוג ריקוד', '2026-12-15', '2027-01-31'],
+])('knows the first day from the last: %s', (text, title, date, until) => {
+  expect(ask(text)).toMatchObject({ action: 'add', title, date, until, unsure: false });
+});
+test('an end alone, or one it does not know, is asked about', () => {
+  expect(ask('תקבע חופשה עד 7 בפברואר')).toMatchObject({ title: 'חופשה', date: null });
+  expect(ask('תקבע חופשה מ-7 בפברואר עד 3 בפברואר')).toMatchObject({ title: 'חופשה', unsure: true });
+  expect(ask('תקבע חוג ריקוד כל יום שלישי עד הקיץ')).toMatchObject({ date: '2026-12-15', unsure: true });
+  expect(ask('היינו באילת מ-3 עד 7 בפברואר')).toMatchObject({ action: 'remember', title: 'באילת', date: '2026-02-03' });
+  expect(ask('תקבע פגישה עם 2-3 חברים מחר')).toMatchObject({ title: 'פגישה עם 2-3 חברים', date: '2026-12-14' });
+});
 test('what happens once has no repeat', () => expect(ask('תקבע סרט מחר')).not.toHaveProperty('repeat'));
 
 test('a Hebrew date says that it is one', () => {

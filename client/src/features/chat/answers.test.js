@@ -2,7 +2,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { eventsApi } from '../../api/events.api.js';
 import { ideasApi } from '../../api/ideas.api.js';
 import { trashApi } from '../../api/trash.api.js';
-import { addDays, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { addDays, formatDate, startOfToday, toIsoDate } from '../../utils/dates.js';
 import { createAnswers } from './answers.js';
 
 vi.mock('../../api/events.api.js', () => ({
@@ -74,6 +74,18 @@ test('an event that returns is set so, and says it', async () => {
   const answer = await press(asked, asked.buttons[0].label);
   expect(eventsApi.create).toHaveBeenLastCalledWith('s1', expect.objectContaining({ yearly: false, repeat: 'weekly' }));
   expect(answer.text).toBe('נקבע למחר, ומשם כל שבוע.');
+});
+
+test('the last day of what goes on is kept: of a repeat as its end, and of a holiday in its notes', async () => {
+  const answer = createAnswers(journalWith());
+  const weekly = { action: 'add', title: 'חוג', date: inDays(1), type: 'other', repeat: 'weekly', until: inDays(29) };
+  await answer(weekly);
+  const saved = () => eventsApi.create.mock.lastCall[1];
+  expect(saved()).toMatchObject({ date: toIsoDate(inDays(1)), repeat: 'weekly', repeatUntil: toIsoDate(inDays(29)) });
+  const said = await answer({ action: 'add', title: 'חופשה', date: inDays(1), type: 'trip', until: inDays(4) });
+  expect(saved()).toMatchObject({ date: toIsoDate(inDays(1)), notes: `עד ${formatDate(inDays(4))}` });
+  expect(saved()).not.toHaveProperty('repeatUntil');
+  expect(said.text).toBe(`נקבע למחר, ובהערות כתוב: עד ${formatDate(inDays(4))}.`);
 });
 
 test('what is missing is asked for, and what is written next answers it', async () => {

@@ -33,7 +33,7 @@ async function cleanUp() {
   await storyService.removeExpired();
   await trashService.removeExpired();
   await sessionService.removeExpired();
-  await pushService.removeEnded();
+  await pushService.removeOld();
   await reminderService.removeOld();
 }
 

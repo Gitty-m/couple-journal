@@ -13,7 +13,7 @@ import Icon from '../../components/common/Icon.jsx';
 
 const MAX = 1000;
 
-function Answers({ mine, partner, partnerName }) {
+function Answers({ mine, partner, partnerName, waiting }) {
   return (
     <dl className="question-answers">
       <div>
@@ -22,7 +22,7 @@ function Answers({ mine, partner, partnerName }) {
       </div>
       <div>
         <dt>{partnerName}</dt>
-        <dd>{partner ?? <span className="muted">עוד לא ענה/תה. התשובה שלך מחכה כאן.</span>}</dd>
+        <dd>{partner ?? <span className="muted">{waiting}</span>}</dd>
       </div>
     </dl>
   );
@@ -32,7 +32,7 @@ function EarlierDays({ spaceId, partnerName }) {
   const days = useAsyncData(() => questionsApi.history(spaceId), [spaceId]);
   if (days.loading) return <p className="muted">טוען…</p>;
   if (days.error) return <ErrorMessage error={days.error} />;
-  if (!days.data.length) return <p className="muted">עוד אין ימים ששניכם עניתם בהם.</p>;
+  if (!days.data.length) return <p className="muted">עוד אין ימים קודמים שענית בהם.</p>;
   return (
     <ol className="question-history">
       {days.data.map((day) => (
@@ -40,7 +40,12 @@ function EarlierDays({ spaceId, partnerName }) {
           <p className="question-history-q">
             <b>{day.question}</b> <span className="muted">· {formatDate(day.day)}</span>
           </p>
-          <Answers mine={day.mine} partner={day.partner} partnerName={partnerName} />
+          <Answers
+            mine={day.mine}
+            partner={day.partner}
+            partnerName={partnerName}
+            waiting="לא ענה/תה ביום הזה. רק את/ה רואה את התשובה שלך."
+          />
         </li>
       ))}
     </ol>
@@ -138,7 +143,12 @@ export default function QuestionOfTheDay() {
         />
       ) : (
         <>
-          <Answers mine={today.mine} partner={today.partner} partnerName={partnerName} />
+          <Answers
+            mine={today.mine}
+            partner={today.partner}
+            partnerName={partnerName}
+            waiting="עוד לא ענה/תה. התשובה שלך נשמרת כאן, ומחר ב״ימים קודמים״."
+          />
           <button type="button" className="btn small ghost" onClick={() => setEditing(true)}>
             <Icon name="pencil" size={15} />
             עריכת התשובה שלי

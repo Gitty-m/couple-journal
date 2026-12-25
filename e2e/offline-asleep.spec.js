@@ -27,8 +27,10 @@ test('after one visit it opens without a connection, and so does a memory that w
 }, testInfo) => {
   const line = await openLine(baseURL, PORT + testInfo.parallelIndex);
   await client.createMemory(couple.noa, couple.spaceId, { title: 'שקיעה בחוף', text: 'ישבנו עד שהחשיך' });
+  const idea = { category: 'gifts', text: 'ספר בישול' };
+  await client.ok(couple.noa.cookie, 'POST', `/spaces/${couple.spaceId}/ideas`, idea);
   await page.goto(line.url);
-  await untilKept(page, `/api/spaces/${couple.spaceId}/ideas`); // the last of the lists
+  await untilKept(page, `/api/spaces/${couple.spaceId}/ideas?category=wishes`); // the last of the lists
 
   line.cut();
   await page.reload();
@@ -37,6 +39,12 @@ test('after one visit it opens without a connection, and so does a memory that w
   await page.goto(`${line.url}/memories`);
   await page.getByRole('link', { name: /שקיעה בחוף/ }).click();
   await expect(page.getByText('ישבנו עד שהחשיך')).toBeVisible();
+  await page.goto(`${line.url}/ideas`); // Never opened here either, in any of its tabs
+  await page
+    .getByRole('radio', { name: 'מתנות' })
+    .or(page.getByRole('tab', { name: 'מתנות' }))
+    .click();
+  await expect(page.getByText('ספר בישול')).toBeVisible();
   line.close();
 });
 

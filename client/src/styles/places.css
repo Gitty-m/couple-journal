@@ -324,7 +324,11 @@ li:nth-child(4n) > .stamp {
 .typed-places {
   margin-top: 24px;
 }
+.typed-places li {
+  min-width: 0;
+}
 .typed-places .tag-chip {
+  overflow-wrap: anywhere;
   padding: 6px 14px;
   min-height: 32px;
   text-decoration: none;

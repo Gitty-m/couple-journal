@@ -95,7 +95,11 @@ describe('a copy of the journals', () => {
         ]),
       },
     ]);
+    // What only he answered is in his own copy, and not in hers
     expect(JSON.stringify(data)).not.toContain('רק יואב ענה');
+    const his = (await exportOf(b)).data.journals[1].questions;
+    expect(his).toHaveLength(2);
+    expect(his[1]).toMatchObject({ day: '2025-01-01', answers: [{ text: 'רק יואב ענה', writtenBy: 'יואב' }] });
 
     const named = data.journals.flatMap((j) => j.memories.flatMap((m) => m.photos.map((p) => p.file)));
     expect(photos.sort()).toEqual(named.sort());

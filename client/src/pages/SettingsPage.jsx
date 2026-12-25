@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useConfirm } from '../context/ConfirmContext.jsx';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useSubmit } from '../hooks/useSubmit.js';
+import { UNSAVED_HERE, hasUnsavedHere } from '../utils/unsavedHere.js';
 import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import { DOCUMENTS } from '../features/documents/documents.js';
@@ -10,6 +12,14 @@ import { problemUrl } from '../features/problems/problemDetails.js';
 import { useAppLock } from '../features/lock/LockGate.jsx';
 import MenuRow from '../features/settings/MenuRow.jsx';
 import { SECTION_OF_PART } from '../features/settings/settingsSections.js';
+
+const SIGN_OUT_ANYWAY = {
+  title: 'להתנתק בלי לשמור?',
+  body: UNSAVED_HERE,
+  confirmLabel: 'להתנתק ולמחוק',
+  cancelLabel: 'להישאר',
+  tone: 'danger',
+};
 
 /**
  * The settings, as a short menu: each group opens on a page of its own (SettingsSectionPage), so nothing here needs a
@@ -20,9 +30,11 @@ export default function SettingsPage() {
   const { coupleSpace } = useSpace();
   const { settings: lock } = useAppLock();
   const navigate = useNavigate();
+  const confirm = useConfirm();
   const { hash } = useLocation();
 
   const signOut = useSubmit(async () => {
+    if (hasUnsavedHere(user.id) && !(await confirm(SIGN_OUT_ANYWAY))) return;
     await logout();
     navigate('/login', { replace: true });
   });
