@@ -1,14 +1,26 @@
 import { addDays, isSameDay, startOfToday } from '../../utils/dates.js';
 import { findDates, plainText } from './dateWords.js';
+import { findFromNow } from './lengthWords.js';
 import { findTime } from './timeWords.js';
 
+const ROUND_MS = 5 * 60_000;
+
 const timeNow = () => new Date().toTimeString().slice(0, 5);
+
+/** So many minutes from now, on a round one: "בעוד שעתיים" at 17:58 is 20:00. */
+function fromNow(minutes) {
+  const when = new Date(Math.round((Date.now() + minutes * 60_000) / ROUND_MS) * ROUND_MS);
+  const time = when.toTimeString().slice(0, 5);
+  when.setHours(0, 0, 0, 0);
+  return { date: when, hour: { time } };
+}
 
 /**
  * A day and an hour as they were meant, now: "היום ב-8" in the afternoon is 20:00, and "הלילה ב-2" is already tomorrow.
  * Both as they are when that can't be told, and `hour` may be null.
  */
 export function timely(date, hour) {
+  if (hour?.fromNow) return fromNow(hour.fromNow);
   const isOver = hour?.time && date && isSameDay(date, startOfToday()) && hour.time <= timeNow();
   if (!isOver) return { date, hour };
   if (hour.isAfterMidnight) return { date: addDays(date, 1), hour };
@@ -20,6 +32,8 @@ export function timely(date, hour) {
 export function readWhen(input) {
   const text = plainText(input);
   const today = startOfToday();
+  const later = findFromNow(text);
+  if (later) return fromNow(later.minutes);
   const found = [text, `ב${text}`].map((words) => [words, findDates(words, { today })]); // Also "שבת" by itself
   const [words, dates] = found.find(([, days]) => days.length) ?? found[0];
   const hour = findTime(words, dates, { isMove: true }) ?? findTime(`ב-${words}`, dates, { isMove: true }); // Also "8"

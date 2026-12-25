@@ -18,12 +18,13 @@ export const VERBS = {
     ...['קבו?ע', 'רשו?[מם]', 'שי[מם]'].map(light),
     'ש?[תנל]זמ[ןנ][יו]?|(?:אסור|לא) לשכוח',
   ].join('|'),
+  addTo: ['וסי?[פף]', 'כני?ס'].map(heavy).join('|'), // To what is there
   save: light('שמו?ר'),
   remove: [...['מחו?ק', 'בטל'].map(light), ...['ורי?ד', 'סי?ר'].map(heavy)].join('|'),
   move: [...['עבי?ר', 'זי?ז', 'קדי?[מם]'].map(heavy), 'ש?[תנל]?דח(?:ה|י|ו|ות)|נדחתה'].join('|'),
-  change: 'ש?(?:[תנ]שנ(?:ה|י|ו)|לשנות)', // Not "לשנה"
+  change: 'ש?(?:[תנ]שנ(?:ה|י|ו)|לשנות)|שנ[הי](?= את )', // Not "לשנה"
   earlier: heavy('קדי?[מם]'),
-  extend: heavy('ארי?[כך]'),
+  extend: `(?<!איזה )(?:${heavy('ארי?[כך]')})(?! ה?(?:סיום|סוף))`, // Not "באיזה תאריך"
   shorten: 'ש?[תנל]קצר[יו]?',
 };
 
@@ -45,6 +46,10 @@ export const REPEATS = [
   ['yearly', '[בו]?(?:כל|מדי) שנה|(?:פעם|אחת) בשנה'],
 ];
 export const EVERY_WEEKDAY = '[בו]?(?:כל|מדי) (?:יום )?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)';
+
+/** What is in the evening, when the hour alone may be either ("סרט ב-8"). */
+export const EVENING =
+  '[הבלו]?(?:ארוחת ערב|דייט|מסעדה|מסעדת|סרט|קולנוע|הופעה|הצגה|תיאטרון|קונצרט|ערב|בר)(?! (?:בבוקר|בוקר))';
 
 /** The first that fits says the type of an event. */
 const TYPE_WORDS = [

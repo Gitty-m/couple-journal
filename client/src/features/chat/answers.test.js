@@ -310,3 +310,77 @@ describe('at five in the afternoon', () => {
     expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ date, time });
   });
 });
+
+describe('an event that is there', () => {
+  const conflict = (current) => Object.assign(new Error(), { details: { code: 'edit_conflict', current } });
+  function said(events, text) {
+    eventsApi.update.mockImplementation(async (_space, _id, fields) => ({ ...events[0], ...fields }));
+    return createAnswers(journalWith({ events }))(understand(text, startOfToday()));
+  }
+  const saved = () => eventsApi.update.mock.lastCall[2];
+
+  test('stays on its half of the day, and the other one is a button', async () => {
+    const answer = await said([{ ...event('e1', 'קניות', 1), time: '18:00' }], 'תעביר את הקניות ל-8');
+    expect(answer.text).toBe('עבר ל־20:00.');
+    await press(answer, 'לא, ב־08:00');
+    expect(saved()).toMatchObject({ time: '08:00' });
+    await said([{ ...event('e1', 'קניות', 1), time: '09:00' }], 'תעביר את הקניות ל-3');
+    expect(saved()).toMatchObject({ time: '15:00' });
+    await said([event('e1', 'סרט', 1)], 'תעביר את הסרט ל-9');
+    expect(saved()).toMatchObject({ time: '21:00' });
+  });
+
+  test('is changed, and not set again, when its name is said with "ה"', async () => {
+    const events = [{ ...event('e1', 'קניות', 1), time: '18:00' }];
+    const answer = await said(events, 'הקניות מחר ב-21:00');
+    expect(answer.text).toBe('"קניות" כבר ביומן למחר ב־18:00. לשנות ל־21:00?');
+    expect(eventsApi.create).not.toHaveBeenCalled();
+    await press(answer, 'כן, לשנות');
+    expect(saved()).toMatchObject({ time: '21:00' });
+    await press(answer, 'לא, אירוע חדש');
+    expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ title: 'הקניות', time: '21:00' });
+    await said(events, 'קניות מחר ב-21:00');
+    expect(eventsApi.create).toHaveBeenCalledTimes(2);
+  });
+
+  test('goes to next week on the same weekday, or only its first day moves', async () => {
+    const trip = { ...event('e1', 'חופשה', 40, 'trip'), endDate: toIsoDate(inDays(45)) };
+    await said([trip], 'תדחה את החופשה לשבוע הבא');
+    const { date, endDate } = saved();
+    expect(new Date(`${date}T12:00`).getDay()).toBe(inDays(40).getDay());
+    expect(new Date(`${endDate}T12:00`) - new Date(`${date}T12:00`)).toBeCloseTo(5 * 86_400_000, -8);
+    const start = inDays(42);
+    await said([trip], `תעביר את תחילת החופשה ל-${start.getDate()}.${start.getMonth() + 1}`);
+    expect(saved()).toMatchObject({ date: toIsoDate(start), endDate: trip.endDate });
+  });
+
+  test('that returns goes on with no end', async () => {
+    const weekly = { ...event('e1', 'חוג', 1), repeat: 'weekly', repeatUntil: toIsoDate(inDays(60)) };
+    const answer = await said([weekly], 'תוריד את תאריך הסיום של החוג');
+    expect(saved()).toMatchObject({ repeatUntil: null });
+    expect(answer.text).toBe('עודכן: בלי תאריך סיום.');
+  });
+
+  test('whose days changed meanwhile is not taken back to what no longer fits', async () => {
+    const trip = { ...event('e1', 'חופשה', 10, 'trip'), endDate: toIsoDate(inDays(12)) };
+    const answer = await said([trip], 'תאריך את החופשה ביום');
+    expect(saved()).toMatchObject({ endDate: toIsoDate(inDays(13)) });
+    const moved = { ...trip, date: toIsoDate(inDays(30)), endDate: toIsoDate(inDays(33)) };
+    eventsApi.update.mockRejectedValueOnce(conflict(moved));
+    const undone = await press(answer, 'ביטול');
+    expect(undone.text).toContain('לכן אי אפשר לבטל מכאן.');
+    expect(undone.buttons).toBeUndefined();
+
+    eventsApi.update.mockRejectedValueOnce(conflict(moved));
+    const asked = await said([trip], 'תאריך את החופשה ביום');
+    await press(asked, 'כן, לשנות');
+    expect(saved()).toMatchObject({ endDate: toIsoDate(inDays(34)) }); // A day more than it is now
+  });
+});
+
+test('from now is a day and an hour', async () => {
+  vi.useFakeTimers({ now: new Date(2027, 1, 3, 22, 58), toFake: ['Date'] });
+  await createAnswers(journalWith())(understand('קניות בעוד שעתיים', startOfToday()));
+  expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ date: '2027-02-04', time: '01:00' });
+  vi.useRealTimers();
+});

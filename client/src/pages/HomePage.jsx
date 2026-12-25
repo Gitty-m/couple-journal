@@ -4,7 +4,7 @@ import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
-import { formatDate, timeSince, toIsoDate, upcomingEvents, upcomingLabel } from '../utils/dates.js';
+import { formatDate, isHourPassed, timeSince, toIsoDate, upcomingEvents, upcomingLabel } from '../utils/dates.js';
 import { spaceTitle } from '../components/layout/navigation.js';
 import CompleteProfileCard from '../features/couple/CompleteProfileCard.jsx';
 import InvitePartnerCard from '../features/couple/InvitePartnerCard.jsx';
@@ -42,7 +42,7 @@ export default function HomePage() {
   const memories = loadedMemories.data;
   const allLoaded = !loadedEvents.error && !loadedMemories.error;
 
-  const soon = upcomingEvents(events ?? []).filter((e) => e.daysLeft <= REMINDER_DAYS);
+  const soon = upcomingEvents(events ?? []).filter((e) => e.daysLeft <= REMINDER_DAYS && !isHourPassed(e));
   const daysTogether = relationshipStart && timeSince(relationshipStart).totalDays;
 
   return (

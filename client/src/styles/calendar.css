@@ -67,7 +67,13 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* Where both don't fit on a line, the hour is over the name */
+.cal-chip.with-hour {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
 .cal-chip-title {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -185,7 +191,8 @@ button.cal-bar:hover {
 .cal-cell.outside .cal-num {
   color: var(--ink-3);
 }
-.cal-cell.outside :is(.cal-chips, .cal-dots) {
+.cal-cell.outside :is(.cal-chips, .cal-dots),
+.cal-month .cal-bar.outside {
   filter: saturate(0.45); /* quieter, with its words still readable */
 }
 .cal-cell.today .cal-num {
@@ -312,9 +319,17 @@ h2 .cal-holiday {
 .cal-week .cal-lane.empty {
   display: none;
 }
-/* Stacked, each day by itself */
+/* Stacked, each day by itself, on as many lines as it needs */
+.cal-week .cal-lane {
+  height: auto;
+}
 .cal-week .cal-bar {
+  position: static;
+  flex-wrap: wrap;
+  row-gap: 0;
   width: 100%;
+  min-height: var(--bar-height);
+  padding-block: 3px;
   border-radius: var(--round);
 }
 .cal-week-items {
@@ -409,6 +424,9 @@ h2 .cal-holiday {
     --bar-height: 25px;
     --cell-x: 12px;
   }
+  .cal-month .cal-bar.one-day .cal-chip-time {
+    display: none; /* The day itself says it, and here the name comes first */
+  }
   .cal-cell {
     min-height: 86px;
     padding: 34px 5px 5px;
@@ -463,11 +481,16 @@ h2 .cal-holiday {
     flex: 1;
   }
   /* Side by side: one bar from its first day */
+  .cal-week .cal-lane {
+    height: var(--bar-height);
+  }
   .cal-week .cal-lane.empty {
     display: block;
   }
   .cal-week .cal-bar {
     --cell-x: 28px;
+    position: absolute;
+    flex-wrap: nowrap;
     width: calc(var(--days) * 100% + (var(--days) - 1) * var(--cell-x));
   }
   .cal-week .cal-bar.starts-before {
@@ -483,6 +506,9 @@ h2 .cal-holiday {
     visibility: hidden;
   }
   .cal-week .cal-bar-note {
+    display: none;
+  }
+  .cal-week .cal-bar.one-day .cal-chip-time {
     display: none;
   }
   .cal-add {

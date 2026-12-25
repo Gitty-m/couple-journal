@@ -6,7 +6,7 @@ export default function CalendarEventChip({ occurrence, onOpen }) {
   return (
     <button
       type="button"
-      className={`cal-chip ${toneOf(event.type)}`}
+      className={`cal-chip ${toneOf(event.type)}${event.time ? ' with-hour' : ''}`}
       onClick={() => onOpen(event)}
       title={event.time ? `${event.time} ${event.title}` : event.title}
     >

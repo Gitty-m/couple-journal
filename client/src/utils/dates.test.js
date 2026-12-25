@@ -270,6 +270,11 @@ describe('an hour, and a last day', () => {
     expect(pastEvents([trip])).toEqual([trip]);
   });
 
+  test('an hour that passed today is nothing to wait for', () => {
+    const label = (time) => upcomingLabel(upcomingEvents([{ date: toIsoDate(), time }])[0]);
+    expect([label('00:01'), label('23:59'), label(null)]).toEqual(['היום', 'היום!', 'היום!']);
+  });
+
   test('it is on each of its days in the calendar, also when it began before what is shown', () => {
     const [start, end] = [new Date(2027, 1, 5), new Date(2027, 1, 28)];
     const occurrences = occurrencesBetween([trip], start, end);

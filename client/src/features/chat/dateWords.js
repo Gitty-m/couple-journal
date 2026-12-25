@@ -170,7 +170,7 @@ const RULES = [
   },
   {
     pattern: phrase(
-      `(?:(?:[בלמה]|של |מיום )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|מ(?<from>${WEEKDAYS.join('|')})(?= (?:עד |ל))|(?:ב?מוצאי |(?<=עד ))(?<till>${WEEKDAYS.join('|')})|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
+      `(?:(?:[בלמה]|של |מיום |בין )?יום (?:(?<weekday>${WEEKDAYS.join('|')})|(?<letter>[א-ו])')|(?:[בל]|של )(?<short>${WEEKDAYS.join('|')})|(?:מ|בין )(?<from>${WEEKDAYS.join('|')})(?= (?:עד |ל))|(?:ב?מוצאי |(?<=עד ))(?<till>${WEEKDAYS.join('|')})|(?<bare>${WEEKDAYS.join('|')})(?= ה(?:קרוב|קרובה|בא|באה)))(?: (?:(?<last>שעבר|שעברה|האחרון|האחרונה)|הקרוב|הקרובה|הזה|הזאת|הבא|הבאה))?`,
     ),
     date: ({ weekday, letter, short, from, till, bare, last }, { today, past }) =>
       weekdayFrom(
@@ -222,16 +222,21 @@ export const spellOut = (text, { isMove = false } = {}) =>
     return Number(first) < Number(last) ? `${before}ב-${first}${month} עד ${last}${month}` : all;
   });
 
+const UNTIL = /(?:^|\s)(ו?עד (?:ה-?)?)$/;
+/** "טסים ביום חמישי וחוזרים ביום ראשון", "מ-3 בפברואר, חזרה ב-7 בפברואר". */
+const BACK = /(?:^|[\s,])(ו?(?:חוזרים|חוזרות|חוזר|חוזרת|נחזור|חזרה|חזור)(?: הביתה)? )$/;
+
 /**
- * The date a stretch ends on ("עד יום שישי", or the second of "מ... ל..."): `isEnd`, with the word that says so.
+ * The date a stretch ends on ("עד יום שישי", "וחוזרים ביום ראשון", or the second of "מ... ל..."): `isEnd`, with the word that says so.
  * `isTo`: said with "ל", which may also be where something moves to.
  */
 function markEnds(text, dates) {
   const isWeekday = new RegExp(WEEKDAYS.join('|'));
   return dates.map((said, i) => {
     const from = dates[i - 1];
-    const until = /(?:^|\s)(ו?עד (?:ה-?)?)$/.exec(text.slice(0, said.start));
-    const isTo = from?.words.startsWith('מ') && said.words.startsWith('ל') && !text.slice(from.end, said.start).trim();
+    const until = UNTIL.exec(text.slice(0, said.start)) ?? (from && BACK.exec(text.slice(from.end, said.start)));
+    const isTo =
+      /^(?:מ|בין )/.test(from?.words) && said.words.startsWith('ל') && !text.slice(from.end, said.start).trim();
     if (!until && !isTo) return said;
     // "מיום ראשון עד יום שלישי": the one after it
     const date = from && said.date <= from.date && isWeekday.test(said.words) ? addDays(said.date, 7) : said.date;

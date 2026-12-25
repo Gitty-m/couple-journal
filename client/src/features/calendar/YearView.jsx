@@ -1,4 +1,5 @@
 import { WEEKDAY_LETTERS } from '../../constants/calendar.js';
+import { countLabel } from '../../utils/text.js';
 import { formatDate, isSameDay, monthGridDays, startOfToday, toIsoDate } from '../../utils/dates.js';
 
 /** Twelve small months. Days with events are highlighted; tap a month or a day to open it. */
@@ -34,7 +35,9 @@ export default function YearView({ anchor, dayItems, onPickMonth, onPickDay }) {
                     type="button"
                     className={className}
                     title={items.map((o) => o.event.title).join(', ') || undefined}
-                    aria-label={items.length ? `${formatDate(day)}, ${items.length} אירועים` : formatDate(day)}
+                    aria-label={[formatDate(day), items.length > 0 && countLabel(items.length, 'אירוע אחד', 'אירועים')]
+                      .filter(Boolean)
+                      .join(', ')}
                     onClick={() => onPickDay(day)}
                   >
                     {day.getDate()}

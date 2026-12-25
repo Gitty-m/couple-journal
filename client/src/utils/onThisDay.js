@@ -43,12 +43,13 @@ const RECAP_DAYS = 7;
 
 /**
  * The date or trip to ask "איך היה?" about: the last one, over for 1 to 7 days, that no one wrote about or
- * dismissed. A memory of that day counts as written, even one that isn't linked to it. Null when there's none.
+ * dismissed. A memory of that day counts as written, even one that isn't linked to it; of one that goes on for days only
+ * a linked one does, since much else happens on the way. Null when there's none.
  */
 export function eventToRecap(events, memories, today = startOfToday()) {
   const writtenAbout = new Set(memories.map((memory) => memory.eventId));
   const isWritten = ({ id, date, endDate }) =>
-    writtenAbout.has(id) || memories.some((memory) => memory.date >= date && memory.date <= (endDate ?? date));
+    writtenAbout.has(id) || (!endDate && memories.some((memory) => memory.date === date));
   const waiting = events.filter((event) => {
     const daysAgo = daysBetween(lastDayOf(event), today);
     return (

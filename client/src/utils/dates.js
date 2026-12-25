@@ -163,8 +163,15 @@ export function relativeDayLabel(daysLeft) {
   return `בעוד ${daysLeft} ימים`;
 }
 
+/** Whether it was today, and its hour has passed: it's still on its day, but there's nothing to wait for. */
+export const isHourPassed = ({ time, ongoing, daysLeft, endDate }) =>
+  daysLeft === 0 && !ongoing && !endDate && Boolean(time) && time <= new Date().toTimeString().slice(0, 5);
+
 /** The day an upcoming event is on, in a word: "היום!", "מחר", "בעוד 3 ימים", or "עכשיו" in the middle of it. */
-export const upcomingLabel = ({ ongoing, daysLeft }) => (ongoing ? 'עכשיו' : relativeDayLabel(daysLeft));
+export function upcomingLabel(event) {
+  if (event.ongoing) return 'עכשיו';
+  return isHourPassed(event) ? 'היום' : relativeDayLabel(event.daysLeft);
+}
 
 /**
  * The dates of an event whose first day becomes `date`: the last one moves with it, so it goes on for as many days.

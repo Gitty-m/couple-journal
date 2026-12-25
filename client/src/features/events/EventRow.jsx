@@ -1,6 +1,6 @@
 import { getEventType, toneOf } from '../../constants/eventTypes.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
-import { formatDate, formatWeekdayDate, spanLabel, upcomingLabel } from '../../utils/dates.js';
+import { formatDate, formatWeekdayDate, isHourPassed, spanLabel, upcomingLabel } from '../../utils/dates.js';
 import { formatHebrewDay } from '../../utils/hebrewDate.js';
 import Icon from '../../components/common/Icon.jsx';
 import DateTile from './DateTile.jsx';
@@ -38,7 +38,11 @@ export default function EventRow({ event, past = false, onClick }) {
           </span>
         </span>
       </span>
-      {!past && <span className={event.daysLeft <= 1 ? 'days-pill soon' : 'days-pill'}>{upcomingLabel(event)}</span>}
+      {!past && (
+        <span className={event.daysLeft <= 1 && !isHourPassed(event) ? 'days-pill soon' : 'days-pill'}>
+          {upcomingLabel(event)}
+        </span>
+      )}
     </button>
   );
 }

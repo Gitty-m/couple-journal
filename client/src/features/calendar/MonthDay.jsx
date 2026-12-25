@@ -20,20 +20,31 @@ function dayLabel(day, { count, holiday, showHebrew }) {
 }
 
 /** The line of a bar in one day: the bar itself on its first day, and room for it on the others. */
-function Lane({ lane, compact, onOpen }) {
+function Lane({ lane, compact, isOutside, onOpen }) {
   if (!lane?.isFirst) return <span className="cal-lane" aria-hidden="true" />;
   return (
     <span className="cal-lane" aria-hidden={compact || undefined}>
-      <CalendarBar bar={lane.bar} onOpen={compact ? undefined : onOpen} />
+      <CalendarBar bar={lane.bar} isOutside={isOutside} onOpen={compact ? undefined : onOpen} />
     </span>
   );
 }
 
 /**
  * A day in the month grid. The whole cell is a button that selects it, and over it are its number and its events: those
- * that go on for days as bars (`lanes`, from lanesOf), and the others by name, or as dots in a `compact` month.
+ * that go on for days as bars (`lanes`, from lanesOf; `isOutside(lane)`: only in days of another month), and the others by name, or as dots in a `compact` month.
  */
-export default function MonthDay({ day, items, lanes, holiday, showHebrew, compact, className, selected, ...actions }) {
+export default function MonthDay({
+  day,
+  items,
+  lanes,
+  holiday,
+  showHebrew,
+  compact,
+  className,
+  selected,
+  isOutside,
+  ...actions
+}) {
   const { onSelect, onOpen } = actions;
   const shownLanes = lanes.slice(0, MAX_SHOWN);
   const single = items.filter((o) => !o.end).slice(0, MAX_SHOWN - shownLanes.length);
@@ -58,7 +69,7 @@ export default function MonthDay({ day, items, lanes, holiday, showHebrew, compa
       )}
       {/* Right under the number, on the same height in every day of the week */}
       {shownLanes.map((lane, i) => (
-        <Lane key={i} lane={lane} compact={compact} onOpen={onOpen} />
+        <Lane key={i} lane={lane} compact={compact} isOutside={isOutside(lane)} onOpen={onOpen} />
       ))}
       {holiday && (
         <span className={compact ? 'cal-holiday-line' : 'cal-holiday'} aria-hidden="true">

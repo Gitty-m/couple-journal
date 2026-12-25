@@ -1,6 +1,6 @@
-import { addDaysTo, move, removeEnd, removeHour, stretch } from './changeRules.js';
+import { addDaysTo, addHour, ends, move, removeEnd, removeHour, stretch } from './changeRules.js';
 import { blank, findDates, findRange, plainText, spellOut } from './dateWords.js';
-import { findLength, lastOf } from './lengthWords.js';
+import { findFromNow, findLength, hasLength, lastOf } from './lengthWords.js';
 import { subjectOf, without } from './subject.js';
 import { findTime } from './timeWords.js';
 import {
@@ -43,8 +43,10 @@ const RULES = [
   removeHour,
   removeEnd,
   remove,
+  addHour,
   addDaysTo,
   stretch,
+  ends,
   move,
   writtenIdea,
   askForIdea,
@@ -82,13 +84,14 @@ function readRequest(input, today) {
   const plain = plainText(input);
   const isMove = any(plain, `${VERBS.move}|${VERBS.change}`);
   const { text, repeat } = readRepeat(spellOut(plain, { isMove }));
-  const dates = findDates(text, { today });
+  const fromNow = isMove ? null : findFromNow(text);
+  const dates = [...findDates(text, { today }), ...(fromNow ? [{ ...fromNow, date: today }] : [])];
   return {
     input,
     today,
     text,
     dates,
-    hour: findTime(text, dates, { isMove }),
+    hour: fromNow ? { fromNow: fromNow.minutes, cut: [] } : findTime(text, dates, { isMove }),
     first: dates.find((said) => !said.isEnd),
     end: dates.find((said) => said.isEnd),
     type: typeOf(text),
@@ -139,7 +142,7 @@ function askAboutCalendar(said) {
   if (
     any(
       said.text,
-      'מתי|ב?איז[וה] שעה|מה השעה של|כמה (?:זמן|ימים)(?= ה)|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)',
+      'מתי|ב?איזה (?:תאריך|יום)|מה ה?תאריך|ב?איז[וה] שעה|מה השעה של|כמה (?:זמן|ימים)(?= ה)|כמה (?:זמן|ימים|שבועות) (?:עד|נשאר|נשארו|עוד|יש)|(?:עוד|בעוד) כמה (?:זמן|ימים)',
     )
   )
     return askWhen(said);
@@ -148,7 +151,7 @@ function askAboutCalendar(said) {
 
 function askWhen({ text, dates }) {
   const ties =
-    'מתי|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|חוזר(?:ים|ות)|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
+    'מתי|ב?איזה (?:תאריך|יום)|מה ה?תאריך|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|חוזר(?:ים|ות)|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
   const title = subjectOf(text, { cut: dates, drop: [...Array(5).fill(ties), PAST] });
   if (title) return { action: 'find', title };
 }
@@ -201,8 +204,8 @@ function justTalking({ text, today, asked, type, first, hour }) {
 }
 
 /** Until when: the last day that was said, or "לשבוע" and "ל-5 ימים" from the first day on. */
-function untilOf({ text, dates, first, end, repeat }) {
-  const length = !end && !repeat ? findLength(dates.reduce(blank, text)) : null;
+function untilOf({ text, dates, first, end, repeat, type }) {
+  const length = !end && !repeat ? findLength(dates.reduce(blank, text), { isHoliday: type === 'trip' }) : null;
   const until = length && first ? lastOf(first.date, length) : end?.date;
   return {
     length,
@@ -214,6 +217,10 @@ function untilOf({ text, dates, first, end, repeat }) {
 /** What may be set at once: what was asked for, a thing of a known kind, or a day with an hour, which is an appointment. */
 const isClear = ({ asked, question, type, first, hour }) => asked || (!question && Boolean(type || (first && hour)));
 
+/** An end that wasn't understood ("עד הקיץ"), or a length ("כמה ימים"): ask, rather than set something else. */
+const isLeftOver = (title, { type, until, length }) =>
+  any(title, 'ו?עד') || (type === 'trip' && !until && !length && hasLength(title));
+
 function add(said) {
   const { text, asked, type, first, end, repeat, hour } = said;
   if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
@@ -221,8 +228,7 @@ function add(said) {
   const cut = [first, end, length, ...(hour?.cut ?? [])];
   const title = subjectOf(text, { cut, drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
   if (!title && !first) return;
-  // An end that wasn't understood ("עד הקיץ"), or that comes before the beginning: ask, rather than set something else
-  const isOdd = isBefore || any(title, 'ו?עד');
+  const isOdd = isBefore || isLeftOver(title, { type, until, length });
   return {
     action: 'add',
     title,

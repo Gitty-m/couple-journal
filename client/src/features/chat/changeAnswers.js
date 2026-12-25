@@ -1,14 +1,43 @@
 import { eventsApi } from '../../api/events.api.js';
-import { addDays, addMonths, formatDate, movedTo, nextOccurrence, parseIsoDate, toIsoDate } from '../../utils/dates.js';
+import {
+  addDays,
+  addMonths,
+  formatDate,
+  movedTo,
+  nextOccurrence,
+  parseIsoDate,
+  startOfToday,
+  startOfWeek,
+  toIsoDate,
+} from '../../utils/dates.js';
 import { atHour, dayName, onDay, onceSure, whenIs } from './answerParts.js';
 import { askFor, askWhen, timely } from './askWhen.js';
 import { lastOf } from './lengthWords.js';
+import { EVENING, any } from './vocabulary.js';
 
+const MOVE_ANYWAY = ['להעביר אותו בכל זאת?', 'כן, להעביר'];
 const DAY_MINUTES = 24 * 60;
 const inMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const asTime = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
 const later = (date, { days, months }) => addDays(addMonths(date, months), days);
+
+const NOON = '12:00';
+const FIRST_HOUR = '07:00';
+
+/** An hour that may be either ("ל-8"), on the half of the day that the event is in now, or that its kind is in. */
+function besideNow(event, hour) {
+  if (!hour?.other || hour.other < FIRST_HOUR) return hour;
+  const isLate = event.time ? event.time >= NOON : any(event.title, EVENING);
+  const isKept = event.time || isLate; // With neither, as it was understood
+  return isKept && hour.time >= NOON !== isLate ? { ...hour, time: hour.other, other: hour.time } : hour;
+}
+
+/** The same day of the week, next week. */
+const inNextWeek = (event) => {
+  const day = nextOccurrence(event) ?? parseIsoDate(event.date);
+  return addDays(startOfWeek(startOfToday()), 7 + day.getDay());
+};
 
 /** The end that the chat wrote in the notes ("עד 20:00") moves with the hour. Whatever else is written there stays. */
 function notesMoved(event, time) {
@@ -23,23 +52,26 @@ export function changeAnswers(journal, { withEvent, changed }) {
   return { move, stretch, moveEvent };
 
   function move(command) {
-    const { to, until, hour, by } = command;
+    const { until, by } = command;
     return withEvent(command, (event) => {
+      const hour = besideNow(event, command.hour);
+      const to = command.toNextWeek ? inNextWeek(event) : command.to;
       const askHour = () =>
         askFor(
           `לאיזו שעה להעביר את "${event.title}"?`,
-          (said) => said.hour && moveEvent(event, { time: said.hour.time }),
+          (said) => said.hour && moveEvent(event, besideNow(event, said.hour)),
         );
       if (by) return by.minutes && !event.time ? askHour() : moveEvent(event, movedBy(event, by));
       if (hour?.isAsked && !to) return askHour();
       if (hour?.time === null) return moveEvent(event, { time: null });
       if (!to && !hour)
         return askWhen(`לאיזה יום להעביר את "${event.title}"?`, (said) =>
-          moveEvent(event, { date: said.date, time: said.hour?.time }),
+          moveEvent(event, { ...besideNow(event, said.hour), date: said.date }),
         );
       const day = to ?? nextOccurrence(event);
       const meant = timely(day, hour);
-      const target = { ...((to || meant.date > day) && { date: meant.date }), until, time: meant.hour?.time };
+      const target = { ...((to || meant.date > day) && { date: meant.date }), until, ...meant.hour };
+      if (command.isStart && event.endDate && toIsoDate(to) < event.endDate) target.until = parseIsoDate(event.endDate);
       const where = [target.date && `ל${dayName(target.date)}`, target.time && `ל־${target.time}`].filter(Boolean);
       return onceSure(command, `להעביר את "${event.title}" ${where.join(', ')}?`, () => moveEvent(event, target));
     });
@@ -56,7 +88,7 @@ export function changeAnswers(journal, { withEvent, changed }) {
 
   /**
    * Saves a change of the event. If someone changed it since it was shown here, what to say instead (`changedMeanwhile`,
-   * given what to do again with the event as it is now).
+   * given what to do with the event as it is now, or nothing when there's nothing to do).
    */
   async function save(event, change) {
     try {
@@ -66,19 +98,24 @@ export function changeAnswers(journal, { withEvent, changed }) {
       journal.refreshData();
       const { current } = err.details;
       const next = nextOccurrence(current) ?? parseIsoDate(current.date);
-      const changedMeanwhile = (again) => ({
-        text: `האירוע השתנה בינתיים: "${current.title}", ${whenIs(onDay(current, next))}. להעביר אותו בכל זאת?`,
-        buttons: [{ label: 'כן, להעביר', run: () => again({ ...current, next }) }],
+      const changedMeanwhile = (again, [question, yes] = MOVE_ANYWAY) => ({
+        text: `האירוע השתנה בינתיים: "${current.title}", ${whenIs(onDay(current, next))}. ${question}`,
+        ...(again && { buttons: [{ label: yes, run: () => again({ ...current, next }) }] }),
       });
       return { changedMeanwhile };
     }
   }
 
-  /** Changes the event, with a button that undoes it. `changeOf(event)` is what to save, `say(event)` what to answer. */
-  async function change(event, changeOf, { say, undone }) {
+  /**
+   * Changes the event, with a button that undoes it. `changeOf(event)` is what to save, `say(event)` what to answer. When
+   * the event changed meanwhile: `again(event)` does it on the new one, and `anyway` asks whether to. With `again`, what was
+   * there before may no longer fit, so there's no undoing it.
+   */
+  async function change(event, changeOf, { say, undone, again, anyway }) {
     const fields = changeOf(event);
     const { saved, changedMeanwhile } = await save(event, fields);
-    if (changedMeanwhile) return changedMeanwhile((current) => change(current, changeOf, { say, undone }));
+    if (changedMeanwhile)
+      return changedMeanwhile(again ?? ((current) => change(current, changeOf, { say, undone })), anyway);
     const day = nextOccurrence(saved) ?? parseIsoDate(saved.date);
     changed(fields.date && parseIsoDate(fields.date));
     const before = Object.fromEntries(
@@ -86,6 +123,7 @@ export function changeAnswers(journal, { withEvent, changed }) {
     );
     const undo = async () => {
       const back = await save(saved, before);
+      if (back.changedMeanwhile && again) return back.changedMeanwhile(null, ['לכן אי אפשר לבטל מכאן.']);
       if (back.changedMeanwhile)
         return back.changedMeanwhile((current) => change(current, () => before, { say: () => undone, undone }));
       changed(before.date && event.next);
@@ -94,8 +132,11 @@ export function changeAnswers(journal, { withEvent, changed }) {
     return { text: say(saved), events: [onDay(saved, day)], buttons: [{ label: 'ביטול', run: undo }] };
   }
 
-  /** `to`: { date, until, time }: what isn't there stays as it was, a holiday as long as it was, and with a null hour it has none. */
-  function moveEvent(event, { date, until, time }) {
+  /**
+   * `to`: { date, until, time, other }: what isn't there stays as it was, a holiday as long as it was, and with a null hour it
+   * has none. `other`: the hour that may have been meant instead.
+   */
+  async function moveEvent(event, { date, until, time, other }) {
     const changeOf = (now) => ({
       ...(date && movedTo(toIsoDate(date), now)),
       ...(until && { endDate: toIsoDate(until) }),
@@ -106,30 +147,49 @@ export function changeAnswers(journal, { withEvent, changed }) {
       if (date) return `עבר ל${dayName(date)}${atHour(time)}${until ? `, עד ${dayName(until)}` : ''}.`;
       return `עבר ל־${time}.`;
     };
-    return change(event, changeOf, { say, undone: date ? 'האירוע חזר לתאריך הקודם.' : 'השעה חזרה להיות כמו שהייתה.' });
+    const moved = { event };
+    const saying = (saved) => {
+      moved.event = saved;
+      return say();
+    };
+    const undone = date ? 'האירוע חזר לתאריך הקודם.' : 'השעה חזרה להיות כמו שהייתה.';
+    const answer = await change(event, changeOf, { say: saying, undone });
+    if (!other || moved.event === event) return answer;
+    const instead = { label: `לא, ב־${other}`, run: () => moveEvent(moved.event, { time: other }) };
+    return { ...answer, buttons: [instead, ...answer.buttons] };
   }
 
   /** The last day of a holiday, or of what returns every week or month: `until`, or by how long. */
   function stretch(command) {
     return withEvent(command, (event) => {
       if (event.yearly) return { text: 'מה שחוזר כל שנה הוא תמיד ליום אחד.' };
-      const start = parseIsoDate(event.date);
-      const ask = () => askFor(`עד מתי "${event.title}"?`, (said) => setEnd(event, { until: said.date }));
-      if (command.until) return setEnd(event, command);
+      const ask = () => askFor(`עד מתי "${event.title}"?`, (said) => setEnd(event, () => said.date));
+      if (command.until) return setEnd(event, () => command.until);
+      if (command.isOff) return setEnd(event, ({ date }) => (event.repeat ? null : parseIsoDate(date)));
       if (event.repeat || !(command.length || command.by)) return ask();
-      const end = parseIsoDate(event.endDate ?? event.date);
-      const until = command.length ? lastOf(start, command.length) : later(end, command.by);
-      return setEnd(event, { until });
+      return setEnd(event, ({ date, endDate }) =>
+        command.length ? lastOf(parseIsoDate(date), command.length) : later(parseIsoDate(endDate ?? date), command.by),
+      );
     });
   }
 
-  function setEnd(event, { until }) {
+  /** `endOf(event)`: its last day, from how the event is now. Null: what returns has no end. */
+  function setEnd(event, endOf) {
     const start = parseIsoDate(event.date);
-    const day = toIsoDate(until);
-    if (until < start) return { text: `"${event.title}" ב${formatDate(start)}, והסוף צריך להיות אחרי זה.` };
+    const until = endOf(event);
+    const day = until && toIsoDate(until);
+    if (until && until < start) return { text: `"${event.title}" ב${formatDate(start)}, והסוף צריך להיות אחרי זה.` };
     const isOneDay = !event.repeat && day === event.date;
     const changeOf = () => (event.repeat ? { repeatUntil: day } : { endDate: isOneDay ? null : day });
-    const say = () => (isOneDay ? 'עודכן: ליום אחד.' : `עודכן: עד ${dayName(until)}.`);
-    return change(event, changeOf, { say, undone: 'הסיום חזר להיות כמו שהיה.' });
+    const say = () => {
+      if (!until) return 'עודכן: בלי תאריך סיום.';
+      return isOneDay ? 'עודכן: ליום אחד.' : `עודכן: עד ${dayName(until)}.`;
+    };
+    return change(event, changeOf, {
+      say,
+      undone: 'הסיום חזר להיות כמו שהיה.',
+      again: (current) => setEnd(current, endOf),
+      anyway: ['לשנות את הסיום בכל זאת?', 'כן, לשנות'],
+    });
   }
 }

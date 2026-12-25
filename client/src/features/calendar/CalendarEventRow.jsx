@@ -1,7 +1,7 @@
 import { getEventType, toneOf } from '../../constants/eventTypes.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import Icon from '../../components/common/Icon.jsx';
-import { spanLabel } from '../../utils/dates.js';
+import { isSameDay, spanLabel } from '../../utils/dates.js';
 import { occurrenceSuffix } from '../events/occurrenceSuffix.js';
 import { dayOfSpan } from './weekBars.js';
 
@@ -19,7 +19,7 @@ export default function CalendarEventRow({ occurrence, day, onOpen }) {
       <span className="body">
         <span className="title">{event.title}</span>
         <span className="sub">
-          {event.time && `${event.time} · `}
+          {event.time && isSameDay(date, day) && `${event.time} · `}
           {type.label + occurrenceSuffix(event, date)}
           {end && ` · ${spanLabel(date, end)}, ${dayOfSpan(occurrence, day)}`}
           {label && ` · ${label}`}

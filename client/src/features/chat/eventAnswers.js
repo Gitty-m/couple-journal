@@ -1,9 +1,9 @@
 import { eventsApi } from '../../api/events.api.js';
 import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
-import { toIsoDate } from '../../utils/dates.js';
+import { isSameDay, toIsoDate, upcomingEvents } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
-import { SHOWN, atHour, dayName, onDay, onceSure } from './answerParts.js';
+import { SHOWN, atHour, dayName, onDay, onceSure, whenIs } from './answerParts.js';
 import { askWhen, timely } from './askWhen.js';
 import { changeAnswers } from './changeAnswers.js';
 import { lastOf } from './lengthWords.js';
@@ -36,10 +36,40 @@ export function eventAnswers(journal, answer) {
           ...{ title, date: said.date, hebrew: said.hebrew, hour: said.hour ?? command.hour, unsure: false },
         }),
       );
+    const there = alreadyThere(command, title);
+    if (there) return changeInstead(there, { ...command, title });
+    return setIt({ ...command, title });
+  }
+
+  /** "הקניות מחר ב-21:00": of "קניות" that is there on that day, at another hour or until another day. */
+  function alreadyThere({ date, hour, until, repeat }, title) {
+    if (repeat || !(hour || until) || !/^ה\S/.test(title)) return null;
+    const names = [title, title.slice(1)];
+    const [event, another] = upcomingEvents(journal.events).filter(
+      (one) => names.includes(one.title) && isSameDay(one.next, date),
+    );
+    return another ? null : event;
+  }
+
+  function changeInstead(event, command) {
+    const { hour, until } = command;
+    const hourText = hour ? ` ל־${hour.time}` : '';
+    const untilText = until ? ` עד ${dayName(until)}` : '';
+    return {
+      text: `"${event.title}" כבר ביומן ל${whenIs(event)}. לשנות${hourText}${untilText}?`,
+      buttons: [
+        { label: 'כן, לשנות', run: () => moveEvent(event, { ...hour, until }) },
+        { label: 'לא, אירוע חדש', run: () => setIt({ ...command, unsure: false }) },
+      ],
+    };
+  }
+
+  function setIt(command) {
+    const { title, date } = command;
     const every = command.repeat ? `, ${EVERY[command.repeat]}` : '';
     const until = command.until ? ` עד ${dayName(command.until)}` : '';
     return onceSure(command, `לקבוע "${title}" ל${dayName(date)}${atHour(command.hour?.time)}${every}${until}?`, () =>
-      createEvent({ ...command, title }),
+      createEvent(command),
     );
   }
 

@@ -77,12 +77,13 @@ describe('"how was it?"', () => {
     expect(asked(events, [{ date: '2026-12-11', eventId: null }])).toBe('2026-12-12');
   });
 
-  test('a trip only once it is over, and not when any of its days was written about', () => {
+  test('a trip only once it is over, and of its days, only what is linked to it is about it', () => {
     const trip = (endDate) => [event('2026-12-01', { type: 'trip', endDate })];
     expect(asked(trip('2026-12-12'))).toBe('2026-12-01');
     expect(asked(trip('2026-12-13'))).toBe(null);
     expect(asked(trip('2026-12-05'))).toBe(null);
-    expect(asked(trip('2026-12-12'), [{ date: '2026-12-04' }])).toBe(null);
+    expect(asked(trip('2026-12-12'), [{ date: '2026-12-04' }])).toBe('2026-12-01');
+    expect(asked(trip('2026-12-12'), [{ date: '2026-12-04', eventId: 'event-2026-12-01' }])).toBe(null);
   });
 
   test('the last one first, and the one before it after that', () => {

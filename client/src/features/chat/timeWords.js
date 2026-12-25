@@ -1,4 +1,5 @@
 import { blank, phrase, words } from './dateWords.js';
+import { EVENING, any } from './vocabulary.js';
 
 /**
  * Finds the hour in everyday Hebrew: "ב-18:00", "בשעה 6 בערב", "בשמונה וחצי בבוקר", "ברבע לשמונה", "מחר ב-8". The text has
@@ -15,7 +16,25 @@ const PARTS = {
   night: 'בלילה|הלילה',
 };
 const ANY_PART = Object.values(PARTS).join('|');
-const MORE = { וחצי: 30, ורבע: 15 };
+const NIGHT = 6;
+/** Of the hours that may be either, those that an evening out is at. */
+const EVENING_UNTIL = 10;
+/** The minutes after the hour, the longer names first. */
+const MORE = {
+  'ועשרים וחמש': 25,
+  'ועשרים וחמישה': 25,
+  ועשרים: 20,
+  ועשר: 10,
+  ועשרה: 10,
+  וחמישה: 5,
+  וארבעים: 40,
+  וחמישים: 50,
+  וחצי: 30,
+  ורבע: 15,
+};
+const MORE_WORD = `(?<more>${words(MORE)})(?: דקות)?`;
+/** The minutes before it: "בעשרה לשמונה". */
+const LESS = { רבע: 15, חמישה: 5, עשרה: 10, עשרים: 20 };
 /** As hours are said, and not as people or things are counted ("ערב בשניים"). */
 const HOURS = {
   'אחת עשרה': 11,
@@ -50,25 +69,27 @@ const asTime = (inMinutes) => {
 };
 
 const HOUR_WORD = `\\d{1,2}|${words(HOURS)}`;
-const HOUR = `(?<hour>${HOUR_WORD})(?: (?<more>וחצי|ורבע))?`;
+const HOUR = `(?<hour>${HOUR_WORD})(?: ${MORE_WORD})?`;
+/** "אחרי 18:00", "בסביבות 8 בערב": at that hour. */
+const ABOUT = '(?:אחרי|לפני|לקראת|סביב|בערך|ב?סביבות) ';
 const THEN_PART = `(?:,? (?<part>${ANY_PART}))?`;
 /** Each way to say it, the most exact first. A dot is an hour only where it isn't a date ("ב-20.30"): those are taken first. */
 const RULES = [
   phrase(
-    `(?:מ-?|של (?:ה?שעה )?|בין (?:ה-?)?|[בל]?-?שעה |[בל]-?)?(?<hour>\\d{1,2}):(?<minutes>[0-5]\\d)${THEN_PART}`,
+    `(?:${ABOUT})?(?:מ-?|של (?:ה?שעה )?|בין (?:ה-?)?|[בל]?-?ה?שעה |[בל][- ]?)?(?<hour>\\d{1,2}):(?<minutes>[0-5]\\d)${THEN_PART}`,
     '-',
   ),
-  phrase(`(?:[בל]?-?שעה |[בל]-?)(?<hour>\\d{1,2})\\.(?<minutes>[0-5]\\d)${THEN_PART}`),
-  phrase(`[בל]?-?רבע ל-?(?<beforeHour>${HOUR_WORD})${THEN_PART}`),
-  phrase(`[בל]?-?שעה ${HOUR}${THEN_PART}`),
-  phrase(`(?:[בלמ]-?)?${HOUR},? (?<part>${ANY_PART})`),
+  phrase(`(?:${ABOUT})?(?:[בל]?-?ה?שעה |[בל][- ]?)(?<hour>\\d{1,2})\\.(?<minutes>[0-5]\\d)${THEN_PART}`),
+  phrase(`(?:[בל]?-?(?<less>רבע)|ב-?(?<lessToo>חמישה|עשרה|עשרים)) ל-?(?<beforeHour>${HOUR_WORD})${THEN_PART}`),
+  phrase(`(?:${ABOUT})?[בל]?-?ה?שעה ${HOUR}${THEN_PART}`),
+  phrase(`(?:${ABOUT})?(?:[בלמ][- ]?)?${HOUR},? (?<part>${ANY_PART})`),
   phrase(`(?<partFirst>${ANY_PART}),? ב-?${HOUR}`),
-  phrase(`[בל]-?(?<hour>${HOUR_WORD}) (?<more>וחצי|ורבע)`),
+  phrase(`[בל][- ]?(?<hour>${HOUR_WORD}) ${MORE_WORD}`),
 ];
 /** "מ-4 עד 7", with a day. */
 const FROM_TO = phrase(`(?:מ-?|בין )(?<hour>${HOUR_WORD})(?= ?(?:עד |- ?)\\d{1,2}(?:[\\s,.?!)]|$))`, '-');
 /** An hour alone ("מחר ב-8"), only where nothing it could count comes after it, or right beside a day. */
-const ALONE = { set: phrase(`ב-?(?<hour>${HOUR_WORD})`), move: phrase(`(?:[בלמ]-?|של )(?<hour>${HOUR_WORD})`) };
+const ALONE = { set: phrase(`ב[- ]?(?<hour>${HOUR_WORD})`), move: phrase(`(?:[בלמ][- ]?|של )(?<hour>${HOUR_WORD})`) };
 const NOTHING_COUNTED = /^ *(?:$|[,.?!]|(?:עם|אצל) )/;
 /** "עד 20:00", "-20:00", or after "בין" the "ל-20:00", which when something moves is where it goes. */
 const untilWord = (isMove) =>
@@ -101,9 +122,10 @@ function untilTime(said, clock) {
 
 /** The first hour in `text`, where the dates are already blank. `dayPart`: the part of the day that they said. */
 function readTime(text, dates, { isMove, dayPart }) {
+  const isEvening = any(text, EVENING);
   const match = firstMatch(text, dates, isMove);
   if (!match) return null;
-  const { hour: said, beforeHour, minutes, more, part, partFirst } = match.groups;
+  const { hour: said, beforeHour, less, lessToo, minutes, more, part, partFirst } = match.groups;
   const hourSaid = said ?? beforeHour;
   const start = match.index + match[1].length;
   let end = match.index + match[0].length;
@@ -112,17 +134,19 @@ function readTime(text, dates, { isMove, dayPart }) {
 
   const half = partOf(part ?? partFirst ?? until?.groups.part) ?? dayPart;
   const hour = hourOf(hourSaid);
-  // "06:00", with its zero, is as written. Otherwise 1 to 6 is after noon: hardly anything is set for 3 at night
+  // "06:00", with its zero, is as written. Otherwise 1 to 6 is after noon: hardly anything is set for 3 at night. A film
+  // at 8 is in the evening
   const isEither = !half && hour >= 1 && hour < NOON && !hourSaid.startsWith('0');
-  const clock = isEither && hour <= 6 ? hour + NOON : onTheClock(hour, half);
-  const inMinutes = clock * 60 + (beforeHour ? -15 : Number(minutes ?? MORE[more] ?? 0));
+  const isLate = isEither && hour <= (isEvening ? EVENING_UNTIL : NIGHT);
+  const clock = isLate ? hour + NOON : onTheClock(hour, half);
+  const inMinutes = clock * 60 + (beforeHour ? -LESS[less ?? lessToo] : Number(minutes ?? MORE[more] ?? 0));
   return {
     time: asTime(inMinutes),
     start,
     end,
     ...(isEither && { other: asTime(inMinutes + NOON * 60) }),
     ...(until && { until: untilTime(until[1], clock) }),
-    ...(half === 'night' && clock < 6 && { isAfterMidnight: true }),
+    ...(half === 'night' && clock < NIGHT && { isAfterMidnight: true }),
   };
 }
 

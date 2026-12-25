@@ -91,6 +91,25 @@ test('an hour it ends at is kept as it was said', () => {
   for (const text of ['חוג ריקוד מחר 18:00-20:00', 'חוג ריקוד מחר מ-18:00 עד 20:00', 'חוג ריקוד מחר בין 18:00 ל-20:00'])
     expect(ask(text)).toMatchObject({ title, hour, unsure: false });
 });
+test.each([
+  ['תוסיף לחופשה תאריך סיום 9 בפברואר', { action: 'stretch', title: 'החופשה' }],
+  ['תוסיף תאריך סיום לחופשה ב-9 בפברואר', { action: 'stretch', title: 'החופשה' }],
+  ['החופשה מסתיימת ב-9 בפברואר', { action: 'stretch', title: 'החופשה' }],
+  ['תוסיף לחופשה עוד יום', { action: 'stretch', title: 'החופשה', by: { days: 1 } }],
+  ['תוסיף לקניות של מחר שעה 18:00', { action: 'move', title: 'הקניות', hour: { time: '18:00' } }],
+  ['תוסיף את השעה 19:00 לקניות', { action: 'move', title: 'הקניות', hour: { time: '19:00' } }],
+  ['תוסיף פגישה מחר בשעה 18:00', { action: 'add', title: 'פגישה', hour: { time: '18:00' } }],
+  ['תזכיר לי מחר בשעה 18:00 להוציא כביסה', { action: 'add', title: 'להוציא כביסה' }],
+  ['שנה את הקניות ל-22:00', { action: 'move', title: 'הקניות', hour: { time: '22:00' } }],
+  ['תזיז את הקניות שעה קדימה', { action: 'move', title: 'הקניות', by: { minutes: 60 } }],
+  ['תזיז את הקניות יומיים אחורה', { action: 'move', title: 'הקניות', by: { days: -2 } }],
+  ['תדחה את החופשה לשבוע הבא', { action: 'move', title: 'החופשה', toNextWeek: true }],
+  ['תעביר את תחילת החופשה ל-4 בפברואר', { action: 'move', title: 'החופשה', isStart: true }],
+  ['באיזה תאריך החופשה?', { action: 'find', title: 'החופשה' }],
+  ['מה התאריך של החופשה?', { action: 'find', title: 'החופשה' }],
+  ['קניות בעוד שעתיים', { action: 'add', title: 'קניות', hour: { fromNow: 120 } }],
+  ['תזכיר לי בעוד שעה להוציא כביסה', { action: 'add', title: 'להוציא כביסה', hour: { fromNow: 60 } }],
+])('of what is there, or from now: %s', (text, command) => expect(ask(text)).toMatchObject(command));
 test('until when, with no minutes, is after it began', () => {
   expect(ask('שמירה מחר מ-4 עד 7')).toMatchObject({ title: 'שמירה', hour: { time: '16:00', until: '19:00' } });
   expect(ask('שמירה מחר 9:30-11').hour).toMatchObject({ time: '09:30', until: '11:00' });
@@ -116,7 +135,14 @@ test('an hour with no day, and moving to another hour', () => {
   expect(ask('תבטל את הפגישה של מחר ב-18:00')).toMatchObject({ title: 'הפגישה', hour: { time: '18:00' } });
 });
 test.each([
-  ['סרט מחר בשמונה', 'סרט', '08:00'],
+  ['סרט מחר בשמונה', 'סרט', '20:00'],
+  ['קניות מחר בשמונה', 'קניות', '08:00'],
+  ['ארוחת ערב מחר בשמונה וחצי', 'ארוחת ערב', '20:30'],
+  ['ארוחת בוקר מחר ב-8', 'ארוחת בוקר', '08:00'],
+  ['קניות מחר בחמש ועשרים', 'קניות', '17:20'],
+  ['קניות מחר בעשרה לשמונה', 'קניות', '07:50'],
+  ['קניות מחר ב 18:00', 'קניות', '18:00'],
+  ['קניות מחר אחרי 18:00', 'קניות', '18:00'],
   ['קניות מחר בשש', 'קניות', '18:00'],
   ['סרט מחר ב-20.30', 'סרט', '20:30'],
   ['סרט מחר ברבע לשמונה בערב', 'סרט', '19:45'],
@@ -172,6 +198,14 @@ test.each([
   ['חופשה מ-28 בינואר - 3 בפברואר', '2027-01-28', '2027-02-03'],
   ['צימר מחמישי עד שבת', '2026-12-17', '2026-12-19'],
   ['צימר מיום חמישי עד מוצאי שבת', '2026-12-17', '2026-12-19'],
+  ['חופשה של שבוע מ-3 בפברואר', '2027-02-03', '2027-02-09'],
+  ['נופש ממחר למשך 3 ימים', '2026-12-14', '2026-12-16'],
+  ['טיול יומיים בצפון מחר', '2026-12-14', '2026-12-15'],
+  ['שבוע חופשה מ-3 בפברואר', '2027-02-03', '2027-02-09'],
+  ['חופשה מ-3 בפברואר ל-4 לילות', '2027-02-03', '2027-02-07'],
+  ['נוסעים לאילת ביום חמישי וחוזרים ביום ראשון', '2026-12-17', '2026-12-20'],
+  ['חופשה מ-3 בפברואר, חזרה ב-7 בפברואר', '2027-02-03', '2027-02-07'],
+  ['חופשה בין ראשון לחמישי', '2026-12-20', '2026-12-24'],
 ])('from one day to another: %s', (text, date, until) =>
   expect(ask(text)).toMatchObject({ action: 'add', date, until, unsure: false }),
 );
@@ -185,7 +219,7 @@ test('"for a week" waits for the day, and what only looks like a length stays in
 test('days are added to a holiday, and its end goes away', () => {
   expect(ask('תוסיף יום לחופשה')).toMatchObject({ action: 'stretch', title: 'החופשה', by: { days: 1 } });
   expect(ask('תוסיף עוד 3 ימים לחופשה באילת')).toMatchObject({ title: 'החופשה באילת', by: { days: 3 } });
-  expect(ask('תוריד את תאריך הסיום של החופשה')).toMatchObject({ action: 'stretch', length: { days: 1 } });
+  expect(ask('תוריד את תאריך הסיום של החופשה')).toMatchObject({ action: 'stretch', isOff: true });
   expect(ask('תעביר את הסרט לשעה מאוחרת יותר')).toMatchObject({ title: 'הסרט', hour: { isAsked: true } });
 });
 test('asks about the hour, the end, and a day in a month', () => {

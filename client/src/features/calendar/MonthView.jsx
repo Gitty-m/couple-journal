@@ -31,6 +31,10 @@ export default function MonthView({ anchor, dayItems, dayHoliday, showHebrew, on
         {weeks.flatMap((week) => {
           const items = week.map(dayItems);
           const bars = weekBars(week, items);
+          const isOutside = (lane) => {
+            const { first, days } = lane?.bar ?? { first: 0, days: 0 };
+            return week.slice(first, first + days).every((day) => day.getMonth() !== anchor.getMonth());
+          };
           return week.map((day, place) => {
             const selected = isSameDay(day, anchor);
             const className = [
@@ -44,7 +48,7 @@ export default function MonthView({ anchor, dayItems, dayHoliday, showHebrew, on
             return (
               <MonthDay
                 key={toIsoDate(day)}
-                {...{ day, className, selected, compact, showHebrew, onSelect, onOpen }}
+                {...{ day, className, selected, compact, showHebrew, isOutside, onSelect, onOpen }}
                 items={items[place]}
                 lanes={lanesOf(bars, place)}
                 holiday={dayHoliday(day)}
