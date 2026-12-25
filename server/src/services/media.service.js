@@ -13,7 +13,8 @@ import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js'
 export const MAX_MEMORY_MEDIA = 10;
 /** The largest file of each kind: a voice note of several minutes, a short video from a phone. */
 export const MAX_MEDIA_BYTES = Object.freeze({ audio: 20 * 1024 * 1024, video: 100 * 1024 * 1024 });
-const STAGED_MEDIA_TTL_MS = 24 * 60 * 60 * 1000;
+/** An upload nobody saved waits as long as the draft it may belong to (memoryDrafts): a voice note can't be picked again. */
+const STAGED_MEDIA_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** An upload not in a memory yet, and not one taken out of a memory either (those wait in the trash). */
 const STAGED = Object.freeze({ memoryId: null, removedAt: null });
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -123,6 +124,14 @@ export const mediaService = {
     return photoStorage.removeMedia(ids);
   },
 
+  /** Which of these uploads of `userId` still wait to be saved in a memory. */
+  findWaiting(space, userId, ids) {
+    return MemoryMedia.findAll({
+      where: { id: { [Op.in]: ids }, spaceId: space.id, createdBy: userId, ...STAGED },
+      attributes: ['id', 'spaceId', 'kind', 'mime'],
+    });
+  },
+
   /** The file and its type, for a member of the space. */
   async fileOf(space, id) {
     const row = await MemoryMedia.findOne({ where: { id, spaceId: space.id } });
@@ -170,17 +179,29 @@ export const mediaService = {
   },
 
   /** Puts one from the trash back at the end of its memory, which counts as an edit of the memory. */
-  async restore(space, id) {
+  async restore(space, id, userId) {
     await sequelize.transaction(async (transaction) => {
       const row = await findRemoved(space, id, transaction);
-      const memory = await Memory.findOne({ where: { id: row.removedFromMemoryId, spaceId: space.id }, transaction });
+      // Also one that was shared since, by whoever kept this in their own trash
+      const journals = await spaceService.activeIdsOf(userId, { transaction });
+      const memory = await Memory.findOne({
+        where: { id: row.removedFromMemoryId, spaceId: { [Op.in]: journals } },
+        transaction,
+      });
       if (!memory)
         throw AppError.conflict('החוויה של ההקלטה בסל המחזור. משחזרים קודם אותה', { code: 'memory_in_trash' });
       const count = await MemoryMedia.count({ where: { memoryId: memory.id }, transaction });
       if (count >= MAX_MEMORY_MEDIA)
         throw AppError.conflict(`בחוויה כבר יש ${MAX_MEMORY_MEDIA} הקלטות וסרטונים`, { code: 'memory_full' });
       await row.update(
-        { memoryId: memory.id, position: count, removedFromMemoryId: null, removedAt: null, removedBy: null },
+        {
+          memoryId: memory.id,
+          spaceId: memory.spaceId,
+          position: count,
+          removedFromMemoryId: null,
+          removedAt: null,
+          removedBy: null,
+        },
         { transaction },
       );
       await memory.increment('revision', { transaction });

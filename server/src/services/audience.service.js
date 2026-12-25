@@ -12,6 +12,7 @@ import { AppError } from '../utils/AppError.js';
  * - A memory in the trash is seen by no one; its space's members find it on the trash page only.
  * - Content hidden after a report (`hiddenAt`, report.service.js) is seen by its space's members only, and a hidden
  *   profile hides everything it has. Making it public again doesn't bring it back.
+ * - A comment that a member wrote while the memory was private (`onlySpaceId`) stays between that journal's members.
  * - blocked: profiles that blocked the acting profile or that it blocked. Blocking hides both ways.
  */
 
@@ -79,13 +80,15 @@ function hiddenIds(viewer, table, blocked = []) {
   const notOwn = own ? `space_id NOT IN (${own})` : 'TRUE';
   const notOurs = own ? `profile_id NOT IN (SELECT id FROM profiles WHERE space_id IN (${own}))` : 'TRUE';
   const profiles = (column) => `SELECT ${column} FROM profiles WHERE hidden_at IS NOT NULL AND ${notOwn}`;
+  // What the members wrote to each other while the memory was private stays theirs when it's opened to others
+  const betweenOthers = `(only_space_id IS NOT NULL AND ${own ? `only_space_id NOT IN (${own})` : 'TRUE'})`;
   const ofProfiles = `(hidden_at IS NOT NULL AND ${notOurs}) OR profile_id IN (${profiles('id')})`;
   const queries = {
     profiles: profiles('id') + (blocked.length ? ` UNION SELECT id FROM profiles WHERE id IN (${list(blocked)})` : ''),
     memories: `SELECT id FROM memories WHERE (hidden_at IS NOT NULL AND ${notOwn}) OR space_id IN (${profiles('space_id')})`,
     stories: `SELECT id FROM stories WHERE ${ofProfiles}`,
-    memory_comments: `SELECT id FROM memory_comments WHERE ${ofProfiles}
-      OR parent_id IN (SELECT id FROM memory_comments WHERE ${ofProfiles})`,
+    memory_comments: `SELECT id FROM memory_comments WHERE ${ofProfiles} OR ${betweenOthers}
+      OR parent_id IN (SELECT id FROM memory_comments WHERE ${ofProfiles} OR ${betweenOthers})`,
   };
   return literal(`(${queries[table]})`);
 }

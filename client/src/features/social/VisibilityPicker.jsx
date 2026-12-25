@@ -106,7 +106,7 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
               <p className="muted vis-note">
                 {isOthers
                   ? 'רק מי שכתב/ה את החוויה יכול/ה לשתף אותה מחוץ ליומן. להחזיר לפרטי אפשר תמיד.'
-                  : 'תמיד אפשר להחזיר לפרטי בלחיצה.'}
+                  : `תמיד אפשר להחזיר לפרטי בלחיצה. תגובות שנכתבו כשהחוויה הייתה פרטית נשארות ${isCouple ? 'רק ביניכם' : 'רק אצלך'}.`}
               </p>
             </div>
           )}

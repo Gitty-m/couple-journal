@@ -33,14 +33,14 @@ export const isSame = (one, other, fields) =>
 export const valuesOf = ({ keys }, form) => Object.fromEntries(keys.map((key) => [key, form[key]]));
 
 /**
- * The same for photos: what either side added is in, and what either side removed is out. The order is ours, with theirs
+ * The same for photos, or recordings and videos: what either side added is in, and what either side removed is out. The order is ours, with theirs
  * at the end, unless we changed nothing (`touched`).
  */
-export function mergePhotos({ base, mine, theirs, touched }) {
+export function mergeAttached({ base, mine, theirs, touched }) {
   if (!touched) return theirs;
-  const has = (list, { id }) => list.some((photo) => photo.id === id);
+  const has = (list, { id }) => list.some((item) => item.id === id);
   return [
-    ...mine.filter((photo) => !has(base, photo) || has(theirs, photo)),
-    ...theirs.filter((photo) => !has(base, photo) && !has(mine, photo)),
+    ...mine.filter((item) => !has(base, item) || has(theirs, item)),
+    ...theirs.filter((item) => !has(base, item) && !has(mine, item)),
   ];
 }

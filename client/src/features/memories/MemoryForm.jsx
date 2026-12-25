@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { memoriesApi } from '../../api/memories.api.js';
+import { mediaApi } from '../../api/media.api.js';
 import { photosApi } from '../../api/photos.api.js';
 import { MOODS } from '../../constants/ideas.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -9,7 +10,6 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { formatDate, toIsoDate } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
-import { countLabel } from '../../utils/text.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -18,9 +18,7 @@ import { useConcurrentEdit } from '../edits/useConcurrentEdit.js';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 import MediaField from '../media/MediaField.jsx';
-import { useMediaField } from '../media/useMediaField.js';
 import PhotoField from '../photos/PhotoField.jsx';
-import { usePhotoField } from '../photos/usePhotoField.js';
 import { usePlaceOf } from '../photos/usePlaceOf.js';
 import { useMoveToTrash } from '../trash/useMoveToTrash.js';
 import DraftNotice from './DraftNotice.jsx';
@@ -28,6 +26,7 @@ import MemoryAudience from './MemoryAudience.jsx';
 import { memoryDrafts } from './memoryDrafts.js';
 import SavingState from './SavingState.jsx';
 import WritingPrompt from './WritingPrompt.jsx';
+import { useAttachments, useFinishRecording } from './useAttachments.js';
 import { useMemoryDraft } from './useMemoryDraft.js';
 import { useSaveOnceOnline } from './useSaveOnceOnline.js';
 
@@ -52,6 +51,8 @@ function formOf(memory) {
   };
 }
 
+const idsOf = (items) => (items ?? []).map(({ id }) => ({ id }));
+
 const isDifferent = (one, other) => JSON.stringify(one) !== JSON.stringify(other);
 
 /**
@@ -65,7 +66,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
   const [start, setStart] = useState(() => ({ ...memoryDrafts.startOf(user.id, currentSpace.id, memory), round: 0 }));
   const startWith = (next) => setStart((now) => ({ draft: null, offered: null, ...next, round: now.round + 1 }));
 
-  /** Erases a draft, with the photos that were uploaded only for it. */
+  /** Erases a draft, with what was uploaded only for it. */
   const drop = async (draft, confirmLabel) => {
     const yes = await confirm({
       title: 'למחוק את הטיוטה?',
@@ -75,8 +76,12 @@ export default function MemoryForm({ memory = {}, onDone }) {
     });
     if (!yes) return;
     memoryDrafts.remove(user.id, draft.key);
-    const uploaded = draft.photos.list.filter((photo) => photo.isNew);
-    for (const photo of uploaded) photosApi.remove(photo.spaceId, photo.id).catch(() => {});
+    for (const [api, kept] of [
+      [photosApi, draft.photos],
+      [mediaApi, draft.media],
+    ])
+      for (const item of kept?.list.filter(({ isNew }) => isNew) ?? [])
+        api.remove(item.spaceId, item.id).catch(() => {});
     if (draft === start.draft) startWith({ key: memory.id ?? newUuid() });
     else setStart((now) => ({ ...now, offered: null }));
   };
@@ -119,6 +124,19 @@ function MemoryWords({ value, onChange }) {
   );
 }
 
+/** "שמירה", or what is still on its way before it can be pressed. */
+function SaveButton({ files, finishing, save }) {
+  const { uploading, progress } = files.photos;
+  const restLabel = save.waiting ? 'לנסות לשמור עכשיו' : 'שמירה';
+  const label = save.pending ? 'שומר ביומן...' : restLabel;
+  const recordingLabel = finishing.active ? 'שומר את ההקלטה...' : label;
+  return (
+    <button className="btn block" disabled={save.pending || finishing.active || files.uploading}>
+      {uploading ? `מעלה תמונות: ${progress.done} מתוך ${progress.total}` : recordingLabel}
+    </button>
+  );
+}
+
 /** `draftKey`: of a new memory, also its `clientKey`. `draft`: what to go on with, or null. */
 function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
   const navigate = useNavigate();
@@ -129,18 +147,25 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
   const isEdit = Boolean(memory.id);
   // Where its photos wait until it's saved. The server moves them along if it's shared on the way.
   const [photosSpaceId] = useState(memory.spaceId ?? currentSpace.id);
-  const photoField = usePhotoField(memory.photos, photosSpaceId, draft?.photos);
-  const photoPlace = usePlaceOf(photoField.photos, photosSpaceId);
-  const mediaField = useMediaField(memory.media, photosSpaceId);
+  const files = useAttachments(memory, photosSpaceId, draft);
+  const photoPlace = usePlaceOf(files.photos.photos, photosSpaceId);
   const [shareWithCouple, setShareWithCouple] = useState(draft?.shareWithCouple ?? memory.shareWithCouple ?? false);
   const [form, setForm] = useState(() => draft?.form ?? formOf(memory));
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const edit = useConcurrentEdit({ item: draft?.base ?? memory, formOf, fields: FIELDS, form, setForm, photoField });
+  const edit = useConcurrentEdit({
+    // The journal it's in now: it may have been shared since the draft was written
+    item: draft?.base ? { ...draft.base, spaceId: memory.spaceId } : memory,
+    formOf,
+    fields: FIELDS,
+    form,
+    setForm,
+    attached: files.shared,
+  });
   // Until a date is chosen: the day the first photo was taken, or today.
-  const date = form.date ?? photoField.photos.find((p) => p.takenOn)?.takenOn ?? toIsoDate();
+  const date = form.date ?? files.photos.photos.find((p) => p.takenOn)?.takenOn ?? toIsoDate();
 
-  const isDirty = isDifferent(form, formOf(memory)) || [photoField, mediaField].some((field) => field.changed);
-  const { id, spaceId, revision, photos } = edit.base;
+  const isDirty = isDifferent(form, formOf(memory)) || files.changed;
+  const { id, spaceId, revision, photos, media } = edit.base;
   const kept = useMemoryDraft(
     user.id,
     {
@@ -149,19 +174,20 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
       eventId: memory.eventId ?? draft?.eventId,
       form,
       shareWithCouple,
-      photos: photoField.toKeep,
-      base: { ...formOf(edit.base), id, spaceId, revision, photos: (photos ?? []).map((photo) => ({ id: photo.id })) },
+      photos: files.photos.toKeep,
+      media: files.media.toKeep,
+      base: { ...formOf(edit.base), id, spaceId, revision, photos: idsOf(photos), media: idsOf(media) },
     },
     isDirty,
   );
   const forgetDraft = () => memoryDrafts.remove(user.id, draftKey);
   useDirtyGuard(isDirty, () => {
     forgetDraft();
-    photoField.leave();
+    files.leave();
   });
 
   const save = useSaveOnceOnline(async () => {
-    const data = { ...form, date, photoIds: photoField.photoIds, ...mediaField.toSend(Boolean(id)) };
+    const data = { ...form, date, ...files.toSend(Boolean(id)) };
     const isSaved = await edit.save((baseRevision) =>
       id
         ? memoriesApi.update(spaceId, id, { ...data, revision: baseRevision })
@@ -175,19 +201,19 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
     forgetDraft();
     onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי' : 'החוויה נשמרה');
   });
-  /** Never leaves photos out without saying so. */
+  /** Never leaves photos or recordings out without saying so. */
   const submit = async () => {
-    const missing = photoField.failed.length;
     const yes =
-      missing === 0 ||
+      !files.missing ||
       (await confirm({
-        title: `${countLabel(missing, 'תמונה אחת לא עלתה', 'תמונות לא עלו')}. לשמור בלי זה?`,
+        title: `${files.missing}. לשמור בלי זה?`,
         body: 'החוויה תישמר עם מה שכן עלה. את השאר אפשר לצרף אחר כך.',
         confirmLabel: 'לשמור בלי זה',
         cancelLabel: 'לחזור לטופס',
       }));
     if (yes) save.run();
   };
+  const finishing = useFinishRecording(files, submit);
   const trash = useMoveToTrash({
     kind: 'memories',
     item: memory,
@@ -202,19 +228,16 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
     onDone,
   });
 
-  const restLabel = save.waiting ? 'לנסות לשמור עכשיו' : 'שמירה';
-  const saveLabel = save.pending ? 'שומר ביומן...' : restLabel;
-
   return (
     <form
       className="form"
       onSubmit={(e) => {
         e.preventDefault();
-        submit();
+        finishing.submit();
       }}
     >
       {notice}
-      <PhotoField field={photoField} />
+      <PhotoField field={files.photos} />
       <FormField
         label="מה עשיתם?"
         required
@@ -241,16 +264,12 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
         onChange={(mood) => set({ mood })}
       />
       <MemoryWords value={form.text} onChange={(text) => set({ text })} />
-      <MediaField field={mediaField} />
+      <MediaField field={files.media} recorder={files.recorder} />
       {!isEdit && <ShareWithCoupleField checked={shareWithCouple} onChange={setShareWithCouple} />}
       {isEdit && <MemoryAudience memory={memory} onLeave={onDone} />}
       <EditConflict edit={edit} />
       <ErrorMessage error={save.error || trash.error} />
-      <button className="btn block" disabled={save.pending || [photoField, mediaField].some((f) => f.uploading)}>
-        {photoField.uploading
-          ? `מעלה תמונות: ${photoField.progress.done} מתוך ${photoField.progress.total}`
-          : saveLabel}
-      </button>
+      <SaveButton files={files} finishing={finishing} save={save} />
       <SavingState draft={kept} waiting={save.waiting} />
       <ShareToCoupleButton item={memory} api={memoriesApi} onDone={onDone} />
       {isEdit && (

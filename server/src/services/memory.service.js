@@ -10,6 +10,7 @@ import { engagementService } from './engagement.service.js';
 import { eventService } from './event.service.js';
 import { mediaService } from './media.service.js';
 import { photoService } from './photo.service.js';
+import { spaceService } from './space.service.js';
 import { storyService } from './story.service.js';
 import { tagService } from './tag.service.js';
 
@@ -53,7 +54,11 @@ const crud = createSpaceScopedCrudService(Memory, {
 async function withCounts(memories, userId) {
   const ids = memories.map((m) => m.id);
   const [{ likes, comments }, saved] = await Promise.all([
-    engagementService.countsFor(ids, audienceService.anonymous()), // As others see them
+    // As the journal's members see them: with what they wrote only to each other
+    engagementService.countsFor(ids, {
+      ...audienceService.anonymous(),
+      spaceIds: new Set(memories.map((m) => m.spaceId)),
+    }),
     activityService.savedAmong(userId, ids),
   ]);
   return memories.map((m) => ({
@@ -108,10 +113,17 @@ async function keepVersion(row, data, userId, transaction) {
   if (!changes) return;
   const before = Object.fromEntries(VERSIONED_FIELDS.map((field) => [field, row[field]]));
   await MemoryVersion.create(
-    { ...before, memoryId: row.id, replacedBy: userId, replacedAt: new Date() },
+    { ...before, memoryId: row.id, spaceId: row.spaceId, replacedBy: userId, replacedAt: new Date() },
     { transaction },
   );
 }
+
+/** The versions of a memory that still can be brought back, out of the journals `userId` is a member of. */
+const shownVersions = async (memory, userId, transaction) => ({
+  memoryId: memory.id,
+  spaceId: { [Op.in]: await spaceService.activeIdsOf(userId, { transaction }) },
+  replacedAt: { [Op.gte]: versionCutoff() },
+});
 
 export const memoryService = {
   ...crud,
@@ -178,13 +190,14 @@ export const memoryService = {
 
   /**
    * What the memory said before each edit of its words in the last VERSION_DAYS days, newest first, each with who
-   * changed it (a name only while that account is a member of this journal).
+   * changed it (a name only while that account is a member of this journal). What it said in the writer's own journal,
+   * before it was shared, is for the writer alone (`onlyMe`).
    */
   async versions(space, id, userId) {
     const memory = await crud.find(space, id);
     const [versions, members] = await Promise.all([
       MemoryVersion.findAll({
-        where: { memoryId: memory.id, replacedAt: { [Op.gte]: versionCutoff() } },
+        where: await shownVersions(memory, userId),
         order: [['replacedAt', 'DESC']],
       }),
       User.findAll({
@@ -197,6 +210,7 @@ export const memoryService = {
       id: version.id,
       ...Object.fromEntries(VERSIONED_FIELDS.map((field) => [field, version[field]])),
       replacedAt: version.replacedAt,
+      onlyMe: version.spaceId !== memory.spaceId,
       replacedByMe: version.replacedBy === userId,
       replacedByName: nameOf.get(version.replacedBy) ?? null,
     }));
@@ -207,7 +221,7 @@ export const memoryService = {
     return sequelize.transaction(async (transaction) => {
       const memory = await crud.find(space, id, { transaction });
       const version = await MemoryVersion.findOne({
-        where: { id: versionId, memoryId: memory.id, replacedAt: { [Op.gte]: versionCutoff() } },
+        where: { id: versionId, ...(await shownVersions(memory, userId, transaction)) },
         transaction,
       });
       if (!version) throw AppError.notFound('הגרסה הזו כבר לא נשמרת');
@@ -243,11 +257,14 @@ export const memoryService = {
     await crud.find(space, id); // not found in this journal comes first
     if (space.type === 'couple') await photoService.assertOnlyOwnPhotos(id, userId, PARTNER_PHOTOS_STAY);
     const memory = await crud.move(userId, space, id, targetSpaceId);
-    // Its photos go along, and so do those taken out of it that wait in the trash.
-    const photosOfIt = { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
-    await Photo.update({ spaceId: memory.spaceId }, { where: photosOfIt });
-    await MemoryMedia.update({ spaceId: memory.spaceId }, { where: photosOfIt }); // in it or in its trash
     const isShared = space.type === 'personal' && memory.spaceId !== space.id;
+    // Its photos and recordings go along. Those taken out of it before it was shared stay in its writer's own trash:
+    // sharing shows the partner the memory as it is, never what was removed from it first.
+    const moved = isShared
+      ? { memoryId: memory.id }
+      : { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
+    await Photo.update({ spaceId: memory.spaceId }, { where: moved });
+    await MemoryMedia.update({ spaceId: memory.spaceId }, { where: moved });
     if (isShared) await activityService.shared(userId, memory.id);
     return memory;
   },

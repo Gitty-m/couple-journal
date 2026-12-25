@@ -11,6 +11,8 @@ MemoryVersion.init(
   {
     id: { type: DataTypes.UUID, defaultValue: DataTypes.UUIDV4, primaryKey: true },
     memoryId: { type: DataTypes.UUID, allowNull: false },
+    // The journal it was in then: only its members are shown this version (memoryService.versions).
+    spaceId: { type: DataTypes.UUID, allowNull: true },
     title: { type: DataTypes.STRING(120), allowNull: false },
     date: { type: DataTypes.DATEONLY, allowNull: false },
     mood: { type: DataTypes.STRING(16), allowNull: false },

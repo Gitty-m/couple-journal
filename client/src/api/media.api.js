@@ -12,6 +12,9 @@ export const mediaApi = {
     return http.post(base(spaceId), form);
   },
 
+  /** Of these uploads of ours, the ones that still wait to be saved in a memory. */
+  waiting: (spaceId, mediaIds) => http.post(`${base(spaceId)}/staged`, { mediaIds }),
+
   /** Deletes one not saved into a memory yet. */
   remove: (spaceId, id) => http.delete(`${base(spaceId)}/${id}`),
 

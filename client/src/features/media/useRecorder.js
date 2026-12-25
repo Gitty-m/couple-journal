@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useLeaveWarning } from '../../hooks/useLeaveWarning.js';
 
 /** A voice note is this long at most; the recording stops by itself. */
 export const MAX_RECORDING_SECONDS = 5 * 60;
@@ -12,12 +13,13 @@ export const canRecord = () =>
 
 /**
  * Records the microphone. `start()` asks the browser (it shows its own question the first time); `stop()` ends it,
- * and `onDone(file)` gets the recording. While it runs, `seconds` counts up.
+ * and `onDone(file)` gets the recording. While it runs, `seconds` counts up, and leaving the page asks first.
  */
 export function useRecorder(onDone) {
   const [seconds, setSeconds] = useState(null);
   const [error, setError] = useState(null);
   const recorder = useRef(null);
+  const asking = useRef(false); // the browser's own question about the microphone is open
   const done = useRef(onDone);
   done.current = onDone;
 
@@ -30,7 +32,11 @@ export function useRecorder(onDone) {
     return () => clearTimeout(timer);
   }, [seconds]);
 
+  useLeaveWarning(seconds !== null);
+
   const start = async () => {
+    if (asking.current || recorder.current) return;
+    asking.current = true;
     setError(null);
     let stream;
     try {
@@ -38,6 +44,8 @@ export function useRecorder(onDone) {
     } catch {
       setError(new Error('אין גישה למיקרופון. אפשר להתיר אותה בהגדרות של הדפדפן'));
       return;
+    } finally {
+      asking.current = false;
     }
     const type = typeOf();
     const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined);

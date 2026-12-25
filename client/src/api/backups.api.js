@@ -9,7 +9,7 @@ export const backupsApi = {
   /** { drives: [{ path, freeBytes, totalBytes }] }: that computer's drives, other than the journal's own. */
   drives: () => http.get('/backups/drives'),
   /** Backs up to the drive now, and daily from now on. Answers the new status. */
-  chooseDrive: (drive) => http.put('/backups/drive', { drive }),
+  chooseDrive: (drive) => http.put('/backups/drive', { drive }, { patient: true }),
   /** Back to the computer's own folder. Answers the new status. */
   forgetDrive: () => http.delete('/backups/drive'),
 };

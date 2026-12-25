@@ -75,6 +75,7 @@ function CommentThread({
   thread,
   replyingTo,
   signedIn,
+  isShared,
   onLike,
   onDelete,
   onReply,
@@ -85,6 +86,7 @@ function CommentThread({
   const [open, setOpen] = useState(thread.replies.length <= REPLIES_SHOWN);
   const props = (comment) => ({
     comment,
+    betweenUs: isShared && comment.onlyUs,
     signedIn,
     onLike: () => onLike(comment),
     onDelete: () => onDelete(comment),
@@ -125,8 +127,11 @@ function CommentThread({
   );
 }
 
-/** A memory's comments, oldest first, with their replies under them. Signed in, you comment, reply and like. */
-export default function CommentsSection({ memoryId }) {
+/**
+ * A memory's comments, oldest first, with their replies under them. Signed in, you comment, reply and like.
+ * `isShared`: it's our memory and others see it too, so what we write now they'll see, and what we wrote before they don't.
+ */
+export default function CommentsSection({ memoryId, isShared = false }) {
   const social = useSocial();
   const confirm = useConfirm();
   const navigate = useNavigate();
@@ -199,6 +204,7 @@ export default function CommentsSection({ memoryId }) {
             thread={thread}
             replyingTo={replying?.threadId === thread.id ? replying.to : null}
             signedIn={Boolean(social)}
+            isShared={isShared}
             onLike={like}
             onDelete={remove}
             onBlocked={removeAllOf}
@@ -210,7 +216,10 @@ export default function CommentsSection({ memoryId }) {
       </ul>
 
       {social ? (
-        <CommentForm placeholder="כתבו תגובה..." label="תגובה" onSend={addComment} />
+        <>
+          <CommentForm placeholder="כתבו תגובה..." label="תגובה" onSend={addComment} />
+          {isShared && <p className="muted small-note">מי שרואה את החוויה יראה גם תגובה שתכתבו עכשיו.</p>}
+        </>
       ) : (
         <p className="muted">
           <Link to="/login" state={{ from: location }}>

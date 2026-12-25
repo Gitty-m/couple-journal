@@ -88,6 +88,8 @@ function toCommentDto(comment, viewer, memory, likes, mates) {
       (audienceService.isMember(viewer, comment.author.spaceId) || partner) && comment.writtenBy
         ? { name: comment.writer?.name ?? null, isMe: comment.writtenBy === viewer.userId }
         : null,
+    // Only the journal's members see it (whoever isn't one never gets it), also when others see the memory.
+    onlyUs: Boolean(comment.onlySpaceId),
     // Hidden after a report: only its author's members still get it.
     hidden: Boolean(comment.hiddenAt),
   };
@@ -157,6 +159,7 @@ export const engagementService = {
       parentId: repliedTo ? (repliedTo.parentId ?? repliedTo.id) : null,
       text,
       writtenBy: viewer.userId ?? null,
+      onlySpaceId: repliedTo?.onlySpaceId ?? (memory.visibility === 'private' ? memory.spaceId : null),
     });
 
     const about = { actorProfileId: me.id, memoryId: memory.id, commentId: comment.id, text };

@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { memoriesApi } from '../api/memories.api.js';
 import { socialApi } from '../api/social.api.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSocial } from '../context/SocialContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useSubmit } from '../hooks/useSubmit.js';
 import EmptyState from '../components/common/EmptyState.jsx';
+import ErrorMessage from '../components/common/ErrorMessage.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 import Modal from '../components/common/Modal.jsx';
@@ -14,9 +17,6 @@ import CommentsSection from '../features/social/CommentsSection.jsx';
 import FeedMemoryCard from '../features/social/FeedMemoryCard.jsx';
 import TagEditor from '../features/social/TagEditor.jsx';
 import VisibilityPicker from '../features/social/VisibilityPicker.jsx';
-
-/** The journal's shape of a memory, for its edit form (photos are reached through their space). */
-const toJournalMemory = (m) => ({ ...m, photos: m.photos.map((p) => ({ ...p, spaceId: m.spaceId })) });
 
 /**
  * One memory with its comments. Opens for anyone who may see it (a link works signed out);
@@ -34,6 +34,8 @@ export default function MemoryPage() {
   });
   const { data: memory, error, setData: setMemory } = loaded;
   useRecordView(memory, social?.spaceId);
+  // The form needs the memory as the journal has it: this page's doesn't have its recordings
+  const edit = useSubmit(async () => openDialog('memory', await memoriesApi.get(memory.spaceId, memory.id)));
 
   if (error?.status === 404) {
     return (
@@ -63,7 +65,7 @@ export default function MemoryPage() {
                 תיוג
               </button>
             )}
-            <button type="button" className="vis-chip" onClick={() => openDialog('memory', toJournalMemory(memory))}>
+            <button type="button" className="vis-chip" disabled={edit.pending} onClick={edit.run}>
               <Icon name="pencil" size={15} />
               עריכה
             </button>
@@ -71,7 +73,9 @@ export default function MemoryPage() {
         )}
       </FeedMemoryCard>
 
-      <CommentsSection memoryId={memory.id} />
+      <ErrorMessage error={edit.error} />
+
+      <CommentsSection memoryId={memory.id} isShared={Boolean(memory.isMine) && memory.visibility !== 'private'} />
 
       {!social && (
         <div className="card join-cta">

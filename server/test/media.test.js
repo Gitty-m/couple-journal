@@ -115,6 +115,21 @@ test("someone outside the journal can't play, save or delete it", async () => {
   expect((await client.api(null, 'GET', `/spaces/${a.spaceId}/media/${data.id}/file`)).status).toBe(401);
 });
 
+test('a draft is told which of its recordings still wait, and they wait as long as a draft does', async () => {
+  const { MemoryMedia } = await import('../src/models/index.js');
+  const { mediaService } = await import('../src/services/media.service.js');
+  const { data: kept } = await upload(a, a.spaceId, FILES.mp3, 'audio');
+  const { data: old } = await upload(a, a.spaceId, FILES.mp3, 'audio');
+  const daysAgo = (days) => new Date(Date.now() - days * 86_400_000);
+  await MemoryMedia.update({ createdAt: daysAgo(29) }, { where: { id: kept.id }, silent: true });
+  await MemoryMedia.update({ createdAt: daysAgo(31) }, { where: { id: old.id }, silent: true });
+  await mediaService.removeAbandoned();
+  const ask = (user, mediaIds) => client.api(user.cookie, 'POST', `/spaces/${user.spaceId}/media/staged`, { mediaIds });
+  expect((await ask(a, [kept.id, old.id])).data.map((m) => m.id)).toEqual([kept.id]);
+  expect((await ask(stranger, [kept.id])).data).toEqual([]);
+  expect((await ask(a, ['nonsense'])).status).toBe(400);
+});
+
 test('a memory deleted for good takes its recordings, files and all; the copy and a restore keep them', async () => {
   const { data } = await upload(a, a.spaceId, FILES.mp3, 'audio');
   const memory = await client.createMemory(a, a.spaceId, { title: 'עם הקלטה', mediaIds: [data.id] });

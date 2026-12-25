@@ -25,7 +25,7 @@ export const photoController = {
   },
 
   async restore(req, res) {
-    await photoService.restore(req.space, req.params.id);
+    await photoService.restore(req.space, req.params.id, req.user.id);
     res.status(204).end();
   },
 

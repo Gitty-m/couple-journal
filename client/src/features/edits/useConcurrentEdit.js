@@ -3,12 +3,13 @@ import { isSame, mergeEdits, valuesOf } from './mergeEdits.js';
 
 /**
  * Editing something the partner may edit at the same time. `item` is what the form was opened on, `formOf(item)` its
- * values, and `fields` what they are: [{ label, keys, show(form) }]. `base` is the version that is being edited.
+ * values, and `fields` what they are: [{ label, keys, show(form) }]. `attached`: what it carries besides, each with a field
+ * of its own (usePhotoField, useMediaField): [{ key, label, field }]. `base` is the version that is being edited.
  *
  * `save(send)` calls `send(revision)`, and answers whether it was saved. If the item changed meanwhile nothing is saved:
  * the form takes in what only they changed, keeps what we wrote, and `conflict` says the rest (EditConflict shows it).
  */
-export function useConcurrentEdit({ item, formOf, fields, form, setForm, photoField }) {
+export function useConcurrentEdit({ item, formOf, fields, form, setForm, attached = [] }) {
   const [base, setBase] = useState(item);
   const [conflict, setConflict] = useState(null); // { taken: [label], clashing: [field], current }
 
@@ -25,13 +26,13 @@ export function useConcurrentEdit({ item, formOf, fields, form, setForm, photoFi
         theirs: formOf(current),
         fields,
       });
-      const newPhotos = photoField?.takeIn(base.photos, current.photos);
+      const renewed = attached.filter(({ key, field }) => field.takeIn(base[key], current[key]));
       // What is there is what we wrote: an earlier try was saved, and only its answer was lost
-      if (!newPhotos && isSame(merged, formOf(current), fields) && photoField?.isSaved(current.photos) !== false)
-        return true;
+      const isThere = attached.every(({ key, field }) => field.isSaved(current[key]));
+      if (renewed.length === 0 && isSame(merged, formOf(current), fields) && isThere) return true;
       setForm(merged);
       setBase(current);
-      setConflict({ taken: [...taken.map((f) => f.label), ...(newPhotos ? ['התמונות'] : [])], clashing, current });
+      setConflict({ taken: [...taken, ...renewed].map(({ label }) => label), clashing, current });
       return false;
     }
   }

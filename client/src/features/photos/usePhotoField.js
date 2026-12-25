@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
 import { connection } from '../../api/connection.js';
 import { newUuid } from '../../utils/uuid.js';
-import { mergePhotos } from '../edits/mergeEdits.js';
+import { mergeAttached } from '../edits/mergeEdits.js';
 import { preparePhoto } from './preparePhoto.js';
 import { stopsUploads } from './uploadErrors.js';
 
@@ -195,7 +195,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
   const takeIn = (base = [], theirs = []) => {
     const before = latest.current.map((p) => p.key).join();
     const mine = latest.current;
-    change(() => mergePhotos({ base, mine, theirs: theirs.map(fromMemory), touched: changed }));
+    change(() => mergeAttached({ base, mine, theirs: theirs.map(fromMemory), touched: changed }));
     return latest.current.map((p) => p.key).join() !== before;
   };
 

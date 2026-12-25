@@ -12,7 +12,7 @@ import { expect, test } from './fixtures.js';
 // the server already has the newer one. It has a server of its own, since the others must not change under their tests.
 const CLIENT = fileURLToPath(new URL('../client', import.meta.url));
 const SERVER = fileURLToPath(new URL('./server.js', import.meta.url));
-const PORT = 4700;
+const PORT = 4700 + 10 * (Number(process.env.E2E_SLOT) || 0);
 
 /** The whole app, with `note` in its main file and in the globe's, so that the files of every version have other names. */
 async function buildVersion(outDir, note) {

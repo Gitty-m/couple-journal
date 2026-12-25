@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
-import { memoriesApi } from '../api/memories.api.js';
 import { photosApi } from '../api/photos.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
@@ -18,6 +17,7 @@ import PhotoLightbox from '../features/photos/PhotoLightbox.jsx';
 import MediaList from '../features/media/MediaList.jsx';
 import CommentsSection from '../features/social/CommentsSection.jsx';
 import BookmarkButton from '../features/activity/BookmarkButton.jsx';
+import { readMemory } from '../features/memories/readMemory.js';
 import { useRecordView } from '../features/activity/useRecordView.js';
 import PhotoCarousel from '../features/social/PhotoCarousel.jsx';
 import VisibilityPicker from '../features/social/VisibilityPicker.jsx';
@@ -30,7 +30,7 @@ export default function MemoryViewPage() {
   const { openDialog, dataVersion } = useAppLayout();
   const { currentSpace, coupleSpace } = useSpace();
   const [zoomed, setZoomed] = useState(null);
-  const loaded = useAsyncData(() => memoriesApi.get(currentSpace.id, id), [currentSpace.id, id], {
+  const loaded = useAsyncData(() => readMemory(currentSpace.id, id), [currentSpace.id, id], {
     version: dataVersion,
   });
   const { data: memory, error, setData: setMemory } = loaded;
@@ -105,7 +105,9 @@ export default function MemoryViewPage() {
         </div>
 
         {/* In the couple journal the two of them talk about it here, private or not: nobody else reads it */}
-        {memory.spaceId === coupleSpace?.id && <CommentsSection memoryId={memory.id} />}
+        {memory.spaceId === coupleSpace?.id && (
+          <CommentsSection memoryId={memory.id} isShared={memory.visibility !== 'private'} />
+        )}
 
         <MemoryHistory
           key={`${memory.id}/${memory.revision}`}

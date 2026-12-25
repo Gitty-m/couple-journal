@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { mergeEdits, mergePhotos } from './mergeEdits.js';
+import { mergeEdits, mergeAttached } from './mergeEdits.js';
 
 const title = { label: 'הכותרת', keys: ['title'] };
 const text = { label: 'הטקסט', keys: ['text'] };
@@ -38,10 +38,10 @@ describe('mergeEdits', () => {
   });
 });
 
-describe('mergePhotos', () => {
+describe('mergeAttached', () => {
   const photos = (...ids) => ids.map((id) => ({ id }));
   const merge = (mine, theirs, touched = true) =>
-    mergePhotos({ base: photos('a', 'b', 'c'), mine: photos(...mine), theirs: photos(...theirs), touched }).map(
+    mergeAttached({ base: photos('a', 'b', 'c'), mine: photos(...mine), theirs: photos(...theirs), touched }).map(
       (photo) => photo.id,
     );
 
@@ -51,7 +51,7 @@ describe('mergePhotos', () => {
 
   test('a photo still on its way up stays, though it has no id yet', () => {
     const mine = [...photos('a', 'b', 'c'), { key: 'new-1', status: 'uploading' }];
-    const merged = mergePhotos({ base: photos('a', 'b', 'c'), mine, theirs: photos('a'), touched: true });
+    const merged = mergeAttached({ base: photos('a', 'b', 'c'), mine, theirs: photos('a'), touched: true });
     expect(merged).toEqual([{ id: 'a' }, { key: 'new-1', status: 'uploading' }]);
   });
 

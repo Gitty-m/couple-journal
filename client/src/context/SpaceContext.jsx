@@ -1,12 +1,15 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { coupleApi } from '../api/couple.api.js';
 import { spacesApi } from '../api/spaces.api.js';
+import { keepJournal } from '../features/offline/offlineWorker.js';
 import { useAuth } from './AuthContext.jsx';
 
 const SpaceContext = createContext(null);
 
 /** Which journal the user is looking at: 'couple' (shared, "שלנו") or 'personal' ("שלי"). */
 const MODE_KEY = 'zugi:space-mode';
+
+const KEEP_AFTER_MS = 2000;
 
 function readMode() {
   try {
@@ -50,6 +53,14 @@ export function SpaceProvider({ children }) {
     setSpaces(null);
     if (userId) reloadSpaces();
   }, [userId, reloadSpaces]);
+
+  // Once, when the journals are known and the page had time to load what it shows: they open here offline from now on
+  const spaceIds = spaces?.map(({ id }) => id).join();
+  useEffect(() => {
+    if (!userId || !spaceIds) return undefined;
+    const timer = setTimeout(() => keepJournal(userId, spaceIds.split(',')), KEEP_AFTER_MS);
+    return () => clearTimeout(timer);
+  }, [userId, spaceIds]);
 
   /** Updates what the couple shares (e.g. relationshipStart). Both partners see the change. */
   const updateCoupleProfile = useCallback(async (profile) => {

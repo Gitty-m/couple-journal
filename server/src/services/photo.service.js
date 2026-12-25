@@ -244,11 +244,13 @@ export const photoService = {
   },
 
   /** Puts a photo from the trash back at the end of its memory, which counts as an edit of the memory. */
-  async restore(space, id) {
+  async restore(space, id, userId) {
     await sequelize.transaction(async (transaction) => {
       const photo = await findRemoved(space, id, transaction);
+      // Also one that was shared since, by whoever kept this in their own trash
+      const journals = await spaceService.activeIdsOf(userId, { transaction });
       const memory = await Memory.findOne({
-        where: { id: photo.removedFromMemoryId, spaceId: space.id },
+        where: { id: photo.removedFromMemoryId, spaceId: { [Op.in]: journals } },
         transaction,
       });
       if (!memory)
@@ -257,7 +259,14 @@ export const photoService = {
       if (count >= MAX_MEMORY_PHOTOS)
         throw AppError.conflict(`בחוויה כבר יש ${MAX_MEMORY_PHOTOS} תמונות`, { code: 'memory_full' });
       await photo.update(
-        { memoryId: memory.id, position: count, removedFromMemoryId: null, removedAt: null, removedBy: null },
+        {
+          memoryId: memory.id,
+          spaceId: memory.spaceId,
+          position: count,
+          removedFromMemoryId: null,
+          removedAt: null,
+          removedBy: null,
+        },
         { transaction },
       );
       await memory.increment('revision', { transaction });

@@ -30,9 +30,9 @@ function withMentions(text) {
 
 /**
  * One comment: who wrote it and when, its likes, and like / reply / delete / report for the signed in.
- * Its replies and the reply box come in as children, under it.
+ * Its replies and the reply box come in as children, under it. `betweenUs`: others see the memory, but not this comment.
  */
-export default function CommentItem({ comment, signedIn, onLike, onReply, onDelete, onBlocked, children }) {
+export default function CommentItem({ comment, betweenUs, signedIn, onLike, onReply, onDelete, onBlocked, children }) {
   const liked = comment.likedByMe;
   return (
     <li className="comment">
@@ -52,6 +52,7 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
           </div>
           <p>{withMentions(comment.text)}</p>
           {comment.hidden && <HiddenNote />}
+          {betweenUs && <p className="muted small-note">נכתבה כשהחוויה הייתה פרטית, ורק אתם רואים אותה.</p>}
         </div>
         <div className="comment-actions">
           <button type="button" className={liked ? 'liked' : undefined} aria-pressed={liked} onClick={onLike}>

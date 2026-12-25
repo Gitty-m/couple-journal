@@ -59,6 +59,7 @@ export default function MemoryHistory({ memory, onRestored }) {
                   {formatDate(version.date)}
                   {version.place && ` · ${version.place}`}
                 </span>
+                {version.onlyMe && <span className="sub">מלפני השיתוף. רק אצלך זה מופיע.</span>}
                 {version.text && <span className="history-text">{preview(version.text)}</span>}
               </div>
               <button

@@ -6,6 +6,10 @@ export const mediaController = {
     res.status(201).json({ id: row.id, spaceId: row.spaceId, kind: row.kind, mime: row.mime });
   },
 
+  async staged(req, res) {
+    res.json(await mediaService.findWaiting(req.space, req.user.id, req.body.mediaIds));
+  },
+
   /** Played in the page: its own type only, nothing in it can run, and only this browser keeps it, briefly. */
   async file(req, res) {
     const { path, mime } = await mediaService.fileOf(req.space, req.params.id);
@@ -21,7 +25,7 @@ export const mediaController = {
   },
 
   async restore(req, res) {
-    await mediaService.restore(req.space, req.params.id);
+    await mediaService.restore(req.space, req.params.id, req.user.id);
     res.status(204).end();
   },
 

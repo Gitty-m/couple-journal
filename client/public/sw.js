@@ -1,30 +1,50 @@
 /* global self, caches */
 // The journal's service worker. It shows reminders and opens the journal when one is tapped, and it keeps the
-// journal open without a connection:
-// - The app itself (the page, its scripts and styles) is kept on this device, and used only when the network fails.
-// - The journal last seen is kept for the account signed in here: its answers (/api) and small photos, again used
-//   only when the network fails. The page says who is signed in ({ type: 'user', id }); a sign-out (id: null) or
-//   another account erases what was kept, so nobody else on this device opens it.
-// Nothing is ever answered from here while the network answers, so online the app works the same with it or without.
+// journal open when the computer it runs on can't be reached:
+// - The app itself (the page, its scripts and styles) is kept on this device.
+// - The journal last seen is kept for the account signed in here: its answers (/api) and small photos. The page says who
+//   is signed in ({ type: 'user', id }); a sign-out (id: null) or another account erases what was kept, so nobody else
+//   on this device opens it. What the page loaded before this worker began, it asks to keep ({ type: 'keep' }).
+// The network always comes first. What was kept is used when it fails, when something on the way says the computer is
+// down (502 to 504), and when no answer comes for a while: a computer that is asleep doesn't refuse, it says nothing.
 
 const SHELL = 'zugi-shell-v1';
 const DATA = 'zugi-data-'; // + the user's id
 const META = 'zugi-meta';
 const USER_KEY = '/__zugi/user';
-const MAX_DATA = 400; // answers and photos kept, the oldest go first
+/** How many are kept of each, the oldest go first. Apart, so many photos never push out the lists they belong to. */
+const MAX_ANSWERS = 200;
+const MAX_PHOTOS = 400;
+/** How long to wait for an answer before showing what was kept, and for how long after that not to wait again. */
+const PATIENCE_MS = 4000;
+const QUIET_MS = 15_000;
+const DOWN = [502, 503, 504];
+
+let quietUntil = 0;
+
+/** The page as the server gives it now, with the files it names. Those of older versions go. */
+async function keepShell() {
+  const page = await fetch('/', { cache: 'no-store' }).catch(() => null);
+  if (!page?.ok) return;
+  const cache = await caches.open(SHELL);
+  const html = await page.clone().text();
+  const before = await cache.match('/');
+  if (before && (await before.text()) === html) return;
+  const own = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+  // Its files first: a page without them opens nothing
+  for (const url of own) if (!(await cache.match(url))) await cache.add(url);
+  await cache.put('/', page);
+  for (const request of await cache.keys()) {
+    const { pathname } = new URL(request.url);
+    if (before && /\.(js|css)$/.test(pathname) && !own.includes(pathname)) await cache.delete(request);
+  }
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    (async () => {
-      // The page and what it loads first; the rest is kept as it's used
-      const cache = await caches.open(SHELL);
-      const page = await fetch('/', { cache: 'no-store' }).catch(() => null);
-      if (!page?.ok) return;
-      const html = await page.clone().text();
-      await cache.put('/', page);
-      const own = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
-      await Promise.all(own.map((url) => cache.add(url).catch(() => {})));
-    })().then(() => self.skipWaiting()),
+    keepShell()
+      .catch(() => {})
+      .then(() => self.skipWaiting()),
   );
 });
 
@@ -53,42 +73,124 @@ async function setUser(id) {
   for (const name of await caches.keys()) if (name.startsWith(DATA) && name !== DATA + id) await caches.delete(name);
 }
 
-self.addEventListener('message', (event) => {
-  if (event.data?.type === 'user') event.waitUntil(setUser(event.data.id || null));
-});
+const isPhoto = (url) => url.pathname.endsWith('/file');
 
 async function trim(cache) {
   const keys = await cache.keys();
-  for (const key of keys.slice(0, Math.max(0, keys.length - MAX_DATA))) await cache.delete(key);
+  const [photos, answers] = [[], []];
+  for (const key of keys) (isPhoto(new URL(key.url)) ? photos : answers).push(key);
+  const old = [
+    ...photos.slice(0, Math.max(0, photos.length - MAX_PHOTOS)),
+    ...answers.slice(0, Math.max(0, answers.length - MAX_ANSWERS)),
+  ];
+  for (const key of old) await cache.delete(key);
 }
 
-/** The network first; what was kept only when it fails. A refused or failed answer is never kept. */
-async function networkFirst(request, cacheName) {
-  try {
-    const response = await fetch(request);
-    if (response.ok && cacheName) {
-      const cache = await caches.open(cacheName);
-      await cache.delete(request); // re-added at the end, as the newest
-      await cache.put(request, response.clone());
-      if (cacheName !== SHELL) await trim(cache);
-    }
-    return response;
-  } catch (err) {
-    const kept = cacheName && (await (await caches.open(cacheName)).match(request));
-    if (!kept) throw err;
-    // Marked, so the page says it's showing what was loaded before (api/http.js)
-    const headers = new Headers(kept.headers);
-    headers.set('X-Zugi-Kept', '1');
-    return new Response(kept.body, { status: kept.status, statusText: kept.statusText, headers });
+/** Keeps a good answer of `user`'s journal, unless they signed out while it was on its way. */
+async function keepAnswer(user, request, response) {
+  if (!response.ok || !user) return;
+  if ((await currentUser()) !== user) return;
+  const cache = await caches.open(DATA + user);
+  await cache.delete(request); // re-added at the end, as the newest
+  await cache.put(request, response);
+  await trim(cache);
+  if ((await currentUser()) !== user) await caches.delete(DATA + user);
+}
+
+/** Keeps `urls` that aren't kept yet: what the page loaded before the worker was there to see it. */
+async function keepAll(user, urls) {
+  if (!user || (await currentUser()) !== user) return;
+  const shell = await caches.open(SHELL);
+  const data = await caches.open(DATA + user);
+  for (const path of urls) {
+    const url = new URL(path, self.location.origin);
+    if (url.origin !== self.location.origin) continue;
+    const isAsset = url.pathname.startsWith('/assets/');
+    if (!isAsset && !isJournalData(url)) continue;
+    if (await (isAsset ? shell : data).match(url.href)) continue;
+    const response = await fetch(url.href, { credentials: 'same-origin' }).catch(() => null);
+    if (!response?.ok) continue;
+    if (isAsset) await shell.put(url.href, response);
+    else await keepAnswer(user, new Request(url.href), response);
   }
+}
+
+// One after the other: what is kept must follow who is signed in
+let messages = Promise.resolve();
+self.addEventListener('message', (event) => {
+  const { type, id, urls } = event.data ?? {};
+  if (type === 'user') messages = messages.then(() => setUser(id || null)).catch(() => {});
+  if (type === 'keep') messages = messages.then(() => keepAll(id, urls)).catch(() => {});
+  event.waitUntil(messages);
+});
+
+/** What was kept, marked, so the page says it's showing what was loaded before (api/http.js). */
+function asKept(kept) {
+  const headers = new Headers(kept.headers);
+  headers.set('X-Zugi-Kept', '1');
+  return new Response(kept.body, { status: kept.status, statusText: kept.statusText, headers });
+}
+
+/**
+ * The network's answer, or `kept` when there is one and the network fails or keeps quiet. `answered(response)` runs on
+ * the network's answer also when it comes too late to be shown, so the next look has it.
+ */
+async function networkOrKept(event, kept, answered) {
+  const network = fetch(event.request).then((response) => {
+    if (DOWN.includes(response.status)) return response;
+    quietUntil = 0;
+    // After the answer is on its way to the page: keeping it never slows the page down
+    event.waitUntil(Promise.resolve(answered?.(response.clone())).catch(() => {}));
+    return response;
+  });
+  if (!kept) return network;
+
+  const isQuiet = Date.now() < quietUntil;
+  const late = new Promise((resolve) => setTimeout(resolve, isQuiet ? 0 : PATIENCE_MS, 'late'));
+  event.waitUntil(network.catch(() => {}));
+  const first = await Promise.race([network.catch(() => null), late]);
+  if (first === 'late' && !isQuiet) quietUntil = Date.now() + QUIET_MS;
+  return first && first !== 'late' && !DOWN.includes(first.status) ? first : asKept(kept);
 }
 
 /** What the journal shows: its answers and small photos. Not exports, full photos, or anything about signing in. */
 const isJournalData = (url) =>
   url.pathname.startsWith('/api/') &&
-  !url.pathname.startsWith('/api/auth/') &&
+  // How the server is set up opens the app; who signs in and where isn't kept
+  (url.pathname === '/api/auth/config' || !url.pathname.startsWith('/api/auth/')) &&
+  !['/api/version', '/api/health'].includes(url.pathname) &&
   !url.pathname.includes('/export') &&
-  (!url.pathname.endsWith('/file') || url.searchParams.get('size') === 'thumb');
+  (!isPhoto(url) || url.searchParams.get('size') === 'thumb');
+
+async function answerPage(event) {
+  const kept = await (await caches.open(SHELL)).match('/');
+  return networkOrKept(event, kept, () => keepShell());
+}
+
+/** Each file's name changes with its contents: one kept is always right. */
+async function answerAsset(event) {
+  const cache = await caches.open(SHELL);
+  const kept = await cache.match(event.request);
+  if (kept) return kept;
+  const response = await fetch(event.request);
+  if (response.ok) event.waitUntil(cache.put(event.request, response.clone()));
+  return response;
+}
+
+async function answerData(event) {
+  const user = await currentUser();
+  const kept = user && (await (await caches.open(DATA + user)).match(event.request));
+  return networkOrKept(event, kept, (response) => keepAnswer(user, event.request, response));
+}
+
+/** A full photo isn't kept, but its small one may be: better than none. */
+async function answerFullPhoto(event, url) {
+  const user = await currentUser();
+  const small = new URL(url.href);
+  small.search = '?size=thumb';
+  const kept = user && (await (await caches.open(DATA + user)).match(small.href));
+  return networkOrKept(event, kept);
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
@@ -96,22 +198,12 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).catch(async () => (await (await caches.open(SHELL)).match('/')) ?? Response.error()),
-    );
-  } else if (url.pathname.startsWith('/assets/')) {
-    // Each file's name changes with its contents: one kept is always right
-    event.respondWith(
-      (async () => (await (await caches.open(SHELL)).match(request)) ?? networkFirst(request, SHELL))(),
-    );
-  } else if (isJournalData(url)) {
-    event.respondWith(
-      (async () => {
-        const user = await currentUser();
-        return networkFirst(request, user ? DATA + user : null);
-      })(),
-    );
-  }
+    // Not a file of the API that is opened or downloaded (the copy of the journal), however long it takes
+    if (!url.pathname.startsWith('/api/')) event.respondWith(answerPage(event));
+  } else if (url.pathname.startsWith('/assets/')) event.respondWith(answerAsset(event));
+  else if (isJournalData(url)) event.respondWith(answerData(event));
+  else if (/^\/api\/spaces\/[^/]+\/photos\/[^/]+\/file$/.test(url.pathname))
+    event.respondWith(answerFullPhoto(event, url));
 });
 
 self.addEventListener('push', (event) => {
