@@ -55,6 +55,7 @@ test('an event is set at once, and can be undone and brought back', async () => 
     date: toIsoDate(inDays(1)),
     yearly: false,
     calendar: 'gregorian',
+    clientKey: expect.any(String),
   });
   expect(answer.text).toBe('נקבע למחר.');
   expect(answer.events[0]).toMatchObject({ id: 'new', daysLeft: 1 });
@@ -64,6 +65,15 @@ test('an event is set at once, and can be undone and brought back', async () => 
   expect(eventsApi.remove).toHaveBeenCalledWith('s1', 'new');
   expect((await press(undone, 'להחזיר')).text).toBe('האירוע חזר ליומן.');
   expect(trashApi.restore).toHaveBeenCalledWith('events', expect.objectContaining({ id: 'new' }));
+});
+
+test('an event that returns is set so, and says it', async () => {
+  const command = { action: 'add', title: 'חוג', date: inDays(1), type: 'other', repeat: 'weekly', unsure: true };
+  const asked = await createAnswers(journalWith())(command);
+  expect(asked.text).toBe('לקבוע "חוג" למחר, כל שבוע?');
+  const answer = await press(asked, asked.buttons[0].label);
+  expect(eventsApi.create).toHaveBeenLastCalledWith('s1', expect.objectContaining({ yearly: false, repeat: 'weekly' }));
+  expect(answer.text).toBe('נקבע למחר, ומשם כל שבוע.');
 });
 
 test('what is missing is asked for, and what is written next answers it', async () => {

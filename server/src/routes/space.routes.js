@@ -2,6 +2,8 @@ import { Router } from 'express';
 import { spaceController } from '../controllers/space.controller.js';
 import { requireAuth } from '../middlewares/requireAuth.js';
 import { requireFeature } from '../middlewares/requireFeature.js';
+import { journalWriteLimiter } from '../middlewares/rateLimiters.js';
+import { roomToWrite } from '../middlewares/roomToWrite.js';
 import { requireSpaceMember } from '../middlewares/requireSpaceMember.js';
 import eventRoutes from './event.routes.js';
 import memoryRoutes from './memory.routes.js';
@@ -30,15 +32,15 @@ router.use(requireAuth);
 router.get('/', spaceController.list);
 
 router.use('/:spaceId', requireSpaceMember);
-router.use('/:spaceId/events', eventRoutes);
-router.use('/:spaceId/memories', memoryRoutes);
-router.use('/:spaceId/ideas', ideaRoutes);
+router.use('/:spaceId/events', journalWriteLimiter, roomToWrite, eventRoutes);
+router.use('/:spaceId/memories', journalWriteLimiter, roomToWrite, memoryRoutes);
+router.use('/:spaceId/ideas', journalWriteLimiter, roomToWrite, ideaRoutes);
 router.use('/:spaceId/photos', photoRoutes);
 router.use('/:spaceId/media', mediaRoutes);
 router.use('/:spaceId/photo-import', photoImportRoutes);
 router.use('/:spaceId/trash', trashRoutes);
 router.use('/:spaceId/news', newsRoutes);
-router.use('/:spaceId/questions', questionRoutes);
+router.use('/:spaceId/questions', journalWriteLimiter, questionRoutes);
 
 // Social: each journal acts as its profile ("שלי" personal, "שלנו" couple)
 router.use('/:spaceId/profile', profileRoutes);

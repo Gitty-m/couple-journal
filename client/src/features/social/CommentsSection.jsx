@@ -7,6 +7,7 @@ import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
+import { useKept } from '../../hooks/useKept.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -26,15 +27,25 @@ const updateIn = (threads, id, change) =>
       : { ...t, replies: t.replies.map((r) => (r.id === id ? { ...r, ...change(r) } : r)) },
   );
 
-/** The box for writing a comment, or a reply (with ✕ and Escape to cancel). */
-function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSend, onCancel }) {
+/**
+ * The box for writing a comment, or a reply (with ✕ and Escape to cancel). What is in it is kept on this device until
+ * it's sent (`name`: what it is on).
+ */
+function CommentForm({ name, initial = '', placeholder, label, autoFocus = false, onSend, onCancel }) {
   const { user } = useAuth();
   const social = useSocial();
-  const [text, setText] = useState(initial);
-  useDirtyGuard(text.trim() !== initial.trim());
+  const { value: text, set: setText, changed, forget } = useKept(`comment:${name}`, initial);
+  useDirtyGuard(changed);
+  const cancel =
+    onCancel &&
+    (() => {
+      forget();
+      onCancel();
+    });
   const send = useSubmit(async () => {
     await onSend(text);
-    setText('');
+    setText(initial);
+    forget();
   });
 
   return (
@@ -52,15 +63,15 @@ function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSe
           maxLength={500}
           autoFocus={autoFocus}
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => e.key === 'Escape' && onCancel?.()}
+          onKeyDown={(e) => e.key === 'Escape' && cancel?.()}
           placeholder={placeholder}
           aria-label={label}
         />
         <button className="btn small" disabled={send.pending || !text.trim()}>
           שליחה
         </button>
-        {onCancel && (
-          <button type="button" className="icon-btn" aria-label="ביטול התשובה" onClick={onCancel}>
+        {cancel && (
+          <button type="button" className="icon-btn" aria-label="ביטול התשובה" onClick={cancel}>
             <Icon name="x" size={16} />
           </button>
         )}
@@ -114,6 +125,7 @@ function CommentThread({
       {replyingTo && (
         <CommentForm
           key={replyingTo.id}
+          name={replyingTo.id}
           // Answering a reply names who it answers, since the thread is one level deep.
           initial={replyingTo.id === thread.id ? '' : `@${replyingTo.author.handle} `}
           placeholder={`תשובה ל${replyingTo.author.displayName}...`}
@@ -217,7 +229,7 @@ export default function CommentsSection({ memoryId, isShared = false }) {
 
       {social ? (
         <>
-          <CommentForm placeholder="כתבו תגובה..." label="תגובה" onSend={addComment} />
+          <CommentForm key={memoryId} name={memoryId} placeholder="כתבו תגובה..." label="תגובה" onSend={addComment} />
           {isShared && <p className="muted small-note">מי שרואה את החוויה יראה גם תגובה שתכתבו עכשיו.</p>}
         </>
       ) : (

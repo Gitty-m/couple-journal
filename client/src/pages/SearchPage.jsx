@@ -10,6 +10,7 @@ import { pastEvents, upcomingEvents } from '../utils/dates.js';
 import { matches, queryWords } from '../utils/search.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
+import { countLabel } from '../utils/text.js';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import EventRow from '../features/events/EventRow.jsx';
 import IdeaRow from '../features/ideas/IdeaRow.jsx';
@@ -72,7 +73,7 @@ export default function SearchPage() {
       <LoadStatus of={loaded} title="היומן לא נטען לחיפוש" />
       {found && words.length > 0 && (
         <p className="muted" role="status">
-          {total === 0 ? `לא נמצא שום דבר עם "${query}"` : `נמצאו ${total}`}
+          {total === 0 ? `לא נמצא שום דבר עם "${query}"` : `נמצאו: ${countLabel(total, 'תוצאה אחת', 'תוצאות')}`}
         </p>
       )}
       {found && words.length === 0 && (

@@ -184,6 +184,10 @@ test('the database is copied aside before migrations change it', async () => {
 });
 
 test('the daily backup is made only when the newest is a day old, and links photos that are already backed up', async () => {
+  const form = new FormData();
+  form.set('kind', 'audio');
+  form.set('file', new Blob([Buffer.concat([Buffer.from('ID3'), Buffer.alloc(200, 7)])]), 'x');
+  await client.ok(noa.cookie, 'POST', `/spaces/${noa.spaceId}/media`, form);
   await fs.rm(app.config.backup.dir, { recursive: true, force: true });
   const first = await backupService.createIfDue();
   expect(first).not.toBeNull();
@@ -197,6 +201,10 @@ test('the daily backup is made only when the newest is a day old, and links phot
   const [photo] = (await fs.readdir(path.join(second, 'uploads'))).filter((name) => name.endsWith('.jpg'));
   const [a, b] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', photo))));
   expect(b.ino).toBe(a.ino);
+  // And so is a recording: a video is the last thing to copy whole every day
+  const [sound] = await fs.readdir(path.join(second, 'uploads', 'media'));
+  const [c, d] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', 'media', sound))));
+  expect(d.ino).toBe(c.ino);
   // The old one can go: the new backup still has the photo.
   await fs.rm(old, { recursive: true });
   expect((await fs.stat(path.join(second, 'uploads', photo))).size).toBeGreaterThan(0);

@@ -107,6 +107,10 @@ test('what was there before the update is sorted by when the memory was shared o
     replacements: { at: secondsAgo(60), id: early.id },
   });
 
+  // Written by a clock far ahead, it's still the same moment
+  await MemoryComment.sequelize.query('UPDATE memory_comments SET created_at = :at WHERE id = :id', {
+    replacements: { at: inFarZone(secondsAgo(60)), id: early.id },
+  });
   await migrator.down({ to: '0037-what-stays-between-us.js' });
   expect(await photoSpace(photo.id)).toBe(couple.id); // as it was before
   await migrator.up();
@@ -117,6 +121,13 @@ test('what was there before the update is sorted by when the memory was shared o
   expect(await textsOf(null, linked.id)).toEqual(['אחרי', 'אורח']);
   expect([late.id, visitor.id]).toHaveLength(2);
 });
+
+/** The same moment, as a clock 14 hours ahead writes it: a later hour, though it's not a later moment. */
+function inFarZone(date) {
+  const there = new Date(date.getTime() + 14 * 60 * 60 * 1000).toISOString();
+  return `${there.slice(0, 10)} ${there.slice(11, 23)} +14:00`;
+}
+
 async function photoSpace(id) {
   const [[row]] = await app.models.sequelize.query('SELECT space_id FROM photos WHERE id = :id', {
     replacements: { id },

@@ -1,4 +1,5 @@
 import rateLimit from 'express-rate-limit';
+import { userService } from '../services/user.service.js';
 import { knowsDevice } from '../utils/deviceCookie.js';
 
 /** Slows down password guessing on login/register. */
@@ -20,7 +21,7 @@ export const accountGuessLimiter = rateLimit({
   limit: 10,
   skipSuccessfulRequests: true,
   keyGenerator: (req) => `login:${req.body.email}`,
-  skip: (req) => knowsDevice(req, req.body.email),
+  skip: async (req) => knowsDevice(req, await userService.findByEmail(req.body.email)),
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: {
@@ -40,6 +41,34 @@ export const recoveryGuessLimiter = rateLimit({
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { error: { message: 'יותר מדי קודים שגויים לחשבון הזה בשעה האחרונה. אפשר לנסות שוב בעוד שעה' } },
+});
+
+/**
+ * Sign-up says when an email already has an account (there is no mail to say it in), so asking about many is stopped:
+ * only those answers count, and a family signing up from one home isn't bothered.
+ */
+export const takenEmailLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 10,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 409,
+  skipSuccessfulRequests: true,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'יותר מדי ניסיונות הרשמה, נסו שוב בעוד שעה' } },
+});
+
+/**
+ * Writing in the journals, counted by user: far more than people write, a wall for a program that fills the disk. An
+ * import and a restore are one request each.
+ */
+export const journalWriteLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 1000,
+  skip: (req) => req.method === 'GET',
+  keyGenerator: (req) => req.user.id,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { error: { message: 'נשמרו הרבה מאוד דברים בשעה האחרונה, נסו שוב מאוחר יותר' } },
 });
 
 /** Likes, comments, follows, tags and stories: generous for people, a wall for spam. */

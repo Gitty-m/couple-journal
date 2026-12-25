@@ -5,11 +5,13 @@ import path from 'node:path';
 import yauzl from 'yauzl';
 import { z } from 'zod';
 import { AppError } from '../utils/AppError.js';
+import { journalKey } from '../utils/journalKey.js';
+import { pastIsoDate } from '../validators/common.js';
 import { createEventSchema } from '../validators/event.validator.js';
 import { createIdeaSchema } from '../validators/idea.validator.js';
 import { MAX_IMPORT_PHOTOS, memoryFields } from '../validators/memory.validator.js';
 import { uploadPhotoSchema } from '../validators/photo.validator.js';
-import { Event, Idea, Memory } from '../models/index.js';
+import { Event, Idea, Memory, Space, User } from '../models/index.js';
 import { MEDIA_KINDS } from '../models/MemoryMedia.js';
 import { eventService } from './event.service.js';
 import { ideaService } from './idea.service.js';
@@ -35,6 +37,10 @@ const archiveSchema = z.object({
     .array(
       z.object({
         type: z.enum(['personal', 'couple']),
+        // Copies from before Dec 2026 don't say which journal it was
+        key: z.string().max(64).nullable().catch(null).default(null),
+        members: z.array(z.string().max(100)).max(10).catch([]).default([]),
+        relationshipStart: pastIsoDate.nullable().catch(null).default(null),
         memories: z.array(z.unknown()).default([]),
         events: z.array(z.unknown()).default([]),
         ideas: z.array(z.unknown()).default([]),
@@ -199,28 +205,48 @@ async function restoreJournal(archive, journal, { space, userId }, counts) {
   );
 }
 
-/** Each journal of the archive into the user's journal of its kind. `noCouple`: one had nowhere to go. */
-async function restoreAll(archive, journals, userId, counts) {
+/** The date the couple got together comes back too, where there is none now. */
+async function restoreStart({ relationshipStart }, space, userId) {
+  if (!relationshipStart) return;
+  const none = { relationshipStart: null };
+  if (space.type === 'couple') await Space.update({ relationshipStart }, { where: { id: space.id, ...none } });
+  else await User.update({ relationshipStart }, { where: { id: userId, ...none } });
+}
+
+/**
+ * Each journal of the archive into the user's journal of its kind. A shared one goes by itself only into the very same
+ * shared journal: one from an earlier relationship, or whose copy doesn't say, is never put before the partner of now
+ * without asking. Those are answered in `waiting` ({ members, memories }), and `coupleInto` ('personal' or 'couple'),
+ * the user's answer, brings them there, and only them.
+ */
+async function restoreAll(archive, journals, { userId, coupleInto }, counts) {
   const spaces = await spaceService.listForUser(userId);
-  let noCouple = false;
+  const mine = (type) => spaces.find((space) => space.type === type);
+  const couple = mine('couple');
+  const isSame = (journal) => Boolean(couple) && journal.key === journalKey(couple.id);
+  const waiting = [];
   for (const journal of journals) {
-    const target = spaces.find((space) => space.type === journal.type);
-    if (!target) noCouple = true;
-    else {
-      const space = await spaceService.getForMember(userId, target.id);
-      await restoreJournal(archive, journal, { space, userId }, counts);
+    const isShared = journal.type === 'couple';
+    if (coupleInto && !isShared) continue;
+    const target = isShared && !isSame(journal) ? coupleInto && mine(coupleInto) : mine(journal.type);
+    if (!target) {
+      waiting.push({ members: journal.members, memories: journal.memories.length });
+      continue;
     }
+    const space = await spaceService.getForMember(userId, target.id);
+    await restoreJournal(archive, journal, { space, userId }, counts);
+    if (journal.type === target.type) await restoreStart(journal, space, userId);
   }
-  return noCouple;
+  return { waiting, noCouple: waiting.length > 0 && !couple };
 }
 
 /**
  * Brings back what a copy of the journals holds (the zip from "עותק וגיבוי"): each journal into the user's own
  * journal of the same kind, everything private and written by them. What is already there stays, so restoring twice
- * adds nothing. A couple journal's part waits when the user has none now (`noCouple`).
+ * adds nothing. A shared journal that isn't the one of now waits for the user's word (`waiting`, restoreAll).
  */
 export const restoreService = {
-  async restore(user, file) {
+  async restore(user, file, { coupleInto = null } = {}) {
     if (running.has(user.id)) throw AppError.conflict('שחזור כבר רץ. אפשר לחכות שיסתיים');
     running.add(user.id);
     let zip;
@@ -245,16 +271,16 @@ export const restoreService = {
         missingPhotos: 0,
         missingMedia: 0,
       };
-      let noCouple = false;
+      let left = { waiting: [], noCouple: false };
       let full = false;
       try {
-        noCouple = await restoreAll({ zip, entries }, data.journals, user.id, counts);
+        left = await restoreAll({ zip, entries }, data.journals, { userId: user.id, coupleInto }, counts);
       } catch (err) {
         // No more room for photos: what came back so far stays, and the answer says it stopped
         if (![413, 507].includes(err.status)) throw err;
         full = true;
       }
-      return { ...counts, noCouple, full };
+      return { ...counts, ...left, full };
     } finally {
       zip?.close();
       running.delete(user.id);

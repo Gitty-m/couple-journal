@@ -12,11 +12,12 @@ export const usersApi = {
   exportSummary: () => http.get('/users/me/export/summary'),
   exportUrl: '/api/users/me/export',
   /** Brings back a copy (the ZIP from exportUrl) into the journals: { memories, photos, events, ideas, alreadyThere,
-   * skipped, missingPhotos, noCouple, full }. */
-  restore: (file) => {
+   * media, skipped, missingPhotos, missingMedia, waiting, noCouple, full }. A shared journal in it that isn't the one of
+   * now waits (`waiting`: [{ members, memories }]) until `coupleInto` says where to: 'personal' or 'couple'. */
+  restore: (file, coupleInto) => {
     const form = new FormData();
     form.set('archive', file);
-    return http.post('/users/me/restore', form);
+    return http.post(`/users/me/restore${coupleInto ? `?coupleInto=${coupleInto}` : ''}`, form);
   },
   /** { password } or, for an account that signs in only with Google, { email }. */
   deleteMe: (confirmation) => http.delete('/users/me', confirmation),

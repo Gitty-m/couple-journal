@@ -1,17 +1,19 @@
-import { useState } from 'react';
 import { eventsApi } from '../../api/events.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import Icon from '../../components/common/Icon.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
-import { useChanged, useDirtyGuard } from '../../hooks/useDirtyGuard.js';
+import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
+import { useKept } from '../../hooks/useKept.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ChoiceChips from '../../components/common/ChoiceChips.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import { formatDate } from '../../utils/dates.js';
+import { newUuid } from '../../utils/uuid.js';
 import EditConflict from '../edits/EditConflict.jsx';
 import { useConcurrentEdit } from '../edits/useConcurrentEdit.js';
+import DraftNotice from '../memories/DraftNotice.jsx';
 import ShareToCoupleButton from '../spaces/ShareToCoupleButton.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 import { useMoveToTrash } from '../trash/useMoveToTrash.js';
@@ -61,32 +63,56 @@ function formOf({ type = 'anniversary', ...event }) {
   };
 }
 
+/**
+ * The event's form as it's written, kept on this device (useKept), with the version it was opened on. A new one that
+ * comes with a name (from the chat) starts with that instead; one opened on a day of the calendar goes on, on that day.
+ */
+function useEventForm(event, spaceId) {
+  const isNamed = !event.id && Boolean(event.title);
+  const day = !event.id && event.date ? { date: event.date } : {};
+  const kept = useKept(
+    isNamed ? null : `event:${event.id ?? `${spaceId}:${event.type ?? ''}`}`,
+    {
+      form: formOf(event),
+      shareWithCouple: false,
+      clientKey: newUuid(),
+      base: event.id ? { ...formOf(event), id: event.id, revision: event.revision } : null,
+    },
+    { adapt: (value) => ({ ...value, form: { ...value.form, ...day } }) },
+  );
+  const setForm = (next) => kept.set((now) => ({ ...now, form: typeof next === 'function' ? next(now.form) : next }));
+  const setShareWithCouple = (shareWithCouple) => kept.set((now) => ({ ...now, shareWithCouple }));
+  return { ...kept.value, kept, setForm, setShareWithCouple };
+}
+
 /** Create or edit an event. `event` may be an existing event or a preset like { type: 'date' }. */
 export default function EventForm({ event = {}, onDone }) {
   const { user } = useAuth();
-  const { partner, spaceIdForNew } = useSpace();
+  const { currentSpace, partner, spaceIdForNew } = useSpace();
   const partnerName = partner?.name ?? user?.partnerName;
   const isEdit = Boolean(event.id);
-  const [shareWithCouple, setShareWithCouple] = useState(false);
-
-  const [form, setForm] = useState(() => formOf(event));
+  const { form, setForm, shareWithCouple, setShareWithCouple, clientKey, base, kept } = useEventForm(
+    event,
+    currentSpace.id,
+  );
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
-  const edit = useConcurrentEdit({ item: event, formOf, fields: FIELDS, form, setForm });
-  useDirtyGuard(useChanged(form));
+  const edit = useConcurrentEdit({ item: base ?? event, formOf, fields: FIELDS, form, setForm });
+  useDirtyGuard(kept.changed, kept.forget);
 
   const save = useSubmit(async () => {
     if (isEdit) {
       const send = (revision) => eventsApi.update(event.spaceId, event.id, { ...form, revision });
       if (!(await edit.save(send))) return;
     } else {
-      await eventsApi.create(spaceIdForNew(shareWithCouple), form);
+      await eventsApi.create(spaceIdForNew(shareWithCouple), { ...form, clientKey });
     }
+    kept.forget();
     onDone(shareWithCouple ? 'נשמר ושותף ביומן הזוגי' : 'נשמר');
   });
   const trash = useMoveToTrash({
     kind: 'events',
     item: event,
-    remove: () => eventsApi.remove(event.spaceId, event.id),
+    remove: () => eventsApi.remove(event.spaceId, event.id).then(kept.forget),
     sharedWarning: 'האירוע יימחק גם מהיומן הזוגי.',
     message: 'האירוע עבר לסל המחזור',
     onDone,
@@ -99,6 +125,7 @@ export default function EventForm({ event = {}, onDone }) {
 
   return (
     <form className="form" onSubmit={handleSubmit}>
+      <DraftNotice draft={kept.keptAt && { savedAt: kept.keptAt }} onStartOver={kept.startOver} />
       <ChoiceChips
         name="type"
         label="סוג האירוע"

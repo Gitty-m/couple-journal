@@ -6,7 +6,7 @@ import { rememberDevice } from '../utils/deviceCookie.js';
 
 async function signIn(req, res, user, { isNewUser = false, linked = false } = {}) {
   setAuthCookie(res, await authService.issueToken(user, req.get('user-agent')));
-  rememberDevice(req, res, user.email);
+  rememberDevice(req, res, user);
   res.status(isNewUser ? 201 : 200).json({ user, isNewUser, linked });
 }
 
@@ -51,8 +51,9 @@ export const authController = {
   },
 
   async logoutEverywhere(req, res) {
-    await authService.endAllSessions(req.user);
+    const user = await authService.endAllSessions(req.user);
     clearAuthCookie(res);
+    rememberDevice(req, res, user); // this browser is still the owner's own
     res.status(204).end();
   },
 };

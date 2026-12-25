@@ -35,6 +35,14 @@ export const PAST =
   'היינו|הייתי|עשינו|הלכנו|ראינו|אכלנו|נסענו|טיילנו|בילינו|חגגנו|טסנו|ישנו|שתינו|רקדנו|נפגשנו|ביקרנו|הכרנו|צחקנו|בישלנו|קנינו|היה|הייתה|היתה';
 export const SOMEDAY = 'פעם|מתישהו|אולי|יום אחד|היה נחמד|יהיה נחמד|חייבים לנסות|הלוואי';
 
+/** How something returns. "כל יום שלישי" says the day too, so there the day stays (understand.js, readRepeat). */
+export const REPEATS = [
+  ['weekly', '[בו]?(?:כל|מדי) שבוע|(?:פעם|אחת) בשבוע'],
+  ['monthly', '[בו]?(?:כל|מדי) חודש|(?:פעם|אחת) בחודש'],
+  ['yearly', '[בו]?(?:כל|מדי) שנה|(?:פעם|אחת) בשנה'],
+];
+export const EVERY_WEEKDAY = '[בו]?(?:כל|מדי) (?:יום )?(ראשון|שני|שלישי|רביעי|חמישי|שישי|שבת)';
+
 /** The first that fits says the type of an event. */
 const TYPE_WORDS = [
   ['birthday', '[הבלו]?(?:יום ה?הולדת|יומולדת|יומהולדת|ימי הולדת)'],

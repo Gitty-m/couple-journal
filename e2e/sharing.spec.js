@@ -26,3 +26,24 @@ test('a memory made public opens for anyone, and a private one for nobody', asyn
   await expect(visitor.getByRole('heading', { name: 'החוויה לא נמצאה' })).toBeVisible();
   await expect(visitor.getByText('רק שלי')).toBeHidden();
 });
+
+test('making everything private reaches the other journal too, and says so', async ({ page, couple, client }) => {
+  const { noa, spaceId } = couple;
+  const ours = await client.createMemory(noa, spaceId, { title: 'של שנינו' });
+  const mine = await client.createMemory(noa, noa.spaceId, { title: 'רק שלי בקישור' });
+  for (const [space, memory] of [
+    [spaceId, ours],
+    [noa.spaceId, mine],
+  ])
+    await client.ok(noa.cookie, 'PATCH', `/spaces/${space}/memories/${memory.id}/visibility`, { visibility: 'link' });
+  await page.goto('/privacy');
+  await expect(page.getByText('בשני היומנים, המשותף והאישי,')).toBeVisible();
+  await page.getByRole('button', { name: 'להפוך הכול לפרטי' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'להפוך לפרטי' }).click();
+  await expect(page.getByText('הכול פרטי עכשיו')).toBeVisible();
+  for (const [space, memory] of [
+    [spaceId, ours],
+    [noa.spaceId, mine],
+  ])
+    expect((await client.ok(noa.cookie, 'GET', `/spaces/${space}/memories/${memory.id}`)).visibility).toBe('private');
+});

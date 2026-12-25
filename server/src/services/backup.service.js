@@ -52,12 +52,11 @@ async function newest(root) {
 }
 
 /**
- * Copies the photos. A photo already in the previous backup, unchanged since, is linked to that copy instead of copied
+ * Copies the photos, and the recordings and videos in their folder. A file already in the previous backup, unchanged since, is linked to that copy instead of copied
  * again (a hard link: the same file on the backup's disk, which stays whole when the older backup is deleted), so a
  * daily backup takes room only for what is new.
  */
-async function copyUploads(target, previous) {
-  const source = path.resolve(config.uploads.dir);
+async function copyUploads(target, previous, source = path.resolve(config.uploads.dir)) {
   if (!(await statOrNull(source))?.isDirectory()) return;
   await fs.mkdir(target, { recursive: true });
   for (const name of await fs.readdir(source)) {
@@ -65,15 +64,15 @@ async function copyUploads(target, previous) {
     const from = path.join(source, name);
     const stat = await fs.stat(from);
     if (stat.isDirectory()) {
-      await fs.cp(from, path.join(target, name), { recursive: true });
+      await copyUploads(path.join(target, name), previous && path.join(previous, name), from);
       continue;
     }
-    const old = previous && (await statOrNull(path.join(previous, BACKUP_UPLOADS, name)));
+    const old = previous && (await statOrNull(path.join(previous, name)));
     // Its copy there was written after the photo last changed (copies get the time they were made).
     const same = old?.isFile() && old.size === stat.size && stat.mtimeMs <= old.mtimeMs;
     const linked =
       same &&
-      (await fs.link(path.join(previous, BACKUP_UPLOADS, name), path.join(target, name)).then(
+      (await fs.link(path.join(previous, name), path.join(target, name)).then(
         () => true,
         () => false,
       ));
@@ -131,7 +130,8 @@ async function makeOneBackup(root, { uploads }) {
   try {
     // The database first: a photo added meanwhile is then an extra file, never a missing one.
     await copyDatabase(path.join(partial, BACKUP_DATABASE));
-    if (uploads) await copyUploads(path.join(partial, BACKUP_UPLOADS), previous && path.join(root, previous));
+    if (uploads)
+      await copyUploads(path.join(partial, BACKUP_UPLOADS), previous && path.join(root, previous, BACKUP_UPLOADS));
     await fs.rename(partial, target);
   } catch (err) {
     await fs.rm(partial, { recursive: true, force: true });

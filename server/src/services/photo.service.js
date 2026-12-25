@@ -42,12 +42,11 @@ async function findInSpace(space, id) {
  * less than minFreeBytes there is refused, whoever sends it, so many people's photos can't fill the disk the database
  * and its backups need. The message says nothing about that computer.
  */
-export async function assertDiskRoom(bytes) {
-  const dir = path.resolve(config.uploads.dir);
+export async function assertDiskRoom(bytes, dir = path.resolve(config.uploads.dir)) {
   await fs.mkdir(dir, { recursive: true });
   const { bavail, bsize } = await fs.statfs(dir);
   if (bavail * bsize - bytes < config.uploads.minFreeBytes) {
-    throw new AppError(507, 'אין כרגע מקום לתמונות חדשות ביומן. כדאי לנסות שוב מאוחר יותר', { code: 'disk_full' });
+    throw new AppError(507, 'אין כרגע מקום לדברים חדשים ביומן. כדאי לנסות שוב מאוחר יותר', { code: 'disk_full' });
   }
 }
 

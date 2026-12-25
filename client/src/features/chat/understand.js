@@ -1,9 +1,11 @@
 import { findDates, findRange, plainText } from './dateWords.js';
 import {
   COURTESY,
+  EVERY_WEEKDAY,
   OPEN,
   PAST,
   QUESTION,
+  REPEATS,
   SOMEDAY,
   TIES,
   VERBS,
@@ -18,7 +20,7 @@ import {
  * Turns a request in everyday Hebrew into a command, with rules only: it is immediate, works on the device and sends
  * nothing anywhere. What the rules don't know is null.
  *
- * Commands: { action: 'add', title, date, type, hebrew } · { action: 'idea', title, category } ·
+ * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly') } · { action: 'idea', title, category } ·
  * { action: 'suggest', category } · { action: 'show', from, to } · { action: 'upcoming' } · { action: 'find', title } ·
  * { action: 'remember', title, date, text } · { action: 'delete', title, date, type } ·
  * { action: 'move', title, date, type, to } · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
@@ -75,8 +77,19 @@ export function understand(input, today) {
   return null;
 }
 
+/** How it returns ("כל שבוע"), and the text without those words: what is left names it and its first day. */
+function readRepeat(text) {
+  const onWeekday = word(EVERY_WEEKDAY);
+  if (onWeekday.test(text)) {
+    const first = (_all, before, day) => `${before}${day === 'שבת' ? 'בשבת' : `ביום ${day}`}`;
+    return { repeat: 'weekly', text: text.replace(onWeekday, first) };
+  }
+  const [repeat, source] = REPEATS.find(([, words]) => any(text, words)) ?? [];
+  return repeat ? { repeat, text: without(text, source) } : { repeat: null, text };
+}
+
 function readRequest(input, today) {
-  const text = plainText(input);
+  const { text, repeat } = readRepeat(plainText(input));
   const dates = findDates(text, { today });
   return {
     input,
@@ -87,6 +100,7 @@ function readRequest(input, today) {
     type: typeOf(text),
     question: isQuestion(text),
     asked: any(text, VERBS.add),
+    repeat,
   };
 }
 
@@ -191,7 +205,7 @@ function justTalking({ text, today, asked, type, first }) {
   if (any(text, 'לא') || (!type && first?.date.getTime() === today.getTime())) return null;
 }
 
-function add({ text, question, asked, type, first }) {
+function add({ text, question, asked, type, first, repeat }) {
   if (!asked && !first && !(type && wordCount(text) <= 5)) return;
   const title = subjectOf(text, { cut: first ? [first] : [], drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
   if (asked && !title && !first) return;
@@ -202,5 +216,6 @@ function add({ text, question, asked, type, first }) {
     type: type ?? 'other',
     hebrew: Boolean(first?.hebrew),
     unsure: !asked && (!type || question),
+    ...(repeat && { repeat }),
   };
 }

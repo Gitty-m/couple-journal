@@ -17,6 +17,8 @@ Idea.init(
     },
     text: { type: DataTypes.STRING(500), allowNull: false },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
+    // The browser's own id for it: sent again because the answer was lost, it is the same one.
+    clientKey: { type: DataTypes.UUID, allowNull: true },
   },
   {
     sequelize,
@@ -24,6 +26,10 @@ Idea.init(
     tableName: 'ideas',
     // Deleting one moves it to the trash, as memories and events: the row stays, with `deletedAt` (`paranoid`).
     paranoid: true,
-    indexes: [{ fields: ['space_id', 'category'] }, { fields: ['deleted_at'] }],
+    indexes: [
+      { fields: ['space_id', 'category'] },
+      { fields: ['deleted_at'] },
+      { fields: ['created_by', 'client_key'], unique: true },
+    ],
   },
 );

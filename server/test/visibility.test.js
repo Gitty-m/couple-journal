@@ -176,4 +176,24 @@ describe('taking it back', () => {
     await client.ok(a.cookie, 'POST', `/spaces/${a.spaceId}/privacy/lockdown`);
     expect((await look(viewers.anonymous, `/memories/${memory.id}`)).status).toBe(404);
   });
+
+  test("...in both of the user's journals, whichever it was asked in, and never in anyone else's", async () => {
+    const x = await client.register('lock-x');
+    const y = await client.register('lock-y');
+    const { id: ours } = await client.pair(x, y);
+    const shared = { mine: [x, x.spaceId], ours: [x, ours], theirs: [y, y.spaceId] };
+    const ids = {};
+    for (const [name, [user, spaceId]] of Object.entries(shared)) {
+      ids[name] = (await client.createMemory(user, spaceId)).id;
+      await setVisibility(user, spaceId, ids[name], 'link');
+    }
+    const before = await client.ok(x.cookie, 'GET', `/spaces/${ours}/privacy`);
+    expect(before).toMatchObject({ shared: [{ id: ids.ours }], sharedElsewhere: 1 });
+    const after = await client.ok(x.cookie, 'POST', `/spaces/${ours}/privacy/lockdown`);
+    expect(after).toMatchObject({ shared: [], sharedElsewhere: 0, profile: { visibility: 'private' } });
+    const statuses = [];
+    for (const id of [ids.mine, ids.ours, ids.theirs])
+      statuses.push((await look(viewers.anonymous, `/memories/${id}`)).status);
+    expect(statuses).toEqual([404, 404, 200]);
+  });
 });

@@ -1,4 +1,4 @@
-import { Op } from 'sequelize';
+import { Op, UniqueConstraintError } from 'sequelize';
 import { User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { spaceService } from './space.service.js';
@@ -129,8 +129,29 @@ export function createSpaceScopedCrudService(
       return row;
     },
 
-    create(space, userId, data) {
-      return Model.create({ ...data, spaceId: space.id, createdBy: userId });
+    /**
+     * With a `clientKey` the user already saved with (the answer was lost, or it was sent from two tabs), it is the same
+     * row, with what it says now unless it was edited since. `isRepeat` is then set on it.
+     */
+    async create(space, userId, data) {
+      const row = { ...data, spaceId: space.id, createdBy: userId };
+      const findSaved = () =>
+        data.clientKey && Model.findOne({ where: { createdBy: userId, clientKey: data.clientKey }, paranoid: false });
+      let saved = await findSaved();
+      if (!saved) {
+        try {
+          return await Model.create(row);
+        } catch (err) {
+          // Both came at once, and the other one was first
+          saved = err instanceof UniqueConstraintError && (await findSaved());
+          if (!saved) throw err;
+        }
+      }
+      if (saved.deletedAt) throw AppError.notFound('זה כבר נשמר, והועבר לסל המחזור');
+      if (saved.spaceId !== space.id) throw AppError.conflict('זה כבר נשמר ביומן אחר');
+      if (!(saved.revision > 1)) await saved.update(data);
+      saved.isRepeat = true;
+      return saved;
     },
 
     /** To the trash. A row with no trash (ideas) is gone at once, so in the couple journal only its writer may. */

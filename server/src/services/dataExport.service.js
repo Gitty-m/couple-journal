@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import yazl from 'yazl';
 import { COUPLE_QUESTIONS } from '../data/coupleQuestions.js';
 import { CoupleAnswer, Event, Idea, Memory, MemoryMedia, Photo } from '../models/index.js';
+import { journalKey } from '../utils/journalKey.js';
 import { MEDIA_EXTENSIONS } from '../utils/mediaType.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
@@ -107,6 +108,7 @@ async function journalOf({ id: spaceId, type, members, relationshipStart }, file
   }
   return {
     type,
+    key: journalKey(spaceId),
     members: members.map((member) => member.name).filter(Boolean),
     relationshipStart,
     memories: exported,

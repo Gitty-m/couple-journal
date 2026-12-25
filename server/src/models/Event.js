@@ -42,12 +42,18 @@ Event.init(
     // Raised by every edit. An edit says which one it was written over (spaceScopedCrud.service.js, findToEdit).
     revision: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 1 },
     deletedBy: { type: DataTypes.UUID, allowNull: true },
+    // The browser's own id for it: sent again because the answer was lost, it is the same one.
+    clientKey: { type: DataTypes.UUID, allowNull: true },
   },
   {
     sequelize,
     modelName: 'Event',
     tableName: 'events',
     paranoid: true,
-    indexes: [{ fields: ['space_id'] }, { fields: ['deleted_at'] }],
+    indexes: [
+      { fields: ['space_id'] },
+      { fields: ['deleted_at'] },
+      { fields: ['created_by', 'client_key'], unique: true },
+    ],
   },
 );

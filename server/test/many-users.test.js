@@ -107,7 +107,7 @@ test('no one reaches another journal or its photos, by any address', async () =>
       }
     }),
   );
-});
+}, 120_000); // Close to two thousand requests
 
 test("each one's copy (export) holds their own journals only", async () => {
   for (const person of people) {

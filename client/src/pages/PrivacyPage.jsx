@@ -51,7 +51,7 @@ export default function PrivacyPage() {
       <PrivacyNumbers summary={summary} />
 
       <h2 className="section-title">מה משותף עכשיו</h2>
-      <SharedMemories spaceId={spaceId} memories={summary.shared} onChange={load} />
+      <SharedMemories spaceId={spaceId} memories={summary.shared} elsewhere={summary.sharedElsewhere} onChange={load} />
 
       <h2 className="section-title">מי עוקב {isCouple ? 'אחריכם' : 'אחריך'}</h2>
       <ProfileRows profiles={summary.followers} empty="עוד אין עוקבים." action="הסרה" onAction={removeFollower} />

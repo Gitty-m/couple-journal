@@ -31,6 +31,17 @@ test('what may not be a request is only proposed', () => {
   for (const text of ['דייט ביום שני', 'תוסיף ביקור של אמא ביום שני']) expect(ask(text).unsure).toBe(false);
 });
 
+test.each([
+  ['כל שבוע ביום שלישי חוג ריקוד', 'חוג ריקוד', '2026-12-15', 'weekly'],
+  ['תקבע חוג ריקוד כל יום שלישי', 'חוג ריקוד', '2026-12-15', 'weekly'],
+  ['תוסיף ארוחה אצל ההורים בכל שבת', 'ארוחה אצל ההורים', '2026-12-19', 'weekly'],
+  ['תזכיר לי לשלם שכירות כל חודש ב-1.1', 'לשלם שכירות', '2027-01-01', 'monthly'],
+  ['תקבע דייט פעם בחודש', 'דייט', null, 'monthly'],
+])('adds what returns: %s', (text, title, date, repeat) =>
+  expect(ask(text)).toMatchObject({ action: 'add', title, date, repeat }),
+);
+test('what happens once has no repeat', () => expect(ask('תקבע סרט מחר')).not.toHaveProperty('repeat'));
+
 test('a Hebrew date says that it is one', () => {
   expect(ask('יום הולדת לסבתא בט״ו בשבט')).toMatchObject({ date: '2027-01-23', type: 'birthday', hebrew: true });
   expect(ask('יום הולדת לסבתא ב-3 במאי')).toMatchObject({ hebrew: false });

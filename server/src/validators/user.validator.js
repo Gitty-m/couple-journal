@@ -9,3 +9,5 @@ export const updateProfileSchema = z
     keepViews: z.boolean().optional(),
   })
   .strict();
+
+export const restoreQuerySchema = z.object({ coupleInto: z.enum(['personal', 'couple']).optional() });

@@ -2,12 +2,14 @@ import { eventsApi } from '../../api/events.api.js';
 import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import { addDays, nextOccurrence, parseIsoDate, startOfToday, toIsoDate } from '../../utils/dates.js';
+import { newUuid } from '../../utils/uuid.js';
 import { SHOWN, dayName, onDay, onceSure } from './answerParts.js';
 import { findDates, plainText } from './dateWords.js';
 import { matchingEvents } from './matching.js';
 import { typeOf } from './vocabulary.js';
 
 const MAX_TITLE = 100;
+const EVERY = { weekly: 'כל שבוע', monthly: 'כל חודש', yearly: 'כל שנה' };
 
 /** Asks for the day. The usual ones are buttons, and anything written is read as a date. */
 function askWhen(text, then) {
@@ -44,13 +46,18 @@ export function eventAnswers(journal, answer) {
       return askWhen(`מתי לקבוע את "${title}"?`, (said) =>
         add({ ...command, title, date: said.date, hebrew: said.hebrew, unsure: false }),
       );
-    return onceSure(command, `לקבוע "${title}" ל${dayName(date)}?`, () => createEvent({ ...command, title }));
+    const every = command.repeat ? `, ${EVERY[command.repeat]}` : '';
+    return onceSure(command, `לקבוע "${title}" ל${dayName(date)}${every}?`, () => createEvent({ ...command, title }));
   }
 
-  async function createEvent({ title, date, type, hebrew }) {
-    const { yearly } = EVENT_TYPES[type];
+  async function createEvent({ title, date, type, hebrew, repeat }) {
+    const yearly = repeat ? repeat === 'yearly' : EVENT_TYPES[type].yearly;
     const calendar = yearly && hebrew ? 'hebrew' : 'gregorian';
-    const event = await eventsApi.create(journal.spaceId, { type, title, date: toIsoDate(date), yearly, calendar });
+    const event = await eventsApi.create(journal.spaceId, {
+      ...{ type, title, date: toIsoDate(date), yearly, calendar },
+      ...(repeat && !yearly && { repeat }),
+      clientKey: newUuid(),
+    });
     changed(date);
     const share = async () => {
       await eventsApi.move(event.spaceId, event.id, journal.coupleSpace.id);
@@ -58,7 +65,7 @@ export function eventAnswers(journal, answer) {
       return { text: 'שותף, ועכשיו הוא מופיע גם ביומן הזוגי.' };
     };
     return {
-      text: `נקבע ל${dayName(date)}.`,
+      text: `נקבע ל${dayName(date)}${repeat ? `, ומשם ${EVERY[repeat]}` : ''}.`,
       events: [onDay(event, date)],
       buttons: [
         { label: 'ביטול', run: () => deleteEvent(event, 'בוטל.') },

@@ -2,6 +2,7 @@ import { pipeline } from 'node:stream/promises';
 import { authService } from '../services/auth.service.js';
 import { dataExportService } from '../services/dataExport.service.js';
 import { clearAuthCookie, setAuthCookie } from '../utils/authCookie.js';
+import { rememberDevice } from '../utils/deviceCookie.js';
 import { accountDeletionService } from '../services/accountDeletion.service.js';
 import { recoveryService } from '../services/recovery.service.js';
 import { restoreService } from '../services/restore.service.js';
@@ -34,6 +35,7 @@ export const userController = {
   async changePassword(req, res) {
     const user = await authService.changePassword(req.user, req.body);
     setAuthCookie(res, await authService.issueToken(user, req.get('user-agent')));
+    rememberDevice(req, res, user);
     res.status(204).end();
   },
 
@@ -48,9 +50,9 @@ export const userController = {
     res.status(204).end();
   },
 
-  /** { memories, photos, events, ideas, alreadyThere, skipped, missingPhotos, noCouple, full } */
+  /** { memories, photos, events, ideas, alreadyThere, skipped, missingPhotos, media, missingMedia, waiting, noCouple, full } */
   async restore(req, res) {
-    res.json(await restoreService.restore(req.user, req.archive));
+    res.json(await restoreService.restore(req.user, req.archive, { coupleInto: req.query.coupleInto }));
   },
 
   async deleteMe(req, res) {

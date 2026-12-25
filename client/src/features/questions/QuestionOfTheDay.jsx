@@ -3,6 +3,8 @@ import { questionsApi } from '../../api/questions.api.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAppLayout } from '../../hooks/useAppLayout.js';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
+import { useKept } from '../../hooks/useKept.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { formatDate } from '../../utils/dates.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
@@ -45,6 +47,50 @@ function EarlierDays({ spaceId, partnerName }) {
   );
 }
 
+/** Writing today's answer, or changing it. What was written is kept on this device until it's sent (useKept). */
+function AnswerForm({ spaceId, today, hint, onSaved, onCancel }) {
+  const kept = useKept(`question:${spaceId}:${today.day}`, today.mine ?? '');
+  useDirtyGuard(kept.changed);
+  const save = useSubmit(async (event) => {
+    event.preventDefault();
+    const answered = await questionsApi.answer(spaceId, kept.value);
+    kept.forget();
+    onSaved(answered);
+  });
+  return (
+    <form onSubmit={save.run} className="question-form">
+      <FormField
+        label="התשובה שלך"
+        as="textarea"
+        rows={3}
+        maxLength={MAX}
+        required
+        value={kept.value}
+        onChange={(e) => kept.set(e.target.value)}
+      />
+      <p className="muted">{hint}</p>
+      <ErrorMessage error={save.error} />
+      <div className="question-actions">
+        {onCancel && (
+          <button
+            type="button"
+            className="btn small ghost"
+            onClick={() => {
+              kept.forget();
+              onCancel();
+            }}
+          >
+            ביטול
+          </button>
+        )}
+        <button type="submit" className="btn small" disabled={save.pending || !kept.value.trim()}>
+          {onCancel ? 'שמירה' : 'שליחה'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
 /**
  * On the couple journal's home: one question a day for both. Each sees the other's answer only after answering too,
  * so neither answer leans on the other. Nothing in a personal journal or before the partner joined.
@@ -58,15 +104,7 @@ export default function QuestionOfTheDay() {
     { version: dataVersion },
   );
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState('');
   const [showEarlier, setShowEarlier] = useState(false);
-  const save = useSubmit(async (event) => {
-    event.preventDefault();
-    const today = await questionsApi.answer(currentSpace.id, draft);
-    loaded.setData(() => today);
-    setEditing(false);
-  });
-
   const today = loaded.data;
   if (!today) return null;
   const partnerName = today.partnerName || 'בן/בת הזוג';
@@ -87,40 +125,21 @@ export default function QuestionOfTheDay() {
       </div>
       <p className="question-text">{today.question}</p>
       {writing ? (
-        <form onSubmit={save.run} className="question-form">
-          <FormField
-            label="התשובה שלך"
-            as="textarea"
-            rows={3}
-            maxLength={MAX}
-            required
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <p className="muted">{hint}</p>
-          <ErrorMessage error={save.error} />
-          <div className="question-actions">
-            {editing && (
-              <button type="button" className="btn small ghost" onClick={() => setEditing(false)}>
-                ביטול
-              </button>
-            )}
-            <button type="submit" className="btn small" disabled={save.pending || !draft.trim()}>
-              {editing ? 'שמירה' : 'שליחה'}
-            </button>
-          </div>
-        </form>
+        <AnswerForm
+          key={`${currentSpace.id}/${today.day}`}
+          spaceId={currentSpace.id}
+          today={today}
+          hint={hint}
+          onSaved={(answered) => {
+            loaded.setData(() => answered);
+            setEditing(false);
+          }}
+          onCancel={editing ? () => setEditing(false) : undefined}
+        />
       ) : (
         <>
           <Answers mine={today.mine} partner={today.partner} partnerName={partnerName} />
-          <button
-            type="button"
-            className="btn small ghost"
-            onClick={() => {
-              setDraft(today.mine);
-              setEditing(true);
-            }}
-          >
+          <button type="button" className="btn small ghost" onClick={() => setEditing(true)}>
             <Icon name="pencil" size={15} />
             עריכת התשובה שלי
           </button>

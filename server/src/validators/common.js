@@ -1,5 +1,9 @@
 import { z } from 'zod';
 
+/** Years a journal has anything to do with. Past them it's a slip of the finger, and calendars break. */
+const FIRST_YEAR = 1000;
+const LAST_YEAR = 2200;
+
 /** A calendar date as YYYY-MM-DD that actually exists (rejects 2025-02-30). */
 export const isoDate = z
   .string()
@@ -8,7 +12,11 @@ export const isoDate = z
     const [y, m, d] = value.split('-').map(Number);
     const date = new Date(Date.UTC(y, m - 1, d));
     return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
-  }, 'תאריך לא תקין');
+  }, 'תאריך לא תקין')
+  .refine((value) => {
+    const year = Number(value.slice(0, 4));
+    return year >= FIRST_YEAR && year <= LAST_YEAR;
+  }, 'השנה לא נראית נכון');
 
 /** Optional free text: trimmed, empty string becomes null. */
 export const optionalText = (max) =>

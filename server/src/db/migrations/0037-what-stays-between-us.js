@@ -16,11 +16,13 @@ export async function up({ queryInterface, Sequelize }) {
   await queryInterface.addColumn('memory_versions', 'space_id', uuid);
   await queryInterface.addColumn('memory_comments', 'only_space_id', uuid);
   const run = (sql) => queryInterface.sequelize.query(sql);
+  // SQLite keeps a moment as text. Compared as a moment, what was written in another time zone's hour is in its place too.
+  const moment = (at) => (queryInterface.sequelize.getDialect() === 'sqlite' ? `julianday(${at})` : at);
 
   // Written before the memory reached the couple journal: its writer's own
   const beforeSharing = (table, at) =>
     `EXISTS (SELECT 1 FROM memories m JOIN spaces c ON c.id = m.space_id
-       WHERE m.id = ${table} AND c.type = 'couple' AND ${at} < ${sharedAt('m')})`;
+       WHERE m.id = ${table} AND c.type = 'couple' AND ${moment(at)} < ${moment(sharedAt('m'))})`;
   const writersOwn = (id) => `(SELECT ${personalOf('m.created_by')} FROM memories m WHERE m.id = ${id})`;
 
   await run(
@@ -36,13 +38,14 @@ export async function up({ queryInterface, Sequelize }) {
          WHERE removed_at IS NOT NULL AND created_by = removed_by
          AND ${beforeSharing(`${table}.removed_from_memory_id`, `${table}.removed_at`)}`,
     );
+  const openedAt = `COALESCE(
+    (SELECT MAX(um.at) FROM user_memories um WHERE um.kind = 'published' AND um.memory_id = m.id), m.published_at)`;
   await run(
     `UPDATE memory_comments SET only_space_id = (SELECT m.space_id FROM memories m WHERE m.id = memory_comments.memory_id)
        WHERE EXISTS (SELECT 1 FROM memories m WHERE m.id = memory_comments.memory_id
          AND (memory_comments.profile_id IN (SELECT p.id FROM profiles p WHERE p.space_id = m.space_id)
            OR memory_comments.written_by IN (SELECT sm.user_id FROM space_members sm WHERE sm.space_id = m.space_id))
-         AND (m.visibility = 'private' OR memory_comments.created_at < COALESCE(
-           (SELECT MAX(um.at) FROM user_memories um WHERE um.kind = 'published' AND um.memory_id = m.id), m.published_at)))`,
+         AND (m.visibility = 'private' OR ${moment('memory_comments.created_at')} < ${moment(openedAt)}))`,
   );
 }
 

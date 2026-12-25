@@ -1,5 +1,6 @@
 import { ideasApi } from '../../api/ideas.api.js';
 import { occurrencesBetween } from '../../utils/dates.js';
+import { newUuid } from '../../utils/uuid.js';
 import { dayName, onceSure } from './answerParts.js';
 
 const IDEAS_AT_ONCE = 3;
@@ -25,7 +26,7 @@ export function ideaAnswers(journal, answer) {
   async function idea(command) {
     const { title, category } = command;
     return onceSure(command, `לשמור ברעיונות: "${title}"?`, async () => {
-      const saved = await ideasApi.create(journal.spaceId, { category, text: title });
+      const saved = await ideasApi.create(journal.spaceId, { category, text: title, clientKey: newUuid() });
       const undo = async () => {
         await ideasApi.remove(saved.spaceId, saved.id);
         return { text: 'בוטל.' };

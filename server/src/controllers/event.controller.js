@@ -8,7 +8,8 @@ export const eventController = {
   async create(req, res) {
     const event = await eventService.create(req.space, req.user.id, req.body);
     res.status(201).json(event);
-    await newsService.tell(req.space, req.user, { kind: 'event', id: event.id, title: event.title, count: 1 });
+    if (!event.isRepeat)
+      await newsService.tell(req.space, req.user, { kind: 'event', id: event.id, title: event.title, count: 1 });
   },
 
   async dismissRecap(req, res) {

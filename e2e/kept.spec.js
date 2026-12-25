@@ -1,0 +1,77 @@
+import { expect, test } from './fixtures.js';
+
+// What is being written anywhere in the journal survives a refresh, and goes when it's saved or left on purpose.
+
+test('an event in the middle of writing is there after a refresh, and gone once it is left on purpose', async ({
+  page,
+  couple,
+}) => {
+  expect(couple.spaceId).toBeTruthy();
+  const open = () =>
+    page.locator('.calendar-block').getByRole('button', { name: '+ אירוע', exact: true }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'אירוע חדש' });
+  const name = dialog.getByLabel('שם האירוע');
+  await page.goto('/');
+  await open();
+  await name.fill('חתונה של דנה');
+  await dialog.getByLabel('הערות (לא חובה)').fill('להזמין בייביסיטר');
+  await page.reload();
+  await open();
+  await expect(name).toHaveValue('חתונה של דנה');
+  await expect(dialog.getByLabel('הערות (לא חובה)')).toHaveValue('להזמין בייביסיטר');
+  await expect(dialog.getByText(/ממשיכים מהטיוטה/)).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'לצאת בלי לשמור' }).click();
+  await open();
+  await expect(name).toHaveValue('');
+});
+
+test('an answer to the question of the day and a comment stay where they were written', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, spaceId } = couple;
+  const memory = await client.createMemory(noa, spaceId, { title: 'ערב' });
+  await page.goto('/');
+  const card = page.locator('.question-today');
+  await card.getByLabel('התשובה שלך').fill('תשובה ארוכה שלקח זמן לכתוב');
+  await page.goto(`/memories/${memory.id}`);
+  const comment = page.getByRole('textbox', { name: 'תגובה', exact: true });
+  await comment.fill('איזה ערב זה היה');
+  await page.goto('/');
+  await expect(card.getByLabel('התשובה שלך')).toHaveValue('תשובה ארוכה שלקח זמן לכתוב');
+  await card.getByRole('button', { name: 'שליחה' }).click();
+  await expect(card.getByText('תשובה ארוכה שלקח זמן לכתוב')).toBeVisible();
+
+  await page.goto(`/memories/${memory.id}`);
+  await expect(comment).toHaveValue('איזה ערב זה היה');
+  await page.getByRole('button', { name: 'שליחה', exact: true }).click();
+  await expect(page.locator('.comment', { hasText: 'איזה ערב זה היה' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.comment', { hasText: 'איזה ערב זה היה' })).toBeVisible();
+  await expect(comment).toHaveValue('');
+});
+
+test('the shared journal in an old copy waits for a choice, and goes to my own journal', async ({
+  page,
+  couple,
+  user,
+  client,
+  baseURL,
+}) => {
+  // Someone on their own now, with a copy from when they were a couple
+  await client.createMemory(couple.noa, couple.spaceId, { title: 'הזיכרון המשותף' });
+  const copy = await fetch(`${baseURL}/api/users/me/export`, { headers: { cookie: couple.noa.cookie } });
+  const [name, value] = user.cookie.split('=');
+  await page.context().addCookies([{ name, value, url: baseURL, httpOnly: true, sameSite: 'Lax' }]);
+  await page.goto('/settings/data');
+  const card = page.locator('#restore');
+  const buffer = Buffer.from(await copy.arrayBuffer());
+  await card.getByLabel('קובץ העותק').setInputFiles({ name: 'copy.zip', mimeType: 'application/zip', buffer });
+  await card.getByRole('button', { name: 'שחזור מהעותק' }).click();
+  await expect(card.getByRole('group', { name: 'היומן המשותף שבעותק' })).toContainText(/(נועה ויואב|יואב ונועה)/);
+  await card.getByRole('button', { name: /ליומן האישי שלי/ }).click();
+  await expect(card.getByRole('status')).toContainText('חזרו ליומן: חוויה אחת.');
+});

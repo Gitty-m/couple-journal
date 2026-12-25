@@ -91,3 +91,15 @@ test('in the personal journal what is set stays private, until it is shared', as
   await say('תבטל את הדייט');
   await expect(log).toContainText('הוא יימחק גם מהיומן הזוגי');
 });
+
+test('an event that returns is set in one sentence, once, with every week in the calendar', async ({
+  page,
+  couple,
+  client,
+}) => {
+  await page.goto('/');
+  const { log, say } = chatOf(page);
+  await say('תקבע חוג ריקוד מחר כל שבוע');
+  await expect(log).toContainText('נקבע למחר, ומשם כל שבוע.');
+  expect(await eventsOf(client, couple)).toMatchObject([{ title: 'חוג ריקוד', date: day(1), repeat: 'weekly' }]);
+});

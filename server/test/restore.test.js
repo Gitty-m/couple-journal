@@ -124,3 +124,52 @@ test('two of the same name and date in a copy both come back, and only once', as
   expect(texts).toEqual(['בבוקר', 'בערב']);
   expect((await restore(e, copy)).data).toMatchObject({ memories: 0, ideas: 0, alreadyThere: 4 });
 });
+
+test("an earlier relationship's journal never goes before the partner of now without asking", async () => {
+  const f = await client.register('restore-f', { name: 'נעמה' });
+  const past = await client.register('restore-past', { name: 'אלון' });
+  const now = await client.register('restore-now', { name: 'רועי' });
+  const before = await client.pair(f, past);
+  await client.ok(f.cookie, 'PATCH', '/couple', { relationshipStart: '2020-02-02' });
+  await client.createMemory(past, before.id, { title: 'טיול עם אלון', date: '2024-01-01' });
+  const answer = await fetch(`${app.baseUrl}/users/me/export`, { headers: { cookie: f.cookie } });
+  const copy = Buffer.from(await answer.arrayBuffer());
+  await client.ok(f.cookie, 'DELETE', '/couple');
+
+  const titles = async (user, spaceId) =>
+    (await client.ok(user.cookie, 'GET', `/spaces/${spaceId}/memories`)).map((m) => m.title);
+  const restoreTo = (coupleInto) => {
+    const form = new FormData();
+    form.set('archive', new Blob([copy], { type: 'application/zip' }), 'copy.zip');
+    return client.api(f.cookie, 'POST', `/users/me/restore?coupleInto=${coupleInto}`, form);
+  };
+
+  const today = await client.pair(f, now);
+  const { data } = await restore(f, copy);
+  expect(data).toMatchObject({ memories: 0, noCouple: false, waiting: [{ memories: 1 }] });
+  expect(data.waiting[0].members.sort()).toEqual(['אלון', 'נעמה']);
+  expect(await titles(now, today.id)).toEqual([]);
+
+  // Into her own journal: only she sees it. The start of the other relationship stays out of this one
+  expect((await restoreTo('personal')).data).toMatchObject({ memories: 1, waiting: [] });
+  expect(await titles(f, f.spaceId)).toEqual(['טיול עם אלון']);
+  expect(await titles(now, today.id)).toEqual([]);
+  expect((await client.spaces(f)).find((s) => s.type === 'couple').relationshipStart).not.toBe('2020-02-02');
+  expect((await restoreTo('anywhere')).status).toBe(400);
+});
+
+test('the day we got together comes back with our own journal, where there is none', async () => {
+  const g = await client.register('restore-g', { name: 'שי' });
+  const h = await client.register('restore-h', { name: 'טל' });
+  const ours = await client.pair(g, h);
+  await client.ok(g.cookie, 'PATCH', '/couple', { relationshipStart: '2021-05-05' });
+  const answer = await fetch(`${app.baseUrl}/users/me/export`, { headers: { cookie: g.cookie } });
+  const copy = Buffer.from(await answer.arrayBuffer());
+  await client.ok(g.cookie, 'PATCH', '/couple', { relationshipStart: null });
+  await restore(g, copy);
+  const startOf = async () => (await client.spaces(h)).find((s) => s.id === ours.id).relationshipStart;
+  expect(await startOf()).toBe('2021-05-05');
+  await client.ok(g.cookie, 'PATCH', '/couple', { relationshipStart: '2021-06-06' });
+  await restore(g, copy);
+  expect(await startOf()).toBe('2021-06-06');
+});
