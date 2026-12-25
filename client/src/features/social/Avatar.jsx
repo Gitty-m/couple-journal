@@ -13,6 +13,15 @@ function colorFor(text = '') {
 }
 
 /**
+ * A couple's shared profile as one of its two, who wrote or is writing: their own first letter, not the couple's
+ * picture. Any other profile stays as it is.
+ */
+export function asWriter(profile, writer) {
+  if (!writer?.name || profile?.kind !== 'couple') return profile;
+  return { displayName: writer.name, handle: writer.name };
+}
+
+/**
  * A profile's picture, or its first letter on a color. ring: 'unseen' (new stories), 'seen', 'own' (our
  * stories), or none. A <span>, so it can sit inside buttons and links.
  */

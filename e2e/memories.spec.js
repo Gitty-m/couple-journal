@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { expect, test } from './fixtures.js';
+import { day, expect, test } from './fixtures.js';
 
 const photo = (name) => fileURLToPath(new URL(`fixtures/photos/${name}.jpg`, import.meta.url));
 
@@ -342,4 +342,22 @@ test('a voice note is recorded right in the form, and goes into the memory', asy
   await dialog.getByRole('button', { name: 'שמירה' }).click();
   await page.getByRole('link', { name: /שיר ערש/ }).click();
   await expect(page.locator('.memory-view audio')).toHaveCount(1);
+});
+
+test('a long list builds a part at a time: the rest comes when scrolling near its end, or on the button', async ({
+  page,
+  couple,
+  client,
+}) => {
+  await Promise.all(
+    Array.from({ length: 45 }, (_, i) =>
+      client.createMemory(couple.noa, couple.spaceId, { title: `ערב ${i + 1}`, date: day(-i - 1) }),
+    ),
+  );
+  await page.goto('/memories');
+  const cards = page.locator('.timeline > *');
+  await expect(cards).toHaveCount(40);
+  await page.getByRole('button', { name: 'עוד חוויות (5)' }).scrollIntoViewIfNeeded();
+  await expect(cards).toHaveCount(45);
+  await expect(page.getByRole('button', { name: /עוד חוויות/ })).toHaveCount(0);
 });

@@ -31,7 +31,7 @@ const news = (user, spaceId = couple.id) => client.ok(user.cookie, 'GET', `/spac
 const seen = (user) => client.ok(user.cookie, 'POST', `/spaces/${couple.id}/news/seen`);
 
 test('lists what the partner added since I last looked, newest first, and not what I added', async () => {
-  expect(await news(a)).toMatchObject({ partnerName: 'יואב', count: 0, items: [] }); // the first look starts the count
+  expect(await news(a)).toMatchObject({ partnerName: 'יואב', count: 0, items: [] }); // nothing since we connected
   await client.createMemory(b, couple.id, { title: 'טיול בגליל' });
   await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/ideas`, { category: 'dates', text: 'סדנת קרמיקה' });
   await client.createMemory(a, couple.id, { title: 'שלי' });
@@ -83,4 +83,14 @@ test('a notice goes only to the browsers that asked for the partner’s news, on
   });
   await expect.poll(() => sent.length).toBe(2);
   expect(JSON.parse(sent[1].text)).toMatchObject({ body: 'יואב: אירוע חדש, קונצרט', url: '/events' });
+});
+
+test('what the partner added right after we connected is news on my very first look', async () => {
+  const c = await client.register('news-c', { name: 'דן' });
+  const d = await client.register('news-d', { name: 'כרמל' });
+  await client.createMemory(d, d.spaceId, { title: 'לפני' }); // before, in her own journal: not news
+  const ours = await client.pair(c, d);
+  await client.createMemory(d, ours.id, { title: 'אחרי' });
+  const first = await client.ok(c.cookie, 'GET', `/spaces/${ours.id}/news`);
+  expect(first).toMatchObject({ partnerName: 'כרמל', count: 1, items: [{ kind: 'memory', title: 'אחרי' }] });
 });

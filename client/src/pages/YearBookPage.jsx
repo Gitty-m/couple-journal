@@ -49,7 +49,9 @@ export default function YearBookPage() {
   const pickId = useId();
   const memories = loaded.data;
   const years = memories ? yearsOf(memories) : [];
-  const year = params.get('year') || years[0];
+  // A year from the address that isn't one of theirs (or isn't a year) opens the newest instead
+  const asked = params.get('year');
+  const year = years.includes(asked) ? asked : years[0];
   const book = memories && year ? yearBookOf(memories, year) : null;
   const names = isPrivate || !coupleSpace ? [] : coupleSpace.members.map((m) => m.name).filter(Boolean);
 

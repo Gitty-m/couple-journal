@@ -90,6 +90,23 @@ describe('the API', () => {
     expect((await get('/api/health')).headers['content-encoding']).toBeUndefined();
   });
 
+  test('an API address typed in the address bar opens the app, never the journal as text; its photos open as usual', async () => {
+    const user = await client.register('typist');
+    const memory = await client.createMemoryWithPhoto(user, user.spaceId, { title: 'סוד' });
+    const page = { cookie: user.cookie, 'sec-fetch-mode': 'navigate', 'sec-fetch-dest': 'document' };
+    const typed = await get(`/api/spaces/${user.spaceId}/memories`, page);
+    expect(typed.status).toBe(303);
+    expect(typed.headers.location).toBe('/');
+    expect(typed.body.toString()).not.toContain('סוד');
+    const photo = await get(`/api/spaces/${user.spaceId}/photos/${memory.photos[0].id}/file`, page);
+    expect(photo.status).toBe(200);
+    expect(photo.headers['content-type']).toBe('image/jpeg');
+    // The app's own requests are answered as always
+    expect(
+      (await get(`/api/spaces/${user.spaceId}/memories`, { cookie: user.cookie, 'sec-fetch-mode': 'cors' })).status,
+    ).toBe(200);
+  });
+
   test('photos travel as they are, and stay private', async () => {
     const user = await client.register('photographer');
     const memory = await client.createMemoryWithPhoto(user, user.spaceId);

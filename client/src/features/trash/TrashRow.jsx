@@ -9,11 +9,21 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import DateTile from '../events/DateTile.jsx';
 
-/** A deleted memory or event, or a photo taken out of a memory (`kind`: 'memories', 'events' or 'photos'): bring it
- * back, or delete it for good. */
+/** A deleted memory, event or idea, or a photo, recording or video taken out of a memory (`kind`: 'memories',
+ * 'events', 'ideas', 'photos' or 'media'): bring it back, or delete it for good. */
 export default function TrashRow({ kind, item, onChanged }) {
   const confirm = useConfirm();
-  const title = { photos: `תמונה מ״${item.memoryTitle}״`, ideas: item.text }[kind] ?? item.title;
+  const title =
+    {
+      photos: `תמונה מ״${item.memoryTitle}״`,
+      media: `${item.kind === 'video' ? 'סרטון' : 'הקלטה'} מ״${item.memoryTitle}״`,
+      ideas: item.text,
+    }[kind] ?? item.title;
+  // Words that agree with what it is: a photo or a recording (feminine), anything else
+  const taken = kind === 'photos' || (kind === 'media' && item.kind !== 'video');
+  const fromMemory = kind === 'photos' || kind === 'media';
+  let removedWord = 'נמחק';
+  if (fromMemory) removedWord = taken ? 'הוצאה' : 'הוצא';
   const isShared = useSpace().isSharedItem(item);
   const restore = useSubmit(async () => {
     await trashApi.restore(kind, item);
@@ -29,7 +39,7 @@ export default function TrashRow({ kind, item, onChanged }) {
   const canPurge = !item.createdBy || item.createdBy === user.id;
 
   const purgeQuestion = {
-    title: kind === 'photos' ? 'למחוק לצמיתות את התמונה?' : `למחוק לצמיתות את "${title}"?`,
+    title: fromMemory ? `למחוק לצמיתות את ה${title.split(' ')[0]}?` : `למחוק לצמיתות את "${title}"?`,
     body: isShared ? 'אי אפשר יהיה לשחזר, גם לא מהיומן של בן/בת הזוג.' : 'אי אפשר יהיה לשחזר.',
     confirmLabel: 'מחיקה לצמיתות',
     tone: 'danger',
@@ -42,9 +52,9 @@ export default function TrashRow({ kind, item, onChanged }) {
         <span className="title">{title}</span>
         <span className="sub">
           {/* In a personal journal it can only be its owner */}
-          {isShared && item.deletedByName && `${kind === 'photos' ? 'הוצאה' : 'נמחק'} על ידי ${item.deletedByName} · `}
-          {kind === 'photos' ? 'תימחק' : 'יימחק'} לצמיתות {relativeDayLabel(item.daysLeft)}
-          {!canPurge && ` · רק מי ש${kind === 'photos' ? 'העלה' : 'כתב'} יכול/ה למחוק לפני כן`}
+          {isShared && item.deletedByName && `${removedWord} על ידי ${item.deletedByName} · `}
+          {taken ? 'תימחק' : 'יימחק'} לצמיתות {relativeDayLabel(item.daysLeft)}
+          {!canPurge && ` · רק מי ש${fromMemory ? 'העלה' : 'כתב'} יכול/ה למחוק לפני כן`}
         </span>
         <ErrorMessage error={restore.error || purge.error} />
       </span>
@@ -74,6 +84,12 @@ function TrashPicture({ kind, item }) {
     return (
       <span className="badge" aria-hidden="true">
         <Icon name="lightbulb" size={20} />
+      </span>
+    );
+  if (kind === 'media')
+    return (
+      <span className="badge" aria-hidden="true">
+        <Icon name={item.kind === 'video' ? 'video' : 'mic'} size={20} />
       </span>
     );
   const [cover] = kind === 'photos' ? [item] : item.photos;

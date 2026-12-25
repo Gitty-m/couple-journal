@@ -2,7 +2,7 @@ import { http } from './http.js';
 
 /**
  * Deleted memories and events, and photos taken out of memories, wait 30 days in the trash.
- * `kind` is 'memories', 'events' or 'photos'.
+ * `kind` is 'memories', 'events', 'ideas', 'photos' or 'media' (recordings and videos).
  */
 export const trashApi = {
   /** { memories, events, photos }: each item with `deletedByName` and `daysLeft`; a photo also with `memoryTitle`. */

@@ -29,12 +29,9 @@ export const newsService = {
     const partner = await partnerOf(space, userId);
     if (!partner) return { partnerName: null, count: 0, items: [] };
     const me = await SpaceMember.findOne({ where: { spaceId: space.id, userId } });
-    // The first look starts the count: what was there before isn't news
-    if (!me.seenAt) {
-      await me.update({ seenAt: new Date() });
-      return { partnerName: partner.name, count: 0, items: [] };
-    }
-    const where = { spaceId: space.id, createdBy: partner.id, createdAt: { [Op.gt]: me.seenAt } };
+    // Before the first look, the count starts when the two were connected: what came before isn't news
+    const since = me.seenAt ?? (await SpaceMember.max('createdAt', { where: { spaceId: space.id } }));
+    const where = { spaceId: space.id, createdBy: partner.id, createdAt: { [Op.gt]: since } };
     const order = [['createdAt', 'DESC']];
     const [memories, events, ideas] = await Promise.all([
       Memory.findAll({ where, order, attributes: ['id', 'title', 'date', 'createdAt'] }),
@@ -46,7 +43,7 @@ export const newsService = {
       ...events.map((e) => ({ kind: 'event', id: e.id, title: e.title, date: e.date, type: e.type, at: e.createdAt })),
       ...ideas.map((i) => ({ kind: 'idea', id: i.id, title: i.text, category: i.category, at: i.createdAt })),
     ].sort(newest);
-    return { partnerName: partner.name, since: me.seenAt, count: items.length, items: items.slice(0, MAX_ITEMS) };
+    return { partnerName: partner.name, since, count: items.length, items: items.slice(0, MAX_ITEMS) };
   },
 
   async markSeen(space, userId) {

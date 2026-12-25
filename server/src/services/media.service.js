@@ -1,19 +1,34 @@
 import fs from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { Op } from 'sequelize';
-import { MemoryMedia, sequelize } from '../models/index.js';
+import { Memory, MemoryMedia, sequelize, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { mediaType } from '../utils/mediaType.js';
 import { assertDiskRoom, assertQuota } from './photo.service.js';
 import { photoStorage } from './photoStorage.service.js';
 import { spaceService } from './space.service.js';
+import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js';
 
 /** A memory holds this many recordings and videos at most. */
 export const MAX_MEMORY_MEDIA = 10;
 /** The largest file of each kind: a voice note of several minutes, a short video from a phone. */
 export const MAX_MEDIA_BYTES = Object.freeze({ audio: 20 * 1024 * 1024, video: 100 * 1024 * 1024 });
 const STAGED_MEDIA_TTL_MS = 24 * 60 * 60 * 1000;
-const STAGED = Object.freeze({ memoryId: null });
+/** An upload not in a memory yet, and not one taken out of a memory either (those wait in the trash). */
+const STAGED = Object.freeze({ memoryId: null, removedAt: null });
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Taken out of a memory, it waits as long as a deleted memory or photo does. */
+const TRASH_DAYS = 30;
+const trashCutoff = () => new Date(Date.now() - TRASH_DAYS * DAY_MS);
+const ofMemory = (memoryId) => ({ [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }] });
+
+/** A recording or video of this space that waits in the trash. */
+async function findRemoved(space, id, transaction) {
+  const where = { id, spaceId: space.id, removedAt: { [Op.gt]: trashCutoff() } };
+  const row = await MemoryMedia.findOne({ where, transaction });
+  if (!row) throw AppError.notFound('ההקלטה לא נמצאה בסל המחזור');
+  return row;
+}
 const NOT_MEDIA = {
   audio: 'אפשר להוסיף רק הקלטה קולית (M4A, MP3, WebM, OGG או WAV)',
   video: 'אפשר להוסיף רק סרטון MP4, MOV או WebM',
@@ -70,7 +85,8 @@ export const mediaService = {
 
   /**
    * Makes these the memory's recordings and videos, in this order. Each is already in it, or staged by `userId` in one
-   * of their journals. The ones taken out are deleted: their ids come back, for removeFiles once the transaction is saved.
+   * of their journals. The ones taken out wait in the trash, whoever took them out and whoever added them; nothing is
+   * deleted here, so no ids come back for removeFiles.
    */
   async setForMemory(memory, mediaIds, userId, transaction) {
     if (mediaIds.length > MAX_MEMORY_MEDIA)
@@ -90,14 +106,17 @@ export const mediaService = {
       if (waiting !== added.length) throw AppError.badRequest('חלק מההקלטות כבר לא זמינות, נסו לצרף אותן שוב');
     }
     const removed = current.filter((row) => !mediaIds.includes(row.id)).map((row) => row.id);
-    await MemoryMedia.destroy({ where: { id: { [Op.in]: removed } }, transaction });
+    await MemoryMedia.update(
+      { memoryId: null, position: null, removedFromMemoryId: memory.id, removedAt: new Date(), removedBy: userId },
+      { where: { id: { [Op.in]: removed } }, transaction },
+    );
     for (const [position, id] of mediaIds.entries()) {
       await MemoryMedia.update(
         { memoryId: memory.id, spaceId: memory.spaceId, position },
         { where: { id }, transaction },
       );
     }
-    return removed;
+    return [];
   },
 
   removeFiles(ids) {
@@ -118,9 +137,68 @@ export const mediaService = {
     await destroyAll([row]);
   },
 
-  /** With a memory deleted for good. */
+  /** With a memory deleted for good: its own, and those taken out of it that wait in the trash. */
   async removeForMemory(memoryId) {
-    await destroyAll(await MemoryMedia.findAll({ where: { memoryId }, attributes: ['id'] }));
+    await destroyAll(await MemoryMedia.findAll({ where: ofMemory(memoryId), attributes: ['id'] }));
+  },
+
+  /** Recordings and videos taken out of memories in these spaces (`where`: the journal's own, as for memories). */
+  async listRemoved(where) {
+    const rows = await MemoryMedia.findAll({
+      where: { ...where, removedAt: { [Op.gt]: trashCutoff() } },
+      attributes: ['id', 'spaceId', 'createdBy', 'kind', 'mime', 'removedFromMemoryId', 'removedAt'],
+      include: [{ model: User, as: 'remover', attributes: ['name'] }],
+      order: [['removedAt', 'DESC']],
+    });
+    const memories = await Memory.findAll({
+      where: { id: { [Op.in]: rows.map((row) => row.removedFromMemoryId) } },
+      attributes: ['id', 'title'],
+      paranoid: false,
+    });
+    const titles = new Map(memories.map((memory) => [memory.id, memory.title]));
+    return rows.map((row) => ({
+      id: row.id,
+      spaceId: row.spaceId,
+      createdBy: row.createdBy,
+      kind: row.kind,
+      mime: row.mime,
+      memoryId: row.removedFromMemoryId,
+      memoryTitle: titles.get(row.removedFromMemoryId) ?? '',
+      deletedByName: row.remover?.name ?? null,
+      daysLeft: Math.ceil((row.removedAt - trashCutoff()) / DAY_MS),
+    }));
+  },
+
+  /** Puts one from the trash back at the end of its memory, which counts as an edit of the memory. */
+  async restore(space, id) {
+    await sequelize.transaction(async (transaction) => {
+      const row = await findRemoved(space, id, transaction);
+      const memory = await Memory.findOne({ where: { id: row.removedFromMemoryId, spaceId: space.id }, transaction });
+      if (!memory)
+        throw AppError.conflict('החוויה של ההקלטה בסל המחזור. משחזרים קודם אותה', { code: 'memory_in_trash' });
+      const count = await MemoryMedia.count({ where: { memoryId: memory.id }, transaction });
+      if (count >= MAX_MEMORY_MEDIA)
+        throw AppError.conflict(`בחוויה כבר יש ${MAX_MEMORY_MEDIA} הקלטות וסרטונים`, { code: 'memory_full' });
+      await row.update(
+        { memoryId: memory.id, position: count, removedFromMemoryId: null, removedAt: null, removedBy: null },
+        { transaction },
+      );
+      await memory.increment('revision', { transaction });
+    });
+  },
+
+  /** Deletes one in the trash for good, with its file: early, only whoever added it. */
+  async purge(space, id, userId) {
+    const row = await findRemoved(space, id);
+    assertWriter(row, userId, EARLY_PURGE_REFUSED);
+    await destroyAll([row]);
+  },
+
+  /** Deletes for good those that have waited in the trash 30 days. */
+  async purgeExpired() {
+    await destroyAll(
+      await MemoryMedia.findAll({ where: { removedAt: { [Op.lte]: trashCutoff() } }, attributes: ['id'] }),
+    );
   },
 
   /** Uploads that never made it into a memory. */
@@ -133,6 +211,6 @@ export const mediaService = {
 
   /** Whether the memory holds recordings that someone other than `userId` added. */
   async hasOthers(memoryId, userId) {
-    return (await MemoryMedia.count({ where: { memoryId, createdBy: { [Op.ne]: userId } } })) > 0;
+    return (await MemoryMedia.count({ where: { ...ofMemory(memoryId), createdBy: { [Op.ne]: userId } } })) > 0;
   },
 };

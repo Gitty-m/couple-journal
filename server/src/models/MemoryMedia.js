@@ -16,6 +16,10 @@ MemoryMedia.init(
     mime: { type: DataTypes.STRING(40), allowNull: false },
     bytes: { type: DataTypes.INTEGER, allowNull: false },
     position: { type: DataTypes.INTEGER, allowNull: true },
+    // Taken out of a memory: waits in the trash 30 days (mediaService.setForMemory)
+    removedFromMemoryId: { type: DataTypes.UUID, allowNull: true },
+    removedAt: { type: DataTypes.DATE, allowNull: true },
+    removedBy: { type: DataTypes.UUID, allowNull: true },
   },
   {
     sequelize,

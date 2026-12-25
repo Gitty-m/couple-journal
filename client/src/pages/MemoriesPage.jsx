@@ -3,6 +3,7 @@ import { memoriesApi } from '../api/memories.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useShowMore } from '../hooks/useShowMore.js';
 import DraftPrompt from '../features/memories/DraftPrompt.jsx';
 import MemoryCard from '../features/memories/MemoryCard.jsx';
 import MemoryFilters from '../features/memories/MemoryFilters.jsx';
@@ -25,6 +26,7 @@ export default function MemoriesPage() {
   const [params, setParams] = useSearchParams();
   const filters = { year: params.get('year') ?? '', place: params.get('place') ?? '' };
   const shown = memories && filterMemories(memories, filters);
+  const part = useShowMore(shown);
   const setFilters = (next) => {
     const merged = { ...filters, ...next };
     setParams(Object.fromEntries(Object.entries(merged).filter(([, value]) => value)), { replace: true });
@@ -94,9 +96,16 @@ export default function MemoriesPage() {
       )}
       {shown?.length > 0 && (
         <div className="timeline">
-          {shown.map((m) => (
+          {part.visible.map((m) => (
             <MemoryCard key={m.id} memory={m} />
           ))}
+        </div>
+      )}
+      {part.hasMore && (
+        <div ref={part.end} className="show-more">
+          <button type="button" className="btn ghost" onClick={part.more}>
+            עוד חוויות ({part.left})
+          </button>
         </div>
       )}
       {memories?.length === 0 && (

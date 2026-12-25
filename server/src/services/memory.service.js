@@ -246,7 +246,7 @@ export const memoryService = {
     // Its photos go along, and so do those taken out of it that wait in the trash.
     const photosOfIt = { [Op.or]: [{ memoryId: memory.id }, { removedFromMemoryId: memory.id }] };
     await Photo.update({ spaceId: memory.spaceId }, { where: photosOfIt });
-    await MemoryMedia.update({ spaceId: memory.spaceId }, { where: { memoryId: memory.id } });
+    await MemoryMedia.update({ spaceId: memory.spaceId }, { where: photosOfIt }); // in it or in its trash
     const isShared = space.type === 'personal' && memory.spaceId !== space.id;
     if (isShared) await activityService.shared(userId, memory.id);
     return memory;

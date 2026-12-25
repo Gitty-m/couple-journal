@@ -57,9 +57,10 @@ Photo.belongsTo(Space, { foreignKey: { name: 'spaceId', allowNull: false } });
 Photo.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'SET NULL' });
 Memory.hasMany(Photo, { foreignKey: 'memoryId', as: 'photos', onDelete: 'CASCADE' });
 Photo.belongsTo(Memory, { foreignKey: 'memoryId' });
-// Voice recordings and videos: the same way as photos, without a trash of their own
+// Voice recordings and videos: the same way as photos, with the trash too
 Space.hasMany(MemoryMedia, { foreignKey: { name: 'spaceId', allowNull: false }, onDelete: 'CASCADE' });
 Memory.hasMany(MemoryMedia, { foreignKey: 'memoryId', as: 'media', onDelete: 'CASCADE' });
+MemoryMedia.belongsTo(User, { foreignKey: 'removedBy', as: 'remover', onDelete: 'SET NULL', constraints: false });
 Photo.belongsTo(User, { foreignKey: 'removedBy', as: 'remover', onDelete: 'SET NULL', constraints: false });
 
 CoupleInvite.belongsTo(User, { foreignKey: 'createdBy', as: 'creator', onDelete: 'CASCADE' });

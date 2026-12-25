@@ -13,6 +13,7 @@ const LISTS = [
   ['events', 'אירועים'],
   ['ideas', 'רעיונות'],
   ['photos', 'תמונות שהוצאו מחוויות'],
+  ['media', 'הקלטות וסרטונים שהוצאו מחוויות'],
 ];
 
 /** What was deleted from this journal in the last 30 days, to restore or to delete for good. */
@@ -40,7 +41,9 @@ export default function TrashPage() {
         </EmptyState>
       )}
       {lists.length > 0 && (
-        <p className="muted">מה שנמחק מחכה כאן 30 יום. עד אז, התמונות שבסל עדיין תופסות מקום ביומן.</p>
+        <p className="muted">
+          מה שנמחק מחכה כאן 30 יום. עד אז, התמונות, ההקלטות והסרטונים שבסל עדיין תופסים מקום ביומן.
+        </p>
       )}
       {lists.map(([kind, title]) => (
         <section key={kind}>

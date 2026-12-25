@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { engagementApi } from '../../api/engagement.api.js';
 import { socialApi } from '../../api/social.api.js';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
@@ -11,7 +12,7 @@ import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import LoadStatus from '../../components/common/LoadStatus.jsx';
 import Icon from '../../components/common/Icon.jsx';
-import Avatar from './Avatar.jsx';
+import Avatar, { asWriter } from './Avatar.jsx';
 import CommentItem from './CommentItem.jsx';
 
 /** A thread with more replies than this starts folded. */
@@ -27,6 +28,7 @@ const updateIn = (threads, id, change) =>
 
 /** The box for writing a comment, or a reply (with ✕ and Escape to cancel). */
 function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSend, onCancel }) {
+  const { user } = useAuth();
   const social = useSocial();
   const [text, setText] = useState(initial);
   useDirtyGuard(text.trim() !== initial.trim());
@@ -44,7 +46,7 @@ function CommentForm({ initial = '', placeholder, label, autoFocus = false, onSe
           if (text.trim()) send.run();
         }}
       >
-        <Avatar profile={social.profile} size="xs" />
+        <Avatar profile={asWriter(social.profile, user)} size="xs" />
         <input
           value={text}
           maxLength={500}
@@ -149,9 +151,10 @@ export default function CommentsSection({ memoryId }) {
   };
 
   const remove = async (comment) => {
+    const whose = comment.writer?.isMe ? 'שלך' : `של ${comment.writer?.name || comment.author.displayName}`;
     const yes = await confirm({
-      title: 'למחוק את התגובה?',
-      body: comment.replies?.length ? 'גם התשובות אליה יימחקו.' : undefined,
+      title: `למחוק את התגובה ${whose}?`,
+      body: `אי אפשר יהיה להחזיר אותה.${comment.replies?.length ? ' גם התשובות אליה יימחקו.' : ''}`,
       confirmLabel: 'מחיקה',
       tone: 'danger',
     });

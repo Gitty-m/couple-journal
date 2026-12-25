@@ -63,3 +63,34 @@ test('without names, each still tells "me" from the partner', async () => {
   const [comment] = await client.ok(c.cookie, 'GET', `/social/memories/${memory2.id}/comments`);
   expect(comment.writer).toEqual({ name: null, isMe: false });
 });
+
+test("the partner's own words are theirs to delete, from either profile; a stranger's comment the two moderate", async () => {
+  const ours = await client.createMemory(a, couple.id, { title: 'מילים' });
+  const said = await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/comments`, {
+    memoryId: ours.id,
+    text: 'של יואב',
+  });
+  // Yoav from his own personal profile, on the couple's memory
+  const fromOwn = await client.ok(b.cookie, 'POST', `/spaces/${b.spaceId}/comments`, { memoryId: ours.id, text: 'גם' });
+  const list = await client.ok(a.cookie, 'GET', `/social/memories/${ours.id}/comments`);
+  expect(list).toMatchObject([
+    { text: 'של יואב', canDelete: false, byPartner: true },
+    { text: 'גם', canDelete: false, byPartner: true, writer: { name: 'יואב', isMe: false } },
+  ]);
+  for (const comment of [said, fromOwn]) {
+    const refused = await client.api(a.cookie, 'DELETE', `/spaces/${couple.id}/comments/${comment.id}`);
+    expect(refused.status).toBe(403);
+  }
+  expect((await client.ok(b.cookie, 'GET', `/social/memories/${ours.id}/comments`))[0].canDelete).toBe(true);
+  await client.ok(b.cookie, 'DELETE', `/spaces/${couple.id}/comments/${said.id}`);
+
+  // On a public memory, a stranger's comment is the couple's to remove
+  await client.ok(a.cookie, 'PATCH', `/spaces/${couple.id}/memories/${ours.id}/visibility`, { visibility: 'link' });
+  const theirs = await client.ok(stranger.cookie, 'POST', `/spaces/${stranger.spaceId}/comments`, {
+    memoryId: ours.id,
+    text: 'יפה',
+  });
+  const [, strangers] = await client.ok(a.cookie, 'GET', `/social/memories/${ours.id}/comments`);
+  expect(strangers).toMatchObject({ text: 'יפה', canDelete: true, byPartner: false, writer: null });
+  await client.ok(a.cookie, 'DELETE', `/spaces/${couple.id}/comments/${theirs.id}`);
+});

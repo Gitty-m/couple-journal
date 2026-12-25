@@ -8,6 +8,7 @@ import { config } from './config/index.js';
 import apiRoutes from './routes/index.js';
 import { errorHandler, notFound } from './middlewares/errorHandler.js';
 import { permissionsPolicy } from './middlewares/permissionsPolicy.js';
+import { notAsPage } from './middlewares/notAsPage.js';
 import { sameSiteOnly } from './middlewares/sameSiteOnly.js';
 import { clientPageService } from './services/clientPage.service.js';
 import { sharePreviewService } from './services/sharePreview.service.js';
@@ -78,7 +79,7 @@ export function createApp() {
   app.use(cookieParser());
   if (!config.isProduction) app.use(morgan('dev'));
 
-  app.use('/api', sameSiteOnly, privateAnswers, apiRoutes);
+  app.use('/api', sameSiteOnly, privateAnswers, notAsPage, apiRoutes);
   app.use('/api', notFound);
 
   if (config.client.served) serveClient(app);

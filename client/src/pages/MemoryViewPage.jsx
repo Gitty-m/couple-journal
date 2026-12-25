@@ -5,6 +5,7 @@ import { photosApi } from '../api/photos.api.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useDocumentTitle } from '../hooks/useDocumentTitle.js';
 import EmptyState from '../components/common/EmptyState.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
@@ -32,6 +33,7 @@ export default function MemoryViewPage() {
     version: dataVersion,
   });
   const { data: memory, error, setData: setMemory } = loaded;
+  useDocumentTitle(memory?.title);
 
   useRecordView(memory, currentSpace.id);
 

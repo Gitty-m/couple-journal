@@ -13,5 +13,6 @@ router.delete('/memories/:id', trashController.purgeMemory);
 router.delete('/events/:id', trashController.purgeEvent);
 router.delete('/ideas/:id', trashController.purgeIdea);
 router.delete('/photos/:id', trashController.purgePhoto);
+router.delete('/media/:id', trashController.purgeMedia);
 
 export default router;

@@ -444,3 +444,10 @@
 .memory-view:not(.with-photos) .memory-view-media {
   margin: 0 0 18px;
 }
+
+/* The rest of a long list, a part at a time (useShowMore) */
+.show-more {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0 8px;
+}

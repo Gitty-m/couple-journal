@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
-import Avatar from './Avatar.jsx';
+import Avatar, { asWriter } from './Avatar.jsx';
 import HiddenNote from './HiddenNote.jsx';
 import ProfileName from './ProfileName.jsx';
 import ReportButton from './ReportButton.jsx';
@@ -36,7 +36,7 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
   const liked = comment.likedByMe;
   return (
     <li className="comment">
-      <Avatar profile={comment.author} size="xs" />
+      <Avatar profile={comment.writer ? asWriter(comment.author, comment.writer) : comment.author} size="xs" />
       <div className="comment-main">
         <div className="comment-body">
           <div className="comment-head">
@@ -69,7 +69,7 @@ export default function CommentItem({ comment, signedIn, onLike, onReply, onDele
               מחיקה
             </button>
           )}
-          {!comment.isMine && (
+          {!comment.isMine && !comment.byPartner && (
             <ReportButton
               targetType="comment"
               targetId={comment.id}

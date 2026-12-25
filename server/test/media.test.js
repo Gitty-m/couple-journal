@@ -58,14 +58,36 @@ test('a recording or a video is stored, played back with its own type, and saved
   });
   expect(part.status).toBe(206);
 
-  // Taken out in an edit: gone, file too
-  await client.ok(a.cookie, 'PATCH', `/spaces/${couple.id}/memories/${memory.id}`, {
+  // Taken out in an edit by the partner: it waits in the trash for both, file and all, and comes back
+  await client.ok(b.cookie, 'PATCH', `/spaces/${couple.id}/memories/${memory.id}`, {
     mediaIds: [voice.data.id],
     revision: got.revision,
   });
-  await expect(fs.access(storage.mediaPathFor(video.data.id))).rejects.toThrow();
+  await fs.access(storage.mediaPathFor(video.data.id));
   const left = await client.ok(a.cookie, 'GET', `/spaces/${couple.id}/memories/${memory.id}`);
   expect(left.media.map((m) => m.id)).toEqual([voice.data.id]);
+  const trash = await client.ok(a.cookie, 'GET', `/spaces/${couple.id}/trash`);
+  expect(trash.media).toMatchObject([
+    { id: video.data.id, kind: 'video', memoryTitle: memory.title, deletedByName: 'יואב' },
+  ]);
+  // Only whoever added it deletes it for good before its 30 days
+  expect((await client.api(b.cookie, 'DELETE', `/spaces/${couple.id}/trash/media/${video.data.id}`)).status).toBe(403);
+  expect(
+    (await client.api(stranger.cookie, 'POST', `/spaces/${stranger.spaceId}/media/${video.data.id}/restore`)).status,
+  ).toBe(404);
+  await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/media/${video.data.id}/restore`);
+  const back = await client.ok(a.cookie, 'GET', `/spaces/${couple.id}/memories/${memory.id}`);
+  expect(back.media.map((m) => m.id)).toEqual([voice.data.id, video.data.id]);
+  expect(back.revision).toBe(left.revision + 1);
+
+  // Deleted for good from the trash: the file goes
+  await client.ok(a.cookie, 'PATCH', `/spaces/${couple.id}/memories/${memory.id}`, {
+    mediaIds: [voice.data.id],
+    revision: back.revision,
+  });
+  await client.ok(a.cookie, 'DELETE', `/spaces/${couple.id}/trash/media/${video.data.id}`);
+  await expect(fs.access(storage.mediaPathFor(video.data.id))).rejects.toThrow();
+  expect((await client.ok(a.cookie, 'GET', `/spaces/${couple.id}/trash`)).media).toEqual([]);
 });
 
 test("what isn't a recording or a video is refused, whatever it calls itself", async () => {

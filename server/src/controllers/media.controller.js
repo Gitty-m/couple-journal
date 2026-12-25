@@ -20,6 +20,11 @@ export const mediaController = {
     });
   },
 
+  async restore(req, res) {
+    await mediaService.restore(req.space, req.params.id);
+    res.status(204).end();
+  },
+
   async remove(req, res) {
     await mediaService.remove(req.space, req.user.id, req.params.id);
     res.status(204).end();

@@ -12,5 +12,6 @@ router.param('id', uuidParam);
 router.post('/', photoUploadLimiter, uploadMedia, mediaController.upload); // multipart: file, kind (audio | video)
 router.get('/:id/file', mediaController.file);
 router.delete('/:id', mediaController.remove); // only one not saved into a memory yet
+router.post('/:id/restore', mediaController.restore); // from the trash, back into its memory
 
 export default router;

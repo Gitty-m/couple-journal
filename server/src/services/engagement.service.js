@@ -1,5 +1,5 @@
 import { Op } from 'sequelize';
-import { CommentLike, Memory, MemoryComment, MemoryLike, Profile, User } from '../models/index.js';
+import { CommentLike, Memory, MemoryComment, MemoryLike, Profile, SpaceMember, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { countBy } from '../utils/countBy.js';
 import { audienceService } from './audience.service.js';
@@ -47,11 +47,29 @@ async function commentLikes(commentIds, profileId) {
   return { counts, mine: new Set(mine.map((l) => l.commentId)) };
 }
 
-// The memory's owners moderate its comments; authors can delete their own.
-const canDelete = (viewer, memory, author) =>
-  audienceService.isMember(viewer, memory.spaceId) || audienceService.isMember(viewer, author.spaceId);
+/**
+ * The viewer's partners in the memory's journal (its other members), when the viewer is one of them: comments they
+ * wrote are their own words, which the viewer neither deletes nor reports.
+ */
+async function journalMates(viewer, memory) {
+  if (!audienceService.isMember(viewer, memory.spaceId)) return new Set();
+  const rows = await SpaceMember.findAll({ where: { spaceId: memory.spaceId }, attributes: ['userId'] });
+  return new Set(rows.map((row) => row.userId).filter((id) => id !== viewer.userId));
+}
 
-function toCommentDto(comment, viewer, memory, likes) {
+/** Whether a partner of the viewer wrote it: from their shared profile, or from their own on the shared memory. */
+const byPartner = (viewer, comment, mates) =>
+  Boolean(comment.writtenBy) &&
+  comment.writtenBy !== viewer.userId &&
+  (audienceService.isMember(viewer, comment.author.spaceId) || mates.has(comment.writtenBy));
+
+// The memory's owners moderate its comments; authors can delete their own. A partner's words are theirs alone to delete.
+const canDelete = (viewer, memory, comment, mates) =>
+  !byPartner(viewer, comment, mates) &&
+  (audienceService.isMember(viewer, memory.spaceId) || audienceService.isMember(viewer, comment.author.spaceId));
+
+function toCommentDto(comment, viewer, memory, likes, mates) {
+  const partner = byPartner(viewer, comment, mates);
   return {
     id: comment.id,
     parentId: comment.parentId,
@@ -60,12 +78,14 @@ function toCommentDto(comment, viewer, memory, likes) {
     author: profileService.toMini(comment.author),
     likeCount: likes.counts.get(comment.id) ?? 0,
     likedByMe: likes.mine.has(comment.id),
-    canDelete: canDelete(viewer, memory, comment.author),
+    canDelete: canDelete(viewer, memory, comment, mates),
     isMine: audienceService.isMember(viewer, comment.author.spaceId),
+    // Written by the viewer's partner, from either profile: not someone to report
+    byPartner: partner,
     // Between the members of the journal it came from (a couple's two), the one who wrote it: their name (null when
     // they gave none) and whether it was the viewer. Never to anyone else.
     writer:
-      audienceService.isMember(viewer, comment.author.spaceId) && comment.writtenBy
+      (audienceService.isMember(viewer, comment.author.spaceId) || partner) && comment.writtenBy
         ? { name: comment.writer?.name ?? null, isMe: comment.writtenBy === viewer.userId }
         : null,
     // Hidden after a report: only its author's members still get it.
@@ -113,12 +133,15 @@ export const engagementService = {
       rows.map((c) => c.id),
       viewer.profile?.id,
     );
+    const mates = await journalMates(viewer, memory);
     const threads = new Map(
-      rows.filter((c) => !c.parentId).map((c) => [c.id, { ...toCommentDto(c, viewer, memory, likes), replies: [] }]),
+      rows
+        .filter((c) => !c.parentId)
+        .map((c) => [c.id, { ...toCommentDto(c, viewer, memory, likes, mates), replies: [] }]),
     );
     // A reply to a comment the viewer can't see stays hidden with it.
     for (const c of rows) {
-      if (c.parentId) threads.get(c.parentId)?.replies.push(toCommentDto(c, viewer, memory, likes));
+      if (c.parentId) threads.get(c.parentId)?.replies.push(toCommentDto(c, viewer, memory, likes, mates));
     }
     return [...threads.values()];
   },
@@ -146,7 +169,7 @@ export const engagementService = {
 
     comment.author = me;
     comment.writer = viewer.userId ? await User.findByPk(viewer.userId, { attributes: ['id', 'name'] }) : null;
-    const dto = toCommentDto(comment, viewer, memory, NO_LIKES);
+    const dto = toCommentDto(comment, viewer, memory, NO_LIKES, new Set());
     return comment.parentId ? dto : { ...dto, replies: [] };
   },
 
@@ -156,8 +179,10 @@ export const engagementService = {
       include: [AUTHOR_INCLUDE, { model: Memory, attributes: ['id', 'spaceId'] }],
     });
     // No Memory: it's in the trash.
-    if (!comment?.Memory || !canDelete(viewer, comment.Memory, comment.author))
-      throw AppError.notFound('התגובה לא נמצאה');
+    if (!comment?.Memory) throw AppError.notFound('התגובה לא נמצאה');
+    const mates = await journalMates(viewer, comment.Memory);
+    if (byPartner(viewer, comment, mates)) throw AppError.forbidden('רק מי שכתב/ה את התגובה יכול/ה למחוק אותה');
+    if (!canDelete(viewer, comment.Memory, comment, mates)) throw AppError.notFound('התגובה לא נמצאה');
     await comment.destroy();
   },
 

@@ -7,6 +7,8 @@ import { useAsyncData } from '../hooks/useAsyncData.js';
 import { loadPart } from '../utils/loadPart.js';
 import { placeOf } from '../features/places/journey.js';
 import PlacesEmpty from '../features/places/PlacesEmpty.jsx';
+import TypedPlaces from '../features/places/TypedPlaces.jsx';
+import { placesOf } from '../features/memories/memoryFilters.js';
 
 // The globe, with its map of the world, is fetched only by whoever comes here.
 const loadJourney = () => loadPart(() => import('../features/places/Journey.jsx'));
@@ -19,6 +21,8 @@ export default function PlacesPage() {
   const memories = loaded.data;
 
   const hasPlaces = Boolean(memories?.some(placeOf));
+  // Places written in memories that have no photo with a location: not on the globe, still theirs
+  const typed = memories ? placesOf(memories.filter((memory) => !placeOf(memory))) : [];
   const part = useAsyncData(() => (hasPlaces ? loadJourney() : Promise.resolve(null)), [hasPlaces]);
   const Journey = part.data?.default;
 
@@ -29,7 +33,8 @@ export default function PlacesPage() {
       {hasPlaces &&
         (part.error ? <LoadStatus of={part} title="הגלובוס לא נטען" /> : !Journey && <div className="globe" />)}
       {hasPlaces && Journey && <Journey key={currentSpace.id} memories={memories} />}
-      {memories && !hasPlaces && <PlacesEmpty />}
+      {memories && !hasPlaces && <PlacesEmpty typed={typed} />}
+      {hasPlaces && typed.length > 0 && <TypedPlaces places={typed} />}
     </>
   );
 }

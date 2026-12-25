@@ -28,9 +28,9 @@
 | PATCH / DELETE | `/spaces/:spaceId/events/:id` 🔒 | עדכון של אירוע, או העברה לסל המחזור |
 | GET / POST | `/spaces/:spaceId/memories` 🔒 | חוויות (כולל התמונות שלהן) |
 | PATCH / DELETE | `/spaces/:spaceId/memories/:id` 🔒 | עדכון של חוויה, או העברה לסל המחזור |
-| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, ותמונות שהוצאו מחוויות, מי מחק וכמה ימים נשארו |
+| GET | `/spaces/:spaceId/trash` 🔒 | סל המחזור: מה שנמחק ב־30 הימים האחרונים, ותמונות, הקלטות וסרטונים שהוצאו מחוויות (`photos`, `media`), מי מחק וכמה ימים נשארו |
 | POST | `/spaces/:spaceId/memories/:id/restore`, `/spaces/:spaceId/events/:id/restore`, `/spaces/:spaceId/ideas/:id/restore`, `/spaces/:spaceId/photos/:id/restore` 🔒 | שחזור מסל המחזור (תמונה חוזרת לסוף החוויה שלה) |
-| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id`, `/spaces/:spaceId/trash/ideas/:id`, `/spaces/:spaceId/trash/photos/:id` 🔒 | מחיקה לצמיתות (לפני 30 יום: רק מי שכתב) |
+| DELETE | `/spaces/:spaceId/trash/memories/:id`, `/spaces/:spaceId/trash/events/:id`, `/spaces/:spaceId/trash/ideas/:id`, `/spaces/:spaceId/trash/photos/:id`, `/spaces/:spaceId/trash/media/:id` 🔒 | מחיקה לצמיתות (לפני 30 יום: רק מי שכתב) |
 | GET | `/spaces/:spaceId/memories/:id/versions` 🔒 | מה היה כתוב בחוויה לפני כל עריכה ב־30 הימים האחרונים, ומי שינה |
 | POST | `/spaces/:spaceId/memories/:id/versions/:versionId/restore` 🔒 | החזרת גרסה קודמת (נשמרת כעריכה, ומה שהיה כתוב נשמר כגרסה) |
 | GET | `/spaces/:spaceId/news` 🔒 | מה בן/בת הזוג הוסיפו ביומן הזוגי מאז הביקור האחרון (הביקור הראשון מתחיל את הספירה) |
@@ -45,6 +45,7 @@
 | POST | `/spaces/:spaceId/media` 🔒 | multipart `file` + `kind` (`audio` / `video`): הקלטה קולית או סרטון לחוויה, עד 20MB / 100MB. נבדק לפי הבתים הראשונים, ממתין עד שנשמר בחוויה (`mediaIds`) |
 | GET | `/spaces/:spaceId/media/:id/file` 🔒 | הקובץ, רק לחברי היומן, עם הסוג שלו בלבד (תומך בניגון מנקודה) |
 | DELETE | `/spaces/:spaceId/media/:id` 🔒 | מחיקת הקלטה שעוד לא נשמרה בחוויה |
+| POST | `/spaces/:spaceId/media/:id/restore` 🔒 | החזרה מסל המחזור לסוף החוויה שלה |
 | POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
 | GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
 | DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה שהעליתי ועוד לא נשמרה בחוויה |

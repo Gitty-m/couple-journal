@@ -39,42 +39,44 @@ export default function RestoreCard() {
   });
 
   return (
-    <div className="card stack" id="restore">
-      <h3 className="devices-title">שחזור מעותק</h3>
-      <p className="muted">
-        בוחרים את קובץ ה־ZIP של עותק שהורדתם, והחוויות, התמונות, האירועים והרעיונות שבו חוזרים ליומן. מה שכבר ביומן לא
-        משתכפל, והחוויות חוזרות פרטיות.
-      </p>
-      <form
-        className="form"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setResult(null);
-          restore.run();
-        }}
-      >
-        <div className="field">
-          <label htmlFor={inputId}>קובץ העותק</label>
-          <input
-            id={inputId}
-            type="file"
-            accept=".zip,application/zip"
-            required
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-        </div>
-        <ErrorMessage error={restore.error} />
-        <button className="btn ghost" disabled={!file || restore.pending}>
-          {restore.pending ? 'משחזר… עם הרבה תמונות זה לוקח כמה דקות' : 'שחזור מהעותק'}
-        </button>
-      </form>
-      {result && (
-        <div role="status" className="restore-result">
-          {resultLines(result).map((line) => (
-            <p key={line}>{line}</p>
-          ))}
-        </div>
-      )}
-    </div>
+    <section id="restore">
+      <h2 className="section-title">שחזור מעותק</h2>
+      <div className="card stack">
+        <p className="muted">
+          בוחרים את קובץ ה־ZIP של עותק שהורדתם, והחוויות, התמונות, האירועים והרעיונות שבו חוזרים ליומן. מה שכבר ביומן לא
+          משתכפל, והחוויות חוזרות פרטיות.
+        </p>
+        <form
+          className="form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setResult(null);
+            restore.run();
+          }}
+        >
+          <div className="field">
+            <label htmlFor={inputId}>קובץ העותק</label>
+            <input
+              id={inputId}
+              type="file"
+              accept=".zip,application/zip"
+              required
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+          </div>
+          <ErrorMessage error={restore.error} />
+          <button className="btn ghost" disabled={!file || restore.pending}>
+            {restore.pending ? 'משחזר… עם הרבה תמונות זה לוקח כמה דקות' : 'שחזור מהעותק'}
+          </button>
+        </form>
+        {result && (
+          <div role="status" className="restore-result">
+            {resultLines(result).map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
   );
 }

@@ -69,3 +69,19 @@ test('with no places yet, the passport is empty and leads to the photos', async 
   await page.getByRole('link', { name: 'ייבוא תמונות' }).click();
   await expect(page).toHaveURL(/\/memories\/import$/);
 });
+
+test('places written in memories, with no photo that has a location, are listed and open their memories', async ({
+  page,
+  couple,
+  client,
+}) => {
+  await client.createMemory(couple.noa, couple.spaceId, { title: 'פלאפל', place: 'חיפה' });
+  await client.createMemory(couple.noa, couple.spaceId, { title: 'שחייה בבת גלים', place: 'חיפה' });
+  await page.goto('/places');
+  await expect(page.getByText(/הדרכון עוד ריק/)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'הגלובוס מחכה לתמונה הראשונה עם מיקום' })).toBeVisible();
+  await page.getByRole('link', { name: 'חיפה' }).click();
+  await expect(page).toHaveURL(/\/memories\?place=/);
+  await expect(page.getByRole('link', { name: /פלאפל/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /שחייה בבת גלים/ })).toBeVisible();
+});

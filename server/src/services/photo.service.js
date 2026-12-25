@@ -205,7 +205,7 @@ export const photoService = {
    */
   async assertOnlyOwnPhotos(memoryId, userId, message) {
     const where = { [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }], createdBy: { [Op.ne]: userId } };
-    const recordings = { memoryId, createdBy: { [Op.ne]: userId } }; // its voice recordings and videos too
+    const recordings = { ...where }; // its voice recordings and videos too, in it or in the trash
     if ((await Photo.count({ where })) + (await MemoryMedia.count({ where: recordings })) > 0)
       throw AppError.forbidden(message);
   },
