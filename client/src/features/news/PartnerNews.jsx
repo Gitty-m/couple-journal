@@ -7,6 +7,7 @@ import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { eventDays, timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
+import { hueOf } from '../../components/common/hues.js';
 
 const ICON = { memory: 'image', event: 'calendar', idea: 'lightbulb', comment: 'message' };
 const whatOf = (item) =>
@@ -42,7 +43,15 @@ export default function PartnerNews() {
   return (
     <section className="card partner-news" aria-labelledby="partner-news-title">
       <div className="partner-news-head">
-        <h2 id="partner-news-title">חדש מ{who}</h2>
+        <span className="partner-news-who" aria-hidden="true">
+          <Icon name="sparkles" size={20} />
+        </span>
+        <h2 id="partner-news-title">
+          חדש מ{who}
+          <span className="partner-news-count" aria-hidden="true">
+            {news.count}
+          </span>
+        </h2>
         <button type="button" className="btn small ghost" disabled={seen.pending} onClick={() => seen.run()}>
           <Icon name="check" size={15} />
           ראיתי
@@ -52,7 +61,7 @@ export default function PartnerNews() {
         {(all ? news.items : news.items.slice(0, FIRST)).map((item) => (
           <li key={`${item.kind}-${item.id}`}>
             <Link to={linkOf(item)} className="partner-news-item">
-              <span className="badge" aria-hidden="true">
+              <span className={`badge bubble ${hueOf(ICON[item.kind])}`} aria-hidden="true">
                 <Icon name={ICON[item.kind]} size={18} />
               </span>
               <span className="body">

@@ -75,7 +75,7 @@ export default function MemoryViewPage() {
           <PhotoCarousel key={memory.id} photos={photos} photoUrl={photosApi.fileUrl} onOpen={setZoomed} />
         ) : (
           <div className={`memory-view-blank ${auroraOf(memory.id)}`} aria-hidden="true">
-            {memory.mood}
+            {memory.mood && <span className="mood">{memory.mood}</span>}
           </div>
         )}
       </div>

@@ -73,8 +73,11 @@ export default function HomePage() {
 
       <LeavingNotice />
       <EarlierMineNotice />
-      <PartnerNews />
-      <QuestionOfTheDay />
+      {/* Side by side on a computer: today's question, and what the partner added */}
+      <div className="home-pair">
+        <QuestionOfTheDay />
+        <PartnerNews />
+      </div>
       <LoadStatus of={loadedMemories} title="החוויות לא נטענו" shape={null} />
       {memories?.length === 0 && <FirstSteps />}
       {!loadedMemories.error && memories?.length !== 0 && <MemoryMosaic memories={memories} />}

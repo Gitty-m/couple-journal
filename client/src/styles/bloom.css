@@ -586,3 +586,150 @@ button.answer-tab:active {
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
+/* ---------- Home: a page with a rhythm, not a stack of equal boxes ---------- */
+/* The days together: the one large number of the page */
+.space-since {
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.space-since .big-number {
+  font-size: clamp(1.9rem, 1.3rem + 2vw, 2.7rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  background: linear-gradient(120deg, #ff8a5b, #e0335f 55%, #b8327a);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* Today's question and the partner's news: side by side on a wide screen, the question larger */
+.home-pair {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+.home-pair > * {
+  margin: 0;
+}
+@media (min-width: 1100px) {
+  .home-pair:has(.partner-news) {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+/* What the partner added: their letter in a bubble, a count, each thing in the bubble of its place */
+.partner-news {
+  padding: 18px 18px 14px;
+}
+.partner-news-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.partner-news-head h2 {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.1rem;
+  font-weight: 650;
+}
+.partner-news-who {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--grad);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 650;
+  box-shadow:
+    0 0 0 3px var(--surface),
+    0 0 0 5px var(--red-line);
+}
+.partner-news-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: var(--pill);
+  background: var(--red-soft);
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.partner-news-list {
+  margin-top: 10px;
+}
+.partner-news-item {
+  border-radius: 16px;
+  transition: background 0.2s;
+}
+.partner-news-item .badge.bubble {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+.partner-news-item:hover {
+  background: var(--bg-2);
+}
+.partner-news-item:hover > .badge.bubble {
+  background: linear-gradient(145deg, var(--hue-a), var(--hue-b) 70%);
+  color: #fff;
+}
+/* A memory with no photo shows its mood in a frosted bubble on its light, not a bare emoji */
+.mosaic-mood,
+.memory-cover-mood,
+.memory-view-blank .mood {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.55);
+  backdrop-filter: blur(8px);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.8),
+    0 8px 20px -12px rgb(60 30 50 / 0.4);
+  font-size: 1.5rem;
+  line-height: 1;
+  opacity: 1;
+}
+.mosaic-tile.plain .mosaic-mood {
+  width: 46px;
+  height: 46px;
+  font-size: 1.3rem;
+}
+@media (min-width: 1024px) {
+  .memory-cover-mood {
+    width: 68px;
+    height: 68px;
+    font-size: 1.9rem;
+  }
+}
+/* Each page's title carries the bubble of its place, as in the sidebar */
+.page-header h1 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.page-bubble {
+  width: 46px;
+  height: 46px;
+  transform: rotate(-6deg);
+}
+@media (max-width: 600px) {
+  .page-bubble {
+    width: 38px;
+    height: 38px;
+  }
+  .space-since {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+}

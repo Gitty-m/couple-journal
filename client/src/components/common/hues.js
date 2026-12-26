@@ -4,6 +4,7 @@
  */
 const HUE_OF_ICON = {
   heart: 'rose',
+  message: 'pink',
   home: 'rose',
   image: 'coral',
   'map-pin': 'teal',
