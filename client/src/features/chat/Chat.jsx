@@ -98,7 +98,7 @@ export default function Chat({ events, memories, isRefreshing }) {
         <input
           ref={input}
           aria-label="מה לעשות ביומן?"
-          placeholder="מה נעשה? למשל: דייט ביום חמישי"
+          placeholder="מה נעשה? כתבו לי, ואסדר ביומן"
           maxLength={MAX_LENGTH}
           autoComplete="off"
           enterKeyHint="send"

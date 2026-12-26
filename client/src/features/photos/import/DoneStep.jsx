@@ -15,6 +15,16 @@ export default function DoneStep({ flow }) {
       {leftOut > 0 && (
         <p className="muted">{countLabel(leftOut, 'רגע אחד בלי אתכם לא נכנס', 'רגעים בלי אתכם לא נכנסו')}.</p>
       )}
+      {flow.undatedPhotoIds.length > 0 && (
+        <p className="muted">
+          {countLabel(
+            flow.undatedPhotoIds.length,
+            'תמונה אחת בלי תאריך צילום לא נכנסה',
+            'תמונות בלי תאריך צילום לא נכנסו',
+          )}{' '}
+          (למשל מוואטסאפ או צילום מסך). אפשר להוסיף אותן לחוויה בעצמכם.
+        </p>
+      )}
       {flow.unopened.length > 0 && (
         <p className="muted">
           {countLabel(flow.unopened.length, 'תמונה אחת לא נפתחה', 'תמונות לא נפתחו')} (למשל HEIC במחשב):{' '}

@@ -106,20 +106,35 @@ export default function MemoryForm({ memory = {}, onDone }) {
   );
 }
 
+/** As many as a memory's words may hold: from near it, a count shows how many are left, so nothing is cut without a word. */
+const MAX_WORDS_TEXT = 5000;
+const COUNT_FROM = 4500;
+
 /** A memory's words, with an idea to write from while they're empty. */
 function MemoryWords({ value, onChange }) {
   const promptId = useId();
+  const countId = useId();
+  const near = value.length >= COUNT_FROM;
+  let describedBy = near ? countId : undefined;
+  if (!value) describedBy = promptId;
   return (
     <>
       <FormField
         label="כמה מילים לזכור"
         as="textarea"
-        maxLength={5000}
+        maxLength={MAX_WORDS_TEXT}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        aria-describedby={value ? undefined : promptId}
+        aria-describedby={describedBy}
       />
       {!value && <WritingPrompt id={promptId} />}
+      {near && (
+        <p id={countId} className={value.length >= MAX_WORDS_TEXT ? 'field-count full' : 'field-count'}>
+          {value.length >= MAX_WORDS_TEXT
+            ? `הגעתם ל־${MAX_WORDS_TEXT.toLocaleString('he-IL')} תווים, יותר מזה לא נכנס`
+            : `נשארו ${(MAX_WORDS_TEXT - value.length).toLocaleString('he-IL')} תווים`}
+        </p>
+      )}
     </>
   );
 }

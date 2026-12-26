@@ -40,7 +40,11 @@ function faceModels() {
 export default defineConfig({
   plugins: [react(), faceModels()],
   // face-api (TensorFlow included) is a ~1.3 MB chunk, loaded only when a photo import looks for faces.
-  build: { chunkSizeWarningLimit: 1400 },
+  // Fonts stay files of their own: the Content-Security-Policy takes fonts from the journal itself, never inlined.
+  build: {
+    chunkSizeWarningLimit: 1400,
+    assetsInlineLimit: (file) => (/\.(woff2?|ttf)$/.test(file) ? false : undefined),
+  },
   server: {
     port: 5173,
     proxy: {
