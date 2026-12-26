@@ -3,6 +3,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useHold } from '../../hooks/useHold.js';
 import Icon from '../common/Icon.jsx';
+import { hueOf } from '../common/hues.js';
 import CommunityMenu from './CommunityMenu.jsx';
 import { ACCOUNT_LINKS, COMMUNITY_LINK, HOME_LINK, MEMORIES_LINK, SPACE_LINKS, areaOf } from './navigation.js';
 
@@ -41,10 +42,12 @@ export default function BottomNav({ onAdd }) {
               to={link.to}
               end={link.end}
               data-area={link === COMMUNITY_LINK ? 'community' : undefined}
-              className={({ isActive }) => (isOn(link, isActive) ? 'on' : undefined)}
+              className={({ isActive }) => (isOn(link, isActive) ? `${hueOf(link.icon)} on` : hueOf(link.icon))}
               {...(link === COMMUNITY_LINK && holdCommunity)}
             >
-              <Icon name={link.icon} size={22} />
+              <span className="bubble" aria-hidden="true">
+                <Icon name={link.icon} size={21} />
+              </span>
               {link.label}
               {link === COMMUNITY_LINK && unread > 0 && (
                 <span className="dot-badge" aria-label={`${unread} התראות חדשות`} />

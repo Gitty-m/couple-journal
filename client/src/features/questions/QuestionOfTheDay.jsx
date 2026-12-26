@@ -1,14 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { questionsApi } from '../../api/questions.api.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useAppLayout } from '../../hooks/useAppLayout.js';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useKept } from '../../hooks/useKept.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { formatDate } from '../../utils/dates.js';
+import { ownStore } from '../../utils/ownStore.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
-import FormField from '../../components/common/FormField.jsx';
 import Icon from '../../components/common/Icon.jsx';
 
 const MAX = 1000;
@@ -52,48 +53,65 @@ function EarlierDays({ spaceId, partnerName }) {
   );
 }
 
-/** Writing today's answer, or changing it. What was written is kept on this device until it's sent (useKept). */
-function AnswerForm({ spaceId, today, hint, onSaved, onCancel }) {
+/** Writing today's answer, or changing it, in the tab it opened from. What was written is kept on this device until it's
+ * sent (useKept). It opens with the cursor at the end, ready to type. */
+function AnswerForm({ spaceId, today, onSaved, onClose }) {
   const kept = useKept(`question:${spaceId}:${today.day}`, today.mine ?? '');
   useDirtyGuard(kept.changed);
+  const field = useRef(null);
+  useEffect(() => {
+    const text = field.current;
+    text.focus({ preventScroll: true });
+    text.setSelectionRange(text.value.length, text.value.length);
+  }, []);
   const save = useSubmit(async (event) => {
     event.preventDefault();
     const answered = await questionsApi.answer(spaceId, kept.value);
     kept.forget();
     onSaved(answered);
   });
+  const close = () => {
+    kept.forget();
+    onClose();
+  };
   return (
-    <form onSubmit={save.run} className="question-form">
-      <FormField
-        label="התשובה שלך"
-        as="textarea"
+    <form onSubmit={save.run} className="answer-tab open" id={`answer-${spaceId}`}>
+      <label htmlFor={`answer-field-${spaceId}`} className="answer-who">
+        התשובה שלך
+      </label>
+      <textarea
+        ref={field}
+        id={`answer-field-${spaceId}`}
         rows={3}
         maxLength={MAX}
         required
+        placeholder="מה עולה לך?"
         value={kept.value}
         onChange={(e) => kept.set(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !kept.changed) {
+            e.stopPropagation();
+            close();
+          }
+        }}
       />
-      <p className="muted">{hint}</p>
       <ErrorMessage error={save.error} />
       <div className="question-actions">
-        {onCancel && (
-          <button
-            type="button"
-            className="btn small ghost"
-            onClick={() => {
-              kept.forget();
-              onCancel();
-            }}
-          >
-            ביטול
-          </button>
-        )}
+        <button type="button" className="btn small ghost" onClick={close}>
+          ביטול
+        </button>
         <button type="submit" className="btn small" disabled={save.pending || !kept.value.trim()}>
-          {onCancel ? 'שמירה' : 'שליחה'}
+          {today.mine ? 'שמירה' : 'שליחה'}
         </button>
       </div>
     </form>
   );
+}
+
+/** Whether something was written for today's answer and not sent yet: the tab then opens with it. */
+function hasDraft(userId, spaceId, day) {
+  const kept = userId && ownStore.read(userId, `kept:question:${spaceId}:${day}`);
+  return Boolean(kept?.value);
 }
 
 /**
@@ -102,59 +120,80 @@ function AnswerForm({ spaceId, today, hint, onSaved, onCancel }) {
  */
 export default function QuestionOfTheDay() {
   const { currentSpace, isPrivate } = useSpace();
+  const { user } = useAuth();
   const { dataVersion } = useAppLayout();
   const loaded = useAsyncData(
     () => (isPrivate ? Promise.resolve(null) : questionsApi.today(currentSpace.id).catch(() => null)),
     [currentSpace.id, isPrivate],
     { version: dataVersion },
   );
-  const [editing, setEditing] = useState(false);
+  const [writing, setWriting] = useState(null);
   const [showEarlier, setShowEarlier] = useState(false);
+  const opener = useRef(null);
   const today = loaded.data;
   if (!today) return null;
   const partnerName = today.partnerName || 'בן/בת הזוג';
-  const writing = !today.mine || editing;
+  const open = writing ?? (!today.mine && hasDraft(user?.id, currentSpace.id, today.day));
   let hint = `התשובה של ${partnerName} תיפתח כששניכם עונים.`;
   if (today.partnerAnswered && !today.mine) hint = `${partnerName} כבר ענה/תה. התשובה נפתחת כשגם את/ה עונה.`;
+  const closeWriting = () => {
+    setWriting(false);
+    requestAnimationFrame(() => opener.current?.focus());
+  };
 
   return (
     <section className="card question-today" aria-labelledby="question-today-title">
       <div className="question-head">
         <h2 id="question-today-title">
-          <Icon name="message" size={18} />
+          <Icon name="message" size={16} />
           שאלת היום
         </h2>
-        <button type="button" className="btn small ghost" onClick={() => setShowEarlier((open) => !open)}>
+        <button type="button" className="link-btn" onClick={() => setShowEarlier((shown) => !shown)}>
           {showEarlier ? 'סגירה' : 'ימים קודמים'}
         </button>
       </div>
       <p className="question-text">{today.question}</p>
-      {writing ? (
-        <AnswerForm
-          key={`${currentSpace.id}/${today.day}`}
-          spaceId={currentSpace.id}
-          today={today}
-          hint={hint}
-          onSaved={(answered) => {
-            loaded.setData(() => answered);
-            setEditing(false);
-          }}
-          onCancel={editing ? () => setEditing(false) : undefined}
-        />
-      ) : (
-        <>
-          <Answers
-            mine={today.mine}
-            partner={today.partner}
-            partnerName={partnerName}
-            waiting="עוד לא ענה/תה. התשובה שלך נשמרת כאן, ומחר ב״ימים קודמים״."
+      <div className="question-tabs">
+        {open ? (
+          <AnswerForm
+            key={`${currentSpace.id}/${today.day}`}
+            spaceId={currentSpace.id}
+            today={today}
+            onSaved={(answered) => {
+              loaded.setData(() => answered);
+              closeWriting();
+            }}
+            onClose={closeWriting}
           />
-          <button type="button" className="btn small ghost" onClick={() => setEditing(true)}>
-            <Icon name="pencil" size={15} />
-            עריכת התשובה שלי
+        ) : (
+          <button
+            ref={opener}
+            type="button"
+            className={today.mine ? 'answer-tab mine' : 'answer-tab mine empty'}
+            aria-expanded="false"
+            aria-controls={`answer-${currentSpace.id}`}
+            onClick={() => setWriting(true)}
+          >
+            <span className="answer-who">התשובה שלך</span>
+            <span className="answer-text">{today.mine || 'לכתוב את התשובה שלי'}</span>
+            <span className="answer-cue" aria-hidden="true">
+              <Icon name="pencil" size={15} />
+            </span>
+            <span className="sr-only">{today.mine ? ', לשינוי' : ''}</span>
           </button>
-        </>
-      )}
+        )}
+        <div className={today.partner ? 'answer-tab partner' : 'answer-tab partner locked'}>
+          <span className="answer-who">{partnerName}</span>
+          {today.partner ? (
+            <span className="answer-text">{today.partner}</span>
+          ) : (
+            <span className="answer-text muted">
+              <Icon name="lock" size={14} />
+              {today.mine ? 'עוד לא ענה/תה. התשובה שלך נשמרת כאן, ומחר ב״ימים קודמים״.' : hint}
+            </span>
+          )}
+        </div>
+      </div>
       {showEarlier && <EarlierDays spaceId={currentSpace.id} partnerName={partnerName} />}
     </section>
   );

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useSpace } from '../context/SpaceContext.jsx';
 import Icon from '../components/common/Icon.jsx';
+import { hueOf } from '../components/common/hues.js';
 import PageHeader from '../components/common/PageHeader.jsx';
 import { spaceTitle } from '../components/layout/navigation.js';
 
@@ -41,7 +42,7 @@ export default function MorePage() {
           <div className="list grouped menu-list narrow">
             {section.items.map((item) => (
               <Link key={item.to} to={item.to} className="row">
-                <span className="badge">
+                <span className={`badge bubble ${hueOf(item.icon)}`} aria-hidden="true">
                   <Icon name={item.icon} size={21} />
                 </span>
                 <span className="body">

@@ -21,6 +21,9 @@ export function useGlide(ref, pathname) {
       glide.style.setProperty('--glide-y', `${at.top - box.top + holder.scrollTop}px`);
       glide.style.setProperty('--glide-w', `${at.width}px`);
       glide.style.setProperty('--glide-h', `${at.height}px`);
+      const hue = getComputedStyle(link);
+      glide.style.setProperty('--glide-soft', hue.getPropertyValue('--hue-soft') || null);
+      glide.style.setProperty('--glide-b', hue.getPropertyValue('--hue-b') || null);
       glide.classList.add('on');
       glide.classList.toggle('is-hover', hover && !link.classList.contains('on'));
       glide.classList.toggle('community', Boolean(link.closest('.side-area.community')) && !hover);

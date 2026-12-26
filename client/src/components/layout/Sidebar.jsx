@@ -6,18 +6,24 @@ import { useHold } from '../../hooks/useHold.js';
 import SpaceSwitch from '../../features/spaces/SpaceSwitch.jsx';
 import { useGlide } from '../../features/motion/useGlide.js';
 import Icon from '../common/Icon.jsx';
+import { hueOf } from '../common/hues.js';
 import CommunityLinks from './CommunityLinks.jsx';
 import TopBar from './TopBar.jsx';
 import { ACCOUNT_LINKS, COMMUNITY_LINK, SPACE_LINKS, areaOf, spaceTitle } from './navigation.js';
 
-const onClass = ({ isActive }) => (isActive ? 'on' : undefined);
+const onClass =
+  (icon) =>
+  ({ isActive }) =>
+    isActive ? `${hueOf(icon)} on` : hueOf(icon);
 
 function SideLinks({ links, className = 'side-links' }) {
   return (
     <div className={className}>
       {links.map((link) => (
-        <NavLink key={link.to} to={link.to} end={link.end} className={onClass}>
-          <Icon name={link.icon} size={19} />
+        <NavLink key={link.to} to={link.to} end={link.end} className={onClass(link.icon)}>
+          <span className="bubble" aria-hidden="true">
+            <Icon name={link.icon} size={17} />
+          </span>
           {link.label}
         </NavLink>
       ))}
@@ -33,10 +39,10 @@ function SideArea({ area, here, entry, linkProps, after, children }) {
         <NavLink
           to={entry.to}
           end={entry.end}
-          className={({ isActive }) => (isActive ? 'side-area-head on' : 'side-area-head')}
+          className={({ isActive }) => `side-area-head ${hueOf(entry.icon)}${isActive ? ' on' : ''}`}
           {...linkProps}
         >
-          <span className="area-icon">
+          <span className="area-icon bubble" aria-hidden="true">
             <Icon name={entry.icon} size={18} />
           </span>
           {entry.label}

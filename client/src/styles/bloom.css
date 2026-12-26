@@ -1,0 +1,588 @@
+/* =====================================================================
+ * יומן זוגי: "פריחה" (Bloom), on top of "בוקר" (morning.css)
+ * The same warm white page, with more life: every place in the journal has a color of its own and shows it as a bubble
+ * (the sidebar, the bottom bar, "עוד", the settings), titles are large and confident, controls are round, and nothing is a
+ * grey box. One typeface for every word: Google Sans (SIL Open Font License), variable from 400 to 700.
+ * The question of the day opens to writing from its own tab, in one press.
+ * Dark versions of what is here are at the end of dark.css ("Bloom at night").
+ * ===================================================================== */
+
+:root {
+  --font-ui: 'Google Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Google Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --bg: #fbf8f5;
+  --bg-2: #f6f1f3; /* a warm fill, never a grey one */
+  --line: #f0e9ee;
+  --radius-md: 14px;
+  --radius: 22px;
+  --radius-lg: 28px;
+  --pill: 999px;
+  --shadow-sm: 0 1px 2px rgb(60 30 50 / 0.04), 0 8px 24px -14px rgb(60 30 50 / 0.18);
+  --shadow-md: 0 14px 34px -16px rgb(60 30 50 / 0.32);
+  --glow:
+    radial-gradient(50rem 32rem at 96% -8rem, rgb(255 170 120 / 0.5), transparent 70%),
+    radial-gradient(42rem 30rem at 4% -6rem, rgb(90 214 200 / 0.36), transparent 70%),
+    radial-gradient(40rem 26rem at 52% -12rem, rgb(250 110 160 / 0.36), transparent 70%),
+    radial-gradient(46rem 30rem at 0% 110%, rgb(255 180 140 / 0.26), transparent 70%),
+    radial-gradient(42rem 28rem at 100% 106%, rgb(160 140 250 / 0.22), transparent 70%);
+}
+body {
+  font-family: var(--font-ui);
+  font-feature-settings: 'ss01' off;
+}
+
+/* ---------- The colors of the places: a light and a deep end (the bubble), a tint and its words (4.5:1 on both) ---------- */
+.hue-rose {
+  --hue-a: #ff7aa0;
+  --hue-b: #e0335f;
+  --hue-soft: #ffe9ef;
+  --hue-ink: #b3204a;
+}
+.hue-coral {
+  --hue-a: #ffa071;
+  --hue-b: #ec5b3a;
+  --hue-soft: #fff0e8;
+  --hue-ink: #b33a1b;
+}
+.hue-teal {
+  --hue-a: #3fd1c2;
+  --hue-b: #0e8f8a;
+  --hue-soft: #e2f7f4;
+  --hue-ink: #0b6b67;
+}
+.hue-violet {
+  --hue-a: #a78bfa;
+  --hue-b: #7048e8;
+  --hue-soft: #efebfe;
+  --hue-ink: #5b34d1;
+}
+.hue-amber {
+  --hue-a: #ffc94d;
+  --hue-b: #e07b00;
+  --hue-soft: #fff4dc;
+  --hue-ink: #8f4e00;
+}
+.hue-pink {
+  --hue-a: #ff8ad8;
+  --hue-b: #d63aa0;
+  --hue-soft: #ffeaf7;
+  --hue-ink: #a3237a;
+}
+.hue-sky {
+  --hue-a: #6cc3ff;
+  --hue-b: #2f7de1;
+  --hue-soft: #e6f2ff;
+  --hue-ink: #1d5fb5;
+}
+.hue-green {
+  --hue-a: #58d68d;
+  --hue-b: #1c9a62;
+  --hue-soft: #e3f7ec;
+  --hue-ink: #15734a;
+}
+.hue-indigo {
+  --hue-a: #8b9cff;
+  --hue-b: #4a5ae0;
+  --hue-soft: #eceeff;
+  --hue-ink: #3b48c4;
+}
+.hue-slate {
+  --hue-a: #a3aec2;
+  --hue-b: #5b6680;
+  --hue-soft: #eef0f5;
+  --hue-ink: #434c61;
+}
+
+/* A bubble: round, in its tint; full color, a little larger and glowing when its place is pointed at or open */
+.bubble {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--hue-soft);
+  color: var(--hue-ink);
+  transition:
+    transform 0.35s var(--spring),
+    background 0.25s,
+    color 0.25s,
+    box-shadow 0.3s;
+}
+.bubble-full,
+:is(a, button):is(:hover, .on) > .bubble {
+  background: linear-gradient(145deg, var(--hue-a), var(--hue-b) 70%);
+  color: #fff;
+  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--hue-b) 70%, transparent);
+}
+@media (hover: hover) {
+  :is(a, button):hover > .bubble {
+    transform: scale(1.1) rotate(-4deg);
+  }
+}
+
+/* ---------- Titles: large and sure of themselves ---------- */
+h1,
+h2,
+h3,
+.section-title h2,
+h2.section-title,
+h3.section-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.012em;
+}
+.page-header h1 {
+  font-size: clamp(2rem, 1.2rem + 3vw, 2.9rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.section-title h2,
+h2.section-title,
+h3.section-title {
+  font-size: 1.35rem;
+  font-weight: 600;
+}
+
+/* ---------- Controls: round ---------- */
+.btn {
+  border-radius: var(--pill);
+  font-weight: 600;
+}
+.btn.ghost,
+.btn.light {
+  border-color: transparent;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line-2),
+    0 4px 12px -8px rgb(60 30 50 / 0.25);
+}
+.btn.ghost:hover,
+.btn.light:hover {
+  border-color: transparent;
+  background: var(--red-soft);
+  color: var(--accent-ink);
+  box-shadow:
+    0 0 0 1px var(--red-line),
+    0 6px 16px -10px rgb(214 58 92 / 0.45);
+}
+.icon-btn {
+  border-radius: 50%;
+}
+.tabs {
+  border-radius: var(--pill);
+  padding: 4px;
+  background: var(--bg-2);
+}
+.tabs button {
+  border-radius: var(--pill);
+}
+.tabs button.on {
+  background: var(--surface);
+  color: var(--accent-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--red-line),
+    0 4px 12px -6px rgb(214 58 92 / 0.35);
+}
+.tabs button.on .icon {
+  color: var(--accent);
+}
+.field input,
+.field select,
+.field textarea,
+.search-input {
+  border-radius: var(--radius-md);
+}
+.chips label {
+  border-radius: var(--pill);
+}
+
+/* ---------- Sheets ---------- */
+.card,
+.row,
+.list.grouped {
+  border-radius: var(--radius);
+}
+.card {
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-sm);
+}
+
+/* Rows of a menu: a bubble in the place's color, a larger title */
+.row .badge.bubble {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+.row:hover > .badge.bubble {
+  background: linear-gradient(145deg, var(--hue-a), var(--hue-b) 70%);
+  color: #fff;
+}
+.row .title {
+  font-size: 1.02rem;
+}
+.list.grouped > a.row:hover,
+.list.grouped > button.row:hover {
+  background: var(--bg-2);
+}
+
+/* ---------- The sidebar: every place a bubble ---------- */
+@media (min-width: 1024px) {
+  .sidebar {
+    background: color-mix(in oklab, var(--surface) 82%, transparent);
+    backdrop-filter: blur(18px) saturate(1.4);
+    border-inline-end: 1px solid var(--line);
+  }
+  .side-nav {
+    gap: 4px;
+  }
+  .side-links,
+  .side-area {
+    gap: 3px;
+  }
+  .side-area-head,
+  .side-links a,
+  .side-foot a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 6px 8px;
+    border-radius: var(--pill);
+    color: var(--ink-2);
+    font-weight: 500;
+    transition:
+      color 0.2s,
+      background 0.25s;
+  }
+  .side-links a .bubble,
+  .side-foot a .bubble {
+    width: 34px;
+    height: 34px;
+  }
+  .side-area-head .bubble {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+  }
+  .side-area-head {
+    font-size: 1.02rem;
+    font-weight: 650;
+    color: var(--ink);
+  }
+  .side-area-head:hover,
+  .side-links a:hover,
+  .side-foot a:hover,
+  .side-area-head.on,
+  .side-links a.on,
+  .side-foot a.on {
+    color: var(--hue-ink);
+  }
+  .side-area-head.on,
+  .side-links a.on,
+  .side-foot a.on {
+    font-weight: 650;
+  }
+  /* The pages of an area hang under it, without the old indent of a list */
+  .side-links:not(.side-foot) {
+    padding-inline-start: 6px;
+  }
+  /* The light that follows the pointer takes the color of the place under it (useGlide sets --glide-hue) */
+  .side-glide {
+    border-radius: var(--pill);
+    background: var(--glide-soft, var(--red-soft));
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--glide-b, var(--red)) 18%, transparent);
+  }
+  .side-glide.is-hover,
+  .side-glide.community {
+    background: var(--glide-soft, var(--red-soft));
+  }
+}
+
+/* ---------- The bottom bar on a phone: a floating pill, the open place in its bubble ---------- */
+@media (max-width: 1023.98px) {
+  .nav {
+    left: 10px;
+    right: 10px;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    padding: 0 6px;
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    background: color-mix(in oklab, var(--surface) 88%, transparent);
+    backdrop-filter: blur(18px) saturate(1.5);
+    box-shadow: 0 14px 34px -14px rgb(60 30 50 / 0.35);
+  }
+  .nav-inner {
+    padding: 6px 0;
+  }
+  .nav {
+    overflow: hidden;
+  }
+  .nav a {
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .nav a {
+    gap: 1px;
+    padding: 2px 0;
+    color: var(--ink-3);
+    font-weight: 500;
+  }
+  .nav a .bubble {
+    width: 38px;
+    height: 30px;
+    border-radius: var(--pill);
+    background: transparent;
+    color: inherit;
+  }
+  .nav a.on {
+    color: var(--hue-ink);
+    font-weight: 650;
+  }
+  .nav a.on .bubble,
+  .nav a.on .icon,
+  .nav a[data-area='community'].on .icon {
+    color: #fff;
+  }
+  .nav a.on .bubble {
+    width: 52px;
+    background: linear-gradient(145deg, var(--hue-a), var(--hue-b) 70%);
+    box-shadow: 0 6px 14px -6px color-mix(in oklab, var(--hue-b) 70%, transparent);
+  }
+  .nav .fab {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    margin-top: -22px;
+    box-shadow:
+      0 0 0 5px var(--bg),
+      0 10px 22px -8px rgb(214 58 92 / 0.65);
+  }
+  /* The page ends above the floating bar */
+  .shell {
+    padding-bottom: calc(124px + env(safe-area-inset-bottom));
+  }
+  html {
+    scroll-padding-bottom: 110px;
+  }
+}
+
+/* ---------- The question of the day: a card of its own light, each answer a tab ---------- */
+.question-today {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 22px 22px;
+  border: 0;
+  background:
+    radial-gradient(28rem 16rem at 100% 0%, rgb(255 186 150 / 0.55), transparent 70%),
+    radial-gradient(24rem 16rem at 0% 100%, rgb(150 220 236 / 0.5), transparent 70%),
+    radial-gradient(22rem 14rem at 40% 0%, rgb(255 150 190 / 0.35), transparent 70%), var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+.question-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px 5px 14px;
+  border-radius: var(--pill);
+  background: rgb(255 255 255 / 0.72);
+  color: var(--accent-ink);
+  font-size: 0.86rem;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.question-head h2 svg {
+  color: var(--accent);
+}
+.question-head .link-btn {
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.question-text {
+  margin: 14px 2px 16px;
+  font-family: var(--font-display);
+  font-size: clamp(1.35rem, 1.05rem + 1.2vw, 1.75rem);
+  font-weight: 550;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.question-tabs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  align-items: start;
+}
+.answer-tab {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 86px;
+  padding: 14px 16px;
+  border: 0;
+  border-radius: 20px;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.9),
+    0 6px 18px -12px rgb(60 30 50 / 0.35);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+.answer-who {
+  color: var(--ink-3);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.answer-text {
+  font-size: 1.02rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.answer-text .icon {
+  vertical-align: -2px;
+  margin-inline-end: 6px;
+}
+button.answer-tab {
+  cursor: text;
+  transition:
+    transform 0.3s var(--spring),
+    box-shadow 0.25s,
+    background 0.25s;
+}
+button.answer-tab.empty .answer-text {
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+.answer-cue {
+  position: absolute;
+  inset-inline-end: 12px;
+  top: 12px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--red-soft);
+  color: var(--accent);
+  transition:
+    transform 0.35s var(--spring),
+    background 0.25s,
+    color 0.25s;
+}
+@media (hover: hover) {
+  button.answer-tab:hover {
+    transform: translateY(-2px);
+    background: #fff;
+    box-shadow:
+      0 0 0 1.5px var(--red-line),
+      0 12px 26px -14px rgb(214 58 92 / 0.55);
+  }
+  button.answer-tab:hover .answer-cue {
+    transform: rotate(-12deg) scale(1.08);
+    background: var(--grad);
+    color: #fff;
+  }
+}
+button.answer-tab:active {
+  transform: scale(0.985);
+}
+.answer-tab.partner.locked {
+  background: rgb(255 255 255 / 0.5);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.8);
+}
+/* Opened: the tab becomes the place to write, in one movement */
+.answer-tab.open {
+  background: #fff;
+  box-shadow:
+    0 0 0 2px var(--red),
+    0 16px 34px -16px rgb(214 58 92 / 0.55);
+  animation: answer-open 0.38s var(--ease-out);
+  transform-origin: 50% 0;
+}
+.answer-tab.open textarea {
+  width: 100%;
+  min-height: 92px;
+  padding: 2px 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+  line-height: 1.55;
+  resize: none;
+  field-sizing: content;
+  max-height: 50vh;
+}
+.answer-tab.open textarea::placeholder {
+  color: var(--ink-3);
+}
+.answer-tab.open .question-actions {
+  margin-top: 4px;
+}
+@keyframes answer-open {
+  from {
+    clip-path: inset(0 0 calc(100% - 86px) 0 round 20px);
+    box-shadow:
+      0 0 0 0 var(--red),
+      0 6px 18px -12px rgb(60 30 50 / 0.35);
+  }
+  to {
+    clip-path: inset(0 0 0 0 round 20px);
+  }
+}
+.answer-tab.open .question-actions,
+.answer-tab.open textarea {
+  animation: answer-words 0.4s var(--ease-out) both;
+}
+.answer-tab.open .question-actions {
+  animation-delay: 0.08s;
+}
+@keyframes answer-words {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* ---------- Home ---------- */
+.home-hero h1,
+.space-title {
+  letter-spacing: -0.025em;
+}
+.partner-news-item .badge {
+  border-radius: 50%;
+}
+.mosaic-tile {
+  border-radius: 18px;
+}
+
+/* ---------- Less motion: the tab opens at once ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .answer-tab.open,
+  .answer-tab.open textarea,
+  .answer-tab.open .question-actions {
+    animation: none;
+  }
+  .bubble,
+  button.answer-tab {
+    transition: none;
+  }
+}
+
+/* Google Sans is wider than the old letters: with very large text the top line wraps rather than widen the page */
+.topbar {
+  flex-wrap: wrap;
+}
+/* …and three numbers side by side share the width, their words wrapping */
+.privacy-numbers,
+.couple-numbers {
+  grid-auto-columns: minmax(0, 1fr);
+}
+.privacy-numbers > *,
+.couple-numbers > * {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

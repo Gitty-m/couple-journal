@@ -13,12 +13,16 @@ test("the question of the day: the partner's answer opens only after I answer to
   await expect(card).toContainText('יואב כבר ענה/תה');
   await expect(card).not.toContainText('הים בערב');
 
-  await card.getByLabel('התשובה שלך').fill('הקפה של הבוקר');
+  // One press opens the place to write, with the cursor in it
+  await card.getByRole('button', { name: /לכתוב את התשובה שלי/ }).click();
+  await expect(card.getByLabel('התשובה שלך')).toBeFocused();
+  await page.keyboard.type('הקפה של הבוקר');
   await card.getByRole('button', { name: 'שליחה' }).click();
   await expect(card.getByText('הים בערב')).toBeVisible();
   await expect(card.getByText('הקפה של הבוקר')).toBeVisible();
 
-  await card.getByRole('button', { name: 'עריכת התשובה שלי' }).click();
+  await card.getByRole('button', { name: /התשובה שלך.*הקפה של הבוקר/ }).click();
+  await expect(card.getByLabel('התשובה שלך')).toBeFocused();
   await card.getByLabel('התשובה שלך').fill('הקפה, ואתה');
   await card.getByRole('button', { name: 'שמירה' }).click();
   await expect(card.getByText('הקפה, ואתה')).toBeVisible();

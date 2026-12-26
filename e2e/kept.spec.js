@@ -36,6 +36,7 @@ test('an answer to the question of the day and a comment stay where they were wr
   const memory = await client.createMemory(noa, spaceId, { title: 'ערב' });
   await page.goto('/');
   const card = page.locator('.question-today');
+  await card.getByRole('button', { name: /לכתוב את התשובה שלי/ }).click();
   await card.getByLabel('התשובה שלך').fill('תשובה ארוכה שלקח זמן לכתוב');
   await page.goto(`/memories/${memory.id}`);
   const comment = page.getByRole('textbox', { name: 'תגובה', exact: true });
