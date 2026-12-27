@@ -299,7 +299,7 @@ const RANGES = [
     range: (_, today) => [today, monthRange(today.getFullYear(), today.getMonth())[1]],
   },
   {
-    pattern: phrase(`ב(?<month>${MONTHS.join('|')})`),
+    pattern: phrase(`(?:ב|של |מ)(?:חודש )?(?<month>${MONTHS.join('|')})`),
     range: ({ month }, today) => {
       const index = MONTHS.findIndex((names) => names.split('|').includes(month));
       const year = today.getFullYear() + (index < today.getMonth() ? 1 : 0);

@@ -48,6 +48,7 @@ export function createAnswers(journal) {
     together,
     open,
     help: () => HELP,
+    thanks: () => ({ text: 'בשמחה. אני כאן.' }),
   };
   return answer;
 

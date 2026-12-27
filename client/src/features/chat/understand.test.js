@@ -356,3 +356,25 @@ test('a part of the day with no hour is kept, and is not a part of the name', ()
   });
   expect(ask('תקבע ערב רומנטי מחר')).toMatchObject({ title: 'ערב רומנטי' });
 });
+
+test('what was told is a memory, what was called off is deleted, and neither is set in the calendar', () => {
+  expect(ask('תרשום שאכלנו היום פיצה מדהימה')).toMatchObject({ action: 'remember', title: 'פיצה מדהימה' });
+  expect(ask('הטיול בוטל')).toMatchObject({ action: 'delete', title: 'הטיול' });
+  expect(ask('תודה!')).toEqual({ action: 'thanks' });
+});
+
+test('more ways to ask what there is', () => {
+  expect(ask('מה הלו"ז להיום')).toEqual({ action: 'show', from: '2026-12-13', to: '2026-12-13' });
+  expect(ask('תראה לי את האירועים של ינואר')).toEqual({ action: 'show', from: '2027-01-01', to: '2027-01-31' });
+  expect(ask('איפה התמונות מפריז')).toMatchObject({ action: 'recall', title: 'מפריז' });
+  expect(ask('כמה חוויות יש לנו')).toMatchObject({ action: 'recall', title: '', from: null });
+  expect(ask('מתי נפגשנו לראשונה')).toEqual({ action: 'together' });
+});
+
+test('"בימי שני" returns every week, and "בין 4 ל-5" is an hour with its end', () => {
+  expect(ask('תוסיף חוג פילאטיס בימי שני ב-19:00')).toMatchObject({ title: 'חוג פילאטיס', repeat: 'weekly' });
+  expect(plain(ask('תקבע לי תור מחר בין 4 ל-5'))).toMatchObject({
+    title: 'תור',
+    hour: { time: '16:00', until: '17:00' },
+  });
+});

@@ -649,6 +649,9 @@ img.photo-missing {
   height: 8px;
   accent-color: var(--accent);
 }
+.media-field .hint {
+  margin: 8px 0 0;
+}
 .media-field-label {
   font-weight: 600;
 }
