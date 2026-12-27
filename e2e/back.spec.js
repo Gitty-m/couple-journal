@@ -43,7 +43,6 @@ test('a dialog that was closed leaves no step behind: "back" goes to the page be
     await form(page).getByRole('button', { name: 'סגירה' }).click();
     await expect(form(page)).toBeHidden();
   }
-  await expect.poll(() => page.evaluate(() => Boolean(window.history.state?.dialogOpen))).toBe(false);
   await page.goBack();
   await expect(page).toHaveURL(/\/events$/);
 });
@@ -76,6 +75,24 @@ test('a memory deleted from its own page is not there on "back"', async ({ page,
   await page.getByRole('dialog', { name: 'עריכת חוויה' }).getByRole('button', { name: 'מחיקה', exact: true }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'מחיקה' }).click();
   await expect(page).toHaveURL(/\/memories$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/events$/);
+});
+
+test('after a dialog was closed, the next page and "back" from it are as if it never opened', async ({
+  page,
+  user,
+}) => {
+  expect(user.spaceId).toBeTruthy();
+  await page.goto('/events');
+  await page.goto('/memories');
+  await addMemory(page).click();
+  await form(page).getByRole('button', { name: 'סגירה' }).click();
+  await page.getByRole('link', { name: 'בניית היומן מהתמונות' }).click();
+  await expect(page).toHaveURL(/\/memories\/import$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/memories$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('החוויות');
   await page.goBack();
   await expect(page).toHaveURL(/\/events$/);
 });

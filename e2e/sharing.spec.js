@@ -5,7 +5,7 @@ test('a memory made public opens for anyone, and a private one for nobody', asyn
   const secret = await client.createMemory(user, user.spaceId, { title: 'רק שלי' });
 
   await page.goto(`/m/${shared.id}`);
-  await page.getByRole('button', { name: 'מי רואה: רק שנינו' }).click();
+  await page.getByRole('button', { name: 'מי רואה: רק אני' }).click();
   await page.getByRole('radio', { name: /^ציבורי/ }).click();
   // The profile is still private, so it asks first, and says what will show.
   const goPublic = page.getByRole('button', { name: 'להפוך את הפרופיל לציבורי' });

@@ -49,7 +49,7 @@
 | POST | `/spaces/:spaceId/photos` 🔒 | העלאת תמונה (multipart) |
 | GET | `/spaces/:spaceId/photos/:id/file` 🔒 | קובץ התמונה (`?size=thumb` לתמונה קטנה) |
 | DELETE | `/spaces/:spaceId/photos/:id` 🔒 | מחיקת תמונה שהעליתי ועוד לא נשמרה בחוויה |
-| POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים |
+| POST | `/spaces/:spaceId/photo-import/plan` 🔒 | חלוקת תמונות שהועלו לרגעים מוצעים. `knownPhotoIds`: תמונות שכבר נמצאות ביומן, ולא נכנסות לאף רגע |
 | POST | `/spaces/:spaceId/photo-import` 🔒 | שמירת הרגעים שאושרו כחוויות |
 | GET | `/idea-suggestions` 🔒 | רעיונות מומלצים מובנים |
 | DELETE | `/users/me` 🔒 | מחיקת החשבון (`{ password }`, או `{ email }` לחשבון של Google בלבד). היומן המשותף נשאר אצל בן/בת הזוג |

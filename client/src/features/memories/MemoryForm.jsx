@@ -7,7 +7,6 @@ import { MOODS } from '../../constants/ideas.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
-import { dialogsLeft } from '../../hooks/dialogHistory.js';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { formatDate, toIsoDate } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
@@ -245,7 +244,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
       await memoriesApi.remove(memory.spaceId, memory.id);
       forgetDraft();
       // Deleted from its own page: there's nothing left to show there.
-      if (pathname === `/memories/${memory.id}`) dialogsLeft().then(() => navigate('/memories', { replace: true }));
+      if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
     },
     sharedWarning: 'החוויה תימחק גם מהיומן הזוגי.',
     message: 'החוויה עברה לסל המחזור',

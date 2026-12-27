@@ -1,86 +1,86 @@
 /**
  * "Back" (the browser's button, or a swipe on an iPhone) closes what is open over the page, instead of leaving the page
- * under it. While a dialog is open the history holds one more entry for the same address, marked `MARK`: going back from
- * it closes the dialog on top. Closed any other way, that entry is taken out again. The router never hears of any of it.
+ * under it. A dialog adds one more entry to the history for the same address, marked 'dialog': going back from it closes the
+ * dialog on top. Closed any other way, the entry stays, and then:
+ * - the next page takes its place, and the next dialog on this page uses it again;
+ * - going back from it goes on, past the page itself, so no press is lost.
+ * The router never hears of any of it. It has the numbers of its entries in `idx`, and ours has that of the page under it.
  */
-const MARK = 'dialogOpen';
+const MARK = 'over';
+/** Marks: a dialog over the page before it, or another page that came instead of it, which "back" shouldn't show again. */
+const [DIALOG, INSTEAD] = ['dialog', 'instead'];
 
-const isMarked = () => Boolean(window.history.state?.[MARK]);
+const markOf = (state) => state?.[MARK] ?? null;
+const indexOf = (state) => state?.idx ?? null;
 
 /** Open dialogs that "back" closes, innermost last: { close }. */
 const open = [];
 let isCovered = () => false;
-/** Going back over our own entry, with nothing to do when it arrives. */
-let cleaning = false;
-/** The router's number for the page under the dialogs: another one means the page itself was left. */
-let pageIndex = null;
+/** The entry we're at, as it was before the browser moved from it. */
+let here = null;
+
+/** What the history does by itself, under what we add to it (`follow`). */
+const own = {};
 
 function mark() {
-  if (!isMarked()) window.history.pushState({ ...window.history.state, [MARK]: true }, '');
-}
-
-/** Takes our entry out, once nothing is open: not at once, since what closes a dialog may open the next one. */
-function clean() {
-  setTimeout(() => {
-    if (open.length > 0 || cleaning || !isMarked()) return;
-    cleaning = true;
-    window.history.back();
-  }, 0);
+  if (markOf(window.history.state)) return;
+  here = { ...window.history.state, [MARK]: DIALOG };
+  own.pushState(here, '');
 }
 
 function onPop(e) {
-  if (cleaning) {
-    e.stopImmediatePropagation();
-    cleaning = false;
-    // Another dialog opened on the way
-    if (open.length > 0) mark();
+  const left = here;
+  here = window.history.state;
+  const isOver = markOf(left) && !markOf(here) && indexOf(left) === indexOf(here);
+  if (!isOver) {
+    // Forward, to a dialog that isn't open any more: the same page
+    if (markOf(here) === DIALOG && indexOf(left) === indexOf(here)) e.stopImmediatePropagation();
     return;
   }
-  if (isMarked()) {
-    e.stopImmediatePropagation();
-    // A dialog that was open here once: there is nothing to come back to, so on to the page itself
-    if (open.length === 0) clean();
-    return;
-  }
-  if (open.length === 0 || (window.history.state?.idx ?? null) !== pageIndex) return;
   e.stopImmediatePropagation();
+  if (open.length === 0) {
+    window.history.back();
+    return;
+  }
   if (!isCovered()) open.at(-1).close();
+  if (markOf(left) === INSTEAD) window.history.forward();
   // Still open: it asked something first, or there is another one under it
-  setTimeout(() => open.length > 0 && !cleaning && mark(), 0);
+  else setTimeout(() => open.length > 0 && mark(), 0);
 }
 
-if (typeof window !== 'undefined') {
+/** The router's own moves, from an entry of ours: a new page takes its place, and one that replaces the page stays over it. */
+function follow(history) {
+  own.pushState = history.pushState.bind(history);
+  own.replaceState = history.replaceState.bind(history);
+  history.pushState = (state, title, url) => {
+    if (markOf(history.state) === DIALOG) own.replaceState(state, title, url);
+    else own.pushState(state, title, url);
+    here = state;
+  };
+  history.replaceState = (state, title, url) => {
+    const isSamePage = !url || new URL(url, window.location.href).pathname === window.location.pathname;
+    const before = markOf(history.state);
+    here = before ? { ...state, [MARK]: before === DIALOG && isSamePage ? DIALOG : INSTEAD } : state;
+    own.replaceState(here, title, url);
+  };
+  here = history.state;
+}
+
+if (typeof window !== 'undefined' && window.history) {
+  follow(window.history);
   // Before the router's own listener, which isn't there yet
   window.addEventListener('popstate', onPop, true);
-  // Reloaded with a dialog open, which isn't there any more
-  if (isMarked()) clean();
 }
 
 /** `close` runs on "back" while this dialog is the one on top. Returns what to call when it's gone. */
 export function openInHistory(close) {
   const layer = { close };
   open.push(layer);
-  if (!cleaning) {
-    pageIndex = window.history.state?.idx ?? null;
-    mark();
-  }
-  return () => {
-    open.splice(open.indexOf(layer), 1);
-    if (open.length === 0) clean();
-  };
+  mark();
+  return () => open.splice(open.indexOf(layer), 1);
 }
 
 /** While `covered()` is true (the lock is over everything), "back" closes nothing. */
 export function whileCovered(covered) {
   isCovered = covered;
-}
-
-/** How long to wait for a dialog that is closing now. */
-const LEAVING_MS = 1000;
-
-/** Resolves once no dialog is open and its entry is gone, for a page that takes the place of the one under it. */
-export async function dialogsLeft() {
-  const until = Date.now() + LEAVING_MS;
-  while ((open.length > 0 || cleaning || isMarked()) && Date.now() < until)
-    await new Promise((resolve) => setTimeout(resolve, 10));
 }
