@@ -367,34 +367,6 @@ a.card:active {
   .side-foot {
     border-top-color: var(--line);
   }
-  /* The light that follows the pointer between the links, and rests on the page that is open (useGlide) */
-  .side-glide {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: var(--glide-w, 0);
-    height: var(--glide-h, 0);
-    border-radius: 12px;
-    background: var(--red-soft);
-    opacity: 0;
-    transform: translate(var(--glide-x, 0), var(--glide-y, 0));
-    transition:
-      transform 0.32s var(--spring),
-      width 0.32s var(--spring),
-      height 0.32s var(--spring),
-      opacity 0.2s,
-      background 0.25s;
-    pointer-events: none;
-  }
-  .side-glide.on {
-    opacity: 1;
-  }
-  .side-glide.is-hover {
-    background: #f4f1f6;
-  }
-  .side-glide.community {
-    background: var(--petrol-soft);
-  }
 }
 
 /* ---------- What has no photo of its own gets one of the soft morning lights (aurora.js) ---------- */

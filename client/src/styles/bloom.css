@@ -2,15 +2,16 @@
  * יומן זוגי: "פריחה" (Bloom), on top of "בוקר" (morning.css)
  * The same warm white page, with more life: every place in the journal has a color of its own and shows it as a bubble
  * (the sidebar, the bottom bar, "עוד", the settings), titles are large and confident, controls are round, and nothing is a
- * grey box. Two typefaces, both SIL Open Font License: Frank Ruhl Libre for titles and the question of the day (a journal's
- * own letters, with a little ceremony), and Google Sans for everything that is read and pressed.
+ * grey box. Two typefaces, both SIL Open Font License: Varela Round (its Hebrew by AlefAlefAlef) for titles, names and the
+ * question of the day, soft and round like handwriting set in type, and Heebo (Oded Ezer) for everything read and pressed.
+ * Varela Round has one weight: titles keep it, and the browser never thickens it on its own (font-synthesis).
  * The question of the day opens to writing from its own tab, in one press.
  * Dark versions of what is here are at the end of dark.css ("Bloom at night").
  * ===================================================================== */
 
 :root {
-  --font-ui: 'Google Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: 'Frank Ruhl Libre Variable', 'Google Sans Variable', serif;
+  --font-ui: 'Heebo Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Varela Round', 'Heebo Variable', system-ui, sans-serif;
   --bg: #fbf8f5;
   --bg-2: #f6f1f3; /* a warm fill, never a grey one */
   --line: #f0e9ee;
@@ -29,7 +30,9 @@
 }
 body {
   font-family: var(--font-ui);
-  font-feature-settings: 'ss01' off;
+}
+html {
+  font-synthesis-weight: none;
 }
 
 /* ---------- The colors of the places: a light and a deep end (the bubble), a tint and its words (4.5:1 on both) ---------- */
@@ -103,20 +106,20 @@ body {
   background: var(--hue-soft);
   color: var(--hue-ink);
   transition:
-    transform 0.35s var(--spring),
-    background 0.25s,
-    color 0.25s,
-    box-shadow 0.3s;
+    transform 0.2s ease-out,
+    background 0.2s ease-out,
+    color 0.2s ease-out,
+    box-shadow 0.2s ease-out;
 }
 .bubble-full,
 :is(a, button):is(:hover, .on) > .bubble {
   background: linear-gradient(145deg, var(--hue-a), var(--hue-b) 70%);
   color: #fff;
-  box-shadow: 0 6px 16px -6px color-mix(in oklab, var(--hue-b) 70%, transparent);
+  box-shadow: 0 3px 8px -4px color-mix(in oklab, var(--hue-b) 55%, transparent);
 }
 @media (hover: hover) {
   :is(a, button):hover > .bubble {
-    transform: scale(1.1) rotate(-4deg);
+    transform: scale(1.06);
   }
 }
 
@@ -284,15 +287,25 @@ h3.section-title {
   .side-links:not(.side-foot) {
     padding-inline-start: 6px;
   }
-  /* The light that follows the pointer takes the color of the place under it (useGlide sets --glide-hue) */
-  .side-glide {
-    border-radius: var(--pill);
-    background: var(--glide-soft, var(--red-soft));
-    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--glide-b, var(--red)) 18%, transparent);
+  /* Pointing at a line: a faint wash of its place's color fades in under it, no frame and no moving shape (as the big
+   * products do: Material's navigation drawer has no border, a light state layer on hover and a soft pill for the open
+   * page; Apple's sidebars let the icons carry the color). The icon's bubble fills; that is the line's life. */
+  .side-area-head,
+  .side-links a,
+  .side-foot a {
+    transition:
+      color 0.15s ease-out,
+      background-color 0.15s ease-out;
   }
-  .side-glide.is-hover,
-  .side-glide.community {
-    background: var(--glide-soft, var(--red-soft));
+  .side-area-head:hover,
+  .side-links a:hover,
+  .side-foot a:hover {
+    background: color-mix(in oklab, var(--hue-soft) 55%, transparent);
+  }
+  .side-area-head.on,
+  .side-links a.on,
+  .side-foot a.on {
+    background: color-mix(in oklab, var(--hue-soft) 85%, transparent);
   }
 }
 
@@ -573,7 +586,7 @@ button.answer-tab:active {
   }
 }
 
-/* Google Sans is wider than the old letters: with very large text the top line wraps rather than widen the page */
+/* Wide letters: with very large text the top line wraps rather than widen the page */
 .topbar {
   flex-wrap: wrap;
 }
@@ -803,4 +816,16 @@ audio {
 }
 audio::-webkit-media-controls-panel {
   background: linear-gradient(90deg, #fff0e8, #ffe9ef);
+}
+
+/* Search: a small magnifier beside the journal's name in the sidebar, not a place of its own */
+.topbar-search {
+  width: 34px;
+  height: 34px;
+  margin-inline-start: auto;
+  color: var(--ink-3);
+}
+.topbar-search:hover {
+  background: var(--bg-2);
+  color: var(--ink);
 }

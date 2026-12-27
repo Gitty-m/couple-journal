@@ -284,35 +284,106 @@
   width: auto;
   min-width: 120px;
 }
+/* The album: a cover, then the months, each memory a page with a rhythm of its own (YearBookPage) */
+.year-book {
+  --book-ink: var(--ink);
+}
 .book-cover {
+  position: relative;
   display: grid;
   justify-items: center;
-  gap: 6px;
-  padding: 48px 24px;
-  margin-bottom: 24px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
+  align-content: end;
+  gap: 4px;
+  min-height: min(78vh, 620px);
+  padding: 40px 24px 34px;
+  margin-bottom: 40px;
+  overflow: hidden;
+  border-radius: 28px;
   text-align: center;
+  isolation: isolate;
+  box-shadow: var(--shadow-md);
+}
+.book-cover-photos {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  grid-auto-rows: 1fr;
+  gap: 4px;
+}
+.book-cover-photos img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.book-cover-photos.n1 img {
+  grid-column: 1 / -1;
+  grid-row: span 2;
+}
+.book-cover-photos.n2 img {
+  grid-column: span 3;
+  grid-row: span 2;
+}
+.book-cover-photos.n3 img:first-child,
+.book-cover-photos.n4 img:first-child,
+.book-cover-photos.n5 img:first-child {
+  grid-column: span 4;
+  grid-row: span 2;
+}
+.book-cover-photos.n3 img:not(:first-child) {
+  grid-column: span 2;
+}
+.book-cover-photos.n4 img:not(:first-child) {
+  grid-column: span 2;
+}
+.book-cover-photos.n4 img:nth-child(4) {
+  grid-column: span 6;
+}
+.book-cover-photos.n5 img:not(:first-child) {
+  grid-column: span 2;
+}
+.book-cover-photos.n5 img:nth-child(n + 4) {
+  grid-column: span 3;
+}
+/* The words of the cover on a soft white veil at its foot, so they read on any photo */
+.book-cover.with-photos::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to top,
+    color-mix(in oklab, var(--bg) 96%, transparent) 0%,
+    color-mix(in oklab, var(--bg) 86%, transparent) 34%,
+    transparent 66%
+  );
 }
 .book-kicker {
   margin: 0;
-  color: var(--ink-3);
+  color: var(--ink-2);
+  font-size: 0.95rem;
+  letter-spacing: 0.02em;
 }
 .book-year {
   margin: 0;
-  font-size: clamp(3.5rem, 2rem + 8vw, 6rem);
-  line-height: 1;
+  font-family: var(--font-display);
+  font-size: clamp(4.5rem, 2.5rem + 10vw, 8rem);
+  font-weight: 400;
+  line-height: 0.95;
+  letter-spacing: -0.02em;
 }
 .book-names {
-  margin: 0;
-  font-size: 1.2rem;
+  margin: 4px 0 0;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
 }
 .book-numbers {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px 32px;
-  margin: 24px 0 0;
+  gap: 10px 26px;
+  margin: 18px 0 0;
 }
 .book-numbers div {
   display: grid;
@@ -321,66 +392,154 @@
 .book-numbers dt {
   order: 2;
   color: var(--ink-3);
-  font-size: 0.85rem;
+  font-size: 0.8rem;
 }
 .book-numbers dd {
   margin: 0;
-  font-size: 1.6rem;
-  font-weight: 700;
+  font-size: 1.5rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
-.book-memory {
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-  break-inside: avoid;
+/* A month opens its pages */
+.book-chapter {
+  display: grid;
+  gap: 28px;
+  margin-bottom: 44px;
 }
-.book-memory h2 {
-  margin: 2px 0 10px;
-  font-size: 1.3rem;
-}
-.book-date {
+.book-month {
   margin: 0;
-  color: var(--ink-3);
-  font-size: 0.9rem;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line-2);
+  font-family: var(--font-display);
+  font-size: clamp(1.8rem, 1.3rem + 2vw, 2.6rem);
+  color: var(--accent-ink);
+}
+/* A memory: its photos and its words */
+.book-memory {
+  display: grid;
+  gap: 14px;
+  break-inside: avoid;
 }
 .book-photos {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 6px;
-  margin-bottom: 10px;
+  overflow: hidden;
+  border-radius: 20px;
 }
-.book-photos.n1 {
-  grid-template-columns: minmax(0, 2fr) 1fr;
+.book-photos img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.book-photos.n1 img {
+  aspect-ratio: 3 / 2;
 }
 .book-photos.n2 {
   grid-template-columns: 1fr 1fr;
 }
-.book-photos img {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  object-fit: cover;
-  border-radius: var(--radius-md);
+.book-photos.n2 img {
+  aspect-ratio: 4 / 5;
+}
+.book-photos.n3 {
+  grid-template-columns: 2fr 1fr;
+  grid-template-rows: 1fr 1fr;
+}
+.book-photos.n3 img:first-child {
+  grid-row: span 2;
+  aspect-ratio: 4 / 5;
+}
+.book-photos.n3 img:not(:first-child) {
+  aspect-ratio: auto;
+}
+.book-words {
+  display: grid;
+  gap: 4px;
+  padding: 0 4px;
+}
+.book-memory h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 1.2rem + 1vw, 2rem);
+  line-height: 1.25;
+  font-weight: 400;
+}
+.book-date {
+  margin: 0;
+  color: var(--ink-3);
+  font-size: 0.86rem;
 }
 .book-text {
-  margin: 0;
-  max-width: 65ch;
+  margin: 4px 0 0;
+  max-width: 56ch;
+  color: var(--ink-2);
+  font-size: 1.02rem;
+  line-height: 1.7;
   white-space: pre-wrap;
-  line-height: 1.6;
+}
+/* A memory without a photo: its words on its own light, as a page of their own */
+.book-memory.words {
+  justify-items: center;
+  padding: 44px 28px;
+  border-radius: 24px;
+  text-align: center;
+}
+.book-memory.words .book-words {
+  justify-items: center;
+}
+.book-memory.words h2 {
+  font-size: 1.9rem;
+}
+.book-memory.words .book-text {
+  margin-top: 10px;
+  color: var(--ink);
+  font-size: 1.12rem;
+}
+.book-end {
+  margin: 8px 0 24px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line-2);
+  color: var(--ink-3);
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  text-align: center;
+}
+/* On a wide screen a photo page sets its words beside the photos, turning side every other page */
+@media (min-width: 900px) {
+  .book-memory.n1,
+  .book-memory.n2,
+  .book-memory.n3 {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 28px;
+  }
+  .book-memory.turn:not(.words) .book-photos {
+    order: 2;
+  }
 }
 
 @media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
   :root,
   :root[data-theme='dark'] {
     color-scheme: light;
     --ink: #111;
+    --ink-2: #333;
     --ink-3: #555;
     --line: #ccc;
+    --line-2: #bbb;
   }
   body,
   .shell,
   main {
     background: #fff !important;
     color: #111;
+  }
+  body::before {
+    display: none !important;
   }
   .sidebar,
   .nav,
@@ -394,11 +553,31 @@
     max-width: none;
     padding: 0;
   }
+  .year-book {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
   .year-book .book-cover {
-    min-height: 90vh;
-    align-content: center;
-    border: 0;
+    min-height: 260mm;
+    margin: 0;
+    box-shadow: none;
     break-after: page;
+  }
+  .book-month {
+    break-after: avoid;
+  }
+  .book-memory {
+    break-inside: avoid;
+  }
+  .book-memory.n1,
+  .book-memory.n2,
+  .book-memory.n3 {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 8mm;
+  }
+  .book-memory.turn:not(.words) .book-photos {
+    order: 2;
   }
 }
 
@@ -424,6 +603,9 @@
   max-height: 60vh;
   border-radius: var(--radius-md);
   background: #000;
+}
+.book-date .media-mark {
+  margin-inline-start: 10px;
 }
 /* In a list and on the mosaic, that there is a video or a recording inside */
 .media-mark {

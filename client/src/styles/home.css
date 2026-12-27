@@ -16,18 +16,28 @@
   color: var(--link);
   font-size: 1.3rem;
 }
-/* A calm heart beside the name: two soft beats as the page opens, then it rests (nothing moves for ever) */
+/* A calm heart beside the name that goes on beating, as a heart does: a soft double beat ("lub-dub"), then a rest, about
+ * 66 a minute. It is small and slow, never flashes, and keeps still when the device asks for less motion (touch.css). */
 .heartbeat {
   display: inline-grid;
   color: var(--accent);
-  animation: heartbeat 0.9s cubic-bezier(0.37, 0, 0.63, 1) 0.35s 2 alternate;
+  transform-origin: 50% 60%;
+  animation: heartbeat 1.8s ease-in-out 0.4s infinite;
 }
 @keyframes heartbeat {
-  from {
+  0%,
+  42%,
+  100% {
     transform: scale(1);
   }
-  to {
-    transform: scale(1.12);
+  10% {
+    transform: scale(1.11);
+  }
+  20% {
+    transform: scale(1.02);
+  }
+  30% {
+    transform: scale(1.08);
   }
 }
 

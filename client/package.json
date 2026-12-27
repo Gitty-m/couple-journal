@@ -11,8 +11,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
-    "@fontsource-variable/frank-ruhl-libre": "5.3.1",
-    "@fontsource-variable/google-sans": "5.3.5",
+    "@fontsource-variable/heebo": "5.3.1",
+    "@fontsource/varela-round": "5.3.1",
     "@vladmandic/face-api": "^1.7.15",
     "d3-geo": "^3.1.2",
     "exifr": "^7.1.3",

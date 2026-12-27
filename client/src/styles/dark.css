@@ -226,9 +226,6 @@ html[data-theme='dark'] {
 [data-theme='dark'] .btn.danger:hover {
   background: #552431;
 }
-[data-theme='dark'] .side-glide.is-hover {
-  background: #262731;
-}
 [data-theme='dark'] ::selection {
   background: #6e3043;
 }

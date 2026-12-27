@@ -1,10 +1,9 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useSocial } from '../../context/SocialContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useHold } from '../../hooks/useHold.js';
 import SpaceSwitch from '../../features/spaces/SpaceSwitch.jsx';
-import { useGlide } from '../../features/motion/useGlide.js';
 import Icon from '../common/Icon.jsx';
 import { hueOf } from '../common/hues.js';
 import CommunityLinks from './CommunityLinks.jsx';
@@ -63,16 +62,13 @@ export default function Sidebar({ onAdd }) {
   const { isPrivate } = useSpace();
   const { pathname } = useLocation();
   const area = areaOf(pathname);
-  const navRef = useRef(null);
   const [communityOpen, setCommunityOpen] = useState(false);
   const toggleCommunity = () => setCommunityOpen((open) => !open);
-  useGlide(navRef, `${pathname} ${communityOpen}`);
   const holdCommunity = useHold(toggleCommunity);
 
   return (
-    <aside ref={navRef} className="sidebar">
-      <span className="side-glide" aria-hidden="true" />
-      <TopBar />
+    <aside className="sidebar">
+      <TopBar search />
       <SpaceSwitch />
       <button type="button" className="btn block" onClick={onAdd}>
         <Icon name="plus" size={18} />

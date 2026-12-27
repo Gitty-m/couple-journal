@@ -4,7 +4,13 @@ import { hueOf } from './hues.js';
 import { useDocumentTitle } from '../../hooks/useDocumentTitle.js';
 import Icon from './Icon.jsx';
 
-const PLACES = [...SPACE_LINKS, ...COMMUNITY_LINKS, ...ACCOUNT_LINKS, { to: '/trash', icon: 'trash' }];
+const PLACES = [
+  ...SPACE_LINKS,
+  ...COMMUNITY_LINKS,
+  ...ACCOUNT_LINKS,
+  { to: '/trash', icon: 'trash' },
+  { to: '/search', icon: 'search' },
+];
 /** The place a page belongs to, for the bubble beside its title: the link whose path starts it. */
 const placeOf = (pathname) => PLACES.find((link) => pathname === link.to || pathname.startsWith(`${link.to}/`));
 

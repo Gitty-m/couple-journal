@@ -11,5 +11,10 @@ test("a year's book: its memories oldest first, and what they come to", () => {
   const book = yearBookOf(memories, '2025');
   expect(book.memories.map((m) => m.id)).toEqual(['a', 'b', 'c']);
   expect(book).toMatchObject({ count: 3, photos: 2, places: 1, months: 2 });
+  expect(book.chapters.map((c) => [c.month, c.memories.map((m) => m.id)])).toEqual([
+    ['01', ['a', 'b']],
+    ['08', ['c']],
+  ]);
+  expect(book.coverPhotos).toHaveLength(1);
   expect(yearBookOf(memories, '2023')).toMatchObject({ count: 0, photos: 0, places: 0, months: 0 });
 });

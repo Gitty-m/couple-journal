@@ -12,14 +12,13 @@ export const COMMUNITY_LINK = { to: '/feed', icon: 'globe', label: 'קהילה' 
 /** Our space's name: the shared journal is "ours", the personal one "mine". */
 export const spaceTitle = (isPrivate) => (isPrivate ? 'המרחב שלי' : 'המרחב שלנו');
 
-/** Our space's pages, besides its home. */
+/** Our space's pages, besides its home. Search isn't one: a small magnifier beside the name, and a button on the memories. */
 export const SPACE_LINKS = [
   MEMORIES_LINK,
   { to: '/places', icon: 'map-pin', label: 'מקומות' },
   { to: '/events', icon: 'calendar', label: 'אירועים' },
   { to: '/ideas', icon: 'lightbulb', label: 'רעיונות' },
   { to: '/couple', icon: 'users', label: 'אנחנו' },
-  { to: '/search', icon: 'search', label: 'חיפוש' },
 ];
 
 /** The community's pages, led by the feed. `badge: 'notifications'` shows the unread count. */

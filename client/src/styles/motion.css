@@ -4,7 +4,7 @@
  * - Lists and grids arrive the same way, the first twelve one after another; what comes later just appears.
  * - Sheets lift a little under the pointer, and give a little when pressed (morning.css).
  * - A dialog leaves by fading back into the page; after a "delete" it breaks into a few light pieces
- *   (features/motion/leave.js). The light in the sidebar glides after the pointer (useGlide).
+ *   (features/motion/leave.js). The sidebar's lines take a faint wash of their color under the pointer (bloom.css).
  * Only transform and opacity move. With "reduce motion" on, nothing moves (touch.css, and leave.js checks too).
  * ===================================================================== */
 

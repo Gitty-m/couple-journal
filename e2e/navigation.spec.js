@@ -26,6 +26,28 @@ test('on a computer the sidebar leads to both areas, and tints the one we are in
   await expect(tinted).toContainText('קהילה');
 });
 
+test('search is a small magnifier, not a place of its own; the tab is named after the page opened', async ({
+  page,
+  user,
+  onPhone,
+}) => {
+  expect(user.id).toBeTruthy();
+  await page.goto('/');
+  if (onPhone) {
+    await page.locator('nav.nav').getByRole('link', { name: 'עוד' }).click();
+    await page.getByRole('link', { name: /חיפוש/ }).click();
+  } else {
+    const sidebar = page.locator('.sidebar');
+    await expect(sidebar.locator('.side-links').getByRole('link', { name: 'חיפוש' })).toHaveCount(0);
+    await sidebar.getByRole('link', { name: 'חיפוש', exact: true }).click();
+  }
+  await expect(page).toHaveURL(/\/search$/);
+  await expect(page).toHaveTitle('חיפוש · יומן זוגי');
+  await page.goBack();
+  await expect(page).not.toHaveURL(/\/search$/);
+  await expect(page).not.toHaveTitle(/חיפוש/);
+});
+
 test('on a computer, a right click, a hold or the arrow lists the community under its link', async ({
   page,
   user,
