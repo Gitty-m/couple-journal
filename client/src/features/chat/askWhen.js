@@ -1,7 +1,7 @@
 import { addDays, isSameDay, startOfToday } from '../../utils/dates.js';
 import { findDates, plainText } from './dateWords.js';
 import { findFromNow } from './lengthWords.js';
-import { findTime } from './timeWords.js';
+import { findTime, hourIn } from './timeWords.js';
 
 const ROUND_MS = 5 * 60_000;
 
@@ -63,5 +63,14 @@ export const askFor = (text, then) => ({
   next(input, command) {
     const said = isNewRequest(command) ? null : readWhen(input);
     return said ? then(said) : null;
+  },
+});
+
+/** Asks only for the hour, when a part of the day was said ("בערב"; `part` as in findDayPart): `then` gets { time }. */
+export const askHourIn = ({ part, words }, then) => ({
+  text: `באיזו שעה ${words}?`,
+  next(input, command) {
+    const said = isNewRequest(command) ? null : readWhen(input);
+    return said?.hour?.time ? then({ time: hourIn(part, said.hour).time }) : null;
   },
 });

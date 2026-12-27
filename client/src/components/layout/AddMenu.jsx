@@ -1,4 +1,5 @@
 import { useAuth } from '../../context/AuthContext.jsx';
+import { hueOf } from '../common/hues.js';
 import Icon from '../common/Icon.jsx';
 
 const OPTIONS = [
@@ -16,7 +17,7 @@ export default function AddMenu({ onPick }) {
     <div className="list grouped menu-list">
       {options.map((o) => (
         <button key={o.kind} type="button" className="row" onClick={() => onPick(o.kind)}>
-          <span className="badge">
+          <span className={`badge bubble ${hueOf(o.icon)}`} aria-hidden="true">
             <Icon name={o.icon} size={21} />
           </span>
           <span className="body">

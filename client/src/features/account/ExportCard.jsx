@@ -46,6 +46,7 @@ export default function ExportCard() {
         {summary && (
           <p className="muted">
             {countLabel(summary.memories, 'חוויה אחת', 'חוויות')}, {countLabel(summary.photos, 'תמונה אחת', 'תמונות')},{' '}
+            {summary.media > 0 && `${countLabel(summary.media, 'הקלטה או סרטון אחד', 'הקלטות וסרטונים')}, `}
             {sizeLabel(summary.bytes)}.
           </p>
         )}

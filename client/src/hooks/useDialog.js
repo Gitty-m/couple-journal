@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { leave } from '../features/motion/leave.js';
+import { openInHistory, whileCovered } from './dialogHistory.js';
 
 /** The least a phone's keyboard takes, in pixels. Less than that is the browser's own bars coming and going. */
 const KEYBOARD = 120;
@@ -30,6 +31,9 @@ function keepAboveKeyboard(dialog) {
 /** Open dialogs, innermost last: keys belong to the top one, and the page scrolls again when all are closed. */
 const layers = [];
 
+// "Back" doesn't open the lock, and closes nothing under it
+whileCovered(() => layers.some((layer) => 'cover' in layer.dataset));
+
 /** What covers everything (the lock) stays on top of a dialog that opens under it, as when a save it waited for ends. */
 function raiseCover(opened) {
   const cover = layers.find((layer) => layer !== opened && 'cover' in layer.dataset);
@@ -41,7 +45,7 @@ function raiseCover(opened) {
 /**
  * Opens the <dialog> that gets the returned ref, over everything, for as long as the component is there. The browser
  * keeps the focus inside it, leaves the page behind out of reach, and gives the focus back at the end.
- * Escape (or Android's back gesture) calls `onClose` for the top dialog only. `onKeyDown` gets the other keys while
+ * Escape (or "back", dialogHistory.js) calls `onClose` for the top dialog only. `onKeyDown` gets the other keys while
  * it's on top. The focus starts on the element with `data-autofocus`, if there is one. A dialog with `data-cover` stays
  * over any other.
  */
@@ -79,7 +83,9 @@ export function useDialog(onClose, { onKeyDown } = {}) {
     dialog.addEventListener('close', onClosed);
     document.addEventListener('keydown', onKey);
     const stopFitting = keepAboveKeyboard(dialog);
+    const leaveHistory = 'cover' in dialog.dataset ? () => {} : openInHistory(() => latest.current.onClose());
     return () => {
+      leaveHistory();
       stopFitting();
       dialog.removeEventListener('cancel', onCancel);
       dialog.removeEventListener('close', onClosed);

@@ -33,7 +33,7 @@ export default function LockdownCard({ isCouple, onDone }) {
       <h2>להפוך הכול לפרטי</h2>
       <p className="muted">
         בלחיצה אחת: {everything} {where} {isCouple ? 'יהיו גלויים רק לכם' : 'יהיו גלויים רק לך'}. העוקבים והתגובות
-        נשמרים, ואפשר לשתף שוב מתי ש{isCouple ? 'תרצו' : 'תרצה/י'}.
+        נשמרים, ואפשר לשתף שוב מתי שרוצים.
       </p>
       <ErrorMessage error={lockdown.error} />
       <button

@@ -17,6 +17,17 @@
   height: 350px;
   overflow: hidden;
 }
+/* On phones the words are under it: one night sky, with no line between them */
+@media (max-width: 1023.98px) {
+  .globe::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 90px;
+    background: linear-gradient(to top, #0e1222, transparent);
+    pointer-events: none;
+  }
+}
 .globe-missing {
   display: grid;
   place-items: center;

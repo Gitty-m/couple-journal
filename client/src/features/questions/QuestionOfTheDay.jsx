@@ -45,7 +45,7 @@ function EarlierDays({ spaceId, partnerName }) {
             mine={day.mine}
             partner={day.partner}
             partnerName={partnerName}
-            waiting="לא ענה/תה ביום הזה. רק את/ה רואה את התשובה שלך."
+            waiting="אין תשובה מהיום הזה. התשובה שלך מוצגת רק לך."
           />
         </li>
       ))}
@@ -135,7 +135,7 @@ export default function QuestionOfTheDay() {
   const partnerName = today.partnerName || 'בן/בת הזוג';
   const open = writing ?? (!today.mine && hasDraft(user?.id, currentSpace.id, today.day));
   let hint = `התשובה של ${partnerName} תיפתח כששניכם עונים.`;
-  if (today.partnerAnswered && !today.mine) hint = `${partnerName} כבר ענה/תה. התשובה נפתחת כשגם את/ה עונה.`;
+  if (today.partnerAnswered && !today.mine) hint = `התשובה של ${partnerName} כבר כאן, ותיפתח אחרי התשובה שלך.`;
   const closeWriting = () => {
     setWriting(false);
     requestAnimationFrame(() => opener.current?.focus());
@@ -189,7 +189,7 @@ export default function QuestionOfTheDay() {
           ) : (
             <span className="answer-text muted">
               <Icon name="lock" size={14} />
-              {today.mine ? 'עוד לא ענה/תה. התשובה שלך נשמרת כאן, ומחר ב״ימים קודמים״.' : hint}
+              {today.mine ? 'עוד אין תשובה. שלך נשמרת כאן, ומחר ב״ימים קודמים״.' : hint}
             </span>
           )}
         </div>

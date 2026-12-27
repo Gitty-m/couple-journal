@@ -8,7 +8,8 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 
 const PREVIEW = 160;
 const preview = (text) => (text.length > PREVIEW ? `${text.slice(0, PREVIEW)}…` : text);
-const whoChanged = (version) => (version.replacedByMe ? 'שינית' : `${version.replacedByName || 'בן/בת הזוג'} שינה/תה`);
+const whoChanged = (version) =>
+  version.replacedByMe ? 'שינוי שלך' : `שינוי של ${version.replacedByName || 'בן/בת הזוג'}`;
 
 /**
  * What a memory said before its edits in the last 30 days, to bring one back: an edit that erased words, a partner's

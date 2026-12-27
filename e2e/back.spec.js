@@ -1,0 +1,81 @@
+import { expect, test } from './fixtures.js';
+
+// "Back" (the browser's, or a swipe on an iPhone) closes what is open over the page, and only then leaves the page.
+const addMemory = (page) => page.getByRole('button', { name: 'חוויה', exact: true }).first();
+const form = (page) => page.getByRole('dialog', { name: 'חוויה חדשה' });
+const unsaved = (page) => page.getByRole('alertdialog', { name: 'לצאת בלי לשמור?' });
+
+test('"back" closes an open form, asks when something is written in it, and then leaves the page', async ({
+  page,
+  user,
+}) => {
+  expect(user.spaceId).toBeTruthy();
+  await page.goto('/ideas');
+  await page.goto('/events');
+  await page.goto('/memories');
+  await addMemory(page).click();
+  await expect(form(page)).toBeVisible();
+  await page.goBack();
+  await expect(form(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/memories$/);
+
+  await addMemory(page).click();
+  await form(page).getByLabel('מה עשיתם?').fill('שקיעה');
+  await page.goBack();
+  await expect(unsaved(page)).toBeVisible();
+  await page.getByRole('button', { name: 'להמשיך לערוך' }).click();
+  await expect(form(page).getByLabel('מה עשיתם?')).toHaveValue('שקיעה');
+  await page.goBack();
+  await page.getByRole('button', { name: 'לצאת בלי לשמור' }).click();
+  await expect(form(page)).toBeHidden();
+  await expect(page).toHaveURL(/\/memories$/);
+
+  await page.goBack();
+  await expect(page).toHaveURL(/\/events$/);
+});
+
+test('a dialog that was closed leaves no step behind: "back" goes to the page before', async ({ page, user }) => {
+  expect(user.spaceId).toBeTruthy();
+  await page.goto('/events');
+  await page.goto('/memories');
+  for (let i = 0; i < 2; i++) {
+    await addMemory(page).click();
+    await form(page).getByRole('button', { name: 'סגירה' }).click();
+    await expect(form(page)).toBeHidden();
+  }
+  await expect.poll(() => page.evaluate(() => Boolean(window.history.state?.dialogOpen))).toBe(false);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/events$/);
+});
+
+test('"back" from a photo shown large stays in the memory, also inside the app', async ({ page, couple, client }) => {
+  const { noa, spaceId } = couple;
+  const { id } = await client.createMemoryWithPhoto(noa, spaceId, { title: 'גליל' });
+  await page.goto('/memories');
+  await page.getByRole('link', { name: /גליל/ }).first().click();
+  await expect(page).toHaveURL(new RegExp(`/memories/${id}$`));
+  await page
+    .getByRole('button', { name: /הגדלת התמונה/ })
+    .first()
+    .click();
+  const large = page.locator('dialog.lightbox');
+  await expect(large).toBeVisible();
+  await page.goBack();
+  await expect(large).toBeHidden();
+  await expect(page).toHaveURL(new RegExp(`/memories/${id}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(/\/memories$/);
+});
+
+test('a memory deleted from its own page is not there on "back"', async ({ page, couple, client }) => {
+  const { noa, spaceId } = couple;
+  const { id } = await client.createMemory(noa, spaceId, { title: 'למחיקה' });
+  await page.goto('/events');
+  await page.goto(`/memories/${id}`);
+  await page.getByRole('button', { name: 'עריכה' }).click();
+  await page.getByRole('dialog', { name: 'עריכת חוויה' }).getByRole('button', { name: 'מחיקה', exact: true }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'מחיקה' }).click();
+  await expect(page).toHaveURL(/\/memories$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/events$/);
+});

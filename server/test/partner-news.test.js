@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { startApp } from './helpers/app.js';
 import { createClient } from './helpers/client.js';
 import { fakeBrowser } from './helpers/pushBrowser.js';
@@ -150,4 +150,51 @@ test('the update can be undone and done again', async () => {
   await migrator.down({ to: '0039-shared-at.js' });
   await migrator.up();
   expect((await news(a)).partnerName).toBe('יואב');
+});
+
+describe('the quiet time after a notice', () => {
+  const event = (title) =>
+    client.ok(b.cookie, 'POST', `/spaces/${couple.id}/events`, { type: 'other', title, date: '2027-05-01' });
+  const told = (n) => newsService.tell({ id: couple.id, type: 'couple' }, { id: b.id, name: 'יואב' }, n);
+  let works;
+  beforeEach(() => {
+    works = pushService.transport;
+  });
+  afterEach(() => {
+    pushService.transport = works;
+    vi.useRealTimers();
+  });
+
+  test('a notice that got nowhere leaves none behind it', async () => {
+    pushService.transport = async () => ({ status: 500 });
+    await told({ kind: 'event', title: 'ראשון' });
+    pushService.transport = works;
+    await event('שני');
+    await expect.poll(() => sent.length).toBe(1);
+    expect(sent[0].text).toContain('שני');
+  });
+
+  test('what came in it is told in one notice when it ends', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    await told({ kind: 'event', title: 'ראשון' });
+    await told({ kind: 'event', title: 'שני' });
+    await told({ kind: 'idea', title: 'שלישי' });
+    expect(sent).toHaveLength(1);
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    vi.useRealTimers();
+    await expect.poll(() => sent.length).toBe(2);
+    expect(JSON.parse(sent[1].text)).toMatchObject({ body: 'יואב: עוד 2 דברים חדשים ביומן', url: '/' });
+  });
+
+  test('and not when the partner has already looked', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
+    await told({ kind: 'event', title: 'ראשון' });
+    await told({ kind: 'event', title: 'שני' });
+    vi.setSystemTime(Date.now() + 1000);
+    await newsService.markSeen({ id: couple.id }, a.id);
+    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    vi.useRealTimers();
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(sent).toHaveLength(1);
+  });
 });

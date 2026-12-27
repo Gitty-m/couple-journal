@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, test } from 'vitest';
+import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
 import { startApp } from './helpers/app.js';
 import { createClient } from './helpers/client.js';
 
@@ -61,4 +61,17 @@ test('an earlier day I answered is always mine to read, and a day only the partn
   ]);
   // 23:30 UTC on Jan 1 is already Jan 2 in Israel
   expect((await questionService.today(space, a.id, new Date('2027-01-01T23:30:00Z'))).day).toBe('2027-01-02');
+});
+
+test('whoever answered first hears that the answers opened, and changing an answer tells nothing', async () => {
+  const { newsService } = await import('../src/services/news.service.js');
+  const told = vi.spyOn(newsService, 'tell').mockResolvedValue();
+  await answer(a, 'שלי');
+  await answer(b, 'שלו');
+  await answer(b, 'שלו, אחרת');
+  expect(told.mock.calls.map(([, user, what]) => [user.id, what.kind])).toEqual([
+    [a.id, 'answer'],
+    [b.id, 'answered'],
+  ]);
+  told.mockRestore();
 });

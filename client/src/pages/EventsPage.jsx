@@ -27,7 +27,7 @@ export default function EventsPage() {
           <EventRow key={e.id} event={e} onClick={() => openDialog('event', e)} />
         ))}
         {events && upcoming.length === 0 && (
-          <EmptyState icon="calendar">
+          <EmptyState icon="calendar" card>
             עוד לא הוספתם אירועים.
             <br />
             התחילו מיום הנישואין או יום ההולדת.

@@ -98,6 +98,28 @@ const untilWord = (isMove) =>
   );
 const UNTIL = { set: untilWord(false), move: untilWord(true) };
 
+/** "מחר בערב", with no hour: { part, words ("בערב"), start, end }, or null. Not "ערב רומנטי". */
+export function findDayPart(said, dates = [], { isMove = false } = {}) {
+  const only = dates.reduce(blank, said);
+  // Where it moves to: "לערב"
+  const text = isMove ? only.replace(/(^|\s)ל(?=(?:בוקר|צהריים|ערב|לילה)(?:\s|$))/g, '$1ב') : only;
+  const [match] = text.matchAll(
+    phrase(`(?:${ANY_PART.replaceAll('|הערב', '').replaceAll('|הלילה', '')})(?! ?(?:רומנטי|זוגי))`),
+  );
+  if (!match) return null;
+  const start = match.index + match[1].length;
+  const end = match.index + match[0].length;
+  const words = text.slice(start, end);
+  return { part: partOf(words), words, start, end };
+}
+
+/** An hour that may be either ("ב-8"), by the part of the day that was said before it. */
+export function hourIn(part, { other, ...hour }) {
+  const isLate =
+    part !== 'morning' && !(part === 'noon' && [hour.time, other].some((time) => /^1[01]:/.test(time ?? '')));
+  return other && hour.time >= '12:00' !== isLate ? { ...hour, time: other } : hour;
+}
+
 const isHour = ({ groups }) => hourOf(groups.hour ?? groups.beforeHour) < 24;
 
 function firstMatch(text, dates, isMove) {

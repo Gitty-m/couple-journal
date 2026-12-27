@@ -1,11 +1,23 @@
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import { addDaysTo, addHour, ends, move, removeEnd, removeHour, stretch } from './changeRules.js';
-import { blank, findDates, findRange, plainText, spellOut } from './dateWords.js';
+import {
+  blank,
+  findDates,
+  findRange,
+  holidayNames,
+  lastOfHoliday,
+  nextHoliday,
+  plainText,
+  spellOut,
+} from './dateWords.js';
 import { findFromNow, findLength, hasLength, lastOf } from './lengthWords.js';
+import { findPastRange } from './pastWords.js';
 import { subjectOf, without } from './subject.js';
-import { findTime } from './timeWords.js';
+import { findDayPart, findTime } from './timeWords.js';
 import {
   EVERY_WEEKDAY,
+  MEMORIES,
+  MEMORY,
   OPEN,
   PAST,
   QUESTION,
@@ -26,13 +38,14 @@ import {
  * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly'), until?, hour? } ·
  * { action: 'idea', title, category } ·
  * { action: 'suggest', category } · { action: 'show', from, to } · { action: 'upcoming' } · { action: 'find', title } ·
+ * { action: 'recall', title, from, to }, of what was · { action: 'holiday', name } ·
  * { action: 'remember', title, date, text } · { action: 'delete', title, date, type, hour? } ·
  * 'move' and 'stretch' (changeRules.js) · { action: 'together' } · { action: 'open', page } · { action: 'help' }.
- * `hour`: as `findTime` found it. `date` is null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
+ * `hour`: as `findTime` found it. `part`: "בערב", with no hour (`findDayPart`). `date` is null when they weren't said. `unsure`: it changes something, but may not be what was meant, so ask.
  */
 
 const isQuestion = (text) => /\?/.test(text) || any(text.split(' ').slice(0, 3).join(' '), `ו?(?:${QUESTION})`);
-const wordCount = (text) => text.split(' ').length;
+const wordCount = (text) => text.split(' ').filter(Boolean).length;
 
 /**
  * The rules, in the order they are asked. Each reads what was said (`readRequest`) and returns a command, undefined when
@@ -50,8 +63,11 @@ const RULES = [
   ends,
   move,
   writtenIdea,
+  writtenMemory,
   askForIdea,
+  lookFor,
   askAboutCalendar,
+  askAboutPast,
   openPage,
   otherQuestion,
   remember,
@@ -92,13 +108,17 @@ function readRequest(input, today) {
   const { text, repeat } = readRepeat(spellOut(plain, { isMove }));
   const fromNow = isMove ? null : findFromNow(text);
   const dates = [...findDates(text, { today }), ...(fromNow ? [{ ...fromNow, date: today }] : [])];
+  const hour = fromNow ? { fromNow: fromNow.minutes, cut: [] } : findTime(text, dates, { isMove });
+  // "מחר בערב" is a time and not a part of the name, though which hour it is wasn't said
+  const part = hour ? null : findDayPart(text, dates, { isMove });
   return {
     input,
     today,
     isReminder,
-    text,
+    text: part ? blank(text, part) : text,
     dates,
-    hour: fromNow ? { fromNow: fromNow.minutes, cut: [] } : findTime(text, dates, { isMove }),
+    hour,
+    part,
     first: dates.find((said) => !said.isEnd),
     end: dates.find((said) => said.isEnd),
     type: typeOf(text),
@@ -129,12 +149,27 @@ function writtenIdea({ text }) {
   if (idea) return { action: 'idea', title: idea[1], category: categoryOf(text) };
 }
 
+/** "תוסיפי חוויה: היינו בים היום", "חוויה חדשה - פיקניק בפארק". */
+function writtenMemory({ text, today }) {
+  const asked = `(?:(?:\\S+ )?(?:${VERBS.add}|${VERBS.save}|${VERBS.write})(?: לנו| לי)? )`;
+  const said = new RegExp(`^(?:${asked}${MEMORY}(?: ?[:,-] ?| |$)|${MEMORY} ?[:-] ?)(?<rest>.*)$`).exec(text);
+  if (!said) return;
+  const { rest } = said.groups;
+  const day = findDates(rest, { today, past: true }).find((one) => !one.isEnd);
+  return {
+    action: 'remember',
+    title: subjectOf(rest, { cut: [day] }),
+    date: day?.date ?? null,
+    text: rest.trim(),
+  };
+}
+
 function askForIdea({ text, first }) {
   const wants =
     /^(?:רעיון|רעיונות)[ ?!.]*$/.test(text) ||
     any(
       text,
-      '(?:תן|תני|תנו|תביא|תביאי|תציע|תציעי|הצע|יש|צריך|צריכה|צריכים|רוצה|רוצים|מחפש|מחפשת|מחפשים)(?: לי| לנו| לך)?(?: איזה)? (?:רעיון|רעיונות|השראה)',
+      '(?:תן|תני|תנו|תביא|תביאי|תציע|תציעי|הצע|יש|צריך|צריכה|צריכים|רוצה|רוצים|תמצא|תמצאי|חפש|חפשי|תחפש|תחפשי|מחפש|מחפשת|מחפשים)(?: לי| לנו| לך)?(?: איזה)? (?:רעיון|רעיונות|השראה)',
     ) ||
     any(
       text,
@@ -142,6 +177,47 @@ function askForIdea({ text, first }) {
     );
   if (!wants || any(text, VERBS.save)) return;
   return { action: 'suggest', category: categoryOf(text), date: first?.date ?? null };
+}
+
+/** "חפש סדנה", "תמצאי לי את הטיול לאילת": in the journal. */
+function lookFor({ text, dates, first }) {
+  if (!any(text.split(' ').slice(0, 3).join(' '), VERBS.find)) return;
+  const title = subjectOf(text, { cut: dates, drop: [VERBS.find, `(?:ה?(?:${MEMORIES}))(?: של)?`] });
+  if (!title && !first) return null;
+  return { action: 'find', title, ...(first && { date: first.date }) };
+}
+
+const IS_HOLIDAY = new RegExp(`^ה?(?<name>${holidayNames.join('|')})$`);
+
+/** What is said after a time that passed, and is a part of it. */
+const LAST_TIME = 'שעבר|שעברה|האחרון|האחרונה';
+
+/** "מה עשינו בקיץ?", "איפה אכלנו סושי?", "חוויות מ-2024": of what is written already. */
+function askAboutPast({ question, text, today }) {
+  const range = findPastRange(text, today);
+  const isOfMemories = range && any(text, OPEN) && pageOf(text) === 'memories';
+  if (!isOfMemories && !(question && any(text, PAST))) return;
+  const day = findDates(text, { today, past: true }).find((one) => one.date <= today);
+  // "ב-3 במאי" is a day, though "במאי" alone is the whole month
+  const when = day && !(range && range.start <= day.start) ? { ...day, from: day.date, to: day.date } : range;
+  // "בחנוכה" is all of its days
+  const isHoliday = when === null ? false : any(when.words ?? '', `[בל]?(?:${holidayNames.join('|')})`);
+  const drop = [
+    'כמה פעמים',
+    QUESTION,
+    PAST,
+    PAST,
+    ...(when ? [LAST_TIME] : []),
+    ...(isOfMemories ? [OPEN, MEMORIES] : []),
+  ];
+  const title = subjectOf(text, { cut: [when], drop });
+  if (!title && !when) return;
+  return {
+    action: 'recall',
+    title,
+    from: when?.from ?? null,
+    to: isHoliday ? lastOfHoliday(when.to) : (when?.to ?? null),
+  };
 }
 
 function askAboutCalendar(said) {
@@ -159,19 +235,28 @@ function askAboutCalendar(said) {
 function askWhen({ text, dates }) {
   const ties =
     'מתי|ב?איזה (?:תאריך|יום)|מה ה?תאריך|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|חוזר(?:ים|ות)|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
-  const title = subjectOf(text, { cut: dates, drop: [...Array(5).fill(ties), PAST] });
+  const drop = [...Array(5).fill(ties), PAST];
+  const holiday = IS_HOLIDAY.exec(subjectOf(text, { drop }));
+  if (holiday) return { action: 'holiday', name: holiday.groups.name };
+  const title = subjectOf(text, { cut: dates, drop });
   if (title) return { action: 'find', title };
 }
 
 function askWhatIsPlanned({ text, first, end, today }) {
-  const plans = any(
-    text,
-    'יש|קורה|מתוכנן|מתוכננת|מתוכננים|קבוע|קבענו|תכננו|התוכניות|תוכניות|הולך|פנוי|פנויים|עושים|מחכה|האירוע הבא|הדבר הבא',
-  );
-  if (!plans) return;
   const range = findRange(text, today);
-  // "ב-3 בפברואר" is a day, though "בפברואר" alone is the whole month
-  const isInDay = first && range && first.start < range.end && range.start < first.end;
+  // "מה בסופ"ש?": nothing else is said
+  const isOnlyWhen = (range || first) && !subjectOf(text, { cut: [range ?? first], drop: [QUESTION] });
+  const plans =
+    isOnlyWhen ||
+    any(
+      text,
+      'יש|קורה|מתוכנן|מתוכננת|מתוכננים|קבוע|קבענו|תכננו|התוכניות|תוכניות|הולך|פנוי|פנויים|עושים|מחכה|האירוע הבא|הדבר הבא',
+    );
+  if (!plans) return;
+  // "ב-3 בפברואר" is a day, though "בפברואר" alone is the whole month. "סוף השבוע" is both of its days, and not the first
+  const isInDay = first && range && first.start !== range.start && first.start < range.end && range.start < first.end;
+  const holiday = new RegExp(`(?:^|\\s)[בל](?<name>${holidayNames.join('|')})(?=[\\s?.!]|$)`).exec(text);
+  if (holiday) return { action: 'show', ...nextHoliday(holiday.groups.name, today) };
   if (range && !isInDay) return { action: 'show', from: range.from, to: range.to };
   if (first) return { action: 'show', from: first.date, to: end?.date > first.date ? end.date : first.date };
   if (any(text, 'יש לנו|יש לי|יש|מתוכנן|בקרוב|הקרוב|הבא|תוכניות|התוכניות|קבענו')) return { action: 'upcoming' };
@@ -205,9 +290,9 @@ function saveIdea({ text, dates, first }) {
 }
 
 /** "בסוף לא נלך לסרט מחר", "חם היום". */
-function justTalking({ text, today, asked, type, first, hour }) {
+function justTalking({ text, today, asked, type, first, hour, part }) {
   if (asked) return;
-  if (any(text, 'לא') || (!type && !hour && first?.date.getTime() === today.getTime())) return null;
+  if (any(text, 'לא') || (!type && !hour && !part && first?.date.getTime() === today.getTime())) return null;
 }
 
 /** Until when: the last day that was said, or "לשבוע" and "ל-5 ימים" from the first day on. */
@@ -222,7 +307,8 @@ function untilOf({ text, dates, first, end, repeat, type }) {
 }
 
 /** What may be set at once: what was asked for, a thing of a known kind, or a day with an hour, which is an appointment. */
-const isClear = ({ asked, question, type, first, hour }) => asked || (!question && Boolean(type || (first && hour)));
+const isClear = ({ asked, question, type, first, hour, part, today }) =>
+  asked || (!question && Boolean(type || (first && (hour || (part && first.date > today)))));
 
 /** An end that wasn't understood ("עד הקיץ"), or a length ("כמה ימים"): ask, rather than set something else. */
 const isLeftOver = (title, { type, until, length }) =>
@@ -233,7 +319,7 @@ const nameOf = (title, { type, length }) =>
   length && type === 'trip' && /^ב\S/.test(title) ? `${EVENT_TYPES.trip.label} ${title}` : title;
 
 function add(said) {
-  const { text, asked, type, first, end, repeat, hour } = said;
+  const { text, asked, type, first, end, repeat, hour, part } = said;
   if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
   const { length, until, isBefore } = untilOf(said);
   const cut = [first, end, length, ...(hour?.cut ?? [])];
@@ -251,5 +337,6 @@ function add(said) {
     ...(until && !isOdd && { until }),
     ...(length && !first && { length }),
     ...(hour && { hour }),
+    ...(part && { part }),
   };
 }

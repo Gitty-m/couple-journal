@@ -461,7 +461,7 @@ a.card:hover {
   color: var(--accent);
 }
 /* Four of them on a narrow phone: the words are enough */
-@media (max-width: 23em) {
+@media (max-width: 27em) {
   .tabs:has(button:nth-child(4)) .icon {
     display: none;
   }
@@ -475,6 +475,9 @@ a.card:hover {
 }
 .field {
   position: relative;
+}
+.field :is(input, select, textarea) {
+  scroll-margin-block: 90px; /* brought into sight with its name */
 }
 .field label {
   display: block;

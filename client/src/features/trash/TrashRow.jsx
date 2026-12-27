@@ -55,7 +55,7 @@ export default function TrashRow({ kind, item, onChanged }) {
           {/* In a personal journal it can only be its owner */}
           {isShared && item.deletedByName && `${removedWord} על ידי ${item.deletedByName} · `}
           {taken ? 'תימחק' : 'יימחק'} לצמיתות {relativeDayLabel(item.daysLeft)}
-          {!canPurge && ` · רק מי ש${fromMemory ? 'העלה' : 'כתב'} יכול/ה למחוק לפני כן`}
+          {!canPurge && ` · למחוק לפני כן אפשר רק מהחשבון ש${fromMemory ? 'העלה' : 'כתב'}`}
         </span>
         <ErrorMessage error={restore.error || purge.error} />
       </span>

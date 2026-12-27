@@ -5,6 +5,7 @@ import { createLimiter } from '../utils/concurrency.js';
 /** Longest side, in pixels, of a stored photo and of its preview. */
 const FULL_SIZE = 1920;
 const THUMB_SIZE = 480;
+const TINY_SIZE = 16;
 
 const INPUT = { failOn: 'error', limitInputPixels: 50_000_000 };
 
@@ -40,6 +41,16 @@ export const imageService = {
         throw AppError.badRequest('הקובץ אינו תמונה תקינה');
       }
     });
+  },
+
+  /** A picture as 16 x 16 dots, their colors one after another. At another size or quality it's almost the same. */
+  tiny(buffer) {
+    return sharp(buffer, INPUT)
+      .toColourspace('srgb')
+      .removeAlpha()
+      .resize(TINY_SIZE, TINY_SIZE, { fit: 'fill' })
+      .raw()
+      .toBuffer();
   },
 
   /** Whether a stored image and its preview are already as `process` makes them. */

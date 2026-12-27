@@ -3,15 +3,26 @@ import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
 import { isSameDay, toIsoDate, upcomingEvents } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
-import { SHOWN, atHour, dayName, onDay, onceSure, whenIs } from './answerParts.js';
-import { askWhen, timely } from './askWhen.js';
+import { EVERY, SHOWN, atHour, dayName, isSeries, onDay, onceSure, whenIs } from './answerParts.js';
+import { askHourIn, askWhen, timely } from './askWhen.js';
 import { changeAnswers } from './changeAnswers.js';
 import { lastOf } from './lengthWords.js';
 import { matchingEvents } from './matching.js';
 import { typeOf } from './vocabulary.js';
 
 const MAX_TITLE = 100;
-const EVERY = { weekly: 'כל שבוע', monthly: 'כל חודש', yearly: 'כל שנה' };
+
+const removeQuestion = (event) =>
+  isSeries(event) ? `"${event.title}" חוזר ${EVERY[event.repeat]}. לבטל את כל החזרות שלו?` : 'לבטל את האירוע?';
+
+/** "נקבע למחר ב־18:00, ומשם כל שבוע". */
+function whatWasSet({ date, repeat, until, hour }) {
+  const when = `${dayName(date)}${atHour(hour?.time)}`;
+  let set = `נקבע ל${when}`;
+  if (repeat) set += `, ומשם ${EVERY[repeat]}${until && repeat !== 'yearly' ? ` עד ${dayName(until)}` : ''}`;
+  else if (until) set = `נקבע מ${when} עד ${dayName(until)}`;
+  return hour?.until ? `${set}, ובהערות כתוב: עד ${hour.until}` : set;
+}
 
 /** Setting, moving and deleting events. */
 export function eventAnswers(journal, answer) {
@@ -74,7 +85,7 @@ export function eventAnswers(journal, answer) {
   }
 
   /** `until` is the end of what returns, and otherwise the last day. An hour that it ends at is only in its notes. */
-  async function createEvent({ title, date, type, hebrew, repeat, until, hour }) {
+  async function createEvent({ title, date, type, hebrew, repeat, until, hour, part }) {
     const yearly = repeat ? repeat === 'yearly' : EVENT_TYPES[type].yearly && !until;
     const calendar = yearly && hebrew ? 'hebrew' : 'gregorian';
     const event = await eventsApi.create(journal.spaceId, {
@@ -90,13 +101,11 @@ export function eventAnswers(journal, answer) {
       journal.refreshData();
       return { text: 'שותף, ועכשיו הוא מופיע גם ביומן הזוגי.' };
     };
-    const when = `${dayName(date)}${atHour(hour?.time)}`;
-    let set = `נקבע ל${when}`;
-    if (repeat) set += `, ומשם ${EVERY[repeat]}${until && !yearly ? ` עד ${dayName(until)}` : ''}`;
-    else if (until) set = `נקבע מ${when} עד ${dayName(until)}`;
-    if (hour?.until) set += `, ובהערות כתוב: עד ${hour.until}`;
+    // "מחר בערב": the day is set, and the hour is still to be said
+    const askHour = part && !hour && askHourIn(part, (said) => moveEvent(event, said));
     return {
-      text: `${set}.`,
+      text: `${whatWasSet({ date, repeat, until, hour })}.${askHour ? ` ${askHour.text}` : ''}`,
+      ...(askHour && { next: askHour.next }),
       events: [onDay(event, date)],
       buttons: [
         // "ב-8" may be either
@@ -130,9 +139,14 @@ export function eventAnswers(journal, answer) {
 
   function remove(command) {
     return withEvent(command, (event) => ({
-      text: `לבטל את האירוע?${journal.isPrivate && journal.isSharedItem(event) ? ' הוא יימחק גם מהיומן הזוגי.' : ''}`,
+      text: `${removeQuestion(event)}${journal.isPrivate && journal.isSharedItem(event) ? ' הוא יימחק גם מהיומן הזוגי.' : ''}`,
       events: [event],
-      buttons: [{ label: 'כן, לבטל', run: () => deleteEvent(event, 'בוטל, ועבר לסל המחזור.') }],
+      buttons: [
+        {
+          label: isSeries(event) ? 'כן, לבטל הכול' : 'כן, לבטל',
+          run: () => deleteEvent(event, 'בוטל, ועבר לסל המחזור.'),
+        },
+      ],
     }));
   }
 

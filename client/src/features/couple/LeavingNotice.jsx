@@ -24,10 +24,13 @@ export default function LeavingNotice() {
         <div className="banner" key={space.id} role="status">
           <Icon name="alert" size={20} />
           <span>
-            {space.endedByMe ? 'ניתקת' : `${space.endedByName || 'בן/בת הזוג'} ניתק/ה`} את היומן המשותף ב־
+            {space.endedByMe
+              ? 'ניתקת את היומן המשותף'
+              : `היומן המשותף נותק על ידי ${space.endedByName || 'בן/בת הזוג'}`}{' '}
+            ב־
             {formatDate(new Date(space.endedAt))}. עד {formatDate(new Date(space.copyUntil))} אפשר{' '}
             <Link to="/settings/data#export">להוריד עותק שלו בהגדרות</Link>.
-            {space.memberLeftAt && !space.endedByMe && ' מאז בן/בת הזוג גם מחק/ה את החשבון.'}
+            {space.memberLeftAt && !space.endedByMe && ' מאז גם החשבון של בן/בת הזוג נמחק.'}
           </span>
         </div>
       ))}
@@ -35,7 +38,7 @@ export default function LeavingNotice() {
         <div className="banner" role="status">
           <Icon name="alert" size={20} />
           <span>
-            בן/בת הזוג מחק/ה את החשבון ב־{formatDate(new Date(leftAt))}. היומן המשותף נשאר אצלך, עם כל מה ששניכם כתבתם
+            החשבון של בן/בת הזוג נמחק ב־{formatDate(new Date(leftAt))}. היומן המשותף נשאר אצלך, עם כל מה ששניכם כתבתם
             בו.
           </span>
         </div>

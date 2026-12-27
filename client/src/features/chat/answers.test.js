@@ -390,3 +390,70 @@ test('from now is a day and an hour', async () => {
   expect(eventsApi.create.mock.lastCall[1]).toMatchObject({ date: '2027-02-04', time: '01:00' });
   vi.useRealTimers();
 });
+
+describe('what returns every week', () => {
+  const weekly = () => ({ ...event('e1', 'חוג ריקוד', 1, 'other'), repeat: 'weekly', yearly: false, revision: 1 });
+
+  test('moving it says that all of it moves, and waits for a yes', async () => {
+    eventsApi.update.mockImplementation(async (_space, _id, fields) => ({ ...weekly(), ...fields }));
+    const answer = await createAnswers(journalWith({ events: [weekly()] }))({
+      action: 'move',
+      title: 'חוג ריקוד',
+      to: inDays(3),
+    });
+    expect(answer.text).toContain('וכל החזרות שלו עוברות יחד');
+    expect(eventsApi.update).not.toHaveBeenCalled();
+    const done = await press(answer, 'כן, את כולן');
+    expect(done.text).toContain('כל החזרות עברו');
+    expect(eventsApi.update).toHaveBeenCalledWith('s1', 'e1', expect.objectContaining({ date: toIsoDate(inDays(3)) }));
+  });
+
+  test('deleting it says so too', async () => {
+    const answer = await createAnswers(journalWith({ events: [weekly()] }))({ action: 'delete', title: 'חוג ריקוד' });
+    expect(answer.text).toContain('לבטל את כל החזרות שלו?');
+    expect(labels(answer.buttons)).toEqual(['כן, לבטל הכול']);
+  });
+});
+
+test('"מחר בערב" sets the day and asks for the hour, which is of the evening', async () => {
+  eventsApi.update.mockImplementation(async (_space, _id, fields) => ({
+    ...event('new', 'סרט', 1),
+    revision: 2,
+    ...fields,
+  }));
+  const command = {
+    action: 'add',
+    title: 'סרט',
+    date: inDays(1),
+    type: 'date',
+    part: { part: 'evening', words: 'בערב' },
+  };
+  const answer = await createAnswers(journalWith())(command);
+  expect(answer.text).toBe('נקבע למחר. באיזו שעה בערב?');
+  const later = await answer.next('8', null);
+  expect(eventsApi.update).toHaveBeenCalledWith('s1', 'new', expect.objectContaining({ time: '20:00' }));
+  expect(later.text).toBe('עבר ל־20:00.');
+});
+
+test('what was: the memories of that time or of that thing', async () => {
+  const memory = (id, title, date, place = '') => ({ id, title, date, place });
+  const memories = [
+    memory('m1', 'סושי', '2024-05-02', 'תל אביב'),
+    memory('m2', 'טיול', '2024-03-01', 'קיסריה'),
+    memory('m3', 'פיקניק', '2023-03-01'),
+  ];
+  const answer = createAnswers(journalWith({ memories }));
+  const ids = (said) => said.memories.map(({ id }) => id);
+  const year = { from: new Date(2024, 0, 1), to: new Date(2024, 11, 31) };
+  expect(ids(await answer({ action: 'recall', title: '', ...year }))).toEqual(['m1', 'm2']);
+  expect(ids(await answer({ action: 'recall', title: 'בקיסריה', from: null, to: null }))).toEqual(['m2']);
+  expect((await answer({ action: 'recall', title: 'בפריז', from: null, to: null })).text).toBe(
+    'לא מצאתי ביומן "בפריז".',
+  );
+});
+
+test('when a holiday is, and what is set for it', async () => {
+  const answer = await createAnswers(journalWith())({ action: 'holiday', name: 'חנוכה' });
+  expect(answer.text).toMatch(/^חנוכה/);
+  expect(answer.text).toContain(' עד ');
+});

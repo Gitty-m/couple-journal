@@ -17,7 +17,8 @@ const INITIAL = {
   missing: [], // files the server doesn't have yet
   leftover: null, // { choices, photoIds }: what an earlier import uploaded and never saved
   moments: [],
-  undatedPhotoIds: [],
+  undatedPhotoIds: [], // and these in no moment: with no date,
+  knownPhotoIds: [], // or in the journal already
   aiEnabled: false,
   people: [],
   couple: [],
@@ -25,6 +26,7 @@ const INITIAL = {
   error: null,
 };
 
+const inNoMoment = ({ undatedPhotoIds, knownPhotoIds }) => [...undatedPhotoIds, ...knownPhotoIds];
 const allPhotos = (moments) => moments.flatMap((m) => m.photos);
 
 /** Moments to save: the ones showing the couple, or all of them when nobody was recognized. */
@@ -37,7 +39,7 @@ function withCouple(moments, people, couple) {
 }
 
 /** Saves the chosen moments; everything left out is deleted. */
-function saveMoments(spaceId, moments, undatedPhotoIds) {
+function saveMoments(spaceId, moments, restIds) {
   const chosen = moments.filter((m) => m.include);
   const leftOut = moments.filter((m) => !m.include).flatMap((m) => m.photoIds);
   return photoImportApi.save(spaceId, {
@@ -49,7 +51,7 @@ function saveMoments(spaceId, moments, undatedPhotoIds) {
       mood,
       photoIds,
     })),
-    discardPhotoIds: [...leftOut, ...undatedPhotoIds],
+    discardPhotoIds: [...leftOut, ...restIds],
   });
 }
 
@@ -86,8 +88,8 @@ export function usePhotoImport() {
 
   // These use nothing that changes between renders (the run number, the uploads and setState), so the callbacks below may
   // keep the first ones they got.
-  const finish = async (spaceId, moments, undatedPhotoIds) => {
-    const result = await saveMoments(spaceId, moments, undatedPhotoIds);
+  const finish = async (spaceId, moments, restIds) => {
+    const result = await saveMoments(spaceId, moments, restIds);
     uploads.forget();
     return result;
   };
@@ -96,13 +98,13 @@ export function usePhotoImport() {
   const stopWith = (run, error, photoIds, { spaceId, mode, useAi }) =>
     isCurrent(run) && patch({ step: 'pick', error, leftover: { choices: { spaceId, mode, useAi }, photoIds } });
 
-  const autoSave = async (run, moments, undatedPhotoIds, choices) => {
+  const autoSave = async (run, moments, restIds, choices) => {
     patch({ step: 'saving' });
     try {
-      const { created } = await finish(choices.spaceId, moments, undatedPhotoIds);
+      const { created } = await finish(choices.spaceId, moments, restIds);
       if (isCurrent(run)) patch({ step: 'done', created });
     } catch (error) {
-      stopWith(run, error, [...moments.flatMap((m) => m.photoIds), ...undatedPhotoIds], choices);
+      stopWith(run, error, [...moments.flatMap((m) => m.photoIds), ...restIds], choices);
     }
   };
 
@@ -130,6 +132,7 @@ export function usePhotoImport() {
       done: 0,
       total: photos.length,
       undatedPhotoIds: plan.undatedPhotoIds,
+      knownPhotoIds: plan.knownPhotoIds,
       aiEnabled: plan.aiEnabled,
     });
 
@@ -138,9 +141,9 @@ export function usePhotoImport() {
     moments = withCouple(moments, people, couple);
     patch({ moments, people, couple });
 
-    if (mode === 'review') patch({ step: 'review' });
+    if (mode === 'review' && moments.length > 0) patch({ step: 'review' });
     else if (couple.length > 0) patch({ step: 'who' });
-    else await autoSave(run, moments, plan.undatedPhotoIds, choices);
+    else await autoSave(run, moments, inNoMoment(plan), choices);
   };
 
   /** Sends what the server doesn't have of `files`, and goes on to the plan once it's all there. */
@@ -203,13 +206,13 @@ export function usePhotoImport() {
 
   /** Auto mode, after confirming who the couple is: saves their moments. */
   const build = useCallback(async () => {
-    await autoSave(runRef.current, state.moments, state.undatedPhotoIds, state);
+    await autoSave(runRef.current, state.moments, inNoMoment(state), state);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
 
-  /** Review mode: saves the included moments; everything else (unchecked moments, undated photos) is deleted. */
+  /** Review mode: saves the included moments; everything else (unchecked moments, photos in none) is deleted. */
   const save = useCallback(async () => {
-    const result = await finish(state.spaceId, state.moments, state.undatedPhotoIds);
+    const result = await finish(state.spaceId, state.moments, inNoMoment(state));
     setState(INITIAL);
     return result;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -218,8 +221,8 @@ export function usePhotoImport() {
   /** Drops the whole import (stopping any upload or wait) and deletes the photos uploaded so far for review. */
   const cancel = useCallback(async () => {
     newRun();
-    const { spaceId, moments, undatedPhotoIds, uploadedIds, leftover } = state;
-    const planned = [...moments.flatMap((m) => m.photoIds), ...undatedPhotoIds];
+    const { spaceId, moments, uploadedIds, leftover } = state;
+    const planned = [...moments.flatMap((m) => m.photoIds), ...inNoMoment(state)];
     const all = [...new Set([...planned, ...uploadedIds, ...(leftover?.photoIds ?? [])])];
     setState(INITIAL);
     uploads.forget();

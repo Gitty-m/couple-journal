@@ -130,6 +130,7 @@ export default function EventForm({ event = {}, onDone }) {
     item: event,
     remove: () => eventsApi.remove(event.spaceId, event.id).then(kept.forget),
     sharedWarning: 'האירוע יימחק גם מהיומן הזוגי.',
+    seriesWarning: event.repeat && !event.yearly ? 'זה אירוע שחוזר, וכל החזרות שלו יימחקו יחד. ' : '',
     message: 'האירוע עבר לסל המחזור',
     onDone,
   });

@@ -9,7 +9,7 @@ import { QUESTION, VERBS, any } from './vocabulary.js';
  * { action: 'stretch', title, date, type, until?, length?, by?, isOff? }. `date`: the day it's on now, when it was said. `by`:
  * how much later (or earlier, below zero) it moves, as { days, months } or { minutes }. `hour.time` null: with no hour any more.
  * `toNextWeek`: to the same weekday of next week. `isStart`: its first day moves and its last one stays. `isOff`: with no last day.
- * `orAdd`: what to propose setting ({ title, date }) when nothing like it is there.
+ * `part`: the part of the day it moves to, with no hour ("לשבת בצהריים"). `orAdd`: what to propose setting ({ title, date }) when nothing like it is there.
  */
 
 const ANOTHER_HOUR = 'לשעה (?:אחרת|מאוחרת(?: יותר)?|מוקדמת(?: יותר)?)';
@@ -120,7 +120,7 @@ function readMove({ text, dates, hour }) {
 }
 
 export function move(said) {
-  const { text, dates, type, hour } = said;
+  const { text, dates, type, hour, part } = said;
   const read = readMove(said);
   if (!read) return;
   const { now, to, until, by, toNextWeek, isStart, asksHour } = read;
@@ -138,6 +138,7 @@ export function move(said) {
     ...(toNextWeek && { toNextWeek }),
     ...(isStart && { isStart }),
     ...(hour && { hour }),
+    ...(part && { part }),
     ...(by && { by: any(text, VERBS.earlier) && !isBack(by) ? negative(by) : by }),
     ...(asksHour && { hour: { isAsked: true } }),
   };

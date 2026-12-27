@@ -184,7 +184,7 @@ export const engagementService = {
     // No Memory: it's in the trash.
     if (!comment?.Memory) throw AppError.notFound('התגובה לא נמצאה');
     const mates = await journalMates(viewer, comment.Memory);
-    if (byPartner(viewer, comment, mates)) throw AppError.forbidden('רק מי שכתב/ה את התגובה יכול/ה למחוק אותה');
+    if (byPartner(viewer, comment, mates)) throw AppError.forbidden('אפשר למחוק תגובה רק מהחשבון שכתב אותה');
     if (!canDelete(viewer, comment.Memory, comment, mates)) throw AppError.notFound('התגובה לא נמצאה');
     await comment.destroy();
   },

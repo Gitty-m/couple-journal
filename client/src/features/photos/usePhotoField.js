@@ -81,7 +81,10 @@ function useDraftPhotos(draft, spaceId, onGone) {
  * Each photo: { key, id, isNew, status: 'uploading' | 'ready' | 'failed', previewUrl, takenOn, latitude, longitude }.
  */
 export function usePhotoField(initial, spaceId, draft = null) {
-  const [photos, setPhotos] = useState(() => (draft?.list ?? initial ?? []).map(fromMemory));
+  const [photos, setPhotos] = useState(() =>
+    // A draft from before 2027 has no journal on its new photos: they wait in this one
+    (draft?.list ?? initial ?? []).map((photo) => fromMemory({ ...photo, spaceId: photo.spaceId ?? spaceId })),
+  );
   const [changed, setChanged] = useState(draft?.changed ?? false);
   // What to say about the last photos that were picked. `refused`: { message, count }, when the server takes no more
   const [notes, setNotes] = useState(NO_NOTES);
@@ -127,7 +130,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
       patch(key, { ...prepared.meta, previewUrl: URL.createObjectURL(prepared.photo) });
       try {
         const { id } = await photosApi.upload(spaceId, { ...prepared, uploadKey: key });
-        if (stillHere()) patch(key, { id, status: 'ready' });
+        if (stillHere()) patch(key, { id, spaceId, status: 'ready' });
         else discard(id);
       } catch (error) {
         if (stopsUploads(error)) {

@@ -4,6 +4,10 @@ import { connection } from '../../api/connection.js';
 import { newUuid } from '../../utils/uuid.js';
 import { mergeAttached } from '../edits/mergeEdits.js';
 
+/** The largest file of each kind, in MB. As the server's MAX_MEDIA_BYTES. */
+export const MAX_MEDIA_MB = Object.freeze({ audio: 20, video: 100 });
+const MB = 1024 * 1024;
+
 const fromMemory = (item) => ({ ...item, key: item.id, status: 'ready' });
 /** Uploaded for this form and not part of a memory yet. */
 const isWaiting = (item) => item.isNew && item.id;
@@ -31,13 +35,16 @@ function useDraftMedia(draft, spaceId, onGone) {
  * uploaded at once to the journal `spaceId`, which belong to the memory only when it's saved (`toSend`). One that didn't
  * get to the server stays here, playable, and is sent again: a voice note can't be picked again as a photo can.
  * `draft`: those of a form that was left in the middle, from an earlier `toKeep`. `leave()` deletes what wasn't saved.
- * Each: { key, id, spaceId, kind, mime, isNew, status: 'uploading' | 'ready' | 'failed', file, previewUrl, error }.
+ * Each: { key, id, spaceId, kind, mime, isNew, status: 'uploading' | 'ready' | 'failed', sent, file, previewUrl, error },
+ * where `sent` is how much of it is out, from 0 to 1.
  */
 export function useMediaField(initial, spaceId, draft = null) {
   const [items, setItems] = useState(() => (draft?.list ?? initial ?? []).map(fromMemory));
   const [changed, setChanged] = useState(draft?.changed ?? false);
   const [lost, setLost] = useState(draft?.pending ?? 0); // Of the draft's, those that never got to the server
+  const [tooLarge, setTooLarge] = useState(null); // The last one picked was: { kind, megabytes }
   const latest = useRef(items);
+  const stops = useRef(new Map()); // key → how to stop its upload
   const open = useRef(true); // false once the form is gone
 
   /** Changes the list now, so whatever runs next in the same moment sees it. */
@@ -53,12 +60,19 @@ export function useMediaField(initial, spaceId, draft = null) {
 
   const send = useCallback(
     async ({ key, file, kind }) => {
+      const stop = new AbortController();
+      stops.current.set(key, stop);
       try {
-        const saved = await mediaApi.upload(spaceId, file, kind);
+        const saved = await mediaApi.upload(spaceId, file, kind, {
+          signal: stop.signal,
+          onProgress: (sent) => patch(key, { sent }),
+        });
         if (open.current && latest.current.some((item) => item.key === key)) patch(key, { ...saved, status: 'ready' });
         else discard(saved.id);
       } catch (error) {
         patch(key, { status: 'failed', error });
+      } finally {
+        stops.current.delete(key);
       }
     },
     [spaceId, patch, discard],
@@ -67,10 +81,14 @@ export function useMediaField(initial, spaceId, draft = null) {
   const add = useCallback(
     (file, kind) => {
       if (!open.current) return;
+      // Said at once, and not after all of it was sent
+      const isTooLarge = file.size > MAX_MEDIA_MB[kind] * MB;
+      setTooLarge(isTooLarge ? { kind, megabytes: Math.ceil(file.size / MB) } : null);
+      if (isTooLarge) return;
       const item = { key: newUuid(), file, kind, isNew: true, previewUrl: URL.createObjectURL(file) };
       setChanged(true);
       setLost(0);
-      change((list) => [...list, { ...item, status: 'uploading' }]);
+      change((list) => [...list, { ...item, status: 'uploading', sent: 0 }]);
       send(item);
     },
     [change, send],
@@ -78,7 +96,7 @@ export function useMediaField(initial, spaceId, draft = null) {
 
   const retry = useCallback(
     (item) => {
-      patch(item.key, { status: 'uploading', error: null });
+      patch(item.key, { status: 'uploading', sent: 0, error: null });
       send(item);
     },
     [patch, send],
@@ -95,6 +113,8 @@ export function useMediaField(initial, spaceId, draft = null) {
   const remove = useCallback(
     (item) => {
       if (isWaiting(item)) discard(item.id);
+      stops.current.get(item.key)?.abort();
+      setTooLarge(null);
       if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
       setChanged(true);
       change((list) => list.filter((other) => other.key !== item.key));
@@ -116,8 +136,10 @@ export function useMediaField(initial, spaceId, draft = null) {
   });
   useEffect(() => {
     open.current = true;
+    const uploads = stops.current;
     return () => {
       open.current = false;
+      for (const stop of uploads.values()) stop.abort();
       for (const { previewUrl } of latest.current) if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, []);
@@ -132,6 +154,7 @@ export function useMediaField(initial, spaceId, draft = null) {
     /** Those that didn't get to the server: they aren't in what is saved. */
     failed: items.filter((item) => item.status === 'failed'),
     lost,
+    tooLarge,
     /** What the save sends: in an edit, nothing when unchanged, so what the partner added meanwhile stays. */
     toSend: (isEdit) => (!isEdit || changed ? { mediaIds: ids } : {}),
     /** Whether the memory in the journal, with `saved` recordings and videos, has them all already. */

@@ -106,13 +106,13 @@ test('a dialog over a dialog: Escape closes the top one, and a message shows abo
   await page.getByRole('button', { name: 'עריכה' }).click();
   const edit = page.getByRole('dialog', { name: 'עריכת חוויה' });
   const who = page.getByRole('dialog', { name: 'מי רואה את החוויה?' });
-  await edit.getByRole('button', { name: 'מי רואה: פרטי' }).click();
+  await edit.getByRole('button', { name: 'מי רואה: רק אני' }).click();
   await expect(who).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(who).toBeHidden();
   await expect(edit).toBeVisible();
 
-  await edit.getByRole('button', { name: 'מי רואה: פרטי' }).click();
+  await edit.getByRole('button', { name: 'מי רואה: רק אני' }).click();
   await who.getByRole('radio', { name: /קישור/ }).click();
   const toast = page.locator('.toast');
   await expect(toast).toBeVisible();

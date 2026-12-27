@@ -27,6 +27,13 @@ const HUE_OF_ICON = {
   ban: 'rose',
   accessibility: 'sky',
   file: 'slate',
+  wine: 'pink',
+  book: 'indigo',
+  eye: 'sky',
+  send: 'teal',
+  bookmark: 'violet',
+  mic: 'teal',
+  video: 'indigo',
 };
 
 /** The class that gives an element the color of `icon` (or the journal's rose). */

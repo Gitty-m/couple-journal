@@ -4,6 +4,7 @@ import { photosApi } from '../../api/photos.api.js';
 import { useElementWidth } from '../../hooks/useElementWidth.js';
 import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
+import MediaMark from '../media/MediaMark.jsx';
 import { memoryTiles } from './memoryTiles.js';
 import { auroraOf } from '../motion/aurora.js';
 
@@ -52,6 +53,9 @@ function MemoryTile({ tile, tint }) {
           </span>
         )
       )}
+      <span className="mosaic-media">
+        <MediaMark media={memory.media} short />
+      </span>
       <span className={nameClass}>
         <b>{memory.title}</b>
         {named && fits(tile, DETAILS_FROM) && <small>{details}</small>}

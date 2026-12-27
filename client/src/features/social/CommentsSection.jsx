@@ -208,7 +208,7 @@ export default function CommentsSection({ memoryId, isShared = false }) {
     <section className="comments">
       <h2 className="section-title">תגובות {count > 0 && `(${count})`}</h2>
       <LoadStatus of={loaded} title="התגובות לא נטענו" compact />
-      {threads?.length === 0 && <p className="muted">עוד אין תגובות{social ? '. היו הראשונים!' : '.'}</p>}
+      {threads?.length === 0 && <p className="muted">עוד אין תגובות.</p>}
       <ul className="comment-list">
         {threads?.map((thread) => (
           <CommentThread

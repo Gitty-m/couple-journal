@@ -3,6 +3,7 @@ import { AppError } from '../utils/AppError.js';
 import { mapWithConcurrency } from '../utils/concurrency.js';
 import { aiDescriber } from './aiDescriber.service.js';
 import { geocodingService } from './geocoding.service.js';
+import { findKnown } from './knownPhotos.js';
 import { photoService } from './photo.service.js';
 import { photoStorage } from './photoStorage.service.js';
 import { centerOf, mergeSessions, samplePhotos, splitIntoSessions } from './photoMoments.js';
@@ -33,11 +34,16 @@ async function describeWithAi(moment) {
  * names the places, and suggests a memory for each moment. Nothing is saved until the user approves (save).
  */
 export const photoImportService = {
-  /** `useAi`: the user's choice. Without it nothing leaves the server, and titles come from the place. */
+  /**
+   * `knownPhotoIds`: those that are in the journal already, in no moment. `useAi`: the user's choice. Without it nothing leaves the server, and titles come from the place.
+   */
   async plan(space, userId, { photoIds, useAi }) {
     const photos = await photoService.findStaged(space, userId, photoIds);
-    const dated = photos.filter((p) => p.takenAt && p.takenOn);
-    const undatedPhotoIds = photos.filter((p) => !dated.includes(p)).map((p) => p.id);
+    const allDated = photos.filter((p) => p.takenAt && p.takenOn);
+    const undatedPhotoIds = photos.filter((p) => !allDated.includes(p)).map((p) => p.id);
+    // Chosen again, or imported by the partner already: a second time they'd make the same memories twice
+    const knownPhotoIds = await findKnown(space, allDated);
+    const dated = allDated.filter((p) => !knownPhotoIds.includes(p.id));
 
     const sessions = splitIntoSessions(dated);
     await Promise.all(
@@ -61,6 +67,7 @@ export const photoImportService = {
     return {
       aiEnabled,
       undatedPhotoIds,
+      knownPhotoIds,
       moments: moments.map((m, i) => ({
         date: m.date,
         endDate: m.endDate,

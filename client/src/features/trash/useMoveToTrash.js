@@ -6,9 +6,9 @@ import { useSubmit } from '../../hooks/useSubmit.js';
 /**
  * Deleting an item from its form: asks, moves it to the trash, and tells `onDone` how to bring it back.
  * `kind` is 'memories' or 'events', `remove` deletes it, `sharedWarning` is added to the question when it's also in the
- * couple's journal, and `message` is what is said once it's done.
+ * couple's journal, `seriesWarning` whenever there is one, and `message` is what is said once it's done.
  */
-export function useMoveToTrash({ kind, item, remove, sharedWarning, message, onDone }) {
+export function useMoveToTrash({ kind, item, remove, sharedWarning, seriesWarning = '', message, onDone }) {
   const confirm = useConfirm();
   const { isPrivate, isSharedItem } = useSpace();
   const { run, pending, error } = useSubmit(async () => {
@@ -20,7 +20,7 @@ export function useMoveToTrash({ kind, item, remove, sharedWarning, message, onD
     const yes = await confirm({
       title: 'להעביר לסל המחזור?',
       // From the personal journal it's easy to miss that a shared item is the partner's too.
-      body: `${isPrivate && isSharedItem(item) ? `${sharedWarning} ` : ''}אפשר לשחזר במשך 30 יום.`,
+      body: `${isPrivate && isSharedItem(item) ? `${sharedWarning} ` : ''}${seriesWarning}אפשר לשחזר במשך 30 יום.`,
       confirmLabel: 'מחיקה',
       tone: 'danger',
     });

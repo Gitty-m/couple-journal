@@ -32,7 +32,7 @@ async function partnerOf(space, userId) {
 
 /**
  * The question of the day: both answer, and each sees the other's answer only after answering too. The one who
- * answers first can tell the partner (newsService.tell).
+ * answers tells the partner (newsService.tell).
  */
 export const questionService = {
   /** { day, question, mine, partner, partnerAnswered, partnerName }: `partner` is the answer, once I answered. */
@@ -62,7 +62,8 @@ export const questionService = {
     const mine = await CoupleAnswer.findOne({ where: { spaceId: space.id, day, userId: user.id } });
     if (mine) await mine.update({ text });
     else await CoupleAnswer.create({ spaceId: space.id, userId: user.id, day, question, text });
-    if (!mine && !theirs) await newsService.tell(space, user, { kind: 'answer' });
+    // The first answer waits for the partner's; the second opens both, and whoever answered first hears that
+    if (!mine) await newsService.tell(space, user, { kind: theirs ? 'answered' : 'answer' });
     return this.today(space, user.id, now);
   },
 

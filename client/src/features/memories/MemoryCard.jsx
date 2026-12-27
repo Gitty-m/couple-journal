@@ -5,6 +5,7 @@ import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 import BookmarkButton from '../activity/BookmarkButton.jsx';
 import { auroraOf } from '../motion/aurora.js';
+import MediaMark from '../media/MediaMark.jsx';
 import PhotoThumbs from '../photos/PhotoThumbs.jsx';
 
 /** A memory in the journal, as a page: its photos as a collage, then the story. Tapping it opens it to read; a photo shows large.
@@ -34,6 +35,7 @@ export default function MemoryCard({ memory }) {
               </span>
             )}
             {label && <span>{label}</span>}
+            <MediaMark media={memory.media} />
           </span>
           <span className="title">
             {memory.title}

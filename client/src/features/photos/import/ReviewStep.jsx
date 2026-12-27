@@ -25,6 +25,8 @@ export default function ReviewStep({ flow, onCancel }) {
       <p className="muted import-summary">
         מצאנו {countLabel(flow.moments.length, 'רגע אחד', 'רגעים')}. בחרו מה להכניס ליומן ותקנו את השמות.
         {!flow.aiEnabled && ' השמות נבנו מהמקום והתאריך.'}
+        {flow.knownPhotoIds.length > 0 &&
+          ` ${countLabel(flow.knownPhotoIds.length, 'תמונה אחת כבר ביומן ולא תתווסף שוב', 'תמונות כבר ביומן ולא יתווספו שוב')}.`}
         {flow.undatedPhotoIds.length > 0 &&
           ` ${countLabel(flow.undatedPhotoIds.length, 'תמונה אחת בלי תאריך צילום לא נכללה', 'תמונות בלי תאריך צילום לא נכללו')}.`}
         {flow.unopened.length > 0 &&

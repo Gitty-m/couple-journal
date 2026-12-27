@@ -15,6 +15,16 @@ export default function DoneStep({ flow }) {
       {leftOut > 0 && (
         <p className="muted">{countLabel(leftOut, 'רגע אחד בלי אתכם לא נכנס', 'רגעים בלי אתכם לא נכנסו')}.</p>
       )}
+      {flow.knownPhotoIds.length > 0 && (
+        <p className="muted">
+          {countLabel(
+            flow.knownPhotoIds.length,
+            'תמונה אחת כבר נמצאת ביומן, ולא נוספה שוב',
+            'תמונות כבר נמצאות ביומן, ולא נוספו שוב',
+          )}
+          .
+        </p>
+      )}
       {flow.undatedPhotoIds.length > 0 && (
         <p className="muted">
           {countLabel(

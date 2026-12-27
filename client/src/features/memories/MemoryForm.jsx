@@ -7,6 +7,7 @@ import { MOODS } from '../../constants/ideas.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
+import { dialogsLeft } from '../../hooks/dialogHistory.js';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { formatDate, toIsoDate } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
@@ -50,6 +51,12 @@ function formOf(memory) {
     place: memory.place ?? '',
   };
 }
+
+const AHEAD = {
+  body: 'חוויה היא משהו שכבר היה. מה שעוד יהיה אפשר להוסיף כאירוע, והוא יופיע בלוח השנה.',
+  confirmLabel: 'לשמור ככה',
+  cancelLabel: 'לתקן את התאריך',
+};
 
 const idsOf = (items) => (items ?? []).map(({ id }) => ({ id }));
 
@@ -216,8 +223,10 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
     forgetDraft();
     onDone(shareWithCouple ? 'החוויה נשמרה ושותפה ביומן הזוגי' : 'החוויה נשמרה');
   });
-  /** Never leaves photos or recordings out without saying so. */
+  /** Never leaves photos or recordings out without saying so, and asks about a day that hasn't come (a year mistyped). */
   const submit = async () => {
+    const isAhead = date > toIsoDate() && date !== memory.date;
+    if (isAhead && !(await confirm({ ...AHEAD, title: `${formatDate(date)} עוד לא הגיע. לשמור ככה?` }))) return;
     const yes =
       !files.missing ||
       (await confirm({
@@ -236,7 +245,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
       await memoriesApi.remove(memory.spaceId, memory.id);
       forgetDraft();
       // Deleted from its own page: there's nothing left to show there.
-      if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
+      if (pathname === `/memories/${memory.id}`) dialogsLeft().then(() => navigate('/memories', { replace: true }));
     },
     sharedWarning: 'החוויה תימחק גם מהיומן הזוגי.',
     message: 'החוויה עברה לסל המחזור',

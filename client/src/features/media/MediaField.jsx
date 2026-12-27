@@ -2,23 +2,34 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import { countLabel } from '../../utils/text.js';
 import MediaList from './MediaList.jsx';
+import { MAX_MEDIA_MB } from './useMediaField.js';
 import { canRecord } from './useRecorder.js';
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
-/** What to know about the recordings and videos of the form: on their way, not sent, or gone from a draft. */
+/** What didn't get to the server, in words: recordings, videos, or some of each. */
+function failedLabel(failed) {
+  const isVideo = failed.map((item) => item.kind === 'video');
+  if (isVideo.every(Boolean)) return countLabel(failed.length, 'סרטון אחד לא עלה', 'סרטונים לא עלו');
+  if (isVideo.some(Boolean)) return `${failed.length} הקלטות וסרטונים לא עלו`;
+  return countLabel(failed.length, 'הקלטה אחת לא עלתה', 'הקלטות לא עלו');
+}
+
+/** What to know about the recordings and videos of the form: not taken, not sent, or gone from a draft. */
 function MediaNotes({ field }) {
-  const { uploading, failed, lost } = field;
+  const { failed, lost, tooLarge } = field;
   return (
     <>
-      {uploading && (
-        <p className="muted hint" role="status">
-          מעלה…
+      {tooLarge && (
+        <p className="err" role="alert">
+          {tooLarge.kind === 'video' ? 'הסרטון גדול מדי' : 'ההקלטה גדולה מדי'}: {tooLarge.megabytes}MB, ואפשר עד{' '}
+          {MAX_MEDIA_MB[tooLarge.kind]}MB.
+          {tooLarge.kind === 'video' && ' אפשר לקצר אותו בטלפון ולהוסיף שוב.'}
         </p>
       )}
       {failed.length > 0 && (
         <p className="err" role="alert">
-          {countLabel(failed.length, 'הקלטה אחת לא עלתה', 'הקלטות לא עלו')}: {failed[0].error?.message}.
+          {failedLabel(failed)}: {failed[0].error?.message}.
           {failed[0].error?.status === 0 && ' כשהחיבור יחזור ננסה שוב לבד. בינתיים כדאי להשאיר את הטופס פתוח.'}
         </p>
       )}
@@ -76,6 +87,9 @@ export default function MediaField({ field, recorder }) {
           סרטון או הקלטה מהמכשיר
         </label>
       </div>
+      <p className="muted hint">
+        סרטון עד {MAX_MEDIA_MB.video}MB, הקלטה עד {MAX_MEDIA_MB.audio}MB.
+      </p>
       <MediaNotes field={field} />
       <ErrorMessage error={recorder.error} />
     </div>

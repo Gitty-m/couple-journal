@@ -10,8 +10,8 @@ import {
   startOfWeek,
   toIsoDate,
 } from '../../utils/dates.js';
-import { atHour, dayName, onDay, onceSure, whenIs } from './answerParts.js';
-import { askFor, askWhen, timely } from './askWhen.js';
+import { EVERY, atHour, dayName, isSeries, onDay, onceSure, whenIs } from './answerParts.js';
+import { askFor, askHourIn, askWhen, timely } from './askWhen.js';
 import { lastOf } from './lengthWords.js';
 import { DAYTIME, EVENING, any } from './vocabulary.js';
 
@@ -47,6 +47,18 @@ function notesMoved(event, time) {
   return { notes: `עד ${asTime((minutes + DAY_MINUTES) % DAY_MINUTES)}` };
 }
 
+/** Where something moves, in a sentence: " ליום רביעי, 30 בדצמבר, ב־18:00". */
+const whereTo = ({ date, time }) => `${date ? ` ל${dayName(date)}` : ''}${date && time ? ',' : ''}${atHour(time)}`;
+
+/** "תדחה בשעה", "תקדים ביומיים": where that is. */
+function movedBy(event, by) {
+  const base = parseIsoDate(event.date);
+  if (!by.minutes) return { date: later(base, by) };
+  const minutes = inMinutes(event.time) + by.minutes;
+  const days = Math.floor(minutes / DAY_MINUTES);
+  return { ...(days && { date: addDays(base, days) }), time: asTime(minutes - days * DAY_MINUTES) };
+}
+
 /** Changing when an event is, and until when. `withEvent` and `changed` are those of eventAnswers. */
 export function changeAnswers(journal, { withEvent, changed }) {
   return { move, stretch, moveEvent };
@@ -59,32 +71,42 @@ export function changeAnswers(journal, { withEvent, changed }) {
       const askHour = () =>
         askFor(
           `לאיזו שעה להעביר את "${event.title}"?`,
-          (said) => said.hour && moveEvent(event, besideNow(event, said.hour)),
+          (said) => said.hour && moveAll(event, besideNow(event, said.hour)),
         );
-      if (by) return by.minutes && !event.time ? askHour() : moveEvent(event, movedBy(event, by));
+      if (by) return by.minutes && !event.time ? askHour() : moveAll(event, movedBy(event, by));
       if (hour?.isAsked && !to) return askHour();
-      if (hour?.time === null) return moveEvent(event, { time: null });
-      if (!to && !hour)
+      if (hour?.time === null) return moveAll(event, { time: null });
+      if (!to && !hour && !command.part)
         return askWhen(`לאיזה יום להעביר את "${event.title}"?`, (said) =>
-          moveEvent(event, { ...besideNow(event, said.hour), date: said.date }),
+          moveAll(event, { ...besideNow(event, said.hour), date: said.date }),
         );
+      if (command.part) return askThatHour(event, command);
       const day = to ?? nextOccurrence(event);
       const meant = timely(day, hour);
       const target = { ...((to || meant.date > day) && { date: meant.date }), until, ...meant.hour };
       if (command.isStart && to && event.endDate && toIsoDate(to) < event.endDate)
         target.until = parseIsoDate(event.endDate);
       const where = [target.date && `ל${dayName(target.date)}`, target.time && `ל־${target.time}`].filter(Boolean);
-      return onceSure(command, `להעביר את "${event.title}" ${where.join(', ')}?`, () => moveEvent(event, target));
+      return onceSure(command, `להעביר את "${event.title}" ${where.join(', ')}?`, () => moveAll(event, target));
     });
   }
 
-  /** "תדחה בשעה", "תקדים ביומיים": where that is. */
-  function movedBy(event, by) {
-    const base = parseIsoDate(event.date);
-    if (!by.minutes) return { date: later(base, by) };
-    const minutes = inMinutes(event.time) + by.minutes;
-    const days = Math.floor(minutes / DAY_MINUTES);
-    return { ...(days && { date: addDays(base, days) }), time: asTime(minutes - days * DAY_MINUTES) };
+  /** "לשבת בצהריים": the hour is asked for, or it goes without one. */
+  function askThatHour(event, { to, part, until }) {
+    const day = to ? { date: to, until } : {};
+    const asked = askHourIn(part, ({ time }) => moveAll(event, { ...day, time }));
+    if (!to) return asked;
+    const without = { label: 'בלי שעה', run: () => moveAll(event, { ...day, ...(event.time && { time: null }) }) };
+    return { ...asked, text: `להעביר ל${dayName(to)}. ${asked.text}`, buttons: [without] };
+  }
+
+  /** What returns every week or month is one event: it moves on all of its days, so that is said and asked first. */
+  function moveAll(event, target) {
+    if (!isSeries(event)) return moveEvent(event, target);
+    return {
+      text: `"${event.title}" חוזר ${EVERY[event.repeat]}, וכל החזרות שלו עוברות יחד${whereTo(target)}. להעביר את כולן?`,
+      buttons: [{ label: 'כן, את כולן', run: () => moveEvent(event, target) }],
+    };
   }
 
   /**
@@ -145,6 +167,8 @@ export function changeAnswers(journal, { withEvent, changed }) {
     });
     const say = () => {
       if (time === null) return 'השעה ירדה, והאירוע ליום שלם.';
+      if (date && isSeries(event))
+        return `כל החזרות עברו. מעכשיו ${EVERY[event.repeat]}, החל מ${dayName(date)}${atHour(time)}.`;
       if (date) return `עבר ל${dayName(date)}${atHour(time)}${until ? `, עד ${dayName(until)}` : ''}.`;
       return `עבר ל־${time}.`;
     };

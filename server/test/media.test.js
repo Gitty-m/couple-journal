@@ -163,3 +163,12 @@ test('recordings take room from the journal like photos do', async () => {
     config.uploads.quotaBytes = was;
   }
 });
+
+test('the size of a copy counts the recordings and videos in it, and not the ones left out', async () => {
+  const summary = () => client.ok(stranger.cookie, 'GET', '/users/me/export/summary');
+  const before = await summary();
+  const saved = await upload(stranger, stranger.spaceId, FILES.webm, 'video');
+  await upload(stranger, stranger.spaceId, FILES.webm, 'video'); // in no memory
+  await client.createMemory(stranger, stranger.spaceId, { mediaIds: [saved.data.id] });
+  expect(await summary()).toMatchObject({ media: before.media + 1, bytes: before.bytes + FILES.webm.length });
+});

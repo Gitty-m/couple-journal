@@ -10,7 +10,7 @@ test("the question of the day: the partner's answer opens only after I answer to
   await page.goto('/');
   const card = page.locator('.question-today');
   await expect(card.getByRole('heading', { name: 'שאלת היום' })).toBeVisible();
-  await expect(card).toContainText('יואב כבר ענה/תה');
+  await expect(card).toContainText('התשובה של יואב כבר כאן');
   await expect(card).not.toContainText('הים בערב');
 
   // One press opens the place to write, with the cursor in it

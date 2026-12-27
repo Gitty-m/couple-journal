@@ -135,3 +135,27 @@ test('both change the same memory: each recording stays, and "saved" is said onl
   expect(memory.media).toHaveLength(2);
   expect(memory.text).toBe('היה נהדר, גם לי');
 });
+
+test('a video that is too large is refused at once, with the limit, and nothing is sent', async ({ page, couple }) => {
+  expect(couple.spaceId).toBeTruthy();
+  let sent = 0;
+  await page.route('**/media', (route) => {
+    sent += 1;
+    return route.abort();
+  });
+  await page.goto('/memories');
+  await openNew(page);
+  const form = formOf(page);
+  await expect(form.dialog.getByText('סרטון עד 100MB, הקלטה עד 20MB.')).toBeVisible();
+  // As large as a video of two minutes, without making one
+  await form.pick.evaluate((input) => {
+    const file = new File(['x'], 'long.mp4', { type: 'video/mp4' });
+    Object.defineProperty(file, 'size', { value: 105 * 1024 * 1024 });
+    const files = [file];
+    Object.defineProperty(input, 'files', { value: files, configurable: true });
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(form.dialog.getByText(/הסרטון גדול מדי: 105MB, ואפשר עד 100MB/)).toBeVisible();
+  await expect(form.dialog.getByRole('button', { name: /לנסות שוב/ })).toHaveCount(0);
+  expect(sent).toBe(0);
+});

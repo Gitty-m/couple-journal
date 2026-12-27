@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { memoriesApi } from '../../api/memories.api.js';
-import { MEMORY_VISIBILITY, MEMORY_VISIBILITY_ORDER } from '../../constants/visibility.js';
+import { MEMORY_VISIBILITY, MEMORY_VISIBILITY_ORDER, visibilityLabel } from '../../constants/visibility.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
@@ -62,10 +62,10 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
         type="button"
         className={className}
         onClick={() => setOpen(true)}
-        aria-label={`מי רואה: ${current.label}`}
+        aria-label={`מי רואה: ${visibilityLabel(memory.visibility, isCouple)}`}
       >
         <Icon name={current.icon} size={15} />
-        {current.label}
+        {visibilityLabel(memory.visibility, isCouple)}
       </button>
 
       {open && (
@@ -91,8 +91,8 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
                       <Icon name={option.icon} size={20} />
                     </span>
                     <span className="body">
-                      <span className="title">{option.label}</span>
-                      <span className="sub">{isCouple || key !== 'private' ? option.who : option.whoMe}</span>
+                      <span className="title">{visibilityLabel(key, isCouple)}</span>
+                      <span className="sub">{option.who}</span>
                     </span>
                     {pending === key ? (
                       <span className="muted">...</span>
@@ -105,7 +105,7 @@ export default function VisibilityPicker({ memory, onChange, className = 'vis-ch
               <ErrorMessage error={error} />
               <p className="muted vis-note">
                 {isOthers
-                  ? 'רק מי שכתב/ה את החוויה יכול/ה לשתף אותה מחוץ ליומן. להחזיר לפרטי אפשר תמיד.'
+                  ? 'לשתף אותה מחוץ ליומן אפשר רק מהחשבון שכתב אותה. להחזיר לפרטי אפשר תמיד.'
                   : `תמיד אפשר להחזיר לפרטי בלחיצה. תגובות שנכתבו כשהחוויה הייתה פרטית נשארות ${isCouple ? 'רק ביניכם' : 'רק אצלך'}.`}
               </p>
             </div>

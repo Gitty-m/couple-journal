@@ -38,6 +38,7 @@ test('a reload in the middle of writing loses nothing: the words, the photo, and
   await expect(form.title).toHaveValue('שקיעה ב־Tel Aviv בשעה 19:30');
   await expect(form.text).toHaveValue('התחלתי לכתוב');
   await expect(form.photos).toHaveCount(1);
+  await expect.poll(() => form.photos.locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(1); // It shows
   expect(await memoriesOf(client, couple)).toEqual([]);
 
   await form.button('שמירה').click();

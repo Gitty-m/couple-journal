@@ -317,3 +317,42 @@ test('what it does not know, it says so', () => {
   for (const text of ['אני אוהב אותך', 'כמה עולה טיסה לפריז?', 'חם היום', 'בסוף לא נלך לסרט מחר', '', '???'])
     expect(ask(text)).toBeNull();
 });
+
+test('the weekend is both of its days', () => {
+  for (const said of ['מה יש לנו בסוף השבוע', 'מה התוכניות לסופ"ש', 'מה בסופ"ש?'])
+    expect(ask(said)).toEqual({ action: 'show', from: '2026-12-18', to: '2026-12-19' });
+  expect(ask('מה יש לנו ב-3 בפברואר?')).toEqual({ action: 'show', from: '2027-02-03', to: '2027-02-03' });
+});
+
+test('what is looked for is not set in the calendar, and a memory is written and not set either', () => {
+  expect(ask('חפש סדנה')).toEqual({ action: 'find', title: 'סדנה' });
+  expect(ask('תמצא לי את הטיול לאילת')).toEqual({ action: 'find', title: 'הטיול לאילת' });
+  expect(ask('תמצאי לי רעיון לדייט')).toMatchObject({ action: 'suggest' });
+  expect(ask('תוסיפי חוויה: היינו בים היום')).toMatchObject({ action: 'remember', title: 'היינו בים' });
+  expect(ask('תשמור חוויה: צחקנו כל הערב')).toMatchObject({ action: 'remember', title: 'צחקנו כל הערב' });
+});
+
+test('questions about what was', () => {
+  expect(ask('מה עשינו בקיסריה?')).toMatchObject({ action: 'recall', title: 'בקיסריה', from: null });
+  expect(ask('מה היה ב־2024')).toEqual({ action: 'recall', title: '', from: '2024-01-01', to: '2024-12-31' });
+  expect(ask('מה עשינו בקיץ')).toEqual({ action: 'recall', title: '', from: '2026-06-01', to: '2026-08-31' });
+  expect(ask('איפה היינו בחנוכה?')).toEqual({ action: 'recall', title: '', from: '2026-12-05', to: '2026-12-12' });
+  expect(ask('מה עשינו ב-3 במאי')).toMatchObject({ title: '', from: '2026-05-03', to: '2026-05-03' });
+  expect(ask('הראה לי חוויות מ-2023')).toMatchObject({ action: 'recall', title: '', from: '2023-01-01' });
+});
+
+test('a holiday by its name', () => {
+  expect(ask('מתי חנוכה')).toEqual({ action: 'holiday', name: 'חנוכה' });
+  expect(ask('מתי ט״ו בשבט?')).toEqual({ action: 'holiday', name: 'ט"ו בשבט' });
+  expect(ask('מתי המסיבה של חנוכה?')).toMatchObject({ action: 'find' });
+});
+
+test('a part of the day with no hour is kept, and is not a part of the name', () => {
+  expect(ask('תקבעי סרט מחר בערב')).toMatchObject({ action: 'add', title: 'סרט', part: { part: 'evening' } });
+  expect(ask('תעביר את ארוחת הערב לשבת בצהריים')).toMatchObject({
+    action: 'move',
+    title: 'ארוחת הערב',
+    part: { part: 'noon' },
+  });
+  expect(ask('תקבע ערב רומנטי מחר')).toMatchObject({ title: 'ערב רומנטי' });
+});

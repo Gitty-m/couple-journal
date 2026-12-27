@@ -7,6 +7,8 @@ const MAX_ITEMS = 8;
 /** One notice at most in this time for each partner, however much the other adds (an import adds many at once). */
 const QUIET_MS = 10 * 60 * 1000;
 const lastTold = new Map();
+/** What came in the quiet time, by partner: told in one notice when it ends. { count, first, since, timer } */
+const waiting = new Map();
 
 /** The other member of a couple journal, or null (a personal journal, or a partner who left). */
 async function partnerOf(space, userId) {
@@ -29,12 +31,65 @@ const NOTICES = {
   event: ({ who, title }) => `${who}: אירוע חדש, ${title}`,
   idea: ({ who, title }) => `${who}: רעיון חדש, ${title}`,
   comment: ({ who, title }) => `${who}: תגובה על ${title}`,
-  answer: ({ who }) => `${who} ענה/תה על שאלת היום. התשובה נפתחת כשגם את/ה עונה`,
+  answer: ({ who }) => `${who}: תשובה לשאלת היום. היא נפתחת אחרי שיש תשובה גם ממך`,
+  answered: ({ who }) => `${who}: יש תשובה לשאלת היום, ועכשיו שתי התשובות פתוחות`,
+  several: ({ who, count }) => `${who}: עוד ${count} דברים חדשים ביומן`,
 };
 const urlOf = ({ kind, id, count }) => {
   if ((kind === 'memory' && count === 1 && id) || kind === 'comment') return `/memories/${id}`;
-  return { memory: '/memories', event: '/events', idea: '/ideas', answer: '/' }[kind];
+  return { memory: '/memories', event: '/events', idea: '/ideas' }[kind] ?? '/';
 };
+
+/** Sends a notice of `what` to the partner. Answers whether it got to any of their browsers. */
+async function send(partner, user, what) {
+  const who = user.name || 'מהיומן הזוגי';
+  const message = { title: 'יומן זוגי', body: NOTICES[what.kind]({ ...what, who }), url: urlOf(what) };
+  const { delivered } = await pushService.sendTo(
+    partner.id,
+    { ...message, tag: 'partner-news' },
+    { onlyPartnerNews: true },
+  );
+  return delivered > 0;
+}
+
+/**
+ * Sends it now, and starts the quiet time. One that got nowhere (the push service was down, nobody asked for notices)
+ * leaves no quiet time behind it, so the next one goes out.
+ */
+async function sendAndRest(partner, user, what) {
+  const now = Date.now();
+  lastTold.set(partner.id, now);
+  let arrived = false;
+  try {
+    arrived = await send(partner, user, what);
+  } finally {
+    if (!arrived && lastTold.get(partner.id) === now) lastTold.delete(partner.id);
+  }
+}
+
+/** The quiet time ended: what came in it, unless the partner looked meanwhile. */
+async function tellWaiting(space, partner, user) {
+  const { count, first, since } = waiting.get(partner.id);
+  waiting.delete(partner.id);
+  const members = await SpaceMember.findAll({ where: { spaceId: space.id, userId: [partner.id, user.id] } });
+  const seenAt = members.find((member) => member.userId === partner.id)?.seenAt;
+  if (members.length < 2 || (seenAt && seenAt >= since)) return; // Not together any more, or already seen
+  await sendAndRest(partner, user, count === 1 ? first : { kind: 'several', count });
+}
+
+function keepForLater(space, partner, user, what) {
+  const kept = waiting.get(partner.id);
+  if (kept) {
+    kept.count += what.count ?? 1;
+    return;
+  }
+  const rest = lastTold.get(partner.id) + QUIET_MS - Date.now();
+  const timer = setTimeout(() => {
+    tellWaiting(space, partner, user).catch((err) => console.error(`A waiting notice wasn't sent: ${err.message}`));
+  }, rest);
+  timer.unref(); // It doesn't keep a server that is closing
+  waiting.set(partner.id, { count: what.count ?? 1, first: what, since: new Date(), timer });
+}
 
 /**
  * "What's new from the partner": what the partner added to the couple journal, brought there from their own or wrote in a
@@ -85,18 +140,14 @@ export const newsService = {
 
   /**
    * `user` added `what` ({ kind, id, title, count }, see NOTICES) to a couple journal: the partner's browsers that asked
-   * for it hear of it. Never fails the request it follows.
+   * for it hear of it, now or, soon after another notice, together with the rest. Never fails the request it follows.
    */
   async tell(space, user, what) {
     try {
       const partner = await partnerOf(space, user.id);
       if (!partner) return;
-      const now = Date.now();
-      if (now - (lastTold.get(partner.id) ?? 0) < QUIET_MS) return;
-      lastTold.set(partner.id, now);
-      const who = user.name || 'בן/בת הזוג';
-      const message = { title: 'יומן זוגי', body: NOTICES[what.kind]({ ...what, who }), url: urlOf(what) };
-      await pushService.sendTo(partner.id, { ...message, tag: 'partner-news' }, { onlyPartnerNews: true });
+      if (Date.now() - (lastTold.get(partner.id) ?? 0) < QUIET_MS) keepForLater(space, partner, user, what);
+      else await sendAndRest(partner, user, what);
     } catch (err) {
       console.error(`The partner wasn't told of something new: ${err.message}`);
     }
@@ -118,5 +169,7 @@ export const newsService = {
   /** For tests: each starts with no quiet time. */
   forgetQuiet() {
     lastTold.clear();
+    for (const { timer } of waiting.values()) clearTimeout(timer);
+    waiting.clear();
   },
 };

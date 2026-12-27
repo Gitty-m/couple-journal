@@ -17,6 +17,12 @@ export function dayName(date) {
 /** " ב־18:00", or nothing. */
 export const atHour = (time) => (time ? ` ב־${time}` : '');
 
+/** How something returns, in words. */
+export const EVERY = { weekly: 'כל שבוע', monthly: 'כל חודש', yearly: 'כל שנה' };
+
+/** Every week or month: one event for all of its days, which change together. */
+export const isSeries = (event) => Boolean(event.repeat && !event.yearly);
+
 /** An event as the rows show it, on one of its days. */
 export const onDay = withNext;
 

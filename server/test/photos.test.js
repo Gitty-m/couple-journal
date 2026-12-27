@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import sharp from 'sharp';
 import { startApp } from './helpers/app.js';
 import { createClient, fixture } from './helpers/client.js';
 
@@ -184,4 +185,37 @@ describe('an upload', () => {
     expect(refused.status).toBe(400);
     expect(refused.data.error.message).toBe('העלאת הקובץ נכשלה');
   });
+});
+
+test('importing the same photos again adds none of them, and another photo of the same second still comes in', async () => {
+  const user = await client.register('import-twice');
+  const taken = { takenAt: '2025-06-01T10:00:00Z', takenOn: '2025-06-01' };
+  const stripes = Buffer.from(Array.from({ length: 64 * 48 * 3 }, (_, i) => (Math.floor(i / 24) % 2 ? 230 : 20)));
+  const sameSecond = await sharp(stripes, { raw: { width: 64, height: 48, channels: 3 } })
+    .jpeg()
+    .toBuffer();
+  const plan = (photoIds) =>
+    client.ok(user.cookie, 'POST', `/spaces/${user.spaceId}/photo-import/plan`, { photoIds, useAi: false });
+  const first = await client.uploadPhoto(user, user.spaceId, taken);
+  const { moments, knownPhotoIds } = await plan([first.id]);
+  expect(knownPhotoIds).toEqual([]);
+  await client.ok(user.cookie, 'POST', `/spaces/${user.spaceId}/photo-import`, {
+    moments: [{ title: 'ים', date: moments[0].date, photoIds: [first.id] }],
+  });
+
+  const again = await client.uploadPhoto(user, user.spaceId, taken);
+  const other = await client.ok(
+    user.cookie,
+    'POST',
+    `/spaces/${user.spaceId}/photos`,
+    client.photoForm(sameSecond, taken),
+  );
+  const second = await plan([again.id, other.id]);
+  expect(second.knownPhotoIds).toEqual([again.id]);
+  expect(second.moments.flatMap((m) => m.photoIds)).toEqual([other.id]);
+
+  // In another journal, or once its memory is in the trash, it isn't there
+  const [memory] = await client.ok(user.cookie, 'GET', `/spaces/${user.spaceId}/memories`);
+  await client.ok(user.cookie, 'DELETE', `/spaces/${user.spaceId}/memories/${memory.id}`);
+  expect((await plan([again.id])).knownPhotoIds).toEqual([]);
 });

@@ -215,7 +215,7 @@ html[data-theme='dark'] {
 [data-theme='dark'] .comment-form input,
 [data-theme='dark'] .memory-filter select,
 [data-theme='dark'] .book-tools select {
-  background: #191a21;
+  background-color: #191a21; /* not all of it: a list has its arrow there */
 }
 [data-theme='dark'] .skeleton {
   background: #262731;

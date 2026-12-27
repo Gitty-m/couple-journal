@@ -110,7 +110,7 @@ function AccountSection() {
         <h2 className="section-title">חשבון</h2>
         <div className="card stack">
           <div className="muted">
-            מחובר/ת כ־<span dir="ltr">{user.email}</span>
+            החשבון: <span dir="ltr">{user.email}</span>
             {user.hasGoogle && ' · דרך Google'}
           </div>
           <PasswordCard />

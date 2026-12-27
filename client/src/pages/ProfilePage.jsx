@@ -50,9 +50,7 @@ export default function ProfilePage() {
       {profile.hidden && (
         <div className="banner">
           <Icon name="ban" size={18} />
-          <div>
-            הפרופיל הוסתר מהקהילה בעקבות דיווח. רק {profile.kind === 'couple' ? 'שניכם רואים' : 'את/ה רואה'} אותו.
-          </div>
+          <div>הפרופיל הוסתר מהקהילה בעקבות דיווח. הוא מוצג רק {profile.kind === 'couple' ? 'לשניכם' : 'לך'}.</div>
         </div>
       )}
 
@@ -60,8 +58,8 @@ export default function ProfilePage() {
         <div className="banner">
           <Icon name="lock" size={18} />
           <div>
-            הפרופיל פרטי: רק {profile.kind === 'couple' ? 'שניכם רואים' : 'את/ה רואה'} את הדף הזה. כשתשתפו חוויה עם
-            כולם, נציע להפוך אותו לציבורי.
+            הפרופיל פרטי: הדף הזה מוצג רק {profile.kind === 'couple' ? 'לשניכם' : 'לך'}. כשתשתפו חוויה עם כולם, נציע
+            להפוך אותו לציבורי.
           </div>
         </div>
       )}

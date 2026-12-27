@@ -54,12 +54,17 @@ async function request(method, path, body, { patient = false } = {}) {
     clearTimeout(timer);
   }
 
-  if (response.status === 401) unauthorizedListeners.forEach((listener) => listener());
   const data = response.status === 204 ? null : await response.json().catch(() => undefined);
+  return settle(response, data, response.headers.get('X-Zugi-Kept') === '1');
+}
+
+/** What the caller gets for an answer ({ status, ok }) whose body was `data` (undefined: not readable). */
+function settle(response, data, isKept = false) {
+  if (response.status === 401) unauthorizedListeners.forEach((listener) => listener());
   // Cut off in the middle, or not from the server at all
   if (isDown(response, data) || (response.ok && data === undefined)) throw noConnection();
   // An answer the offline worker kept from before (public/sw.js) means the server wasn't reached
-  connection.report(response.headers.get('X-Zugi-Kept') !== '1');
+  connection.report(!isKept);
 
   if (!response.ok) {
     const { message = 'משהו השתבש, נסו שוב', details, id } = data?.error ?? {};
@@ -69,9 +74,42 @@ async function request(method, path, body, { patient = false } = {}) {
   return data;
 }
 
+function readJson(text) {
+  try {
+    return JSON.parse(text);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Sends a large `form` (FormData), telling how much of it is out: `onProgress(part)`, from 0 to 1. Only XMLHttpRequest
+ * tells that, not fetch. `signal` stops it, and then nobody is told anything about the connection.
+ */
+function upload(path, form, { onProgress, signal } = {}) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', `/api${path}`);
+    request.upload.onprogress = (e) => e.lengthComputable && onProgress?.(e.loaded / e.total);
+    request.onerror = () => reject(noConnection());
+    request.onabort = () => reject(new ApiError('ההעלאה בוטלה', 0));
+    request.onload = () => {
+      const { status, responseText } = request;
+      try {
+        resolve(settle({ status, ok: status >= 200 && status < 300 }, readJson(responseText)));
+      } catch (error) {
+        reject(error);
+      }
+    };
+    signal?.addEventListener('abort', () => request.abort());
+    request.send(form);
+  });
+}
+
 export const http = {
   get: (path) => request('GET', path),
   post: (path, body, options) => request('POST', path, body, options),
+  upload,
   patch: (path, body) => request('PATCH', path, body),
   put: (path, body, options) => request('PUT', path, body, options),
   delete: (path, body) => request('DELETE', path, body),

@@ -148,8 +148,13 @@ export const dataExportService = {
       [Memory, Event, Idea].map((model) => model.count({ where: { spaceId } })),
     );
     const inMemories = { include: { model: Memory, required: true, attributes: [] }, where: { spaceId } };
-    const [photos, bytes] = await Promise.all([Photo.count(inMemories), Photo.sum('Photo.bytes', inMemories)]);
-    return { memories, photos, events, ideas, bytes: bytes ?? 0 };
+    const [photos, photoBytes, media, mediaBytes] = await Promise.all([
+      Photo.count(inMemories),
+      Photo.sum('Photo.bytes', inMemories),
+      MemoryMedia.count(inMemories),
+      MemoryMedia.sum('MemoryMedia.bytes', inMemories),
+    ]);
+    return { memories, photos, media, events, ideas, bytes: (photoBytes ?? 0) + (mediaBytes ?? 0) };
   },
 
   /**

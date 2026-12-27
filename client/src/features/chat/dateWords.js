@@ -10,7 +10,7 @@ import { holidayOn } from '../../utils/holidays.js';
 
 const FRIDAY = 5;
 const SATURDAY = 6;
-const MONTHS = [
+export const MONTHS = [
   'ינואר',
   'פברואר',
   'מרץ|מרס|מארס',
@@ -122,7 +122,21 @@ function hebrewDate({ day, month }, { today, past }) {
   return past ? dates.findLast((date) => date <= today) : dates.find((date) => date >= today);
 }
 
-const holidayNames = HOLIDAYS.map(({ name }) => plainText(name)).sort((a, b) => b.length - a.length);
+/** The next time a holiday of this name comes, or the one that goes on now: { from, to }, or null. */
+export function nextHoliday(name, today) {
+  const from = holidayDate(name, { today, past: false });
+  return from && { from, to: lastOfHoliday(from) };
+}
+
+/** The last day of the holiday that is on this day, or the day itself when there is none. */
+export function lastOfHoliday(day) {
+  const name = holidayOn(day);
+  let last = day;
+  while (name && holidayOn(addDays(last, 1)) === name) last = addDays(last, 1);
+  return last;
+}
+
+export const holidayNames = HOLIDAYS.map(({ name }) => plainText(name)).sort((a, b) => b.length - a.length);
 
 /** Each way to write a date, the most exact first. `date` gets the named groups of its pattern. */
 const RULES = [
@@ -179,7 +193,8 @@ const RULES = [
         past || Boolean(last),
       ),
   },
-  { pattern: phrase('(?:[לבמ]|מה|של )?(?:היום|הערב|הלילה)'), date: (_, { today }) => today },
+  // Not "ארוחת הערב", "כל היום"
+  { pattern: phrase('(?<!(?:ארוח(?:ת|ות)|כל) )(?:[לבמ]|מה|של )?(?:היום|הערב|הלילה)'), date: (_, { today }) => today },
   { pattern: phrase('(?:[לבמ]|של )?מחרתיים'), date: (_, { today }) => addDays(today, 2) },
   { pattern: phrase('(?:[לבמ]|של )?מחר'), date: (_, { today }) => addDays(today, 1) },
   { pattern: phrase('(?:מ|של )?(?:אתמול|אמש)'), date: (_, { today }) => addDays(today, -1) },
@@ -270,7 +285,7 @@ const monthRange = (year, month) => [new Date(year, month, 1), new Date(year, mo
 /** Each way to ask about more than a day. */
 const RANGES = [
   {
-    pattern: phrase('[בל]?(?:ה)?(?:סוף השבוע|סופ"?ש)(?: (?<next>הבא)| הזה| הקרוב)?'),
+    pattern: phrase('[בל]?(?:ה)?(?:סוף השבוע|סוף שבוע|סופ"?ש)(?: (?<next>הבא)| הזה| הקרוב)?'),
     range: ({ next }, today) => weekendOf(today).map((day, i) => (next ? addDays(startOfWeek(today), 12 + i) : day)),
   },
   {
