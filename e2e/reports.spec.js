@@ -47,6 +47,8 @@ test('a memory, a comment, a story and a profile can be reported', async ({ page
   await expect(dialog).toBeHidden();
 
   await page.goto(`/u/${profile.handle}`);
+  // On a busy computer a story may be over before the test presses its button
+  await page.addStyleTag({ content: '.story-seg-fill.run { animation-duration: 60s !important }' });
   await page.getByRole('button', { name: 'הסטוריז של רוני' }).click();
   const story = page.getByRole('dialog', { name: 'הסטורי של רוני' });
   await story.getByRole('button', { name: 'דיווח' }).click();
