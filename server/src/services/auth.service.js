@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import bcrypt from 'bcryptjs';
 import { OAuth2Client } from 'google-auth-library';
 import { config } from '../config/index.js';
 import { AppError } from '../utils/AppError.js';
 import { signToken, verifyToken } from '../utils/jwt.js';
+import { hashPassword, matchesHash } from '../utils/passwords.js';
 import { sessionService } from './session.service.js';
 import { aiDescriber } from './aiDescriber.service.js';
 import { coupleService } from './couple.service.js';
@@ -11,11 +11,10 @@ import { userService } from './user.service.js';
 
 /** A session in use gets a new token this long after its last one. */
 const RENEW_AFTER_MS = 24 * 60 * 60 * 1000;
-const BCRYPT_ROUNDS = 12;
 const INVALID_CREDENTIALS = 'אימייל או סיסמה שגויים';
 
 /** What a login is compared with when there's no password to compare with. No one's password. */
-const nobodysHash = bcrypt.hash(randomUUID(), BCRYPT_ROUNDS);
+const nobodysHash = hashPassword(randomUUID());
 
 const googleClient = config.google.clientId ? new OAuth2Client(config.google.clientId) : null;
 
@@ -95,14 +94,14 @@ export const authService = {
     if (await userService.findByEmail(email)) {
       throw AppError.conflict('האימייל הזה כבר רשום — נסו להתחבר');
     }
-    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const passwordHash = await hashPassword(password);
     return userService.create({ email, passwordHash });
   },
 
   /** Takes as long whether or not the email has an account, so the time doesn't tell who has one. */
   async login({ email, password }) {
     const user = await userService.findByEmail(email);
-    const matches = await bcrypt.compare(password, user?.passwordHash ?? (await nobodysHash));
+    const matches = await matchesHash(password, user?.passwordHash ?? (await nobodysHash));
     if (!user?.passwordHash || !matches) throw AppError.unauthorized(INVALID_CREDENTIALS);
     return user;
   },
@@ -115,7 +114,7 @@ export const authService = {
 
   /** Before a change that needs it: the account's current password, when it has one (Google-only accounts don't). */
   async checkPassword(user, currentPassword) {
-    if (user.passwordHash && !(await bcrypt.compare(currentPassword ?? '', user.passwordHash)))
+    if (user.passwordHash && !(await matchesHash(currentPassword ?? '', user.passwordHash)))
       throw AppError.badRequest('הסיסמה הנוכחית לא נכונה');
   },
 
@@ -124,7 +123,7 @@ export const authService = {
    * the server (scripts/set-password.js) and for changePassword: no route may reach it directly.
    */
   async setPassword(user, password) {
-    const passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+    const passwordHash = await hashPassword(password);
     await sessionService.forgetAll(user.id);
     return user.update({ passwordHash, tokenVersion: user.tokenVersion + 1 });
   },

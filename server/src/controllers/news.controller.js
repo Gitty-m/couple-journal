@@ -6,7 +6,7 @@ export const newsController = {
   },
 
   async markSeen(req, res) {
-    await newsService.markSeen(req.space, req.user.id);
+    await newsService.markSeen(req.space, req.user.id, req.body.until);
     res.status(204).end();
   },
 };

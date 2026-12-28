@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { isoDate, uuid } from './common.js';
 import { MAX_IMPORT_PHOTOS, memoryFields } from './memory.validator.js';
 
-/** Multipart fields arrive as strings; a missing or empty one means "unknown". */
-const blankToUndefined = (value) => (value === '' || value === 'null' ? undefined : value);
+/** Multipart fields arrive as strings; a missing or empty one means "unknown", and so does null, from a copy. */
+const blankToUndefined = (value) => (value === null || value === '' || value === 'null' ? undefined : value);
 const optionalNumber = (min, max) => z.preprocess(blankToUndefined, z.coerce.number().min(min).max(max).optional());
 
 // Metadata the browser read from the photo's EXIF before uploading it.

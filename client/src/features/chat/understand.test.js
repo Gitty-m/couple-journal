@@ -378,3 +378,11 @@ test('"בימי שני" returns every week, and "בין 4 ל-5" is an hour with 
     hour: { time: '16:00', until: '17:00' },
   });
 });
+
+test('which ideas there are opens them, and a year may be said with a holiday', () => {
+  for (const text of ['אילו רעיונות יש לנו?', 'איזה רעיונות יש לנו', 'מה הרעיונות שלנו?'])
+    expect(ask(text), text).toEqual({ action: 'open', page: 'ideas' });
+  expect(ask('מתי ראש השנה 2027?')).toEqual({ action: 'holiday', name: 'ראש השנה', year: 2027 });
+  expect(ask('תאריך את החופשה עד ה-9')).toMatchObject({ action: 'stretch', title: 'החופשה', untilDay: 9 });
+  expect(ask('נסיעה מה-28 בינואר עד ה-2 בפברואר')).toMatchObject({ type: 'trip', unsure: false, until: '2027-02-02' });
+});

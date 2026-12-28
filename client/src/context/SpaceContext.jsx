@@ -104,6 +104,8 @@ export function SpaceProvider({ children }) {
       updateCoupleProfile,
       /** Whether `item` lives in the couple journal, i.e. the partner sees it too. */
       isSharedItem,
+      /** In the personal journal: whether the journal `spaceId` isn't open to this user any more (disconnected). */
+      isGone: (spaceId) => currentSpace?.type === 'personal' && !spaces.some(({ id }) => id === spaceId),
       /** Where a new item goes: the current journal, or the couple journal when the user chose to share it. */
       spaceIdForNew: (shareWithCouple) => (shareWithCouple && coupleSpace ? coupleSpace : currentSpace).id,
       /**

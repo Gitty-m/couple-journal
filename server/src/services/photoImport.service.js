@@ -83,10 +83,11 @@ export const photoImportService = {
     const usedIds = moments.flatMap((m) => m.photoIds);
     if (new Set(usedIds).size !== usedIds.length) throw AppError.badRequest('אותה תמונה הופיעה בשני רגעים');
 
-    const created = await sequelize.transaction(async (transaction) => {
+    const memoryIds = await sequelize.transaction(async (transaction) => {
       const staged = await photoService.findStaged(space, userId, usedIds, { transaction });
       if (staged.length !== usedIds.length) throw AppError.badRequest('חלק מהתמונות כבר לא זמינות, נסו לייבא שוב');
 
+      const ids = [];
       for (const { photoIds, ...fields } of moments) {
         const memory = await Memory.create({ ...fields, spaceId: space.id, createdBy: userId }, { transaction });
         // In the order they were taken.
@@ -94,11 +95,12 @@ export const photoImportService = {
         for (const [position, photo] of photos.entries()) {
           await photo.update({ memoryId: memory.id, position }, { transaction });
         }
+        ids.push(memory.id);
       }
-      return moments.length;
+      return ids;
     });
 
     await photoService.removeStaged(space, userId, discardPhotoIds);
-    return { created };
+    return { created: memoryIds.length, memoryIds };
   },
 };

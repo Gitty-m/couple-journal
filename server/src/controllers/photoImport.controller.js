@@ -7,10 +7,8 @@ export const photoImportController = {
   },
 
   async save(req, res) {
-    const saved = await photoImportService.save(req.space, req.user.id, req.body);
-    res.status(201).json(saved);
-    const count = saved.created ?? 0;
-    if (count)
-      await newsService.tell(req.space, req.user, { kind: 'memory', count, title: req.body.moments?.[0]?.title });
+    const { created, memoryIds } = await photoImportService.save(req.space, req.user.id, req.body);
+    res.status(201).json({ created });
+    if (created) await newsService.tell(req.space, req.user, { kind: 'memory', ids: memoryIds });
   },
 };

@@ -198,3 +198,16 @@ test('emptying the hour by keyboard leaves the focus in its field', async ({ pag
   await expect(page.getByLabel('שעה (לא חובה)')).toBeFocused();
   await expect(page.getByLabel('שעה (לא חובה)')).toHaveValue('');
 });
+
+test('a new event starts as a plain one, and does not come back every year', async ({ page, user, client }) => {
+  await page.goto('/events');
+  await page.getByRole('main').getByRole('button', { name: /הוספה/ }).first().click();
+  const form = page.getByRole('dialog', { name: 'אירוע חדש' });
+  await expect(form.getByRole('radio', { name: 'אחר' })).toBeChecked();
+  await form.getByLabel('שם האירוע').fill('תור לרופא שיניים');
+  await form.getByLabel('תאריך', { exact: true }).fill('2027-03-01');
+  await form.getByRole('button', { name: 'שמירה' }).click();
+  await expect(form).toBeHidden();
+  const [event] = await client.ok(user.cookie, 'GET', `/spaces/${user.spaceId}/events`);
+  expect(event).toMatchObject({ type: 'other', yearly: false });
+});

@@ -10,6 +10,8 @@ import { auroraOf } from '../motion/aurora.js';
 
 /** Kept low, so that the calendar below it leads the page. A few memories don't need all of it. */
 const HEIGHT = { phone: 250, wide: 280, few: 160 };
+/** Two signs (a video and a recording) don't fit side by side in less. */
+const NARROW_PX = 68;
 const FEW = 4;
 const WIDE_FROM_PX = 600;
 /** A finger's width: smaller tiles can't be pressed. */
@@ -30,6 +32,12 @@ function MemoryTile({ tile, tint }) {
   const [cover] = memory.photos ?? [];
   const named = fits(tile, NAME_FROM);
   const shortName = !cover && !named && fits(tile, SHORT_NAME_FROM);
+  const hasMedia = memory.media?.length > 0;
+  // On a small tile with no photo its signs stand in the middle, in place of the mood; on a narrow one, one under the other
+  const mediaInstead = hasMedia && !cover && !named && !shortName;
+  const mediaClass = ['mosaic-media', mediaInstead && 'center', tile.width < NARROW_PX && 'narrow']
+    .filter(Boolean)
+    .join(' ');
   let nameClass = 'sr-only';
   if (named) nameClass = 'mosaic-name';
   else if (shortName) nameClass = 'mosaic-name short';
@@ -47,15 +55,18 @@ function MemoryTile({ tile, tint }) {
           alt=""
         />
       ) : (
-        !shortName && (
+        !shortName &&
+        !mediaInstead && (
           <span className="mosaic-mood" aria-hidden="true">
             {memory.mood || <Icon name="heart" size={22} />}
           </span>
         )
       )}
-      <span className="mosaic-media">
-        <MediaMark media={memory.media} short />
-      </span>
+      {hasMedia && (
+        <span className={mediaClass}>
+          <MediaMark media={memory.media} short />
+        </span>
+      )}
       <span className={nameClass}>
         <b>{memory.title}</b>
         {named && fits(tile, DETAILS_FROM) && <small>{details}</small>}

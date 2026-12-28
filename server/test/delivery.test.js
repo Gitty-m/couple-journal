@@ -107,6 +107,21 @@ describe('the API', () => {
     ).toBe(200);
   });
 
+  test('the copy of everything comes from the button in the app, never from its address typed in the address bar', async () => {
+    const user = await client.register('copy-typist');
+    await client.createMemory(user, user.spaceId, { title: 'סוד' });
+    const from = (site) => ({ cookie: user.cookie, 'sec-fetch-mode': 'navigate', 'sec-fetch-site': site });
+    for (const site of ['none', 'cross-site', 'same-site']) {
+      const typed = await get('/api/users/me/export', from(site));
+      expect([site, typed.status, typed.headers.location]).toEqual([site, 303, '/']);
+    }
+    const pressed = await get('/api/users/me/export', from('same-origin'));
+    expect(pressed.status).toBe(200);
+    expect(pressed.headers['content-type']).toBe('application/zip');
+    // A browser on a plain http address of the home network says neither
+    expect((await get('/api/users/me/export', { cookie: user.cookie })).status).toBe(200);
+  });
+
   test('photos travel as they are, and stay private', async () => {
     const user = await client.register('photographer');
     const memory = await client.createMemoryWithPhoto(user, user.spaceId);

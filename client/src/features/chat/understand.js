@@ -39,7 +39,7 @@ import {
  * Commands: { action: 'add', title, date, type, hebrew, repeat? ('weekly' | 'monthly' | 'yearly'), until?, hour? } ·
  * { action: 'idea', title, category } ·
  * { action: 'suggest', category } · { action: 'show', from, to } · { action: 'upcoming' } · { action: 'find', title } ·
- * { action: 'recall', title, from, to }, of what was · { action: 'holiday', name } ·
+ * { action: 'recall', title, from, to }, of what was · { action: 'holiday', name, year? } ·
  * { action: 'remember', title, date, text } · { action: 'delete', title, date, type, hour? } ·
  * 'move' and 'stretch' (changeRules.js) · { action: 'together' } · { action: 'open', page } · { action: 'help' } ·
  * { action: 'thanks' }.
@@ -67,6 +67,7 @@ const RULES = [
   move,
   writtenIdea,
   writtenMemory,
+  whichIdeas,
   askForIdea,
   lookFor,
   askAboutPast,
@@ -180,6 +181,13 @@ function writtenMemory({ text, today }) {
   };
 }
 
+/** "אילו רעיונות יש לנו?": those that are kept, and not a new one. */
+function whichIdeas({ text }) {
+  const asks = '(?:אילו|איזה|אלו|מה|מהם|כמה) ה?רעיונות';
+  if (new RegExp(`^${asks}(?: (?:יש|שמרנו|כתבנו|אספנו|לנו|לי|שלנו|שלי|כבר|ביומן|שמורים))*[ ?]*$`).test(text))
+    return { action: 'open', page: 'ideas' };
+}
+
 function askForIdea({ text, first }) {
   const wants =
     /^(?:רעיון|רעיונות)[ ?!.]*$/.test(text) ||
@@ -203,7 +211,7 @@ function lookFor({ text, dates, first }) {
   return { action: 'find', title, ...(first && { date: first.date }) };
 }
 
-const IS_HOLIDAY = new RegExp(`^ה?(?<name>${holidayNames.join('|')})$`);
+const IS_HOLIDAY = new RegExp(`^ה?(?<name>${holidayNames.join('|')})(?: (?:ב-?|של )?(?<year>\\d{4}))?$`);
 
 /** What is said after a time that passed, and is a part of it. */
 const LAST_TIME = 'שעבר|שעברה|האחרון|האחרונה';
@@ -256,7 +264,10 @@ function askWhen({ text, dates }) {
     'מתי|ב?איזה (?:תאריך|יום)|מה ה?תאריך|ב?איז[וה] שעה|מה השעה|נגמר(?:ת|ים|ות)?|חוזר(?:ים|ות)|מסתיי(?:ם|מת|מים|מות)|מתחיל(?:ה|ים|ות)?|כמה|ב?עוד|ימים|שבועות|זמן|נשאר|נשארו|עד|בפעם האחרונה|פעם אחרונה|לאחרונה|יש|חל|יוצא';
   const drop = [...Array(5).fill(ties), PAST];
   const holiday = IS_HOLIDAY.exec(subjectOf(text, { drop }));
-  if (holiday) return { action: 'holiday', name: holiday.groups.name };
+  if (holiday) {
+    const { name, year } = holiday.groups;
+    return { action: 'holiday', name, ...(year && { year: Number(year) }) };
+  }
   const title = subjectOf(text, { cut: dates, drop });
   if (title) return { action: 'find', title };
 }

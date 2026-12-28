@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ApiError } from '../../api/http.js';
 import { startOfToday } from '../../utils/dates.js';
 import { createAnswers, EXAMPLES } from './answers.js';
+import { buttonFor } from './confirm.js';
 import { understand } from './understand.js';
 import { useFresh } from './useFresh.js';
 
@@ -18,6 +19,9 @@ export function useChat(journal, { isRefreshing }) {
   const fresh = useFresh(journal, isRefreshing);
 
   const say = (message) => setMessages((list) => [...list, message]);
+  /** It was answered: what is under it can't be pressed any more. */
+  const close = (message) =>
+    setMessages((list) => list.map((m) => (m === message ? { ...m, buttons: [], ideas: [], next: null } : m)));
 
   async function reply(work) {
     setPending(true);
@@ -34,19 +38,22 @@ export function useChat(journal, { isRefreshing }) {
 
   function send(text) {
     const last = messages.at(-1);
+    const button = buttonFor(last, text);
+    if (button) close(last);
     say({ from: 'us', text });
+    if (button) return reply(button.run);
     return reply(async () => {
       const answer = createAnswers(await fresh());
       const command = understand(text, startOfToday());
       // Right after a question, what is written answers it, unless it asks for something else by itself
-      const follows = await last?.next?.(text, command);
+      const follows = await last?.next?.(text, command, answer);
       if (follows) return follows;
       return command ? answer(command) : UNKNOWN;
     });
   }
 
   function press(button, message) {
-    setMessages((list) => list.map((m) => (m === message ? { ...m, buttons: [], ideas: [], next: null } : m)));
+    close(message);
     say({ from: 'us', text: button.label });
     return reply(button.run);
   }

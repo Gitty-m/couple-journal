@@ -85,3 +85,18 @@ test('places written in memories, with no photo that has a location, are listed 
   await expect(page.getByRole('link', { name: /פלאפל/ })).toBeVisible();
   await expect(page.getByRole('link', { name: /שחייה בבת גלים/ })).toBeVisible();
 });
+
+test('when the globe can not be loaded, every place is still there and opens its memories', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const { noa, spaceId } = couple;
+  const { id } = await client.uploadPhoto(noa, spaceId, { latitude: 48.86, longitude: 2.35 });
+  await client.createMemory(noa, spaceId, { title: 'קרואסון', place: 'פריז', photoIds: [id] });
+  await page.route(/\/assets\/Journey-.*\.js/, (route) => route.abort());
+  await page.goto('/places');
+  await expect(page.getByText('הגלובוס לא נטען')).toBeVisible();
+  await page.getByRole('link', { name: 'פריז' }).click();
+  await expect(page.locator('.timeline')).toContainText('קרואסון');
+});

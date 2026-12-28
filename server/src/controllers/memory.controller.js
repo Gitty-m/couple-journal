@@ -14,7 +14,7 @@ export const memoryController = {
     res.status(201).json(memory);
     // A memory saved again (its answer was lost) is news only once
     if (memory.revision === 1 && Date.now() - new Date(memory.createdAt) < 60_000)
-      await newsService.tell(req.space, req.user, { kind: 'memory', id: memory.id, title: memory.title, count: 1 });
+      await newsService.tell(req.space, req.user, { kind: 'memory', ids: [memory.id] });
   },
 
   /** Who sees it besides us: private / link / public (needs req.viewer, see loadActingProfile). */

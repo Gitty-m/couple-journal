@@ -346,17 +346,23 @@
 .book-cover-photos.n5 img:nth-child(n + 4) {
   grid-column: span 3;
 }
-/* The words of the cover on a soft white veil at its foot, so they read on any photo */
-.book-cover.with-photos::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
+/* The words of the cover stand on a soft light veil that goes wherever they do, so they read on any photo */
+.book-cover-words {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+}
+.book-cover.with-photos {
+  padding: 0;
+}
+.with-photos .book-cover-words {
+  width: 100%;
+  padding: 84px 24px 34px;
   background: linear-gradient(
     to top,
-    color-mix(in oklab, var(--bg) 96%, transparent) 0%,
-    color-mix(in oklab, var(--bg) 86%, transparent) 34%,
-    transparent 66%
+    color-mix(in oklab, var(--bg) 96%, transparent) 0,
+    color-mix(in oklab, var(--bg) 88%, transparent) calc(100% - 76px),
+    transparent 100%
   );
 }
 .book-kicker {
@@ -532,9 +538,12 @@
     --line: #ccc;
     --line-2: #bbb;
   }
+  html,
   body,
+  .app,
   .shell,
   main {
+    min-height: 0 !important; /* The screen's height would be a colored block on the last page */
     background: #fff !important;
     color: #111;
   }
@@ -563,11 +572,21 @@
     box-shadow: none;
     break-after: page;
   }
+  /* Blocks and not a grid: only so a month's name stays on the page of its first memory */
+  .book-chapter {
+    display: block;
+    margin-bottom: 10mm;
+  }
   .book-month {
+    margin-bottom: 7mm;
     break-after: avoid;
   }
   .book-memory {
+    margin-bottom: 7mm;
     break-inside: avoid;
+  }
+  .book-end {
+    break-before: avoid;
   }
   .book-memory.n1,
   .book-memory.n2,
@@ -619,6 +638,14 @@
   inset-inline-end: 6px;
   display: flex;
   gap: 4px;
+}
+.mosaic-media.narrow {
+  flex-direction: column;
+}
+.mosaic-media.center {
+  inset: 0;
+  align-items: center;
+  justify-content: center;
 }
 .mosaic-media .media-mark {
   display: grid;

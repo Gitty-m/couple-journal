@@ -136,3 +136,22 @@ test('an hour and a holiday are set in a sentence each, and an hour that was gue
   await say('מתי הקניות?');
   await expect(log).toContainText('קניות: מחר ב־18:00.');
 });
+
+test('a typed "כן" answers the chat, and "לא" leaves everything', async ({ page, couple, client }) => {
+  const { noa, spaceId } = couple;
+  await client.ok(noa.cookie, 'POST', `/spaces/${spaceId}/events`, { type: 'other', title: 'קונצרט', date: day(5) });
+  const events = async () => (await client.ok(noa.cookie, 'GET', `/spaces/${spaceId}/events`)).length;
+  await page.goto('/');
+  const { log, say } = chatOf(page);
+  await say('בטל את הקונצרט');
+  await expect(log).toContainText('לבטל את האירוע?');
+  await say('לא');
+  await expect(log).toContainText('הכול נשאר כמו שהיה');
+  await expect(log.getByRole('button', { name: 'כן, לבטל' })).toHaveCount(0);
+  expect(await events()).toBe(1);
+  await say('בטל את הקונצרט');
+  await expect(log.getByRole('button', { name: 'כן, לבטל' })).toBeVisible();
+  await say('כן');
+  await expect(log).toContainText('בוטל, ועבר לסל המחזור');
+  expect(await events()).toBe(0);
+});

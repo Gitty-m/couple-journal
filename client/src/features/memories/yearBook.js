@@ -4,8 +4,9 @@ import { placesOf } from './memoryFilters.js';
 const COVER_PHOTOS = 5;
 
 /**
- * One year of the journal as a book: its memories oldest first, by month (`chapters`), what they come to, and a few
- * photos for its cover, spread over the year.
+ * One year of the journal as a book: its memories oldest first, by month (`chapters`), what they come to, a few
+ * photos for its cover, spread over the year, and which memories turn their photos to the other side (`turned`: every
+ * other one that has any).
  */
 export function yearBookOf(memories, year) {
   const ofYear = memories
@@ -26,6 +27,7 @@ export function yearBookOf(memories, year) {
     memories: ofYear,
     chapters,
     coverPhotos,
+    turned: new Set(withPhoto.filter((_, i) => i % 2).map((m) => m.id)),
     count: ofYear.length,
     photos: ofYear.reduce((sum, m) => sum + (m.photos?.length ?? 0), 0),
     places: placesOf(ofYear).length,

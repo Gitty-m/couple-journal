@@ -1,7 +1,7 @@
-import bcrypt from 'bcryptjs';
 import { Op } from 'sequelize';
 import { sequelize, MemoryMedia, Photo, Space, SpaceMember, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
+import { matchesHash } from '../utils/passwords.js';
 import { photoStorage } from './photoStorage.service.js';
 
 /**
@@ -17,7 +17,7 @@ export const accountDeletionService = {
    */
   async remove(user, { password, email }) {
     if (user.passwordHash) {
-      if (!(await bcrypt.compare(password ?? '', user.passwordHash))) throw AppError.badRequest('הסיסמה לא נכונה');
+      if (!(await matchesHash(password ?? '', user.passwordHash))) throw AppError.badRequest('הסיסמה לא נכונה');
     } else if ((email ?? '').trim().toLowerCase() !== user.email.toLowerCase()) {
       throw AppError.badRequest('האימייל לא תואם לחשבון');
     }

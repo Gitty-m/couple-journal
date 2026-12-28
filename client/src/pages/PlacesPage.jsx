@@ -34,7 +34,10 @@ export default function PlacesPage() {
         (part.error ? <LoadStatus of={part} title="הגלובוס לא נטען" /> : !Journey && <div className="globe" />)}
       {hasPlaces && Journey && <Journey key={currentSpace.id} memories={memories} />}
       {memories && !hasPlaces && <PlacesEmpty typed={typed} />}
-      {hasPlaces && typed.length > 0 && <TypedPlaces places={typed} />}
+      {part.error && (
+        <TypedPlaces places={placesOf(memories)} title="המקומות ביומן" note="כל מקום פותח את החוויות שלו." />
+      )}
+      {hasPlaces && !part.error && typed.length > 0 && <TypedPlaces places={typed} />}
     </>
   );
 }

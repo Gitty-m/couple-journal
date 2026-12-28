@@ -34,14 +34,14 @@
 | GET | `/spaces/:spaceId/memories/:id/versions` 🔒 | מה היה כתוב בחוויה לפני כל עריכה ב־30 הימים האחרונים, ומי שינה |
 | POST | `/spaces/:spaceId/memories/:id/versions/:versionId/restore` 🔒 | החזרת גרסה קודמת (נשמרת כעריכה, ומה שהיה כתוב נשמר כגרסה) |
 | GET | `/spaces/:spaceId/news` 🔒 | מה בן/בת הזוג הוסיפו ביומן הזוגי מאז הביקור האחרון (הביקור הראשון מתחיל את הספירה) |
-| POST | `/spaces/:spaceId/news/seen` 🔒 | ראיתי: הספירה מתחילה מעכשיו |
+| POST | `/spaces/:spaceId/news/seen` 🔒 | ראיתי. `{ until }`: הזמן של הדבר החדש ביותר שהוצג, ובלעדיו הספירה מתחילה מעכשיו |
 | GET | `/spaces/:spaceId/questions/today` 🔒 | שאלת היום ביומן הזוגי: התשובה שלי, והתשובה של בן/בת הזוג רק אחרי שגם אני עניתי |
 | PUT | `/spaces/:spaceId/questions/today` 🔒 | `{ text }` התשובה שלי לשאלת היום (חדשה או מתוקנת) |
 | GET | `/spaces/:spaceId/questions` 🔒 | ימים קודמים ששנינו ענינו בהם, מהחדש לישן |
 | POST / PUT | `/push/subscriptions/partner-news` 🔒 | האם הדפדפן הזה (לפי ה־endpoint) מקבל הודעה כשבן/בת הזוג מוסיפים חוויה או אירוע |
 | GET / POST | `/spaces/:spaceId/ideas` 🔒 | רעיונות (`?category=dates\|gifts\|wishes`) |
 | DELETE | `/spaces/:spaceId/ideas/:id` 🔒 | רעיון עובר לסל המחזור |
-| POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי) |
+| POST | `/spaces/:spaceId/{events\|memories\|ideas}/:id/move` 🔒 | העברה ליומן אחר (שיתוף ביומן הזוגי, או החזרה ליומן של מי שכתב) |
 | POST | `/spaces/:spaceId/media` 🔒 | multipart `file` + `kind` (`audio` / `video`): הקלטה קולית או סרטון לחוויה, עד 20MB / 100MB. נבדק לפי הבתים הראשונים, ממתין עד שנשמר בחוויה (`mediaIds`) |
 | GET | `/spaces/:spaceId/media/:id/file` 🔒 | הקובץ, רק לחברי היומן, עם הסוג שלו בלבד (תומך בניגון מנקודה) |
 | DELETE | `/spaces/:spaceId/media/:id` 🔒 | מחיקת הקלטה שעוד לא נשמרה בחוויה |

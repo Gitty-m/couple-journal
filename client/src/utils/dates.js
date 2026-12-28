@@ -36,6 +36,7 @@ export function timeAgo(value) {
   if (hours < 24) return `לפני ${hours} שע׳`;
   const days = Math.floor(hours / 24);
   if (days === 1) return 'אתמול';
+  if (days === 2) return 'לפני יומיים';
   if (days < 7) return `לפני ${days} ימים`;
   return date.toLocaleDateString('he-IL', { day: 'numeric', month: 'short', year: 'numeric' });
 }
@@ -160,6 +161,7 @@ export function pastEvents(events) {
 export function relativeDayLabel(daysLeft) {
   if (daysLeft === 0) return 'היום!';
   if (daysLeft === 1) return 'מחר';
+  if (daysLeft === 2) return 'בעוד יומיים';
   return `בעוד ${daysLeft} ימים`;
 }
 

@@ -51,4 +51,7 @@ export function followTheme() {
   applyTheme();
   globalThis.matchMedia?.('(prefers-color-scheme: dark)').addEventListener?.('change', () => applyTheme());
   window.addEventListener('storage', (event) => (event.key === KEY || event.key === null) && applyTheme());
+  // Paper is white: what is printed or saved as a PDF is in the light colors, all of them
+  window.addEventListener('beforeprint', () => (document.documentElement.dataset.theme = 'light'));
+  window.addEventListener('afterprint', () => applyTheme());
 }

@@ -6,6 +6,7 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import {
   LOCK_AFTER,
+  MAX_FAILURES,
   PIN_LENGTH,
   appLock,
   canUseBiometrics,
@@ -43,7 +44,7 @@ export default function LockCard() {
           הנעילה לא מחליפה את נעילת הטלפון עצמו, ששומרת על כל מה שבו.
         </p>
         {settings ? (
-          <LockOn settings={settings} save={save} biometrics={biometrics} user={user} showToast={showToast} />
+          <LockOn {...{ settings, save, biometrics, user, showToast }} onWrong={changed} />
         ) : (
           <LockSetup save={save} showToast={showToast} />
         )}
@@ -110,7 +111,8 @@ function LockSetup({ save, showToast }) {
   );
 }
 
-function LockOn({ settings, save, biometrics, user, showToast }) {
+function LockOn({ settings, save, biometrics, user, showToast, onWrong }) {
+  const { logout } = useAuth();
   const [offCode, setOffCode] = useState('');
   const addFingerprint = useSubmit(async () => {
     let credentialId;
@@ -123,7 +125,17 @@ function LockOn({ settings, save, biometrics, user, showToast }) {
     showToast('אפשר לפתוח גם בטביעת אצבע או בפנים');
   });
   const turnOff = useSubmit(async () => {
-    if (!(await pinMatches(offCode, settings))) throw codeError('הקוד לא נכון');
+    // As on the lock's own screen, and in the same count: whoever holds an open phone can't try codes here until one fits
+    const latest = appLock.read(user.id) ?? settings;
+    const wait = Math.ceil(((latest.waitUntil ?? 0) - Date.now()) / 1000);
+    if (wait > 0) throw codeError(`אפשר לנסות שוב בעוד ${wait} שניות`);
+    if (!(await pinMatches(offCode, latest))) {
+      const { failures } = appLock.recordFailure(user.id) ?? { failures: MAX_FAILURES };
+      onWrong();
+      setOffCode('');
+      if (failures >= MAX_FAILURES) return logout();
+      throw codeError(`הקוד לא נכון. נשארו ${MAX_FAILURES - failures} ניסיונות לפני שתצטרכו להתחבר מחדש עם הסיסמה`);
+    }
     save(null);
     showToast('הנעילה כבויה במכשיר הזה');
   });

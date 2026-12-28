@@ -1,7 +1,7 @@
 import { eventsApi } from '../../api/events.api.js';
 import { trashApi } from '../../api/trash.api.js';
 import { EVENT_TYPES } from '../../constants/eventTypes.js';
-import { isSameDay, toIsoDate, upcomingEvents } from '../../utils/dates.js';
+import { isSameDay, nextOccurrence, toIsoDate, upcomingEvents } from '../../utils/dates.js';
 import { newUuid } from '../../utils/uuid.js';
 import { EVERY, SHOWN, atHour, dayName, isSeries, onDay, onceSure, whenIs } from './answerParts.js';
 import { askHourIn, askWhen, timely } from './askWhen.js';
@@ -95,18 +95,28 @@ export function eventAnswers(journal, answer) {
       ...(hour && { time: hour.time, ...(hour.until && { notes: `עד ${hour.until}` }) }),
       clientKey: newUuid(),
     });
-    changed(date);
+    // Every year from now on: a birthday on February 29 is first on the 28th of this one
+    const day = (yearly && nextOccurrence(event)) || date;
+    changed(day);
     const share = async () => {
       await eventsApi.move(event.spaceId, event.id, journal.coupleSpace.id);
       journal.refreshData();
-      return { text: 'שותף, ועכשיו הוא מופיע גם ביומן הזוגי.' };
+      const takeBack = async () => {
+        await eventsApi.move(journal.coupleSpace.id, event.id, event.spaceId);
+        journal.refreshData();
+        return { text: 'השיתוף בוטל, והאירוע רק ביומן שלך.' };
+      };
+      return {
+        text: 'שותף, ועכשיו הוא מופיע גם ביומן הזוגי.',
+        buttons: [{ label: 'ביטול השיתוף', run: takeBack }],
+      };
     };
     // "מחר בערב": the day is set, and the hour is still to be said
     const askHour = part && !hour && askHourIn(part, (said) => moveEvent(event, said));
     return {
-      text: `${whatWasSet({ date, repeat, until, hour })}.${askHour ? ` ${askHour.text}` : ''}`,
+      text: `${whatWasSet({ date: day, repeat, until, hour })}.${askHour ? ` ${askHour.text}` : ''}`,
       ...(askHour && { next: askHour.next }),
-      events: [onDay(event, date)],
+      events: [onDay(event, day)],
       buttons: [
         // "ב-8" may be either
         ...(hour?.other ? [{ label: `לא, ב־${hour.other}`, run: () => moveEvent(event, { time: hour.other }) }] : []),

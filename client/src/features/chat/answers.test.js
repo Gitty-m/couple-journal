@@ -457,3 +457,57 @@ test('when a holiday is, and what is set for it', async () => {
   expect(answer.text).toMatch(/^חנוכה/);
   expect(answer.text).toContain(' עד ');
 });
+
+describe('what is written after "מתי?"', () => {
+  const ask = (answer) => answer({ action: 'add', title: 'תור לרופא', date: null, type: 'other' });
+  const write = (question, answer, text) => question.next(text, understand(text, startOfToday()), answer);
+  const titles = () => eventsApi.create.mock.calls.map(([, { title }]) => title);
+
+  test('something else with a day in it is asked about, and neither is lost', async () => {
+    const answer = createAnswers(journalWith());
+    const text = 'ארוחה אצל ההורים ביום שישי';
+    const which = await write(await ask(answer), answer, text);
+    expect(which.text).toBe('"ארוחה אצל ההורים" זה משהו חדש לקבוע?');
+    expect(titles()).toEqual([]);
+    await press(which, 'כן, משהו חדש');
+    await press(which, 'לא, זה התאריך');
+    expect(titles()).toEqual(['ארוחה אצל ההורים', 'תור לרופא']);
+  });
+
+  test('a day said in more words is only the day', async () => {
+    const answer = createAnswers(journalWith());
+    for (const text of ['ביום שישי', 'נראה לי ביום שישי', 'ביום שישי אם אפשר'])
+      expect((await write(await ask(answer), answer, text)).text, text).toMatch(/^נקבע ל/);
+    expect(new Set(titles())).toEqual(new Set(['תור לרופא']));
+  });
+});
+
+test('a holiday goes on until a day of the month it is in, said with no month', async () => {
+  const trip = { ...event('t', 'חופשה', 0, 'trip'), date: '2027-02-03', revision: 1 };
+  eventsApi.update.mockImplementation(async (spaceId, id, fields) => ({ ...trip, ...fields }));
+  const answer = createAnswers(journalWith({ events: [trip] }));
+  await answer(understand('תאריך את החופשה עד ה-9', startOfToday()));
+  expect(eventsApi.update).toHaveBeenCalledWith('s1', 't', expect.objectContaining({ endDate: '2027-02-09' }));
+});
+
+test('a birthday on February 29 is said on the day it comes next', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 28, 12) });
+  try {
+    const answer = createAnswers(journalWith());
+    const said = await answer(understand('יום ההולדת שלי ב-29 בפברואר', startOfToday()));
+    expect(said.text).toContain('28 בפברואר 2027');
+    expect(said.events[0].daysLeft).toBe(62);
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+test('a holiday in a year that was said, also one that passed; and how long you are together, in good Hebrew', async () => {
+  const start = addDays(new Date(new Date().getFullYear() - 2, new Date().getMonth(), new Date().getDate()), 0);
+  const answer = createAnswers(journalWith({ relationshipStart: toIsoDate(start) }));
+  expect((await answer({ action: 'holiday', name: 'ראש השנה', year: 2029 })).text).toMatch(/^ראש השנה: מ.*ספטמבר 2029/);
+  expect((await answer({ action: 'holiday', name: 'חנוכה', year: 2025 })).text).toMatch(
+    /^חנוכה: מ.*15 בדצמבר 2025 עד .*22 בדצמבר 2025\.$/,
+  );
+  expect((await answer({ action: 'together' })).text).toMatch(/^אתם ביחד כבר שנתיים/);
+});

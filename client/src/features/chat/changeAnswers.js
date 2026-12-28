@@ -20,6 +20,13 @@ const DAY_MINUTES = 24 * 60;
 const inMinutes = (time) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
 const asTime = (minutes) => [Math.floor(minutes / 60), minutes % 60].map((n) => String(n).padStart(2, '0')).join(':');
 
+/** The next day of the month `day`, from `start` on: "עד ה-9" of a holiday that begins on February 3. */
+function dayAfter(start, day) {
+  let date = start;
+  while (date.getDate() !== day) date = addDays(date, 1);
+  return date;
+}
+
 const later = (date, { days, months }) => addDays(addMonths(date, months), days);
 
 const NOON = '12:00';
@@ -190,6 +197,7 @@ export function changeAnswers(journal, { withEvent, changed }) {
       if (event.yearly) return { text: 'מה שחוזר כל שנה הוא תמיד ליום אחד.' };
       const ask = () => askFor(`עד מתי "${event.title}"?`, (said) => setEnd(event, () => said.date));
       if (command.until) return setEnd(event, () => command.until);
+      if (command.untilDay) return setEnd(event, ({ date }) => dayAfter(parseIsoDate(date), command.untilDay));
       if (command.isOff) return setEnd(event, ({ date }) => (event.repeat ? null : parseIsoDate(date)));
       if (event.repeat || !(command.length || command.by)) return ask();
       return setEnd(event, ({ date, endDate }) =>

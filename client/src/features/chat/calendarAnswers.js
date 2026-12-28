@@ -4,13 +4,14 @@ import {
   isSameDay,
   occurrencesBetween,
   parseIsoDate,
+  relativeDayLabel,
   startOfToday,
   upcomingEvents,
 } from '../../utils/dates.js';
 import { holidayOn } from '../../utils/holidays.js';
 import { countLabel } from '../../utils/text.js';
 import { SHOWN, dayName, onDay, whenIs } from './answerParts.js';
-import { nextHoliday } from './dateWords.js';
+import { holidayOf, nextHoliday } from './dateWords.js';
 import { bestMatches, matchingEvents } from './matching.js';
 
 const shortDate = (date) => formatDate(date, { day: 'numeric', month: 'long' });
@@ -99,12 +100,13 @@ export function calendarAnswers(journal, answer) {
   }
 
   /** "מתי חנוכה?", and what is set for it. */
-  function holiday({ name }) {
-    const { from, to } = nextHoliday(name, startOfToday());
+  function holiday({ name, year }) {
+    const { from, to } = year ? holidayOf(name, year) : nextHoliday(name, startOfToday());
     const until = isSameDay(from, to) ? '' : ` עד ${dayName(to)}`;
-    const events = matchingEvents(journal.events, { title: name });
+    const events = year ? [] : matchingEvents(journal.events, { title: name });
+    if (daysUntil(to) < 0) return { text: `${name}: ${until ? 'מ' : ''}${dayName(from)}${until}.`, events };
     if (daysUntil(from) <= 0) return { text: until ? `${name} עכשיו,${until}.` : `${name} היום.`, events };
-    const ahead = daysUntil(from) > 1 ? `, בעוד ${daysUntil(from)} ימים` : '';
+    const ahead = daysUntil(from) > 1 ? `, ${relativeDayLabel(daysUntil(from))}` : '';
     return { text: `${name}: ${until ? 'מ' : ''}${dayName(from)}${until}${ahead}.`, events: events.slice(0, SHOWN) };
   }
 }

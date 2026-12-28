@@ -58,3 +58,20 @@ test('an account that signs in only with Google sets its first password without 
 test('signed out, nothing changes', async () => {
   expect((await change(null, { currentPassword: PASSWORD, newPassword: 'whatever-123' })).status).toBe(401);
 });
+
+test('while passwords are checked, the server goes on with everything else', async () => {
+  const { hashPassword, matchesHash } = await import('../src/utils/passwords.js');
+  let turns = 0;
+  let done = false;
+  const count = () => {
+    turns += 1;
+    if (!done) setImmediate(count);
+  };
+  setImmediate(count);
+  const [hash] = await Promise.all([hashPassword('one-secret'), hashPassword('another-secret')]);
+  done = true;
+  expect(turns).toBeGreaterThan(200); // On the server's own thread it would be a few
+  expect(await matchesHash('one-secret', hash)).toBe(true);
+  expect(await matchesHash('another-secret', hash)).toBe(false);
+  await expect(matchesHash('one-secret', null)).rejects.toThrow();
+});

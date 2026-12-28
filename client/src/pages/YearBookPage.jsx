@@ -22,14 +22,14 @@ const monthName = (year, month) =>
 
 /**
  * One memory as a page of the album. Its photos set the layout: one photo large, two side by side, three as one large and
- * two beside it; without a photo, the words stand on the memory's own light. Every other one turns its photos to the
- * other side, so the pages have a rhythm.
+ * two beside it; without a photo, the words stand on the memory's own light. Every other one of the year (`turned`) has its
+ * photos on the other side, so the pages have a rhythm.
  */
-function BookMemory({ memory, index }) {
+function BookMemory({ memory, turned }) {
   const photos = (memory.photos ?? []).slice(0, PHOTOS);
   const layout = photos.length ? `n${photos.length}` : `words ${auroraOf(memory.id)}`;
   return (
-    <article className={`book-memory ${layout}${index % 2 ? ' turn' : ''}`}>
+    <article className={`book-memory ${layout}${turned ? ' turn' : ''}`}>
       {photos.length > 0 && (
         <div className={`book-photos n${photos.length}`}>
           {photos.map((photo, i) => (
@@ -112,30 +112,32 @@ export default function YearBookPage() {
                 ))}
               </div>
             )}
-            <p className="book-kicker">{isPrivate ? 'היומן שלי' : 'היומן שלנו'}</p>
-            <h1 className="book-year">{year}</h1>
-            {names.length > 0 && <p className="book-names">{names.join(' ♥ ')}</p>}
-            <dl className="book-numbers">
-              {[
-                [book.count, 'חוויה', 'חוויות'],
-                [book.photos, 'תמונה', 'תמונות'],
-                [book.places, 'מקום', 'מקומות'],
-                [book.months, 'חודש עם זיכרון', 'חודשים עם זיכרון'],
-              ].map(([count, one, many]) => (
-                <div key={many}>
-                  <dt>{count === 1 ? one : many}</dt>
-                  <dd>{count}</dd>
-                </div>
-              ))}
-            </dl>
+            <div className="book-cover-words">
+              <p className="book-kicker">{isPrivate ? 'היומן שלי' : 'היומן שלנו'}</p>
+              <h1 className="book-year">{year}</h1>
+              {names.length > 0 && <p className="book-names">{names.join(' ♥ ')}</p>}
+              <dl className="book-numbers">
+                {[
+                  [book.count, 'חוויה', 'חוויות'],
+                  [book.photos, 'תמונה', 'תמונות'],
+                  [book.places, 'מקום', 'מקומות'],
+                  [book.months, 'חודש עם זיכרון', 'חודשים עם זיכרון'],
+                ].map(([count, one, many]) => (
+                  <div key={many}>
+                    <dt>{count === 1 ? one : many}</dt>
+                    <dd>{count}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
           </section>
           {book.chapters.map((chapter) => (
             <section key={chapter.month} className="book-chapter" aria-label={monthName(year, chapter.month)}>
               <p className="book-month" aria-hidden="true">
                 {monthName(year, chapter.month)}
               </p>
-              {chapter.memories.map((memory, i) => (
-                <BookMemory key={memory.id} memory={memory} index={i} />
+              {chapter.memories.map((memory) => (
+                <BookMemory key={memory.id} memory={memory} turned={book.turned.has(memory.id)} />
               ))}
             </section>
           ))}

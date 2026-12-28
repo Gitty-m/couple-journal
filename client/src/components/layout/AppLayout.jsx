@@ -73,9 +73,9 @@ export default function AppLayout() {
     wasOnline.current = online;
   }, [online, refreshAll]);
 
-  // `undo`, after something was moved to the trash: how to bring it back.
+  // `undo`, after something was moved to the trash or to the other journal: how to bring it back, and what to say then.
   const handleSaved = useCallback(
-    (message, undo) => {
+    (message, undo, undone = 'שוחזר') => {
       setDialog(null);
       refreshData();
       if (!message) return;
@@ -83,7 +83,7 @@ export default function AppLayout() {
         undo().then(
           () => {
             refreshData();
-            showToast('שוחזר');
+            showToast(undone);
           },
           (err) => showToast(err.message),
         );

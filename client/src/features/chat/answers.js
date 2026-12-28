@@ -8,7 +8,7 @@ import { ideaAnswers } from './ideaAnswers.js';
  * What the chat does with a command (see understand.js), and what it says. An answer is
  * { text, events, memories, ideas, buttons, next }: `events` have `next` and `daysLeft`, `ideas` and `buttons` are
  * { label, run }, where `run` may return the next answer, and `next(input, command)` reads what is written right after a
- * question (`command`: what it would mean by itself), or returns null when it isn't an answer to it.
+ * question (`command`: what it would mean by itself, and a third, `answer`, does such a command), or returns null when it isn't an answer to it.
  *
  * `journal`: { spaceId, isPrivate, coupleSpace, isSharedItem, relationshipStart, events, memories, showHebrew,
  * openDialog, refreshData, showDay, goTo }.
@@ -60,9 +60,10 @@ export function createAnswers(journal) {
   function together() {
     if (!journal.relationshipStart) return { text: 'עוד לא כתבתם ממתי אתם ביחד. אפשר להוסיף את זה ב"אנחנו".' };
     const { years, months, totalDays } = timeSince(journal.relationshipStart);
-    const parts = [years && countLabel(years, 'שנה', 'שנים'), months && countLabel(months, 'חודש', 'חודשים')].filter(
-      Boolean,
-    );
+    const parts = [
+      years && countLabel(years, 'שנה', 'שנים', 'שנתיים'),
+      months && countLabel(months, 'חודש', 'חודשים', 'חודשיים'),
+    ].filter(Boolean);
     const days = `${totalDays.toLocaleString('he-IL')} ימים`;
     return { text: `אתם ביחד כבר ${parts.length ? `${parts.join(' ו-')}, שהם ${days}` : days}.` };
   }

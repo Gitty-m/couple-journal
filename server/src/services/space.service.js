@@ -78,7 +78,7 @@ export const spaceService = {
       where: { id: spaceId, endedAt: null },
       include: { model: SpaceMember, where: { userId }, attributes: [] },
     });
-    if (!space) throw AppError.notFound('היומן לא נמצא');
+    if (!space) throw AppError.notFound('היומן הזה לא פתוח אצלך. אם הוא נותק עכשיו, צריך לרענן את הדף');
     return space;
   },
 

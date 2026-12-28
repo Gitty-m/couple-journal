@@ -128,6 +128,12 @@ export function nextHoliday(name, today) {
   return from && { from, to: lastOfHoliday(from) };
 }
 
+/** The same, of the one that begins in `year`. */
+export function holidayOf(name, year) {
+  const first = nextHoliday(name, new Date(year, 0, 1));
+  return first && first.from.getFullYear() < year ? nextHoliday(name, addDays(first.to, 1)) : first; // חנוכה, over January 1
+}
+
 /** The last day of the holiday that is on this day, or the day itself when there is none. */
 export function lastOfHoliday(day) {
   const name = holidayOn(day);

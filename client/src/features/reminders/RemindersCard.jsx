@@ -135,7 +135,7 @@ function PartnerNewsSwitch() {
     <>
       <label className="check">
         <input type="checkbox" checked={on} disabled={change.pending} onChange={(e) => change.run(e.target.checked)} />
-        גם כשבן/בת הזוג מוסיפים חוויה או אירוע
+        גם כשבן/בת הזוג מוסיפים משהו ליומן הזוגי
       </label>
       <ErrorMessage error={change.error} />
     </>

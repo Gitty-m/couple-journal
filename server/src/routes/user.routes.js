@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { onlyFromTheApp } from '../middlewares/notAsPage.js';
 import { userController } from '../controllers/user.controller.js';
 import { authLimiter, exportLimiter, restoreLimiter } from '../middlewares/rateLimiters.js';
 import { roomToUpload } from '../middlewares/roomToUpload.js';
@@ -13,7 +14,7 @@ const router = Router();
 
 router.use(requireAuth);
 router.get('/me', userController.getMe);
-router.get('/me/export', exportLimiter, userController.exportData);
+router.get('/me/export', onlyFromTheApp, exportLimiter, userController.exportData);
 router.get('/me/export/summary', userController.exportSummary);
 // From a copy (the export's zip). `coupleInto`: where its shared journal goes, when it isn't the one of now
 router.post(

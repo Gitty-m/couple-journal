@@ -167,34 +167,96 @@ describe('the quiet time after a notice', () => {
 
   test('a notice that got nowhere leaves none behind it', async () => {
     pushService.transport = async () => ({ status: 500 });
-    await told({ kind: 'event', title: 'ראשון' });
+    const [here] = await client.ok(b.cookie, 'GET', `/spaces/${couple.id}/events`);
+    await told({ kind: 'event', ids: [here.id] });
     pushService.transport = works;
     await event('שני');
     await expect.poll(() => sent.length).toBe(1);
     expect(sent[0].text).toContain('שני');
   });
 
+  const seconds = (n) => vi.advanceTimersByTimeAsync(n * 1000);
+  const TEN_MINUTES = 10 * 60;
+  /** Real rows of the journal, told by hand later: a request would wait for the clock, which is a fake one. */
+  const rows = async (...titles) => {
+    const made = [];
+    for (const title of titles) made.push(await event(title));
+    await new Promise((resolve) => setTimeout(resolve, 50)); // Their own notices
+    newsService.forgetQuiet();
+    sent = [];
+    return made;
+  };
+  const toldOf = (...some) => told({ kind: 'event', ids: some.map((row) => row.id) });
+
   test('what came in it is told in one notice when it ends', async () => {
+    const [first, second, third] = await rows('ראשון', 'שני', 'שלישי');
     vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
-    await told({ kind: 'event', title: 'ראשון' });
-    await told({ kind: 'event', title: 'שני' });
-    await told({ kind: 'idea', title: 'שלישי' });
+    await toldOf(first);
+    await toldOf(second);
+    await toldOf(third);
     expect(sent).toHaveLength(1);
-    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
+    await seconds(TEN_MINUTES);
     vi.useRealTimers();
     await expect.poll(() => sent.length).toBe(2);
-    expect(JSON.parse(sent[1].text)).toMatchObject({ body: 'יואב: עוד 2 דברים חדשים ביומן', url: '/' });
+    expect(JSON.parse(sent[1].text)).toMatchObject({ body: 'יואב: 2 דברים חדשים ביומן', url: '/' });
   });
 
-  test('and not when the partner has already looked', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'Date'] });
-    await told({ kind: 'event', title: 'ראשון' });
-    await told({ kind: 'event', title: 'שני' });
-    vi.setSystemTime(Date.now() + 1000);
-    await newsService.markSeen({ id: couple.id }, a.id);
-    await vi.advanceTimersByTimeAsync(10 * 60 * 1000);
-    vi.useRealTimers();
-    await new Promise((resolve) => setTimeout(resolve, 100));
+  test('without what was deleted or taken back meanwhile, and with its name as it is now', async () => {
+    const [first, deleted, takenBack, renamed] = await rows('ראשון', 'טבעת', 'הפתעה', 'שם ישן');
+    await toldOf(first);
+    await toldOf(deleted, takenBack, renamed);
+    const { Event } = await import('../src/models/index.js');
+    await client.ok(b.cookie, 'DELETE', `/spaces/${couple.id}/events/${deleted.id}`);
+    await client.ok(b.cookie, 'POST', `/spaces/${couple.id}/events/${takenBack.id}/move`, { spaceId: b.spaceId });
+    await Event.update({ title: 'שם חדש' }, { where: { id: renamed.id } });
+    await newsService.endQuiet(a.id);
+    expect(sent).toHaveLength(2);
+    expect(JSON.parse(sent[1].text)).toMatchObject({ body: 'יואב: אירוע חדש, שם חדש', url: '/events' });
+  });
+
+  test('and nothing at all when none of it is left', async () => {
+    const [first, deleted] = await rows('ראשון', 'טבעת');
+    await toldOf(first);
+    await toldOf(deleted);
+    await client.ok(b.cookie, 'DELETE', `/spaces/${couple.id}/events/${deleted.id}`);
+    await newsService.endQuiet(a.id);
     expect(sent).toHaveLength(1);
   });
+
+  test('and only what came after the partner looked', async () => {
+    const [first, second, third] = await rows('ראשון', 'שני', 'שלישי');
+    await toldOf(first);
+    await toldOf(second);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await newsService.markSeen({ id: couple.id }, a.id);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await toldOf(third);
+    await newsService.endQuiet(a.id);
+    expect(sent).toHaveLength(2);
+    expect(sent[1].text).toContain('אירוע חדש, שלישי');
+  });
+
+  test('and not when the partner has already seen all of it', async () => {
+    const [first, second] = await rows('ראשון', 'שני');
+    await toldOf(first);
+    await toldOf(second);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await newsService.markSeen({ id: couple.id }, a.id);
+    await newsService.endQuiet(a.id);
+    expect(sent).toHaveLength(1);
+  });
+});
+
+test('"I saw it" is only of what was on the screen: what came meanwhile is still news', async () => {
+  const g = await client.register('news-g', { name: 'רונה' });
+  const h = await client.register('news-h', { name: 'דן' });
+  const ours = await client.pair(g, h);
+  const get = () => client.ok(g.cookie, 'GET', `/spaces/${ours.id}/news`);
+  await client.createMemory(h, ours.id, { title: 'הוצג' });
+  const shown = await get();
+  await client.createMemory(h, ours.id, { title: 'נוסף אחר כך' });
+  await client.ok(g.cookie, 'POST', `/spaces/${ours.id}/news/seen`, { until: shown.items[0].at });
+  expect((await get()).items.map((i) => i.title)).toEqual(['נוסף אחר כך']);
+  const odd = await client.api(g.cookie, 'POST', `/spaces/${ours.id}/news/seen`, { until: 'מחר' });
+  expect(odd.status).toBe(400);
 });

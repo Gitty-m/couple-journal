@@ -9,9 +9,9 @@ import { memoryDrafts } from './memoryDrafts.js';
 /** A memory that was left in the middle (a reload, another app): the way back to it. Nothing when there is none. */
 export default function DraftPrompt() {
   const { user } = useAuth();
-  const { currentSpace } = useSpace();
+  const { currentSpace, isGone } = useSpace();
   const { openDialog } = useAppLayout(); // Closing a dialog refreshes the page, and this with it
-  const [draft] = memoryDrafts.list(user.id, currentSpace.id);
+  const [draft] = memoryDrafts.list(user.id, currentSpace.id, isGone);
   if (!draft) return null;
 
   const body = (

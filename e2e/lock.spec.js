@@ -96,3 +96,22 @@ test('a wrong code keeps it locked, and giving up says what would be lost before
   await expect(page).toHaveURL(/\/login/);
   await expect(lockOf(page)).toHaveCount(0);
 });
+
+test('turning the lock off counts wrong codes as the lock does, and makes one wait', async ({ page, user }) => {
+  expect(user.id).toBeTruthy();
+  await page.goto('/settings/device');
+  const card = page.locator('#lock');
+  await card.getByRole('button', { name: 'הפעלת נעילה בקוד' }).click();
+  await card.getByLabel('קוד של 4 עד 8 ספרות').fill('2468');
+  await card.getByLabel('שוב את אותו הקוד').fill('2468');
+  await card.getByRole('button', { name: 'הפעלת הנעילה' }).click();
+  const code = card.getByLabel('כדי לכבות את הנעילה: הקוד');
+  for (const left of [9, 8, 7, 6, 5]) {
+    await code.fill('0000');
+    await card.getByRole('button', { name: 'כיבוי הנעילה' }).click();
+    await expect(card.getByText(`נשארו ${left} ניסיונות`)).toBeVisible();
+  }
+  await code.fill('2468'); // The right one too has to wait now
+  await card.getByRole('button', { name: 'כיבוי הנעילה' }).click();
+  await expect(card.getByText(/אפשר לנסות שוב בעוד \d+ שניות/)).toBeVisible();
+});

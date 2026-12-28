@@ -96,6 +96,12 @@ async function cleanOne(photo, write) {
   return { wasClean: false, wasMeasured };
 }
 
+/** Where it was taken: both numbers, or neither. 0,0 is in the ocean, and is what cameras with no signal write. */
+const whereOf = ({ latitude, longitude }) =>
+  latitude == null || longitude == null || (latitude === 0 && longitude === 0)
+    ? { latitude: null, longitude: null }
+    : { latitude, longitude };
+
 export const photoService = {
   /**
    * Stores an uploaded image in the space, cleaned (imageService). `meta` says when and where it was taken.
@@ -114,6 +120,7 @@ export const photoService = {
       const bytes = full.length + thumb.length;
       return await createWithinQuota({
         ...meta,
+        ...whereOf(meta),
         width,
         height,
         bytes,

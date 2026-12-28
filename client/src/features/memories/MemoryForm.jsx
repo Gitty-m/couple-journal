@@ -67,9 +67,12 @@ const isDifferent = (one, other) => JSON.stringify(one) !== JSON.stringify(other
  */
 export default function MemoryForm({ memory = {}, onDone }) {
   const { user } = useAuth();
-  const { currentSpace } = useSpace();
+  const { currentSpace, isGone } = useSpace();
   const confirm = useConfirm();
-  const [start, setStart] = useState(() => ({ ...memoryDrafts.startOf(user.id, currentSpace.id, memory), round: 0 }));
+  const [start, setStart] = useState(() => ({
+    ...memoryDrafts.startOf(user.id, currentSpace.id, memory, isGone),
+    round: 0,
+  }));
   const startWith = (next) => setStart((now) => ({ draft: null, offered: null, ...next, round: now.round + 1 }));
 
   /** Erases a draft, with what was uploaded only for it. */
@@ -158,13 +161,34 @@ function SaveButton({ files, finishing, save }) {
   );
 }
 
+/** For a memory that is in the journal already: between my journal and ours, and to the trash. */
+function MemoryActions({ memory, unsaved, trash, onDone, onTakenBack }) {
+  if (!memory.id) return null;
+  return (
+    <>
+      <ShareToCoupleButton item={memory} api={memoriesApi} {...{ unsaved, onDone, onTakenBack }} />
+      <button type="button" className="btn danger quiet block" disabled={trash.pending} onClick={trash.ask}>
+        מחיקה
+      </button>
+    </>
+  );
+}
+
+/** Leaves the memory's own page, when that is where the form was opened: there's nothing left to show there. */
+function useLeavePage(memory) {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  return () => {
+    if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
+  };
+}
+
 /** `draftKey`: of a new memory, also its `clientKey`. `draft`: what to go on with, or null. */
 function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
-  const navigate = useNavigate();
+  const leavePage = useLeavePage(memory);
   const confirm = useConfirm();
-  const { pathname } = useLocation();
   const { user } = useAuth();
-  const { currentSpace, spaceIdForNew } = useSpace();
+  const { currentSpace, isShared, spaceIdForNew } = useSpace();
   const isEdit = Boolean(memory.id);
   // Where its photos wait until it's saved. The server moves them along if it's shared on the way.
   const [photosSpaceId] = useState(memory.spaceId ?? currentSpace.id);
@@ -243,8 +267,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
     async remove() {
       await memoriesApi.remove(memory.spaceId, memory.id);
       forgetDraft();
-      // Deleted from its own page: there's nothing left to show there.
-      if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
+      leavePage();
     },
     sharedWarning: 'החוויה תימחק גם מהיומן הזוגי.',
     message: 'החוויה עברה לסל המחזור',
@@ -294,12 +317,7 @@ function MemoryEditor({ memory, draftKey, draft, notice, onDone }) {
       <ErrorMessage error={save.error || trash.error} />
       <SaveButton files={files} finishing={finishing} save={save} />
       <SavingState draft={kept} waiting={save.waiting} />
-      <ShareToCoupleButton item={memory} api={memoriesApi} onDone={onDone} />
-      {isEdit && (
-        <button type="button" className="btn danger quiet block" disabled={trash.pending} onClick={trash.ask}>
-          מחיקה
-        </button>
-      )}
+      <MemoryActions {...{ memory, unsaved: isDirty, trash, onDone }} onTakenBack={isShared ? leavePage : undefined} />
     </form>
   );
 }

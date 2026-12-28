@@ -6,6 +6,7 @@ import { IDEA_CATEGORIES } from '../constants/ideas.js';
 import { useSpace } from '../context/SpaceContext.jsx';
 import { useAppLayout } from '../hooks/useAppLayout.js';
 import { useAsyncData } from '../hooks/useAsyncData.js';
+import { useShowMore } from '../hooks/useShowMore.js';
 import { pastEvents, upcomingEvents } from '../utils/dates.js';
 import { matches, queryWords } from '../utils/search.js';
 import PageHeader from '../components/common/PageHeader.jsx';
@@ -47,6 +48,7 @@ export default function SearchPage() {
     events: journal.events.filter((e) => matches(words, e.title, e.notes)),
     ideas: journal.ideas.filter((i) => matches(words, i.text)),
   };
+  const memories = useShowMore(found?.memories);
   const upcoming = found ? upcomingEvents(found.events) : [];
   const past = found ? pastEvents(found.events) : [];
   const total = found ? found.memories.length + found.events.length + found.ideas.length : 0;
@@ -86,10 +88,17 @@ export default function SearchPage() {
         <section>
           <h2 className="section-title">חוויות</h2>
           <div className="timeline">
-            {found.memories.map((m) => (
+            {memories.visible.map((m) => (
               <MemoryCard key={m.id} memory={m} />
             ))}
           </div>
+          {memories.hasMore && (
+            <div className="show-more">
+              <button type="button" className="btn ghost" onClick={memories.more}>
+                עוד חוויות ({memories.left})
+              </button>
+            </div>
+          )}
         </section>
       )}
       {found?.events.length > 0 && (

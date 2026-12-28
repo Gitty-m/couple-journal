@@ -50,7 +50,12 @@ export default function IdeasPage() {
     ? async (idea) => {
         await ideasApi.move(idea.spaceId, idea.id, coupleSpace.id);
         refreshData();
-        showToast('שותף ביומן הזוגי');
+        const undo = async () => {
+          await ideasApi.move(coupleSpace.id, idea.id, idea.spaceId);
+          refreshData();
+          showToast('השיתוף בוטל');
+        };
+        showToast('שותף ביומן הזוגי', { label: 'ביטול', run: () => undo().catch((err) => showToast(err.message)) });
       }
     : null;
 

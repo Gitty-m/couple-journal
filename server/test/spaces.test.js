@@ -39,7 +39,7 @@ test("another user's space looks like it doesn't exist, on every route under it"
   for (const path of paths) {
     const result = await client.api(stranger.cookie, 'GET', `/spaces/${owner.spaceId}/${path}`);
     expect(result.status, path).toBe(404);
-    expect(result.data.error.message, path).toBe('היומן לא נמצא');
+    expect(result.data.error.message, path).toBe('היומן הזה לא פתוח אצלך. אם הוא נותק עכשיו, צריך לרענן את הדף');
   }
 });
 

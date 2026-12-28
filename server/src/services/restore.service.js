@@ -113,15 +113,18 @@ function takeMatch(list, item, keys) {
   return true;
 }
 
+const COPIED_META = Object.entries(uploadPhotoSchema.omit({ uploadKey: true }).shape);
+/** What the copy says of a photo. Each detail by itself: one that can't be read doesn't take the others with it. */
+const metaOf = (photo) => Object.fromEntries(COPIED_META.map(([key, rule]) => [key, rule.safeParse(photo[key]).data]));
+
 /** The photos of one memory, stored in `space`: their new ids. One that isn't a whole image is counted as missing. */
 async function photosOf({ zip, entries }, photos, space, userId, counts) {
   const ids = [];
   for (const photo of photos) {
     const image = photo.file && (await read(zip, entries.get(photo.file), MAX_PHOTO_BYTES));
-    const meta = uploadPhotoSchema.omit({ uploadKey: true }).safeParse(photo);
     try {
       if (!image) throw AppError.badRequest('missing');
-      ids.push((await photoService.create(space, userId, image, meta.success ? meta.data : {})).id);
+      ids.push((await photoService.create(space, userId, image, metaOf(photo))).id);
       counts.photos += 1;
     } catch (err) {
       if (!NOT_AN_IMAGE.includes(err.status)) throw err; // no room left, or worse: stop here

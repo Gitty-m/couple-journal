@@ -46,6 +46,27 @@ export function readWhen(input) {
 /** Whether what was written is a request by itself, and not an answer to a question. */
 const isNewRequest = (command) => command && (command.action !== 'add' || (command.title && !command.unsure));
 
+const FILLER =
+  '(?:נראה לי|אם|אפשר|אולי|עדיף|נגיד|בערך|כנראה|בטח|ש?(?:יהיה|זה)|הכי טוב|טוב|מתאים|מתאימה|לי|לנו|בוא|בואי|נעשה|נקבע|תקבע|תקבעי|אז|כן|לא|יותר|מאוחר|מוקדם|בצהריים|בערב|בבוקר)';
+const isFiller = (title) => new RegExp(`^(?:${FILLER}(?=\\s|$)\\s*)*$`).test(title);
+
+/**
+ * What was written after "מתי?", given to `then` as { date, hour }. "ארוחה אצל ההורים ביום שישי" has a day in it too, but
+ * may be something else to set: then it's asked which. Null when it isn't an answer.
+ */
+function readAnswer(input, command, answer, then) {
+  const said = isNewRequest(command) ? null : readWhen(input);
+  if (!said) return null;
+  if (!answer || command?.action !== 'add' || isFiller(command.title)) return then(said);
+  return {
+    text: `"${command.title}" זה משהו חדש לקבוע?`,
+    buttons: [
+      { label: 'כן, משהו חדש', run: () => answer({ ...command, unsure: false }) },
+      { label: 'לא, זה התאריך', run: () => then(said) },
+    ],
+  };
+}
+
 /** Asks for the day. The usual ones are buttons, and anything written is read as a date. */
 export function askWhen(text, then) {
   const today = startOfToday();
@@ -60,17 +81,12 @@ export function askWhen(text, then) {
 /** The same with no buttons: `then` gets { date, hour }, as they were written. */
 export const askFor = (text, then) => ({
   text,
-  next(input, command) {
-    const said = isNewRequest(command) ? null : readWhen(input);
-    return said ? then(said) : null;
-  },
+  next: (input, command, answer) => readAnswer(input, command, answer, then),
 });
 
 /** Asks only for the hour, when a part of the day was said ("בערב"; `part` as in findDayPart): `then` gets { time }. */
 export const askHourIn = ({ part, words }, then) => ({
   text: `באיזו שעה ${words}?`,
-  next(input, command) {
-    const said = isNewRequest(command) ? null : readWhen(input);
-    return said?.hour?.time ? then({ time: hourIn(part, said.hour).time }) : null;
-  },
+  next: (input, command, answer) =>
+    readAnswer(input, command, answer, ({ hour }) => (hour?.time ? then({ time: hourIn(part, hour).time }) : null)),
 });

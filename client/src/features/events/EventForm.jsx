@@ -56,7 +56,7 @@ const FIELDS = [
   { label: 'הערות', keys: ['notes'], show: (form) => form.notes },
 ];
 
-function formOf({ type = 'anniversary', ...event }) {
+function formOf({ type = 'other', ...event }) {
   return {
     type,
     title: event.title ?? '',
@@ -179,7 +179,7 @@ export default function EventForm({ event = {}, onDone }) {
       <button className="btn block" disabled={save.pending}>
         {save.pending ? 'שומר...' : 'שמירה'}
       </button>
-      <ShareToCoupleButton item={event} api={eventsApi} onDone={onDone} />
+      <ShareToCoupleButton item={event} api={eventsApi} unsaved={kept.changed} onDone={onDone} />
       {isEdit && (
         <button type="button" className="btn danger quiet block" disabled={trash.pending} onClick={trash.ask}>
           מחיקת האירוע

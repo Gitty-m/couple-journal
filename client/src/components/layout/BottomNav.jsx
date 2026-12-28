@@ -28,8 +28,13 @@ export default function BottomNav({ onAdd }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const holdCommunity = useHold(() => setMenuOpen(true));
+  // Also a page inside one of them (/settings/data), and the search, which opens from the memories
+  const isIn = (to) => pathname === to || pathname.startsWith(`${to}/`);
   const isOn = (link, isActive) =>
-    isActive || link.match?.includes(pathname) || (link === COMMUNITY_LINK && inCommunity);
+    isActive ||
+    Boolean(link.match?.some(isIn)) ||
+    (link === MEMORIES_LINK && isIn('/search')) ||
+    (link === COMMUNITY_LINK && inCommunity);
 
   return (
     <nav className="nav" aria-label="ניווט ראשי">

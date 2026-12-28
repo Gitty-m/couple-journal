@@ -1,3 +1,4 @@
+import { Worker } from 'node:worker_threads';
 import bcrypt from 'bcryptjs';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { startApp } from './helpers/app.js';
@@ -64,17 +65,18 @@ describe('login and logout', () => {
     const google = await client.register('only-google');
     await app.models.User.update({ passwordHash: null, googleId: 'google-1' }, { where: { id: google.id } });
     const known = await client.register('known');
-    const compare = vi.spyOn(bcrypt, 'compare');
+    const asked = vi.spyOn(Worker.prototype, 'postMessage'); // The thread that checks passwords (utils/passwords.js)
     try {
       for (const email of ['stranger@example.com', google.email, known.email]) {
-        compare.mockClear();
+        asked.mockClear();
         const { status, data } = await client.api(null, 'POST', '/auth/login', { email, password: 'not-it-either' });
         expect([status, data.error.message], email).toEqual([401, 'אימייל או סיסמה שגויים']);
-        expect(compare, email).toHaveBeenCalledTimes(1);
-        expect(bcrypt.getRounds(compare.mock.calls[0][1]), email).toBe(12);
+        expect(asked, email).toHaveBeenCalledTimes(1);
+        const [{ job, args }] = asked.mock.calls[0];
+        expect([job, bcrypt.getRounds(args[1])], email).toEqual(['compare', 12]);
       }
     } finally {
-      compare.mockRestore();
+      asked.mockRestore();
     }
   });
 

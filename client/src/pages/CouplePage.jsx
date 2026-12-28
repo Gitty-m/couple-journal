@@ -50,7 +50,7 @@ export default function CouplePage() {
 /** From the personal journal too, everything here is of both: the memories are the couple journal's. */
 function Us() {
   const { dataVersion } = useAppLayout();
-  const { coupleSpace, relationshipStart } = useSpace();
+  const { coupleSpace, partner, relationshipStart } = useSpace();
   const loaded = useAsyncData(() => memoriesApi.list(coupleSpace.id), [coupleSpace.id], { version: dataVersion });
   const memories = loaded.data;
 
@@ -65,7 +65,11 @@ function Us() {
         </div>
         <div>
           <Milestones start={relationshipStart} memories={memories} />
-          <p className="muted small-note">שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.</p>
+          <p className="muted small-note">
+            {partner
+              ? 'שניכם רואים ומעדכנים את היומן הזוגי. מה שב"שלי" נשאר רק אצלך.'
+              : 'היומן הזוגי נשאר אצלך, עם כל מה שהיה בו. החשבון השני נמחק.'}
+          </p>
         </div>
       </div>
     </>

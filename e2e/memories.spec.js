@@ -363,3 +363,30 @@ test('a long list builds a part at a time: the rest comes when scrolling near it
   await expect(cards).toHaveCount(45);
   await expect(page.getByRole('button', { name: /עוד חוויות/ })).toHaveCount(0);
 });
+
+test('the year book is printed in light colors, whatever the screen shows', async ({ page, user, client }) => {
+  await client.createMemory(user, user.spaceId, { title: 'שקיעה', date: '2025-05-01' });
+  await page.addInitScript(() => localStorage.setItem('zugi_theme', 'dark'));
+  await page.goto('/memories/book');
+  await expect(page.locator('.book-year')).toBeVisible();
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+  await expect(root).toHaveAttribute('data-theme', 'light');
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  await expect(root).toHaveAttribute('data-theme', 'dark');
+});
+
+test('a search that finds very much shows a part of it at a time', async ({ page, user, client }) => {
+  test.slow();
+  for (let i = 0; i < 45; i += 5)
+    await Promise.all(
+      [0, 1, 2, 3, 4].map((n) => client.createMemory(user, user.spaceId, { title: `יום מספר ${i + n}` })),
+    );
+  await page.goto('/search?q=יום');
+  await expect(page.getByText('נמצאו: 45 תוצאות')).toBeVisible();
+  const cards = page.locator('.timeline .memory-open');
+  await expect(cards).toHaveCount(40);
+  await page.getByRole('button', { name: 'עוד חוויות (5)' }).click();
+  await expect(cards).toHaveCount(45);
+});

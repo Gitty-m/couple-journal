@@ -56,6 +56,14 @@ describe('where a form starts', () => {
     expect(start({}, 'ours', 'yoav')).toMatchObject({ draft: null, offered: null });
   });
 
+  test('a new one of a couple journal that was disconnected is offered in my own, and an edit of theirs is not', () => {
+    memoryDrafts.save('noa', draft('a'));
+    memoryDrafts.save('noa', draft('memory-1', { base: { id: 'memory-1', revision: 1 } }));
+    const isGone = (spaceId) => spaceId === 'ours';
+    expect(memoryDrafts.list('noa', 'mine', isGone).map(({ key }) => key)).toEqual(['a']);
+    expect(memoryDrafts.startOf('noa', 'mine', {}, isGone).draft.key).toBe('a');
+  });
+
   test('signing out erases the drafts of whoever signed out', () => {
     memoryDrafts.save('noa', draft('a'));
     memoryDrafts.save('yoav', draft('b'));

@@ -36,8 +36,7 @@ export function createSpaceScopedCrudController(service, kind) {
       const row = await service.move(req.user.id, req.space, req.params.id, req.body.spaceId);
       res.json(row);
       if (row.spaceId === req.space.id || !row.sharedAt) return;
-      const what = { kind, id: row.id, title: row.title ?? row.text, count: 1 };
-      await newsService.tell({ id: row.spaceId, type: 'couple' }, req.user, what);
+      await newsService.tell({ id: row.spaceId, type: 'couple' }, req.user, { kind, ids: [row.id] });
     },
   };
 }

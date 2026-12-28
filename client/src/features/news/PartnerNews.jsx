@@ -34,8 +34,10 @@ export default function PartnerNews() {
   );
   const news = loaded.data;
   const seen = useSubmit(async () => {
-    await newsApi.seen(currentSpace.id);
-    loaded.setData(() => ({ ...news, count: 0, items: [] }));
+    // Until the newest that is shown here: what came since then is still news
+    await newsApi.seen(currentSpace.id, news.items[0].at);
+    const fresh = await newsApi.get(currentSpace.id);
+    loaded.setData(() => fresh);
   });
   if (!news?.count) return null;
 

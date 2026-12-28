@@ -207,3 +207,41 @@ test('of two with the same name on the same day, the one that is missing comes b
   await client.edit(h, `${at}/${first.id}`, { time: '11:00' });
   expect((await restore(h, copy)).data).toMatchObject({ events: 0, alreadyThere: 2 });
 });
+
+test('what the copy does not know of a photo stays unknown, and what it knows comes back, each detail by itself', async () => {
+  const e = await client.register('restore-places');
+  const { fixture } = await import('./helpers/client.js');
+  const jpg = await fixture('plain.jpg');
+  const known = { takenAt: '2025-04-01T10:00:00.000Z', takenOn: '2025-04-01', latitude: 48.85, longitude: 2.29 };
+  const photos = {
+    'photos/no-place.jpg': { ...known, latitude: null, longitude: null },
+    'photos/no-time.jpg': { ...known, takenAt: null, takenOn: null },
+    'photos/ocean.jpg': { ...known, latitude: 0, longitude: 0 }, // From a copy made after a restore of before
+    'photos/half.jpg': { ...known, longitude: 'east' },
+  };
+  const memories = Object.entries(photos).map(([file, meta], i) => ({
+    ...{ title: file, date: `2025-04-0${i + 1}` },
+    photos: [{ file, ...meta }],
+  }));
+  const data = JSON.stringify({ journals: [{ type: 'personal', memories, events: [], ideas: [] }] });
+  const files = Object.fromEntries(Object.keys(photos).map((file) => [file, jpg]));
+  const res = await restore(e, await zipOf({ 'data.json': data, ...files }));
+  expect(res.data).toMatchObject({ memories: 4, photos: 4 });
+  const { Photo } = await import('../src/models/index.js');
+  const back = await client.ok(e.cookie, 'GET', `/spaces/${e.spaceId}/memories`);
+  const placeOf = async (title) => {
+    const { takenAt, latitude, longitude } = await Photo.findByPk(back.find((m) => m.title === title).photos[0].id);
+    return [takenAt?.toISOString() ?? null, latitude, longitude];
+  };
+  expect(await placeOf('photos/no-place.jpg')).toEqual([known.takenAt, null, null]);
+  expect(await placeOf('photos/no-time.jpg')).toEqual([null, 48.85, 2.29]);
+  expect(await placeOf('photos/ocean.jpg')).toEqual([known.takenAt, null, null]);
+  expect(await placeOf('photos/half.jpg')).toEqual([known.takenAt, null, null]);
+
+  // Those that came back in the ocean before this was fixed are moved out of it by the update
+  await Photo.update({ latitude: 0, longitude: 0 }, { where: { spaceId: e.spaceId } });
+  const { migrator } = await import('../src/db/migrator.js');
+  await migrator.down();
+  await migrator.up();
+  expect(await placeOf('photos/no-time.jpg')).toEqual([null, null, null]);
+});
