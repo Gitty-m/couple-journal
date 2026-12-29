@@ -51,6 +51,14 @@ function BookMemory({ memory, turned }) {
   );
 }
 
+const isTall = ({ width, height }) => height > width;
+
+/** The cover: with photos on top and the words under them, `beside` one tall photo, or on the year's own light with none. */
+function coverClass(photos, year) {
+  if (!photos.length) return `book-cover ${auroraOf(year)}`;
+  return photos.length === 1 && isTall(photos[0]) ? 'book-cover with-photos beside' : 'book-cover with-photos';
+}
+
 /**
  * "ספר השנה": one year of the journal as a book to print or keep as a PDF (the browser's own print does both): a cover
  * with what the year came to, then each memory, oldest first, with up to three photos.
@@ -104,15 +112,18 @@ export default function YearBookPage() {
 
       {book?.count > 0 && (
         <>
-          <section className={book.coverPhotos.length ? 'book-cover with-photos' : `book-cover ${auroraOf(year)}`}>
+          <section className={coverClass(book.coverPhotos, year)}>
             {book.coverPhotos.length > 0 && (
-              <div className={`book-cover-photos n${book.coverPhotos.length}`} aria-hidden="true">
+              <div
+                className={`book-cover-photos n${book.coverPhotos.length}${book.coverPhotos.every(isTall) ? ' tall' : ''}`}
+                aria-hidden="true"
+              >
                 {book.coverPhotos.map((photo) => (
                   <img key={photo.id} src={photosApi.fileUrl(photo, 'full')} alt="" />
                 ))}
               </div>
             )}
-            <div className="book-cover-words">
+            <div className={book.coverPhotos.length ? `book-cover-words ${auroraOf(year)}` : 'book-cover-words'}>
               <p className="book-kicker">{isPrivate ? 'היומן שלי' : 'היומן שלנו'}</p>
               <h1 className="book-year">{year}</h1>
               {names.length > 0 && <p className="book-names">{names.join(' ♥ ')}</p>}

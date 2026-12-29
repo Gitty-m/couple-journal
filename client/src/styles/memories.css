@@ -303,67 +303,119 @@
   isolation: isolate;
   box-shadow: var(--shadow-md);
 }
+/* With photos: they fill the top, and the words stand under them on the year's own light. Nothing is written on a
+   photo, so a face is never covered and the words read whatever the photos are */
+.book-cover.with-photos {
+  grid-template-rows: 1fr auto;
+  align-content: stretch;
+  justify-items: stretch;
+  gap: 0;
+  padding: 0;
+}
 .book-cover-photos {
-  position: absolute;
-  inset: 0;
-  z-index: -2;
   display: grid;
   grid-template-columns: repeat(6, 1fr);
-  grid-auto-rows: 1fr;
+  grid-auto-rows: minmax(0, 1fr);
   gap: 4px;
+  min-height: min(62vh, 520px);
 }
+/* `contain: size`: the photos fill the room there is, and never make it larger */
 .book-cover-photos img {
+  grid-column: span 6;
   width: 100%;
   height: 100%;
+  contain: size;
   object-fit: cover;
+  object-position: center 42%; /* Faces are more often above the middle than under it */
 }
-.book-cover-photos.n1 img {
-  grid-column: 1 / -1;
-  grid-row: span 2;
-}
-.book-cover-photos.n2 img {
+/* Two tall photos stand side by side, and wide ones one above the other */
+.book-cover-photos.n2.tall img {
   grid-column: span 3;
+}
+.book-cover-photos:is(.n3, .n4, .n5) img:first-child {
   grid-row: span 2;
 }
-.book-cover-photos.n3 img:first-child,
-.book-cover-photos.n4 img:first-child,
-.book-cover-photos.n5 img:first-child {
-  grid-column: span 4;
-  grid-row: span 2;
-}
-.book-cover-photos.n3 img:not(:first-child) {
-  grid-column: span 2;
+.book-cover-photos:is(.n3, .n5) img:not(:first-child) {
+  grid-column: span 3;
 }
 .book-cover-photos.n4 img:not(:first-child) {
   grid-column: span 2;
 }
-.book-cover-photos.n4 img:nth-child(4) {
-  grid-column: span 6;
-}
-.book-cover-photos.n5 img:not(:first-child) {
-  grid-column: span 2;
-}
-.book-cover-photos.n5 img:nth-child(n + 4) {
-  grid-column: span 3;
-}
-/* The words of the cover stand on a soft light veil that goes wherever they do, so they read on any photo */
 .book-cover-words {
   display: grid;
   justify-items: center;
   gap: 4px;
 }
-.book-cover.with-photos {
-  padding: 0;
-}
 .with-photos .book-cover-words {
-  width: 100%;
-  padding: 84px 24px 34px;
-  background: linear-gradient(
-    to top,
-    color-mix(in oklab, var(--bg) 96%, transparent) 0,
-    color-mix(in oklab, var(--bg) 88%, transparent) calc(100% - 76px),
-    transparent 100%
-  );
+  padding: 24px 20px 28px;
+}
+@media screen and (min-width: 600px) {
+  .book-cover-photos:is(.n3, .n4, .n5) {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .book-cover-photos {
+    min-height: min(56vh, 430px);
+  }
+  .book-cover-photos.n2 img {
+    grid-column: span 3;
+  }
+  .book-cover-photos:is(.n4, .n5) img:first-child {
+    grid-column: span 2;
+  }
+  .book-cover-photos.n3 img:first-child {
+    grid-column: span 3;
+  }
+  .book-cover-photos:is(.n3, .n4, .n5) img:not(:first-child) {
+    grid-column: span 1;
+  }
+  .book-cover-photos.n4 img:nth-child(2) {
+    grid-row: span 2;
+  }
+}
+@media screen and (min-width: 900px) {
+  /* The words in one line, so that most of the cover is the photos */
+  .with-photos .book-cover-words {
+    grid-template-columns: auto auto 1fr;
+    column-gap: 44px;
+    align-items: center;
+    padding: 22px 40px 26px;
+  }
+  .with-photos .book-kicker {
+    justify-self: start;
+  }
+  .with-photos .book-year {
+    grid-area: 2 / 1;
+    font-size: 6.5rem;
+  }
+  .with-photos .book-names {
+    grid-area: 2 / 2;
+    margin: 0;
+    font-size: 1.7rem;
+  }
+  .with-photos .book-numbers {
+    grid-area: 2 / 3;
+    justify-self: end;
+    margin: 0;
+  }
+  /* One tall photo would lose most of itself in a wide strip: it stands beside the words instead */
+  .book-cover.beside {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    grid-template-rows: 1fr;
+  }
+  .beside .book-cover-words {
+    grid-template-columns: none;
+    align-content: center;
+  }
+  .beside .book-cover-words > * {
+    grid-area: auto;
+    justify-self: center;
+  }
+  .beside .book-names {
+    margin-top: 10px;
+  }
+  .beside .book-numbers {
+    margin-top: 22px;
+  }
 }
 .book-kicker {
   margin: 0;
@@ -397,7 +449,7 @@
 }
 .book-numbers dt {
   order: 2;
-  color: var(--ink-3);
+  color: var(--ink-2);
   font-size: 0.8rem;
 }
 .book-numbers dd {
@@ -571,6 +623,13 @@
     margin: 0;
     box-shadow: none;
     break-after: page;
+  }
+  /* The room above the words is nearly a square: five photos fit it best around a big one */
+  .book-cover-photos.n5 img:first-child {
+    grid-column: span 4;
+  }
+  .book-cover-photos.n5 img:is(:nth-child(2), :nth-child(3)) {
+    grid-column: span 2;
   }
   /* Blocks and not a grid: only so a month's name stays on the page of its first memory */
   .book-chapter {

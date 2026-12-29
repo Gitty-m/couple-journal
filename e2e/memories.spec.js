@@ -284,6 +284,28 @@ test("a year's book: a cover with what the year came to, its memories in order, 
   await expect(page.locator('.book-memory h2')).toHaveText([/שנה קודמת/]);
 });
 
+test("a year's cover writes nothing on its photos, however many there are", async ({ page, couple, client }) => {
+  const { noa, spaceId } = couple;
+  await page.goto('/memories/book');
+  for (let count = 1; count <= 5; count += 1) {
+    const photoIds = [(await client.uploadPhoto(noa, spaceId)).id];
+    await client.createMemory(noa, spaceId, { title: `תמונה ${count}`, date: `2025-0${count}-01`, photoIds });
+    await page.reload();
+    const photos = page.locator('.book-cover-photos img');
+    await expect(photos).toHaveCount(count);
+    const cover = await page.locator('.book-cover').boundingBox();
+    const words = await page.locator('.book-cover-words').boundingBox();
+    let shown = 0;
+    for (const photo of await photos.all()) {
+      const box = await photo.boundingBox();
+      const apart = box.y + box.height <= words.y + 1 || box.x >= words.x + words.width - 1;
+      expect(apart || box.x + box.width <= words.x + 1).toBe(true);
+      shown += box.width * box.height;
+    }
+    expect(shown / (cover.width * cover.height)).toBeGreaterThan(0.4);
+  }
+});
+
 test('a voice recording and a video go into a memory, and play on its page', async ({ page, couple }) => {
   expect(couple.spaceId).toBeTruthy();
   const sound = Buffer.concat([Buffer.from('ID3'), Buffer.alloc(400, 1)]);
