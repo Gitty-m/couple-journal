@@ -28,7 +28,7 @@ export function readTheme() {
 export const resolveTheme = (choice, isDark = deviceIsDark()) =>
   choice === 'dark' || (choice === 'system' && isDark) ? 'dark' : 'light';
 
-export function applyTheme(choice = readTheme()) {
+function applyTheme(choice = readTheme()) {
   const theme = resolveTheme(choice);
   document.documentElement.dataset.theme = theme;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', PAGE_COLORS[theme]);

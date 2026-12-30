@@ -7,6 +7,7 @@ import TrashRow from '../features/trash/TrashRow.jsx';
 import PageHeader from '../components/common/PageHeader.jsx';
 import EmptyState from '../components/common/EmptyState.jsx';
 import LoadStatus from '../components/common/LoadStatus.jsx';
+import { TRASH_DAYS } from '../constants/limits.js';
 
 const LISTS = [
   ['memories', 'חוויות'],
@@ -37,12 +38,12 @@ export default function TrashPage() {
       <LoadStatus of={loaded} title="סל המחזור לא נטען" />
       {trash && lists.length === 0 && (
         <EmptyState icon="trash" card>
-          הסל ריק. מה שנמחק מחכה כאן 30 יום.
+          הסל ריק. מה שנמחק מחכה כאן {TRASH_DAYS} יום.
         </EmptyState>
       )}
       {lists.length > 0 && (
         <p className="muted">
-          מה שנמחק מחכה כאן 30 יום. עד אז, התמונות, ההקלטות והסרטונים שבסל עדיין תופסים מקום ביומן.
+          מה שנמחק מחכה כאן {TRASH_DAYS} יום. עד אז, התמונות, ההקלטות והסרטונים שבסל עדיין תופסים מקום ביומן.
         </p>
       )}
       {lists.map(([kind, title]) => (

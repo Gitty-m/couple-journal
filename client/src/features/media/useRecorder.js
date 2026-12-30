@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLeaveWarning } from '../../hooks/useLeaveWarning.js';
 
 /** A voice note is this long at most; the recording stops by itself. */
-export const MAX_RECORDING_SECONDS = 5 * 60;
+const MAX_RECORDING_SECONDS = 5 * 60;
 
 /** The first kind of recording this browser can make: WebM in most, MP4 on iPhones. */
 const typeOf = () =>

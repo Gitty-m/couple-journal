@@ -2,6 +2,7 @@ import { formatDate } from '../../utils/dates.js';
 import { countLabel } from '../../utils/text.js';
 import FormField from '../../components/common/FormField.jsx';
 import PhotoThumbs from './PhotoThumbs.jsx';
+import { LIMITS } from '../../constants/limits.js';
 
 const SHORT_DATE = { day: 'numeric', month: 'short', year: 'numeric' };
 
@@ -37,7 +38,7 @@ export default function MomentDraft({ moment, onChange }) {
             label="כמה מילים לזכור"
             as="textarea"
             rows={2}
-            maxLength={5000}
+            maxLength={LIMITS.memoryText}
             value={moment.text}
             onChange={(e) => onChange({ text: e.target.value })}
           />

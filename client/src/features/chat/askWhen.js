@@ -29,7 +29,7 @@ export function timely(date, hour) {
 }
 
 /** A day, an hour or both, as an answer to "מתי?": { date, hebrew, hour }, or null. With no day, the next time it's that hour. */
-export function readWhen(input) {
+function readWhen(input) {
   const text = plainText(input);
   const today = startOfToday();
   const later = findFromNow(text);

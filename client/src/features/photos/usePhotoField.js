@@ -5,9 +5,9 @@ import { newUuid } from '../../utils/uuid.js';
 import { mergeAttached } from '../edits/mergeEdits.js';
 import { preparePhoto } from './preparePhoto.js';
 import { stopsUploads } from './uploadErrors.js';
+import { LIMITS } from '../../constants/limits.js';
 
-/** Matches the server's MAX_MEMORY_PHOTOS. */
-export const MAX_PHOTOS = 50;
+export const MAX_PHOTOS = LIMITS.memoryPhotos;
 /** Photos prepared and uploaded at the same time. */
 const UPLOAD_CONCURRENCY = 3;
 

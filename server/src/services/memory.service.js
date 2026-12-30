@@ -104,7 +104,7 @@ async function saveAgain(memory, { photoIds, mediaIds, ...data }, userId, transa
  * The journal also shows how shared memories are doing (likes and comments).
  */
 /** How long what a memory said before an edit stays, so the edit can be undone. */
-export const VERSION_DAYS = 30;
+const VERSION_DAYS = 30;
 const versionCutoff = () => new Date(Date.now() - VERSION_DAYS * 24 * 60 * 60 * 1000);
 
 /** Before an edit changes what `row` says, keeps what it said. An edit of its photos alone keeps nothing. */

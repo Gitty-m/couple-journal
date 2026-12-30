@@ -22,7 +22,7 @@ const KEPT_UNUSED_MS = 335 * 24 * 60 * 60 * 1000; // after its session ran out, 
 const VAPID_KEYS = 'vapid_keys';
 const CONTACT = 'push_contact';
 
-export function isPushEndpoint(value) {
+function isPushEndpoint(value) {
   let url;
   try {
     url = new URL(value);

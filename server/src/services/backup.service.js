@@ -14,7 +14,7 @@ export const BACKUP_UPLOADS = 'uploads';
 const DEFAULT_ROOT = path.resolve(config.backup.dir);
 const BEFORE_MIGRATIONS = path.join(DEFAULT_ROOT, 'before-migrations');
 /** The folder made on a drive chosen in the app. */
-export const BACKUP_FOLDER = 'יומן זוגי - גיבויים';
+const BACKUP_FOLDER = 'יומן זוגי - גיבויים';
 const CHOSEN = 'backup_dir';
 /** When the last backup was made, wherever it went: also known while the drive it went to is unplugged. */
 const LAST_AT = 'backup_last_at';

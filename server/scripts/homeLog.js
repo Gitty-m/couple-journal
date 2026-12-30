@@ -6,7 +6,7 @@ import path from 'node:path';
 const MAX_BYTES = 200 * 1024;
 
 /** Says to start-journal.cmd that a journal that was running has stopped, so its window stays open. */
-export const STOPPED = 3;
+const STOPPED = 3;
 
 /**
  * Writes to `file` when the journal starts, what it says on the way when something is wrong, and how it ended: an error,

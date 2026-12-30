@@ -29,6 +29,7 @@ import WritingPrompt from './WritingPrompt.jsx';
 import { useAttachments, useFinishRecording } from './useAttachments.js';
 import { useMemoryDraft } from './useMemoryDraft.js';
 import { useSaveOnceOnline } from './useSaveOnceOnline.js';
+import { LIMITS } from '../../constants/limits.js';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 
@@ -116,7 +117,7 @@ export default function MemoryForm({ memory = {}, onDone }) {
 }
 
 /** As many as a memory's words may hold: from near it, a count shows how many are left, so nothing is cut without a word. */
-const MAX_WORDS_TEXT = 5000;
+const MAX_WORDS_TEXT = LIMITS.memoryText;
 const COUNT_FROM = 4500;
 
 /** A memory's words, with an idea to write from while they're empty. */

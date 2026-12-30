@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { Op } from 'sequelize';
+import { LIMITS } from '../../../client/src/constants/limits.js';
 import { Memory, MemoryMedia, sequelize, User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { mediaType } from '../utils/mediaType.js';
@@ -8,19 +9,18 @@ import { assertDiskRoom, assertQuota } from './photo.service.js';
 import { photoStorage } from './photoStorage.service.js';
 import { spaceService } from './space.service.js';
 import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js';
+import { daysLeftInTrash, trashCutoff } from './trashWindow.js';
 
-/** A memory holds this many recordings and videos at most. */
-export const MAX_MEMORY_MEDIA = 10;
-/** The largest file of each kind: a voice note of several minutes, a short video from a phone. */
-export const MAX_MEDIA_BYTES = Object.freeze({ audio: 20 * 1024 * 1024, video: 100 * 1024 * 1024 });
+export const MAX_MEMORY_MEDIA = LIMITS.memoryMedia;
+export const MAX_MEDIA_BYTES = Object.freeze({
+  audio: LIMITS.mediaMb.audio * 1024 * 1024,
+  video: LIMITS.mediaMb.video * 1024 * 1024,
+});
 /** An upload nobody saved waits as long as the draft it may belong to (memoryDrafts): a voice note can't be picked again. */
 const STAGED_MEDIA_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** An upload not in a memory yet, and not one taken out of a memory either (those wait in the trash). */
 const STAGED = Object.freeze({ memoryId: null, removedAt: null });
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** Taken out of a memory, it waits as long as a deleted memory or photo does. */
-const TRASH_DAYS = 30;
-const trashCutoff = () => new Date(Date.now() - TRASH_DAYS * DAY_MS);
+// Taken out of a memory, it waits in the trash as long as a deleted memory or photo does (trashWindow.js)
 const ofMemory = (memoryId) => ({ [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }] });
 
 /** A recording or video of this space that waits in the trash. */
@@ -174,7 +174,7 @@ export const mediaService = {
       memoryId: row.removedFromMemoryId,
       memoryTitle: titles.get(row.removedFromMemoryId) ?? '',
       deletedByName: row.remover?.name ?? null,
-      daysLeft: Math.ceil((row.removedAt - trashCutoff()) / DAY_MS),
+      daysLeft: daysLeftInTrash(row.removedAt),
     }));
   },
 

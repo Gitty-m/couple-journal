@@ -3,6 +3,7 @@ import DocumentPage from '../features/documents/DocumentPage.jsx';
 import ToFill from '../features/documents/ToFill.jsx';
 import { BACKUPS_TURN_OVER } from '../features/documents/backupsTurnOver.js';
 import { problemUrl } from '../features/problems/problemDetails.js';
+import { TRASH_DAYS } from '../constants/limits.js';
 
 /** What is kept, and who sees it: the couple, each one alone, and everyone else. */
 const KeptAndSeen = () => (
@@ -157,7 +158,7 @@ export default function PrivacyPolicyPage() {
         <h2>כמה זמן</h2>
         <ul>
           <li>חוויות, תמונות, הקלטות, אירועים ורעיונות: עד שמוחקים אותם.</li>
-          <li>מה שנמחק: 30 יום בסל, ואז לצמיתות. מי שכתב אותו יכול למחוק לצמיתות גם לפני.</li>
+          <li>מה שנמחק: {TRASH_DAYS} יום בסל, ואז לצמיתות. מי שכתב אותו יכול למחוק לצמיתות גם לפני.</li>
           <li>תמונות והקלטות שהועלו ולא נשמרו בחוויה: עד 30 יום, כמו הטיוטה שלהן.</li>
           <li>סטוריז: 24 שעות.</li>
           <li>הזמנה שנגמרה: 90 יום לפחות. אחריהם היא נמחקת כשיוצרים הזמנה חדשה.</li>

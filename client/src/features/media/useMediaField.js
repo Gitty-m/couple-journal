@@ -3,9 +3,10 @@ import { mediaApi } from '../../api/media.api.js';
 import { connection } from '../../api/connection.js';
 import { newUuid } from '../../utils/uuid.js';
 import { mergeAttached } from '../edits/mergeEdits.js';
+import { LIMITS } from '../../constants/limits.js';
 
-/** The largest file of each kind, in MB. As the server's MAX_MEDIA_BYTES. */
-export const MAX_MEDIA_MB = Object.freeze({ audio: 20, video: 100 });
+/** The largest file of each kind, in MB. */
+export const MAX_MEDIA_MB = LIMITS.mediaMb;
 const MB = 1024 * 1024;
 
 const fromMemory = (item) => ({ ...item, key: item.id, status: 'ready' });

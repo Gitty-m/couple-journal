@@ -2,6 +2,7 @@ import { trashApi } from '../../api/trash.api.js';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
+import { TRASH_DAYS } from '../../constants/limits.js';
 
 /**
  * Deleting an item from its form: asks, moves it to the trash, and tells `onDone` how to bring it back.
@@ -20,7 +21,7 @@ export function useMoveToTrash({ kind, item, remove, sharedWarning, seriesWarnin
     const yes = await confirm({
       title: 'להעביר לסל המחזור?',
       // From the personal journal it's easy to miss that a shared item is the partner's too.
-      body: `${isPrivate && isSharedItem(item) ? `${sharedWarning} ` : ''}${seriesWarning}אפשר לשחזר במשך 30 יום.`,
+      body: `${isPrivate && isSharedItem(item) ? `${sharedWarning} ` : ''}${seriesWarning}אפשר לשחזר במשך ${TRASH_DAYS} יום.`,
       confirmLabel: 'מחיקה',
       tone: 'danger',
     });

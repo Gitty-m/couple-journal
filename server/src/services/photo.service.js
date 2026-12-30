@@ -12,13 +12,11 @@ import { imageService } from './image.service.js';
 import { photoStorage } from './photoStorage.service.js';
 import { spaceService } from './space.service.js';
 import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js';
+import { daysLeftInTrash, trashCutoff } from './trashWindow.js';
 
 /** Staged photos (uploaded, not saved into a memory yet) wait as long as the draft they may belong to (memoryDrafts). */
 const STAGED_PHOTO_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** A photo taken out of a memory waits in the trash as long as a deleted memory does. */
-const TRASH_DAYS = 30;
-const trashCutoff = () => new Date(Date.now() - TRASH_DAYS * DAY_MS);
+// A photo taken out of a memory waits in the trash as long as a deleted memory does (trashWindow.js)
 
 /** An upload that isn't in a memory yet, and isn't one taken out of a memory either (those wait in the trash). */
 const STAGED = Object.freeze({ purpose: 'memory', memoryId: null, removedAt: null });
@@ -245,7 +243,7 @@ export const photoService = {
       memoryId: photo.removedFromMemoryId,
       memoryTitle: titles.get(photo.removedFromMemoryId) ?? '',
       deletedByName: photo.remover?.name ?? null,
-      daysLeft: Math.ceil((photo.removedAt - trashCutoff()) / DAY_MS),
+      daysLeft: daysLeftInTrash(photo.removedAt),
     }));
   },
 

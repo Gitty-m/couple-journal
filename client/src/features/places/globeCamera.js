@@ -3,7 +3,7 @@ import { clamp, shortWay, smoothstep, toVector } from './earthMath.js';
 
 export const MAX_ZOOM = 45;
 /** How long the trails take to be drawn, all together. */
-export const DRAW_MS = 9000;
+const DRAW_MS = 9000;
 const FIELD_OF_VIEW = 30;
 const HALF_VIEW = (FIELD_OF_VIEW / 360) * Math.PI;
 /** How much of the picture the whole globe takes. */

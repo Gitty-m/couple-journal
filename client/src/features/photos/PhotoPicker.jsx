@@ -6,9 +6,9 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import Icon from '../../components/common/Icon.jsx';
 import ShareWithCoupleField from '../spaces/ShareWithCoupleField.jsx';
 import { lastAiChoice, saveAiChoice } from './aiChoice.js';
+import { LIMITS } from '../../constants/limits.js';
 
-/** Matches the server's MAX_IMPORT_PHOTOS. */
-const MAX_PHOTOS = 1000;
+const MAX_PHOTOS = LIMITS.importPhotos;
 
 const MODE_OPTIONS = [
   { value: 'auto', label: 'לבנות לבד' },

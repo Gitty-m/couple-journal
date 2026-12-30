@@ -2,15 +2,10 @@ import { Op, UniqueConstraintError } from 'sequelize';
 import { User } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { spaceService } from './space.service.js';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-/** How long a deleted item can be restored. */
-export const TRASH_DAYS = 30;
-
-const trashCutoff = () => new Date(Date.now() - TRASH_DAYS * DAY_MS);
+import { daysLeftInTrash, trashCutoff } from './trashWindow.js';
 
 /**
- * The trash of a model whose rows are deleted softly (`paranoid`): they wait `TRASH_DAYS` days, hidden everywhere else.
+ * The trash of a model whose rows are deleted softly (`paranoid`): they wait TRASH_DAYS days, hidden everywhere else.
  * `beforePurge(row)` deletes what the database doesn't, right before the row goes for good.
  */
 /** What only whoever wrote a shared row may do (a row whose writer is gone is anyone's). */
@@ -43,7 +38,7 @@ function createTrash(Model, { shownIn, order, include = [], notFoundMessage, bef
       });
       return rows.map((row) => {
         const { deleter, ...item } = row.toJSON();
-        const daysLeft = Math.ceil((row.deletedAt - trashCutoff()) / DAY_MS);
+        const daysLeft = daysLeftInTrash(row.deletedAt);
         return { ...item, deletedByName: deleter?.name ?? null, daysLeft };
       });
     },
