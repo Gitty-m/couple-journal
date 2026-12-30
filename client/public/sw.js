@@ -86,11 +86,18 @@ async function trim(cache) {
   for (const key of old) await cache.delete(key);
 }
 
-/** Keeps a good answer of `user`'s journal, unless they signed out while it was on its way. */
+/** A refusal that says the thing isn't theirs to see any more (signed out, not allowed, deleted, never was). */
+const REFUSED = [401, 403, 404, 410];
+
+/**
+ * Keeps a good answer of `user`'s journal, unless they signed out while it was on its way. A refusal drops what was kept
+ * for it: what the server no longer shows them never opens again without a connection.
+ */
 async function keepAnswer(user, request, response) {
-  if (!response.ok || !user) return;
-  if ((await currentUser()) !== user) return;
+  if (!user || (await currentUser()) !== user) return;
   const cache = await caches.open(DATA + user);
+  if (REFUSED.includes(response.status)) await cache.delete(request);
+  if (!response.ok) return;
   await cache.delete(request); // re-added at the end, as the newest
   await cache.put(request, response);
   await trim(cache);
@@ -160,6 +167,8 @@ const isJournalData = (url) =>
   (url.pathname === '/api/auth/config' || !url.pathname.startsWith('/api/auth/')) &&
   !['/api/version', '/api/health'].includes(url.pathname) &&
   !url.pathname.includes('/export') &&
+  // Asked just before deleting the account: only what is true now may answer it
+  url.pathname !== '/api/users/me/deletion-preview' &&
   (!isPhoto(url) || url.searchParams.get('size') === 'thumb');
 
 async function answerPage(event) {

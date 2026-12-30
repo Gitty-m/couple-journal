@@ -79,3 +79,39 @@ test('the journal last seen here opens without a connection, and a sign-out eras
     .toBe(0);
   line.close();
 });
+
+test('what the server no longer shows is not shown again without a connection', async ({
+  page,
+  baseURL,
+  couple,
+  client,
+}, testInfo) => {
+  const line = await openLine(baseURL, PORT + 10 + testInfo.parallelIndex);
+  const memory = await client.createMemory(couple.noa, couple.spaceId, { title: 'נמחק אחר כך' });
+  await page.goto(`${line.url}/memories`);
+  await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  // Opened once with the worker there: it keeps the memory
+  await page.goto(`${line.url}/memories/${memory.id}`);
+  await expect(page.getByRole('heading', { name: 'נמחק אחר כך' })).toBeVisible();
+  const keptAnswer = () =>
+    page.evaluate(async (id) => {
+      const [name] = (await caches.keys()).filter((n) => n.startsWith('zugi-data-'));
+      const keys = name ? await (await caches.open(name)).keys() : [];
+      return keys.some((request) => new URL(request.url).pathname.endsWith(`/memories/${id}`));
+    }, memory.id);
+  await expect.poll(keptAnswer).toBe(true);
+
+  // Yoav moves it to the trash; Noa's next look is refused, and that drops what was kept
+  await client.ok(couple.yoav.cookie, 'DELETE', `/spaces/${couple.spaceId}/memories/${memory.id}`);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'נמחק אחר כך' })).toHaveCount(0);
+  await expect.poll(keptAnswer).toBe(false);
+
+  line.cut();
+  await page.reload();
+  await expect(page.getByRole('status').filter({ hasText: 'אין חיבור' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'נמחק אחר כך' })).toHaveCount(0);
+  line.close();
+});
