@@ -76,3 +76,38 @@ test('the shared journal in an old copy waits for a choice, and goes to my own j
   await card.getByRole('button', { name: /ליומן האישי שלי/ }).click();
   await expect(card.getByRole('status')).toContainText('חזרו ליומן: חוויה אחת.');
 });
+
+test('a kept comment\'s "send" appears where it stays, not above the comments that are still coming', async ({
+  page,
+  couple,
+  client,
+}) => {
+  const memory = await client.createMemory(couple.noa, couple.spaceId, { title: 'ערב' });
+  await page.goto(`/memories/${memory.id}`);
+  await page.getByRole('textbox', { name: 'תגובה', exact: true }).fill('איזה ערב זה היה');
+  // The comments come a little late, as on a slow phone; where "send" is in every frame it can be pressed
+  await page.route('**/api/social/memories/*/comments*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fallback();
+  });
+  await page.addInitScript(() => {
+    window.seen = [];
+    const look = () => {
+      const send = document.querySelector('.comment-form button:not([type="button"])');
+      if (send && !send.disabled && send.checkVisibility({ visibilityProperty: true }))
+        window.seen.push(Math.round(send.getBoundingClientRect().top + window.scrollY));
+      else if (send)
+        window.notYet = `${send.disabled ? 'disabled' : ''} ${send.checkVisibility({ visibilityProperty: true })}`;
+      if (!window.stopLooking) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto('/');
+  await page.goto(`/memories/${memory.id}`);
+  await expect(page.getByText('עוד אין תגובות.')).toBeVisible();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  await page.evaluate(() => (window.stopLooking = true));
+  const seen = await page.evaluate(() => window.seen);
+  expect(seen.length, await page.evaluate(() => window.notYet ?? 'never there')).toBeGreaterThan(0);
+  expect(new Set(seen)).toEqual(new Set([seen.at(-1)]));
+});

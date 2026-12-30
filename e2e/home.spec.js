@@ -185,18 +185,20 @@ test("nothing moves under a finger while the page comes in: the calendar's butto
   // Where the button is in every frame in which it can be seen
   await page.addInitScript(() => {
     window.seen = [];
-    const start = performance.now();
     const look = () => {
       const button = document.querySelector('.calendar-block .section-links .link-btn');
       if (button?.checkVisibility({ visibilityProperty: true, opacityProperty: false }))
         window.seen.push(Math.round(button.getBoundingClientRect().top + window.scrollY));
-      if (performance.now() - start < 2500) requestAnimationFrame(look);
+      if (!window.stopLooking) requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
   });
   await page.goto('/');
   await expect(page.locator('.question-today')).toBeVisible();
-  await page.waitForFunction(() => performance.now() > 2600);
+  await expect(page.locator('.chat')).toBeVisible();
+  // The last part answers after 750 ms: a moment more, then look at what was seen
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 1500)));
+  await page.evaluate(() => (window.stopLooking = true));
   const seen = await page.evaluate(() => window.seen);
   expect(seen.length).toBeGreaterThan(0);
   expect(new Set(seen)).toEqual(new Set([seen.at(-1)]));

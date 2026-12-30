@@ -203,6 +203,9 @@ export default function CommentsSection({ memoryId, isShared = false }) {
   };
 
   const count = threads?.reduce((n, t) => n + 1 + t.replies.length, 0) ?? 0;
+  // The box comes once the comments have: before, the list's loading look stands above it, and the box (ready to send
+  // a kept comment) would jump up from under a finger when they arrive.
+  const isFirstLoad = loaded.loading && threads === null;
 
   return (
     <section className="comments">
@@ -227,12 +230,13 @@ export default function CommentsSection({ memoryId, isShared = false }) {
         ))}
       </ul>
 
-      {social ? (
+      {!isFirstLoad && social && (
         <>
           <CommentForm key={memoryId} name={memoryId} placeholder="כתבו תגובה..." label="תגובה" onSend={addComment} />
           {isShared && <p className="muted small-note">מי שרואה את החוויה יראה גם תגובה שתכתבו עכשיו.</p>}
         </>
-      ) : (
+      )}
+      {!isFirstLoad && !social && (
         <p className="muted">
           <Link to="/login" state={{ from: location }}>
             התחברו
