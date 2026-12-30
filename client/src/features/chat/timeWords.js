@@ -142,26 +142,42 @@ function untilTime(said, clock) {
   return asTime((hour < NOON && hour <= clock ? hour + NOON : hour) * 60 + minutes);
 }
 
-/** The first hour in `text`, where the dates are already blank. `dayPart`: the part of the day that they said. */
-function readTime(text, dates, { isMove, dayPart }) {
-  const isEvening = any(text, EVENING) && !any(text, DAYTIME);
-  const match = firstMatch(text, dates, isMove);
-  if (!match) return null;
-  const { hour: said, beforeHour, less, lessToo, minutes, more, part, partFirst } = match.groups;
-  const hourSaid = said ?? beforeHour;
+/** Where the hour's words are in `text`, with "עד 9" after them when it was said (`until`). */
+function placeOf(match, text, isMove) {
   const start = match.index + match[1].length;
   let end = match.index + match[0].length;
   const until = UNTIL[isMove ? 'move' : 'set'].exec(text.slice(end));
   if (until) end += until[0].length;
+  return { start, end, until };
+}
 
-  const half = partOf(part ?? partFirst ?? until?.groups.part) ?? dayPart;
-  const hour = hourOf(hourSaid);
-  // "06:00", with its zero, is as written. Otherwise 1 to 6 is after noon: hardly anything is set for 3 at night. A film
-  // at 8 is in the evening
-  const isEither = !half && hour >= 1 && hour < NOON && !hourSaid.startsWith('0');
+/**
+ * The hour on the clock that `said` ("8", "06") means, in `half` of the day when that was said. Otherwise "06:00", with
+ * its zero, is as written, and 1 to 6 is after noon: hardly anything is set for 3 at night. A film at 8 is in the
+ * evening (`isEvening`). `isEither`: it may be either half, so the other one goes with it.
+ */
+function clockOf(said, half, isEvening) {
+  const hour = hourOf(said);
+  const isEither = !half && hour >= 1 && hour < NOON && !said.startsWith('0');
   const isLate = isEither && hour <= (isEvening ? EVENING_UNTIL : NIGHT);
-  const clock = isLate ? hour + NOON : onTheClock(hour, half);
-  const inMinutes = clock * 60 + (beforeHour ? -LESS[less ?? lessToo] : Number(minutes ?? MORE[more] ?? 0));
+  return { clock: isLate ? hour + NOON : onTheClock(hour, half), isEither };
+}
+
+/** Minutes from midnight, at `clock` and the minutes that were said: "רבע ל-8", "8 וחצי", "8:20". */
+function minutesOf(clock, { beforeHour, less, lessToo, minutes, more }) {
+  return clock * 60 + (beforeHour ? -LESS[less ?? lessToo] : Number(minutes ?? MORE[more] ?? 0));
+}
+
+/** The first hour in `text`, where the dates are already blank. `dayPart`: the part of the day that they said. */
+function readTime(text, dates, { isMove, dayPart }) {
+  const match = firstMatch(text, dates, isMove);
+  if (!match) return null;
+  const { groups } = match;
+  const { start, end, until } = placeOf(match, text, isMove);
+  const half = partOf(groups.part ?? groups.partFirst ?? until?.groups.part) ?? dayPart;
+  const isEvening = any(text, EVENING) && !any(text, DAYTIME);
+  const { clock, isEither } = clockOf(groups.hour ?? groups.beforeHour, half, isEvening);
+  const inMinutes = minutesOf(clock, groups);
   return {
     time: asTime(inMinutes),
     start,

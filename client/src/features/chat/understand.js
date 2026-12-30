@@ -360,14 +360,13 @@ const isLeftOver = (title, { type, until, length }) =>
 const nameOf = (title, { type, length }) =>
   length && type === 'trip' && /^ב\S/.test(title) ? `${EVENT_TYPES.trip.label} ${title}` : title;
 
-function add(said) {
-  const { text, asked, type, first, end, repeat, hour, part } = said;
-  if (/^(?:\S+ )?הערה ל/.test(text)) return null; // Not something that can be done here
-  if (!asked && !first && !end && !((type || hour) && wordCount(text) <= 5)) return;
-  const { length, until, isBefore } = untilOf(said);
-  const cut = [first, end, length, ...(hour?.cut ?? [])];
-  const title = subjectOf(text, { cut, drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
-  if (!title && !first) return;
+/** Whether `said` asks to add something: a day or an end, or a short sentence of a known kind or with an hour. */
+const asksToAdd = ({ text, asked, type, first, end, hour }) =>
+  Boolean(asked || first || end || ((type || hour) && wordCount(text) <= 5));
+
+/** The event to add, once its title is known. `span`: until when, from untilOf. Anything odd makes it a question. */
+function eventOf(said, title, { length, until, isBefore }) {
+  const { type, first, repeat, hour, part } = said;
   const isOdd = isBefore || isLeftOver(title, { type, until, length });
   return {
     action: 'add',
@@ -382,4 +381,15 @@ function add(said) {
     ...(hour && { hour }),
     ...(part && { part }),
   };
+}
+
+function add(said) {
+  const { text, first, end, hour } = said;
+  if (/^(?:\S+ )?הערה ל/.test(text)) return null; // Not something that can be done here
+  if (!asksToAdd(said)) return;
+  const span = untilOf(said);
+  const cut = [first, end, span.length, ...(hour?.cut ?? [])];
+  const title = subjectOf(text, { cut, drop: [VERBS.add, VERBS.save, '(?:ה|כ)?רעיון של'] });
+  if (!title && !first) return;
+  return eventOf(said, title, span);
 }
