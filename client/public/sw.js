@@ -96,7 +96,13 @@ const REFUSED = [401, 403, 404, 410];
 async function keepAnswer(user, request, response) {
   if (!user || (await currentUser()) !== user) return;
   const cache = await caches.open(DATA + user);
-  if (REFUSED.includes(response.status)) await cache.delete(request);
+  if (REFUSED.includes(response.status)) {
+    // A memory refused takes its kept photos and comments with it
+    const item = pathOf(request).match(ITEM);
+    if (item && item[2] === 'memories' && !pathOf(request).slice(item[0].length))
+      await forgetItems(cache, 'memories', new Set([item[3]]));
+    else await cache.delete(request);
+  }
   if (!response.ok) return;
   await forgetWhatIsGone(cache, new URL(request.url), response.clone());
   await cache.delete(request); // re-added at the end, as the newest
@@ -105,39 +111,90 @@ async function keepAnswer(user, request, response) {
   if ((await currentUser()) !== user) await caches.delete(DATA + user);
 }
 
-/** A journal's whole list of one kind (the API gives them whole; with a query it is only a part). */
-const WHOLE_LIST = /^\/api\/spaces\/([^/]+)\/(memories|events|ideas)$/;
-/** The journal and the item an address of the API is about: /api/spaces/:journal/:kind/:id/... */
-const ITEM = /^\/api\/spaces\/([^/]+)\/(?:([^/]+)\/([^/]+))?/;
+/** A journal's list of one kind: whole, or with ?category= one category of ideas. */
+const LIST = /^\/api\/spaces\/([^/]+)\/(memories|events|ideas)$/;
+/** One item of a journal, or something of it: /api/spaces/:journal/:kind/:id/... */
+const ITEM = /^\/api\/spaces\/([^/]+)\/([^/]+)\/([^/?]+)/;
 /** A memory's comments and likes, kept apart from its journal: /api/social/memories/:id/... */
 const SOCIAL_MEMORY = /^\/api\/social\/memories\/([^/]+)\//;
 
+const pathOf = (request) => new URL(request.url).pathname;
+const keptJson = async (cache, request) => (await cache.match(request))?.json().catch(() => null);
+
 /**
- * A whole list says what is gone: what was kept of a journal that /api/spaces no longer lists (disconnected), or of an
- * item its journal's list no longer has (deleted, moved to another journal), goes too, with the comments kept of such a
- * memory, so none of it opens offline.
+ * Drops all that was kept of these items of one `kind` (ids), in whatever journal it was opened: the item and what is
+ * under it, and of a memory also its photos, recordings and comments, as its kept answer names them.
  */
-async function forgetWhatIsGone(cache, url, response) {
-  const isJournals = url.pathname === '/api/spaces';
-  const list = url.pathname.match(WHOLE_LIST);
-  if ((!isJournals && !list) || url.search) return;
-  const items = await response.json().catch(() => null);
-  if (!Array.isArray(items)) return;
-  const listed = new Set(items.map((item) => item?.id));
-  const isGone = ([, journal, kind, id]) =>
-    isJournals ? !listed.has(journal) : journal === list[1] && kind === list[2] && Boolean(id) && !listed.has(id);
+async function forgetItems(cache, kind, ids) {
   const keys = await cache.keys();
-  const goneMemories = new Set();
+  const files = new Set();
   for (const request of keys) {
-    const about = new URL(request.url).pathname.match(ITEM);
-    if (!about || !isGone(about)) continue;
-    if (about[2] === 'memories') goneMemories.add(about[3]);
+    const item = pathOf(request).match(ITEM);
+    if (!item || item[2] !== kind || !ids.has(item[3])) continue;
+    const memory = kind === 'memories' && (await keptJson(cache, request));
+    for (const file of [...(memory?.photos ?? []), ...(memory?.media ?? [])]) files.add(file?.id);
     await cache.delete(request);
   }
   for (const request of keys) {
-    const memory = new URL(request.url).pathname.match(SOCIAL_MEMORY)?.[1];
-    if (goneMemories.has(memory)) await cache.delete(request);
+    const path = pathOf(request);
+    const item = path.match(ITEM);
+    const isFile = item && ['photos', 'media'].includes(item[2]) && files.has(item[3]);
+    if (isFile || (kind === 'memories' && ids.has(path.match(SOCIAL_MEMORY)?.[1]))) await cache.delete(request);
   }
+}
+
+/** /api/spaces no longer lists a journal (disconnected): all that was kept of it goes. */
+async function forgetJournalsGone(cache, journals) {
+  const open = new Set(journals.map((journal) => journal?.id));
+  const memories = new Set();
+  for (const request of await cache.keys()) {
+    const journal = pathOf(request).match(/^\/api\/spaces\/([^/]+)\//)?.[1];
+    if (!journal || open.has(journal)) continue;
+    const item = pathOf(request).match(ITEM);
+    if (item?.[2] === 'memories') memories.add(item[3]);
+    await cache.delete(request);
+  }
+  if (memories.size) await forgetItems(cache, 'memories', memories);
+}
+
+/**
+ * A fresh list says what is gone. Any item it would show (of the journals its items come from: a personal journal
+ * lists the shared ones too; of its category) and doesn't, was deleted or moved: it goes from every other list kept of
+ * that kind, and all that was kept of it goes too, so it never opens again offline.
+ */
+async function forgetWhatIsGone(cache, url, response) {
+  const list = url.pathname.match(LIST);
+  const isJournals = url.pathname === '/api/spaces';
+  const category = url.searchParams.get('category');
+  if ((!isJournals && !list) || [...url.searchParams.keys()].some((key) => key !== 'category')) return;
+  const items = await response.json().catch(() => null);
+  if (!Array.isArray(items)) return;
+  if (isJournals) return forgetJournalsGone(cache, items);
+
+  const [, journal, kind] = list;
+  const listed = new Set(items.map((item) => item?.id));
+  const from = new Set([journal, ...items.map((item) => item?.spaceId)]);
+  const wouldShow = (item) => from.has(item?.spaceId) && (!category || item.category === category);
+  const gone = new Set();
+  const lists = [];
+  for (const request of await cache.keys()) {
+    const path = pathOf(request);
+    const other = path.match(LIST);
+    const item = path.match(ITEM);
+    if (other?.[2] === kind) {
+      const kept = await keptJson(cache, request);
+      if (!Array.isArray(kept)) continue;
+      lists.push({ request, kept });
+      for (const one of kept) if (wouldShow(one) && !listed.has(one.id)) gone.add(one.id);
+    } else if (!category && item?.[2] === kind && from.has(item[1]) && !listed.has(item[3])) gone.add(item[3]);
+  }
+  if (gone.size === 0) return;
+  for (const { request, kept } of lists) {
+    const left = kept.filter((one) => !gone.has(one?.id));
+    const { headers } = await cache.match(request);
+    if (left.length < kept.length) await cache.put(request, new Response(JSON.stringify(left), { headers }));
+  }
+  await forgetItems(cache, kind, gone);
 }
 
 /** Keeps `urls` that aren't kept yet: what the page loaded before the worker was there to see it. */

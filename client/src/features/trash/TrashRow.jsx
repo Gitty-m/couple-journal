@@ -34,7 +34,7 @@ export default function TrashRow({ kind, item, onChanged }) {
     onChanged('נמחק לצמיתות');
   });
   const pending = restore.pending || purge.pending;
-  // Before its 30 days are over, only whoever wrote it (or uploaded the photo) deletes it for good.
+  // Before its TRASH_DAYS days are over, only whoever wrote it (or uploaded the photo) deletes it for good.
   const { user } = useAuth();
   const canPurge = !item.createdBy || item.createdBy === user.id;
 

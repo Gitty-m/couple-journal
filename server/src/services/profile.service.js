@@ -86,7 +86,10 @@ export const profileService = {
       transaction,
     });
     const others = stays.map((m) => m.User?.name).filter(Boolean);
-    const given = [`${leaver.name} ובן/בת הזוג`, ...others.flatMap((o) => [`${leaver.name} ו${o}`, `${o} ו${leaver.name}`])];
+    const given = [
+      `${leaver.name} ובן/בת הזוג`,
+      ...others.flatMap((o) => [`${leaver.name} ו${o}`, `${o} ו${leaver.name}`]),
+    ];
     if (given.includes(profile.displayName))
       await profile.update({ displayName: others[0] ? `${others[0]} ובן/בת הזוג` : 'הפרופיל הזוגי' }, { transaction });
   },

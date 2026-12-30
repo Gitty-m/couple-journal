@@ -149,3 +149,62 @@ test('a whole list drops what was kept of items it no longer has, and of journal
   await expect.poll(() => keptOf(`/spaces/${couple.spaceId}/`)).toBe(0);
   line.close();
 });
+
+test('a memory gone from one list is dropped wherever it was kept: the other journal, its photo, other lists', async ({
+  page,
+  baseURL,
+  couple,
+  client,
+}, testInfo) => {
+  const line = await openLine(baseURL, PORT + 30 + testInfo.parallelIndex);
+  const gone = await client.createMemoryWithPhoto(couple.yoav, couple.spaceId, { title: 'נלקח בחזרה' });
+  const idea = await client.ok(couple.yoav.cookie, 'POST', `/spaces/${couple.spaceId}/ideas`, {
+    category: 'dates',
+    text: 'רעיון שיימחק',
+  });
+  await page.goto(`${line.url}/memories`);
+  await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.goto(`${line.url}/memories/${gone.id}`);
+  await expect(page.getByRole('heading', { name: 'נלקח בחזרה' })).toBeVisible();
+  await page.goto(`${line.url}/ideas`);
+  await expect(page.getByText('רעיון שיימחק').first()).toBeVisible();
+  // The same memory, through the personal journal, which lists the shared ones too
+  await page.getByRole('button', { name: 'שלי' }).first().click();
+  await page.goto(`${line.url}/memories/${gone.id}`);
+  await expect(page.getByRole('heading', { name: 'נלקח בחזרה' })).toBeVisible();
+  await page.goto(`${line.url}/ideas`);
+  await expect(page.getByText('רעיון שיימחק').first()).toBeVisible();
+
+  const kept = (text) =>
+    page.evaluate(async (text) => {
+      const [name] = (await caches.keys()).filter((n) => n.startsWith('zugi-data-'));
+      const cache = await caches.open(name);
+      let count = 0;
+      for (const request of await cache.keys()) {
+        const body = new URL(request.url).pathname.endsWith('/file') ? '' : await (await cache.match(request)).text();
+        if (request.url.includes(text) || body.includes(text)) count += 1;
+      }
+      return count;
+    }, text);
+  const photo = gone.photos[0].id;
+  await expect.poll(() => kept(gone.id)).toBeGreaterThan(1);
+  await expect.poll(() => kept(photo)).toBeGreaterThan(0);
+
+  // Yoav takes the memory back to his own journal and deletes the idea. Noa sees one list of each, once
+  await client.ok(couple.yoav.cookie, 'POST', `/spaces/${couple.spaceId}/memories/${gone.id}/move`, {
+    spaceId: couple.yoav.spaceId,
+  });
+  await client.ok(couple.yoav.cookie, 'DELETE', `/spaces/${couple.spaceId}/ideas/${idea.id}`);
+  await page.goto(`${line.url}/memories`);
+  await page.goto(`${line.url}/ideas`);
+  await expect.poll(() => kept(gone.id)).toBe(0);
+  await expect.poll(() => kept(photo)).toBe(0);
+  await expect.poll(() => kept('רעיון שיימחק')).toBe(0);
+
+  line.cut();
+  await page.goto(`${line.url}/memories/${gone.id}`);
+  await expect(page.getByRole('heading', { name: 'נלקח בחזרה' })).toHaveCount(0);
+  line.close();
+});

@@ -146,8 +146,8 @@ export function AuthProvider({ children }) {
   const { forgetUserHere, endedHere } = useEndingHere({ user, signedInAs, identity, setUser, setAccountLinked });
 
   // The session ended while the app was open (it expired, or was ended from another device). The guards lead to the
-  // login page and back here afterwards. Of the requests refused together, only the first one says so. What was kept
-  // here stays: whoever it is can sign in again and go on.
+  // login page and back here afterwards. Of the requests refused together, only the first one says so. The drafts and
+  // the lock kept here stay, so whoever it is can sign in again and go on; the offline copy goes, as on any sign-out.
   useEffect(
     () =>
       onUnauthorized(() => {

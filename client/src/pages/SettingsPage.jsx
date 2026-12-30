@@ -12,6 +12,7 @@ import { problemUrl } from '../features/problems/problemDetails.js';
 import { useAppLock } from '../features/lock/LockGate.jsx';
 import MenuRow from '../features/settings/MenuRow.jsx';
 import { SECTION_OF_PART } from '../features/settings/settingsSections.js';
+import { TRASH_DAYS } from '../constants/limits.js';
 
 const SIGN_OUT_ANYWAY = {
   title: 'להתנתק בלי לשמור?',
@@ -64,7 +65,7 @@ export default function SettingsPage() {
       <h2 className="section-title">הפעילות והסל</h2>
       <div className="list grouped menu-list">
         <MenuRow to="/activity" icon="clock" title="הפעילות שלי" sub="מה שצפית, אהבת, שיתפת ושמרת. רק לעיניך" />
-        <MenuRow to="/trash" icon="trash" title="סל המחזור" sub="מה שנמחק, לשחזור במשך 30 יום" />
+        <MenuRow to="/trash" icon="trash" title="סל המחזור" sub={`מה שנמחק, לשחזור במשך ${TRASH_DAYS} יום`} />
       </div>
 
       <h2 className="section-title">עזרה ומסמכים</h2>

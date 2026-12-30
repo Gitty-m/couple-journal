@@ -37,7 +37,12 @@ export default function PhotoField({ field }) {
                 (i === 0 ? (
                   <span className="photo-cover">שער</span>
                 ) : (
-                  <button type="button" className="photo-cover" onClick={() => field.makeCover(photo)}>
+                  <button
+                    type="button"
+                    className="photo-cover"
+                    aria-label={`להפוך את תמונה ${i + 1} לשער`}
+                    onClick={() => field.makeCover(photo)}
+                  >
                     להפוך לשער
                   </button>
                 ))}

@@ -7,7 +7,11 @@ import { findTime } from './timeWords.js';
 // alone, which may be eight people).
 const TODAY = new Date(2027, 2, 10, 12);
 const SAID = [
-  ['ערב ב-23:30 עד 1', false, { time: '23:30', until: '01:00', cut: [{ time: '23:30', until: '01:00', start: 4, end: 16 }] }],
+  [
+    'ערב ב-23:30 עד 1',
+    false,
+    { time: '23:30', until: '01:00', cut: [{ time: '23:30', until: '01:00', start: 4, end: 16 }] },
+  ],
   ['ארוחה ב-8', false, null],
   ['ארוחה ב-8 בערב', false, { time: '20:00', cut: [{ time: '20:00', start: 6, end: 14 }] }],
   ['סרט ב-8', false, null],

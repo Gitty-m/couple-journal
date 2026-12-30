@@ -110,7 +110,10 @@ test('a memory is written with its photos: their date, the cover, and one taken 
   await expect(dialog.getByText('צולם בצפת.')).toBeVisible();
   await dialog.getByRole('button', { name: 'להשתמש' }).click();
   await expect(dialog.getByLabel('איפה?')).toHaveValue('צפת');
-  await dialog.getByRole('button', { name: 'להפוך לשער' }).last().click();
+  await dialog
+    .getByRole('button', { name: /להפוך את תמונה \d+ לשער/ })
+    .last()
+    .click();
   await dialog.getByRole('button', { name: 'שמירה' }).click();
 
   await expect(card(page, 'טיול בגליל').locator('img')).toHaveCount(3);
