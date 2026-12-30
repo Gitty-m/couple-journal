@@ -167,3 +167,37 @@ test('a milestone that is close is announced, and "us" remembers the first memor
   await expect(page).toHaveURL(new RegExp(`/memories/${memory.id}$`));
   await expect(page.getByRole('heading', { level: 1, name: 'הפיקניק הראשון' })).toBeVisible();
 });
+
+test("nothing moves under a finger while the page comes in: the calendar's button appears where it stays", async ({
+  page,
+  couple,
+  client,
+}) => {
+  await client.createMemory(couple.noa, couple.spaceId, { title: 'ערב' });
+  // Each part answers at its own time, as on a slow phone
+  const late = { '/memories': 250, '/questions/today': 500, '/news': 750 };
+  await page.route('**/api/spaces/*/**', async (route) => {
+    const path = new URL(route.request().url()).pathname;
+    const wait = Object.entries(late).find(([end]) => path.endsWith(end))?.[1];
+    if (wait) await new Promise((resolve) => setTimeout(resolve, wait));
+    await route.fallback();
+  });
+  // Where the button is in every frame in which it can be seen
+  await page.addInitScript(() => {
+    window.seen = [];
+    const start = performance.now();
+    const look = () => {
+      const button = document.querySelector('.calendar-block .section-links .link-btn');
+      if (button?.checkVisibility({ visibilityProperty: true, opacityProperty: false }))
+        window.seen.push(Math.round(button.getBoundingClientRect().top + window.scrollY));
+      if (performance.now() - start < 2500) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto('/');
+  await expect(page.locator('.question-today')).toBeVisible();
+  await page.waitForFunction(() => performance.now() > 2600);
+  const seen = await page.evaluate(() => window.seen);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(new Set(seen)).toEqual(new Set([seen.at(-1)]));
+});

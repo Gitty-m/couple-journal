@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import { coupleApi } from '../../api/couple.api.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import Settling from '../home/Settling.jsx';
 import { formatDate } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
 
@@ -13,10 +14,11 @@ const NOTICE_MS = 30 * 24 * 60 * 60 * 1000;
  */
 export default function LeavingNotice() {
   const { coupleSpace } = useSpace();
-  const ended = useAsyncData(() => coupleApi.ended(), []).data?.spaces ?? [];
+  const loaded = useAsyncData(() => coupleApi.ended(), []);
+  const ended = loaded.data?.spaces ?? [];
   const leftAt = coupleSpace?.memberLeftAt;
   const partnerLeft = leftAt && Date.now() - new Date(leftAt) < NOTICE_MS;
-  if (!ended.length && !partnerLeft) return null;
+  if (!ended.length && !partnerLeft) return <Settling of={loaded} />;
 
   return (
     <div className="stack">

@@ -4,6 +4,7 @@ import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useAppLayout } from '../../hooks/useAppLayout.js';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import Settling from '../home/Settling.jsx';
 import { useDirtyGuard } from '../../hooks/useDirtyGuard.js';
 import { useKept } from '../../hooks/useKept.js';
 import { useSubmit } from '../../hooks/useSubmit.js';
@@ -131,7 +132,7 @@ export default function QuestionOfTheDay() {
   const [showEarlier, setShowEarlier] = useState(false);
   const opener = useRef(null);
   const today = loaded.data;
-  if (!today) return null;
+  if (!today) return <Settling of={loaded} />;
   const partnerName = today.partnerName || 'בן/בת הזוג';
   const open = writing ?? (!today.mine && hasDraft(user?.id, currentSpace.id, today.day));
   let hint = `התשובה של ${partnerName} תיפתח כששניכם עונים.`;

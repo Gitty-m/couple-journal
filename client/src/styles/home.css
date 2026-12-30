@@ -487,3 +487,10 @@
 .question-history-q {
   margin: 0 0 6px;
 }
+
+/* The home page's parts, shown together once each has come in the first time (HomePage.jsx, Settling.jsx). Their
+   entrance (motion.css) starts when they show. */
+main:has(.space-head [data-home-wait]):has([data-settling]) > :not(.space-head) {
+  visibility: hidden;
+  animation: none;
+}

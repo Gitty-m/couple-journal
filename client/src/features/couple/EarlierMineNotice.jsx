@@ -3,6 +3,7 @@ import { memoriesApi } from '../../api/memories.api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import Settling from '../home/Settling.jsx';
 import { ownStore } from '../../utils/ownStore.js';
 import Icon from '../../components/common/Icon.jsx';
 
@@ -25,7 +26,7 @@ export default function EarlierMineNotice() {
   const earlier = (loaded.data ?? []).filter(
     (m) => m.spaceId === personalSpace?.id && new Date(m.createdAt) < new Date(coupleSpace?.createdAt),
   );
-  if (!shown || earlier.length === 0) return null;
+  if (!shown || earlier.length === 0) return <Settling of={loaded} />;
 
   const dismiss = () => {
     ownStore.write(user.id, key, true);

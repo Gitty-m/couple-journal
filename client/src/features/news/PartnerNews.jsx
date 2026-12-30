@@ -4,6 +4,7 @@ import { newsApi } from '../../api/news.api.js';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useAppLayout } from '../../hooks/useAppLayout.js';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
+import Settling from '../home/Settling.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import { eventDays, timeAgo } from '../../utils/dates.js';
 import Icon from '../../components/common/Icon.jsx';
@@ -39,7 +40,7 @@ export default function PartnerNews() {
     const fresh = await newsApi.get(currentSpace.id);
     loaded.setData(() => fresh);
   });
-  if (!news?.count) return null;
+  if (!news?.count) return <Settling of={loaded} />;
 
   const who = news.partnerName || 'בן/בת הזוג';
   return (
