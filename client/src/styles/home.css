@@ -500,3 +500,8 @@ main:has(.space-head):has([data-settling]) > :not(.space-head) {
 .memory-view .comments:has([data-settling]) ~ * {
   visibility: hidden;
 }
+
+/* The community's page: the stories come above its tabs once the profile is in (FeedPage.jsx) */
+.feed-main:has(> [data-settling]) > :not(.page-header) {
+  visibility: hidden;
+}

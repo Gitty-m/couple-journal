@@ -16,6 +16,7 @@ import ProfileName from '../features/social/ProfileName.jsx';
 import ProfileSuggestions from '../features/social/ProfileSuggestions.jsx';
 import { useFeed } from '../features/social/useFeed.js';
 import StoriesBar from '../features/stories/StoriesBar.jsx';
+import Settling from '../features/home/Settling.jsx';
 
 const TABS = [
   { value: 'following', label: 'עוקבים' },
@@ -57,6 +58,8 @@ export default function FeedPage() {
     <div className="feed-layout">
       <div className="feed-main">
         <PageHeader title="קהילה" action={features.stories && 'סטורי'} onAction={() => openDialog('story')} />
+        {/* The stories come above the tabs once the profile is in: until then nothing under the title shows */}
+        <Settling of={social.loadedProfile} />
         {features.stories && me && <StoriesBar onAdd={() => openDialog('story')} version={dataVersion} />}
 
         {features.explore && <Tabs options={TABS} value={tab} onChange={showTab} className="feed-tabs" />}

@@ -81,3 +81,29 @@ test('without explore, a story has no one to recommend or tag', async ({ page, u
   await expect(recommend).toHaveCount(0);
   await expect(tagging).toHaveCount(0);
 });
+
+test('the community page comes in without moving: its tabs appear where they stay', async ({ page, user }) => {
+  expect(user.spaceId).toBeTruthy();
+  // The profile comes a little late, as on a slow phone
+  await page.route('**/api/spaces/*/profile', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fallback();
+  });
+  await page.addInitScript(() => {
+    window.seen = [];
+    const look = () => {
+      const tabs = document.querySelector('.feed-tabs');
+      if (tabs?.checkVisibility({ visibilityProperty: true }))
+        window.seen.push(Math.round(tabs.getBoundingClientRect().top + window.scrollY));
+      if (!window.stopLooking) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto('/feed');
+  await expect(page.locator('.stories-bar')).toBeVisible();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  await page.evaluate(() => (window.stopLooking = true));
+  const seen = await page.evaluate(() => window.seen);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(new Set(seen)).toEqual(new Set([seen.at(-1)]));
+});
