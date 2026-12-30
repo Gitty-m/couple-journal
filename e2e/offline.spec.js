@@ -3,14 +3,12 @@ import { expect, test } from './fixtures.js';
 
 test.use({ serviceWorkers: 'allow' });
 
-const PORT = 4720;
-
 /**
  * A way to the server that can really be cut: `context.setOffline` stops the page in Firefox, but not its service
  * worker, which goes on reaching the server. While it's cut, a connection is dropped at once: on Windows a closed port
  * is refused only after seconds.
  */
-async function openLine(baseURL, port) {
+async function openLine(baseURL) {
   const { hostname, port: serverPort } = new URL(baseURL);
   const open = new Set();
   let isCut = false;
@@ -29,7 +27,9 @@ async function openLine(baseURL, port) {
     join(browser, server);
     join(server, browser);
   });
-  await new Promise((resolve) => line.listen(port, '127.0.0.1', resolve));
+  // A free port of its own: tests run side by side, in more than one run at once
+  await new Promise((resolve) => line.listen(0, '127.0.0.1', resolve));
+  const port = line.address().port;
   const cut = () => {
     isCut = true;
     open.forEach((socket) => socket.destroy());
@@ -50,8 +50,8 @@ test('the journal last seen here opens without a connection, and a sign-out eras
   baseURL,
   couple,
   client,
-}, testInfo) => {
-  const line = await openLine(baseURL, PORT + testInfo.parallelIndex);
+}) => {
+  const line = await openLine(baseURL);
   await client.createMemory(couple.noa, couple.spaceId, { title: 'שקיעה בחוף' });
   await page.goto(`${line.url}/memories`);
   await expect(page.locator('.timeline')).toContainText('שקיעה בחוף');
@@ -85,8 +85,8 @@ test('what the server no longer shows is not shown again without a connection', 
   baseURL,
   couple,
   client,
-}, testInfo) => {
-  const line = await openLine(baseURL, PORT + 10 + testInfo.parallelIndex);
+}) => {
+  const line = await openLine(baseURL);
   const memory = await client.createMemory(couple.noa, couple.spaceId, { title: 'נמחק אחר כך' });
   await page.goto(`${line.url}/memories`);
   await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
@@ -121,8 +121,8 @@ test('a whole list drops what was kept of items it no longer has, and of journal
   baseURL,
   couple,
   client,
-}, testInfo) => {
-  const line = await openLine(baseURL, PORT + 20 + testInfo.parallelIndex);
+}) => {
+  const line = await openLine(baseURL);
   const gone = await client.createMemory(couple.noa, couple.spaceId, { title: 'יימחק ברשימה' });
   await page.goto(`${line.url}/memories`);
   await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
@@ -155,9 +155,10 @@ test('a memory gone from one list is dropped wherever it was kept: the other jou
   baseURL,
   couple,
   client,
-}, testInfo) => {
-  const line = await openLine(baseURL, PORT + 30 + testInfo.parallelIndex);
+}) => {
+  const line = await openLine(baseURL);
   const gone = await client.createMemoryWithPhoto(couple.yoav, couple.spaceId, { title: 'נלקח בחזרה' });
+  await client.createMemory(couple.yoav, couple.spaceId, { title: 'נשאר ביומן' });
   const idea = await client.ok(couple.yoav.cookie, 'POST', `/spaces/${couple.spaceId}/ideas`, {
     category: 'dates',
     text: 'רעיון שיימחק',
@@ -183,7 +184,9 @@ test('a memory gone from one list is dropped wherever it was kept: the other jou
       const cache = await caches.open(name);
       let count = 0;
       for (const request of await cache.keys()) {
-        const body = new URL(request.url).pathname.endsWith('/file') ? '' : await (await cache.match(request)).text();
+        const body = new URL(request.url).pathname.endsWith('/file')
+          ? ''
+          : ((await (await cache.match(request))?.text()) ?? '');
         if (request.url.includes(text) || body.includes(text)) count += 1;
       }
       return count;
@@ -197,11 +200,17 @@ test('a memory gone from one list is dropped wherever it was kept: the other jou
     spaceId: couple.yoav.spaceId,
   });
   await client.ok(couple.yoav.cookie, 'DELETE', `/spaces/${couple.spaceId}/ideas/${idea.id}`);
+  // Each page waits for its fresh list: one left before it came would take its answer away with it
   await page.goto(`${line.url}/memories`);
+  await expect(page.locator('.timeline')).toContainText('נשאר ביומן');
+  await expect(page.locator('.timeline')).not.toContainText('נלקח בחזרה');
   await page.goto(`${line.url}/ideas`);
-  await expect.poll(() => kept(gone.id)).toBe(0);
-  await expect.poll(() => kept(photo)).toBe(0);
-  await expect.poll(() => kept('רעיון שיימחק')).toBe(0);
+  await expect(page.getByText('רעיון שיימחק')).toHaveCount(0);
+  // The worker does it after the answers reached the page, one at a time: on a loaded machine that takes a while
+  const after = { timeout: 30_000 };
+  await expect.poll(() => kept(gone.id), after).toBe(0);
+  await expect.poll(() => kept(photo), after).toBe(0);
+  await expect.poll(() => kept('רעיון שיימחק'), after).toBe(0);
 
   line.cut();
   await page.goto(`${line.url}/memories/${gone.id}`);

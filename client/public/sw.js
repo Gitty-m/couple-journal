@@ -123,12 +123,20 @@ const keptJson = async (cache, request) => (await cache.match(request))?.json().
 
 /**
  * Drops all that was kept of these items of one `kind` (ids), in whatever journal it was opened: the item and what is
- * under it, and of a memory also its photos, recordings and comments, as its kept answer names them.
+ * under it, its place in every kept list of that kind (a page can show an item from its list), and of a memory also its
+ * photos, recordings and comments, as its kept answer names them.
  */
 async function forgetItems(cache, kind, ids) {
   const keys = await cache.keys();
   const files = new Set();
   for (const request of keys) {
+    if (pathOf(request).match(LIST)?.[2] === kind) {
+      const kept = await keptJson(cache, request);
+      const left = Array.isArray(kept) ? kept.filter((one) => !ids.has(one?.id)) : null;
+      const answer = left && left.length < kept.length && (await cache.match(request));
+      if (answer) await cache.put(request, new Response(JSON.stringify(left), { headers: answer.headers }));
+      continue;
+    }
     const item = pathOf(request).match(ITEM);
     if (!item || item[2] !== kind || !ids.has(item[3])) continue;
     const memory = kind === 'memories' && (await keptJson(cache, request));
@@ -173,28 +181,22 @@ async function forgetWhatIsGone(cache, url, response) {
 
   const [, journal, kind] = list;
   const listed = new Set(items.map((item) => item?.id));
-  const from = new Set([journal, ...items.map((item) => item?.spaceId)]);
+  // A personal journal's list shows the shared journal's items too
+  const journals = (await keptJson(cache, new Request(new URL('/api/spaces', url).href))) ?? [];
+  const isPersonal = journals.some((one) => one?.id === journal && one.type === 'personal');
+  const shared = isPersonal ? journals.filter((one) => one?.type === 'couple').map((one) => one.id) : [];
+  const from = new Set([journal, ...shared, ...items.map((item) => item?.spaceId)]);
   const wouldShow = (item) => from.has(item?.spaceId) && (!category || item.category === category);
   const gone = new Set();
-  const lists = [];
   for (const request of await cache.keys()) {
     const path = pathOf(request);
-    const other = path.match(LIST);
     const item = path.match(ITEM);
-    if (other?.[2] === kind) {
+    if (path.match(LIST)?.[2] === kind) {
       const kept = await keptJson(cache, request);
-      if (!Array.isArray(kept)) continue;
-      lists.push({ request, kept });
-      for (const one of kept) if (wouldShow(one) && !listed.has(one.id)) gone.add(one.id);
+      for (const one of Array.isArray(kept) ? kept : []) if (wouldShow(one) && !listed.has(one.id)) gone.add(one.id);
     } else if (!category && item?.[2] === kind && from.has(item[1]) && !listed.has(item[3])) gone.add(item[3]);
   }
-  if (gone.size === 0) return;
-  for (const { request, kept } of lists) {
-    const left = kept.filter((one) => !gone.has(one?.id));
-    const { headers } = await cache.match(request);
-    if (left.length < kept.length) await cache.put(request, new Response(JSON.stringify(left), { headers }));
-  }
-  await forgetItems(cache, kind, gone);
+  if (gone.size > 0) await forgetItems(cache, kind, gone);
 }
 
 /** Keeps `urls` that aren't kept yet: what the page loaded before the worker was there to see it. */
