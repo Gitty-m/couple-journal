@@ -490,7 +490,13 @@
 
 /* The home page's parts, shown together once each has come in the first time (HomePage.jsx, Settling.jsx). Their
    entrance (motion.css) starts when they show. */
-main:has(.space-head [data-home-wait]):has([data-settling]) > :not(.space-head) {
+main:has(.space-head):has([data-settling]) > :not(.space-head) {
   visibility: hidden;
   animation: none;
+}
+
+/* A memory's comments come after it: what is under them waits for them, so it appears where it stays (Settling.jsx) */
+.memory-view .comments:has([data-settling]),
+.memory-view .comments:has([data-settling]) ~ * {
+  visibility: hidden;
 }

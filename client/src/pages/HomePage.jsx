@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { eventsApi } from '../api/events.api.js';
 import { memoriesApi } from '../api/memories.api.js';
@@ -24,18 +23,6 @@ import LoadStatus from '../components/common/LoadStatus.jsx';
 import Icon from '../components/common/Icon.jsx';
 
 const REMINDER_DAYS = 7;
-/** The longest the page waits for its parts before it shows what it has: a slow one then comes in later. */
-const SETTLE_MS = 1500;
-
-/** True for the first SETTLE_MS of the page. */
-function useFirstMoment() {
-  const [isFirst, setIsFirst] = useState(true);
-  useEffect(() => {
-    const timer = setTimeout(() => setIsFirst(false), SETTLE_MS);
-    return () => clearTimeout(timer);
-  }, []);
-  return isFirst;
-}
 
 /** "מחר ב־18:00", or without an hour as on any row. */
 const soonLabel = (event) =>
@@ -58,14 +45,13 @@ export default function HomePage() {
 
   const soon = upcomingEvents(events ?? []).filter((e) => e.daysLeft <= REMINDER_DAYS && !isHourPassed(e));
   const daysTogether = relationshipStart && timeSince(relationshipStart).totalDays;
-  const isFirstMoment = useFirstMoment();
 
   return (
     <>
       <div className="page-header space-head">
-        {/* Each part below comes in at its own time. Until all of them did (or SETTLE_MS passed) none is shown, so the
-            calendar and its buttons appear where they stay (styles/home.css). Only the look of loading changes. */}
-        {isFirstMoment && <span data-home-wait hidden />}
+        {/* Each part below comes in at its own time. Until all of them did (or a moment passed, Settling.jsx) none
+            is shown, so the calendar and its buttons appear where they stay (styles/home.css). Only the look of loading
+            changes. */}
         <Settling of={loadedEvents} />
         <Settling of={loadedMemories} />
         <div>

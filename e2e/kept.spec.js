@@ -111,3 +111,30 @@ test('a kept comment\'s "send" appears where it stays, not above the comments th
   expect(seen.length, await page.evaluate(() => window.notYet ?? 'never there')).toBeGreaterThan(0);
   expect(new Set(seen)).toEqual(new Set([seen.at(-1)]));
 });
+
+test('under a memory\'s comments, "previous changes" appears where it stays', async ({ page, couple, client }) => {
+  const memory = await client.createMemory(couple.noa, couple.spaceId, { title: 'ערב' });
+  await page.route('**/api/social/memories/*/comments*', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.fallback();
+  });
+  await page.addInitScript(() => {
+    window.seen = [];
+    const look = () => {
+      const button = [...document.querySelectorAll('.memory-history button')].find((b) =>
+        b.textContent.includes('שינויים קודמים'),
+      );
+      if (button?.checkVisibility({ visibilityProperty: true }))
+        window.seen.push(Math.round(button.getBoundingClientRect().top + window.scrollY));
+      if (!window.stopLooking) requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(`/memories/${memory.id}`);
+  await expect(page.getByText('עוד אין תגובות.')).toBeVisible();
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 500)));
+  await page.evaluate(() => (window.stopLooking = true));
+  const seen = await page.evaluate(() => window.seen);
+  expect(seen.length).toBeGreaterThan(0);
+  expect(new Set(seen)).toEqual(new Set([seen.at(-1)]));
+});

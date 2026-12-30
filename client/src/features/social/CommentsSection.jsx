@@ -13,6 +13,7 @@ import { countLabel } from '../../utils/text.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import LoadStatus from '../../components/common/LoadStatus.jsx';
 import Icon from '../../components/common/Icon.jsx';
+import Settling from '../home/Settling.jsx';
 import Avatar, { asWriter } from './Avatar.jsx';
 import CommentItem from './CommentItem.jsx';
 
@@ -211,6 +212,7 @@ export default function CommentsSection({ memoryId, isShared = false }) {
     <section className="comments">
       <h2 className="section-title">תגובות {count > 0 && `(${count})`}</h2>
       <LoadStatus of={loaded} title="התגובות לא נטענו" compact />
+      <Settling of={loaded} />
       {threads?.length === 0 && <p className="muted">עוד אין תגובות.</p>}
       <ul className="comment-list">
         {threads?.map((thread) => (
