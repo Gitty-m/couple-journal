@@ -13,14 +13,14 @@ beforeAll(async () => {
 afterAll(() => app.close());
 
 test('before deleting, the server says how many shared journals stay with the other one, by the rule deleting follows', async () => {
-  const stays = async (user) => (await client.ok(user.cookie, 'GET', '/users/me/deletion-preview')).sharedStays;
+  const stays = async (user) => client.ok(user.cookie, 'GET', '/users/me/deletion-preview');
   const alone = await client.register('preview-alone');
-  expect(await stays(alone)).toBe(0);
+  expect(await stays(alone)).toEqual({ withPartner: 0, disconnected: 0 });
 
   const a = await client.register('preview-a');
   const b = await client.register('preview-b');
   const space = await client.pair(a, b);
-  expect(await stays(a)).toBe(1);
+  expect(await stays(a)).toEqual({ withPartner: 1, disconnected: 0 });
   // Disconnected long ago (past the 30 days of the copy): it still stays with the other one, so it still counts.
   await client.ok(b.cookie, 'DELETE', '/couple');
   await app.models.Space.update(
@@ -28,13 +28,30 @@ test('before deleting, the server says how many shared journals stay with the ot
     { where: { id: space.id } },
   );
   expect((await client.ok(a.cookie, 'GET', '/couple/ended')).spaces).toEqual([]);
-  expect(await stays(a)).toBe(1);
+  expect(await stays(a)).toEqual({ withPartner: 0, disconnected: 1 });
 
   // The other one left: nobody is left to keep it, and deleting takes it too.
   await client.ok(b.cookie, 'DELETE', '/users/me', { password: PASSWORD });
-  expect(await stays(a)).toBe(0);
+  expect(await stays(a)).toEqual({ withPartner: 0, disconnected: 0 });
 
   const answer = await client.api(alone.cookie, 'GET', '/users/me/deletion-preview');
   expect(answer.headers.get('cache-control')).toContain('no-store');
   expect((await client.api(null, 'GET', '/users/me/deletion-preview')).status).toBe(401);
+});
+
+test('the name of the shared journal loses the name of whoever deleted their account, unless the couple wrote it', async () => {
+  const dana = await client.register('name-dana', { name: 'דנה' });
+  const yoni = await client.register('name-yoni', { name: 'יוני' });
+  const space = await client.pair(dana, yoni);
+  const profile = `/spaces/${space.id}/profile`;
+  expect((await client.ok(dana.cookie, 'GET', profile)).displayName).toBe('דנה ויוני');
+  await client.ok(dana.cookie, 'DELETE', '/users/me', { password: PASSWORD });
+  expect((await client.ok(yoni.cookie, 'GET', profile)).displayName).toBe('יוני ובן/בת הזוג');
+
+  const tom = await client.register('name-tom', { name: 'תום' });
+  const gal = await client.register('name-gal', { name: 'גל' });
+  const theirs = await client.pair(tom, gal);
+  await client.ok(tom.cookie, 'PATCH', `/spaces/${theirs.id}/profile`, { displayName: 'הבית שלנו' });
+  await client.ok(tom.cookie, 'DELETE', '/users/me', { password: PASSWORD });
+  expect((await client.ok(gal.cookie, 'GET', `/spaces/${theirs.id}/profile`)).displayName).toBe('הבית שלנו');
 });

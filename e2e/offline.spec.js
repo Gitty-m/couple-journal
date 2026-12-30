@@ -115,3 +115,37 @@ test('what the server no longer shows is not shown again without a connection', 
   await expect(page.getByRole('heading', { name: 'נמחק אחר כך' })).toHaveCount(0);
   line.close();
 });
+
+test('a whole list drops what was kept of items it no longer has, and of journals no longer open', async ({
+  page,
+  baseURL,
+  couple,
+  client,
+}, testInfo) => {
+  const line = await openLine(baseURL, PORT + 20 + testInfo.parallelIndex);
+  const gone = await client.createMemory(couple.noa, couple.spaceId, { title: 'יימחק ברשימה' });
+  await page.goto(`${line.url}/memories`);
+  await page.waitForFunction(async () => Boolean((await navigator.serviceWorker.ready).active));
+  await page.reload();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+  await page.goto(`${line.url}/memories/${gone.id}`);
+  await expect(page.getByRole('heading', { name: 'יימחק ברשימה' })).toBeVisible();
+  const keptOf = (part) =>
+    page.evaluate(async (part) => {
+      const [name] = (await caches.keys()).filter((n) => n.startsWith('zugi-data-'));
+      const keys = name ? await (await caches.open(name)).keys() : [];
+      return keys.filter((request) => new URL(request.url).pathname.includes(part)).length;
+    }, part);
+  await expect.poll(() => keptOf(`/memories/${gone.id}`)).toBeGreaterThan(0); // its own, and its comments
+
+  // Yoav deletes it. Noa opens only the list, not the memory: the list is enough to drop it
+  await client.ok(couple.yoav.cookie, 'DELETE', `/spaces/${couple.spaceId}/memories/${gone.id}`);
+  await page.goto(`${line.url}/memories`);
+  await expect.poll(() => keptOf(`/memories/${gone.id}`)).toBe(0);
+
+  // Yoav disconnects. The list of journals is enough to drop all that was kept of the shared one
+  await client.ok(couple.yoav.cookie, 'DELETE', '/couple');
+  await page.goto(`${line.url}/`);
+  await expect.poll(() => keptOf(`/spaces/${couple.spaceId}/`)).toBe(0);
+  line.close();
+});

@@ -3,6 +3,7 @@ import { sequelize, MemoryMedia, Photo, Space, SpaceMember, User } from '../mode
 import { AppError } from '../utils/AppError.js';
 import { matchesHash } from '../utils/passwords.js';
 import { photoStorage } from './photoStorage.service.js';
+import { profileService } from './profile.service.js';
 
 /**
  * Deleting an account, as the couple chose: whoever deletes loses their personal journal, its profile in the community
@@ -27,10 +28,14 @@ async function journalsOf(userId, transaction) {
 }
 
 export const accountDeletionService = {
-  /** What deleting would do now, for the question before it: how many shared journals stay with the other one. */
+  /**
+   * What deleting would do now, for the question before it: the shared journals that stay, open with the partner
+   * (`withPartner`), or closed since a disconnect (`disconnected`: kept on the server, opened by no one).
+   */
   async preview(user) {
     const { stays } = await journalsOf(user.id);
-    return { sharedStays: stays.length };
+    const disconnected = stays.filter((space) => space.endedAt).length;
+    return { withPartner: stays.length - disconnected, disconnected };
   },
 
   /**
@@ -51,8 +56,12 @@ export const accountDeletionService = {
 
       const photos = await Photo.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
       const media = await MemoryMedia.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
-      // Not tied to the user in the database, so cleared here: who took a photo out of a shared memory.
+      // Not tied to the user in the database, so cleared here: who took a photo or a recording out of a shared memory,
+      // and who disconnected a shared journal. The journal's name loses theirs where it was made of both names.
       await Photo.update({ removedBy: null }, { where: { removedBy: user.id }, transaction });
+      await MemoryMedia.update({ removedBy: null }, { where: { removedBy: user.id }, transaction });
+      await Space.update({ endedBy: null }, { where: { endedBy: user.id }, transaction });
+      for (const space of stays) await profileService.withoutMember(space, user, transaction);
       // Also one disconnected already: the other one keeps it, and is told.
       for (const space of stays) await space.update({ memberLeftAt: new Date() }, { transaction });
       // The database deletes all that belongs to these spaces and to this user (ON DELETE CASCADE), and empties

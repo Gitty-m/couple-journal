@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { connection } from '../../api/connection.js';
 import { usersApi } from '../../api/users.api.js';
 import { useAsyncData } from '../../hooks/useAsyncData.js';
 import { useAuth } from '../../context/AuthContext.jsx';
@@ -10,25 +11,26 @@ import ErrorMessage from '../../components/common/ErrorMessage.jsx';
 import FormField from '../../components/common/FormField.jsx';
 import LoadStatus from '../../components/common/LoadStatus.jsx';
 import { BACKUPS_TURN_OVER } from '../documents/backupsTurnOver.js';
+import { partPath } from '../settings/settingsSections.js';
 
 /** What deleting does (accountDeletion.service.js), as the server counted it just now. It can't be undone. */
-const deleteQuestion = (sharedStays) => ({
+const deleteQuestion = ({ withPartner, disconnected }) => ({
   title: 'למחוק את החשבון?',
   body: (
     <ul className="confirm-list">
       <li>
         <b>נמחק לתמיד:</b> החשבון, היומן האישי עם כל מה שבו, והפרופיל בקהילה עם התגובות והלייקים שלו.
       </li>
-      {sharedStays === 1 && (
+      {withPartner > 0 && (
         <li>
           <b>נשאר אצל בן/בת הזוג:</b> היומן המשותף, עם כל מה שכתבת והעלית אליו, בלי השם שלך. תופיע שם הודעה שמחקת את
           החשבון.
         </li>
       )}
-      {sharedStays > 1 && (
+      {disconnected > 0 && (
         <li>
-          <b>נשארים אצל מי שהיה איתך בהם:</b> {sharedStays} היומנים המשותפים, עם כל מה שכתבת והעלית אליהם, בלי השם שלך.
-          תופיע בהם הודעה שמחקת את החשבון.
+          <b>{disconnected > 1 ? 'יומנים משותפים שנותקו' : 'יומן משותף שנותק'}:</b> נשאר סגור בשרת, בלי השם שלך, עד שגם
+          מי שהיה איתך בו מוחק את החשבון.
         </li>
       )}
       <li>
@@ -47,6 +49,8 @@ const deleteQuestion = (sharedStays) => ({
 async function wasDeleted() {
   try {
     await usersApi.getMe({ asking401: true });
+    // An answer kept for offline use (public/sw.js) means the server wasn't reached, so it says nothing
+    if (!connection.isOnline()) throw Object.assign(new Error('not reached'), { status: 0 });
     return false;
   } catch (err) {
     if (err.status === 401) return true;
@@ -68,7 +72,7 @@ export default function DeleteAccountCard() {
   // What stays with someone else is counted by the server, by the rule deleting follows. Until it's known, nothing is
   // offered: a question that leaves out what stays would be the wrong question.
   const preview = useAsyncData(() => usersApi.deletionPreview(), []);
-  const sharedStays = preview.data?.sharedStays ?? 0;
+  const { withPartner = 0, disconnected = 0 } = preview.data ?? {};
   const close = () => {
     setOpen(false);
     setSecret('');
@@ -81,7 +85,7 @@ export default function DeleteAccountCard() {
       if (err.status !== 0) throw err;
       if (!(await wasDeleted())) throw new Error('החשבון לא נמחק: התשובה לא הגיעה. אפשר לנסות שוב.', { cause: err });
     }
-    endedHere(); // The server already ended the session: this only clears this device, and the other tabs
+    endedHere({ deleted: true }); // The server already ended the session: this only clears this device, and the other tabs
     navigate('/login');
     showToast('החשבון נמחק');
   });
@@ -91,7 +95,8 @@ export default function DeleteAccountCard() {
       <h2>מחיקת החשבון</h2>
       <p className="muted">
         מוחק את החשבון ואת היומן האישי לתמיד.
-        {sharedStays > 0 && ' היומן המשותף נשאר אצל בן/בת הזוג.'} לפני זה כדאי <a href="#export">להוריד עותק</a>.
+        {withPartner > 0 && ' היומן המשותף נשאר אצל בן/בת הזוג.'} לפני זה כדאי{' '}
+        <Link to={partPath('export')}>להוריד עותק</Link>.
       </p>
       <LoadStatus of={preview} title="לא הצלחנו לבדוק מה יישאר אחרי המחיקה" shape={null} compact />
       {preview.data && !open && (
@@ -111,7 +116,7 @@ export default function DeleteAccountCard() {
           className="form"
           onSubmit={async (e) => {
             e.preventDefault();
-            if (await confirm(deleteQuestion(sharedStays))) remove.run();
+            if (await confirm(deleteQuestion({ withPartner, disconnected }))) remove.run();
           }}
         >
           {user.hasPassword ? (

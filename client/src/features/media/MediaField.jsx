@@ -4,6 +4,7 @@ import { countLabel } from '../../utils/text.js';
 import MediaList from './MediaList.jsx';
 import { MAX_MEDIA_MB } from './useMediaField.js';
 import { canRecord } from './useRecorder.js';
+import { LIMITS } from '../../constants/limits.js';
 
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 
@@ -53,6 +54,7 @@ function MediaNotes({ field }) {
  */
 export default function MediaField({ field, recorder }) {
   const busy = recorder.recording;
+  const full = field.isFull && !busy;
 
   return (
     <div className="field media-field">
@@ -66,17 +68,17 @@ export default function MediaField({ field, recorder }) {
               עצירה ושמירה ({clock(recorder.seconds)})
             </button>
           ) : (
-            <button type="button" className="btn small ghost" onClick={recorder.start}>
+            <button type="button" className="btn small ghost" onClick={recorder.start} disabled={full}>
               <Icon name="mic" size={15} />
               הקלטה קולית
             </button>
           ))}
-        <label className={`btn small ghost media-pick${busy ? ' disabled' : ''}`}>
+        <label className={`btn small ghost media-pick${busy || full ? ' disabled' : ''}`}>
           <input
             className="sr-only"
             type="file"
             accept="video/*,audio/*"
-            disabled={busy}
+            disabled={busy || full}
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = '';
@@ -88,7 +90,9 @@ export default function MediaField({ field, recorder }) {
         </label>
       </div>
       <p className="muted hint">
-        סרטון עד {MAX_MEDIA_MB.video}MB, הקלטה עד {MAX_MEDIA_MB.audio}MB.
+        {full
+          ? `בחוויה יש כבר ${LIMITS.memoryMedia} הקלטות וסרטונים, כמה שאפשר.`
+          : `סרטון עד ${MAX_MEDIA_MB.video}MB, הקלטה עד ${MAX_MEDIA_MB.audio}MB.`}
       </p>
       <MediaNotes field={field} />
       <ErrorMessage error={recorder.error} />

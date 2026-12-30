@@ -1,10 +1,11 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { coupleApi } from '../../api/couple.api.js';
 import { useConfirm } from '../../context/ConfirmContext.jsx';
 import { useSpace } from '../../context/SpaceContext.jsx';
 import { useToast } from '../../context/ToastContext.jsx';
 import { useSubmit } from '../../hooks/useSubmit.js';
 import ErrorMessage from '../../components/common/ErrorMessage.jsx';
+import { partPath } from '../settings/settingsSections.js';
 
 /** What disconnecting does (couple.service.js, audience.service.js). It happens at once, to both. */
 const disconnectQuestion = (partnerName) => ({
@@ -72,7 +73,7 @@ export default function DisconnectCard() {
         {alone
           ? 'החשבון של בן/בת הזוג נמחק, והיומן המשותף נשאר פתוח אצלך. כדי לחבר בן או בת זוג מחדש, סוגרים אותו כאן. לפני זה כדאי '
           : `היומן הזוגי מחובר עם ${partner?.name || 'בן/בת הזוג'}. ניתוק סוגר אותו לשניכם מיד, בלי למחוק אותו. לפני זה כדאי `}
-        <a href="#export">להוריד עותק</a>.
+        <Link to={partPath('export')}>להוריד עותק</Link>.
       </p>
       <ErrorMessage error={disconnect.error} />
       <button

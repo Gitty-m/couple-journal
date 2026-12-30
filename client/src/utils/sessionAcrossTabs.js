@@ -18,18 +18,19 @@ function open() {
     channel = new BroadcastChannel(NAME);
     channel.onmessage = ({ data }) => {
       const userId = data?.userId;
-      if (userId === null || typeof userId === 'string') listeners.forEach((listener) => listener(userId));
+      const deleted = data?.deleted === true;
+      if (userId === null || typeof userId === 'string') listeners.forEach((listener) => listener(userId, { deleted }));
     };
   }
   return channel;
 }
 
-/** `userId`: who signed in here; null: whoever was signed in here signed out, or the account was deleted. */
-export function announceSession(userId) {
-  open()?.postMessage({ userId: userId ?? null });
+/** `userId`: who signed in here; null: whoever was signed in here signed out, or (`deleted`) deleted the account. */
+export function announceSession(userId, { deleted = false } = {}) {
+  open()?.postMessage({ userId: userId ?? null, deleted });
 }
 
-/** Calls `listener(userId)` for what another tab announces. Returns a function that stops it. */
+/** Calls `listener(userId, { deleted })` for what another tab announces. Returns a function that stops it. */
 export function onSessionElsewhere(listener) {
   open();
   listeners.add(listener);

@@ -5,3 +5,6 @@ export const SECTION_OF_PART = {
   lock: 'device',
   reminders: 'device',
 };
+
+/** The address of one part, in the page that has it: partPath('export') is /settings/data#export. */
+export const partPath = (part) => `/settings/${SECTION_OF_PART[part]}#${part}`;

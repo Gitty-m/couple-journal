@@ -134,11 +134,6 @@ export const photoService = {
   /** The memory's photos, in this order (memoryAttachments.setForMemory). */
   setForMemory: attachments.setForMemory,
 
-  /** Deletes the files of photos whose rows are gone. */
-  removeFiles(ids) {
-    return photoStorage.removeAll(ids);
-  },
-
   /** Deletes an upload of `userId` that isn't in a memory yet. A photo in a memory goes only through the memory's edit. */
   async remove(space, userId, id) {
     const photo = await Photo.findOne({

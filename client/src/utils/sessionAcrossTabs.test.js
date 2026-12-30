@@ -52,6 +52,20 @@ describe('sessionAcrossTabs', () => {
     expect(three).toEqual([null, 'user-a']);
   });
 
+  it('says when the account was deleted, and not only signed out', async () => {
+    const here = await openTab();
+    const there = await openTab();
+    const heard = [];
+    stops.push(there.onSessionElsewhere((id, { deleted }) => heard.push([id, deleted])));
+    here.announceSession(null, { deleted: true });
+    here.announceSession(null);
+    await delivered();
+    expect(heard).toEqual([
+      [null, true],
+      [null, false],
+    ]);
+  });
+
   it('ignores a message that is not an id', async () => {
     const there = await openTab();
     const heard = [];

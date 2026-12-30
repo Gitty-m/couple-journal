@@ -24,7 +24,7 @@ export const createMemorySchema = z.object({
   // Its voice recordings and videos, in order (mediaService.setForMemory). Left out of an update, they stay.
   mediaIds: z
     .array(uuid)
-    .max(10)
+    .max(LIMITS.memoryMedia, `אפשר לצרף לחוויה עד ${LIMITS.memoryMedia} הקלטות וסרטונים`)
     .refine((ids) => new Set(ids).size === ids.length, 'אותה הקלטה הופיעה פעמיים')
     .optional(),
   // The event it tells about. Only when creating: editing never changes it.

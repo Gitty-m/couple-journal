@@ -44,7 +44,7 @@ export function memoryAttachments({ Model, staged, destroyAll, max, limitOnlyWhe
   return {
     /**
      * Makes `ids` the memory's own, in this order. Each is in it already, or waits (staged) since `userId` uploaded
-     * it. Those of the memory not listed go to the trash. Nothing is deleted here, so no ids come back for removeFiles.
+     * it. Those of the memory not listed go to the trash: nothing is deleted here.
      */
     async setForMemory(memory, ids, userId, transaction) {
       const current = await Model.findAll({ where: { memoryId: memory.id }, transaction });
@@ -60,7 +60,6 @@ export function memoryAttachments({ Model, staged, destroyAll, max, limitOnlyWhe
       for (const [position, id] of ids.entries()) {
         await Model.update({ memoryId: memory.id, spaceId: memory.spaceId, position }, { where: { id }, transaction });
       }
-      return [];
     },
 
     /** Those taken out of memories in these spaces (`where`: the journal's own, as for memories), last first. */

@@ -136,10 +136,11 @@ function firstMatch(text, dates, isMove) {
   });
 }
 
-/** "עד 7" after 16:00 is 19:00. */
+/** "עד 7" after 16:00 is 19:00, and "עד 1" after 23:30 is 01:00, after midnight: the first such hour after `clock`. */
 function untilTime(said, clock) {
   const [hour, minutes = 0] = said.split(/[:.]/).map(Number);
-  return asTime((hour < NOON && hour <= clock ? hour + NOON : hour) * 60 + minutes);
+  const later = hour < NOON && hour <= clock ? hour + NOON : hour;
+  return asTime((later > clock ? later : hour) * 60 + minutes);
 }
 
 /** Where the hour's words are in `text`, with "עד 9" after them when it was said (`until`). */

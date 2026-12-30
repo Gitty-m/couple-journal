@@ -17,8 +17,8 @@ const ALL_FEATURES = { stories: true, tags: true, explore: true };
 /**
  * How a session ends on this device. `forgetUserHere(userId)`: this tab forgets whoever was signed in, what it shows
  * and that user's things kept here (drafts, the lock; another tab may have erased them already: nothing is lost by doing
- * it twice). `endedHere()`: for when the server has already ended the session (a sign-out, a deleted account): clears
- * this device with no further call to the server, and tells the journal's other tabs here.
+ * it twice). `endedHere({ deleted })`: for when the server has already ended the session (a sign-out, a deleted
+ * account): clears this device with no further call to the server, and tells the journal's other tabs here.
  */
 function useEndingHere({ user, signedInAs, identity, setUser, setAccountLinked }) {
   const forgetUserHere = useCallback(
@@ -33,11 +33,14 @@ function useEndingHere({ user, signedInAs, identity, setUser, setAccountLinked }
     [identity, signedInAs, setUser, setAccountLinked],
   );
 
-  const endedHere = useCallback(() => {
-    forgetHere().catch(() => {}); // the reminders of whoever signed out stop on this device
-    forgetUserHere(user?.id);
-    announceSession(null);
-  }, [user, forgetUserHere]);
+  const endedHere = useCallback(
+    ({ deleted = false } = {}) => {
+      forgetHere().catch(() => {}); // the reminders of whoever signed out stop on this device
+      forgetUserHere(user?.id);
+      announceSession(null, { deleted });
+    },
+    [user, forgetUserHere],
+  );
 
   return { forgetUserHere, endedHere };
 }
@@ -51,13 +54,14 @@ function useFollowOtherTabs(signedInAs, forgetUserHere, start) {
   const showToast = useToast();
   useEffect(
     () =>
-      onSessionElsewhere((userId) => {
+      onSessionElsewhere((userId, { deleted }) => {
         const shown = signedInAs.current;
         if (userId === shown) return;
         if (shown) {
           // Whoever signed out there erased their things here too; someone else signing in erases nothing, as here
           forgetUserHere(userId === null ? shown : null);
-          showToast(userId === null ? 'יצאת מהחשבון בחלון אחר' : 'בחלון אחר נכנסו לחשבון אחר');
+          if (userId) showToast('בחלון אחר נכנסו לחשבון אחר');
+          else showToast(deleted ? 'החשבון נמחק בחלון אחר' : 'יצאת מהחשבון בחלון אחר');
         }
         if (userId) start(); // who that is, from the server, as on opening the journal
       }),
@@ -90,20 +94,6 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     if (!initializing) tellWorkerWho(userId);
   }, [initializing, userId]);
-
-  // The session ended while the app was open (it expired, or was ended from another device). The guards lead to the
-  // login page and back here afterwards. Of the requests refused together, only the first one says so.
-  useEffect(
-    () =>
-      onUnauthorized(() => {
-        if (!signedInAs.current) return;
-        signedInAs.current = null;
-        markSignedIn();
-        setUser(null);
-        showToast('ההתחברות פגה. נכנסים מחדש');
-      }),
-    [showToast],
-  );
 
   /** Who is signed in here. Only "nobody" (401) is an answer: anything else isn't known yet, and the guards say so. */
   const start = useCallback(async () => {
@@ -154,6 +144,19 @@ export function AuthProvider({ children }) {
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 
   const { forgetUserHere, endedHere } = useEndingHere({ user, signedInAs, identity, setUser, setAccountLinked });
+
+  // The session ended while the app was open (it expired, or was ended from another device). The guards lead to the
+  // login page and back here afterwards. Of the requests refused together, only the first one says so. What was kept
+  // here stays: whoever it is can sign in again and go on.
+  useEffect(
+    () =>
+      onUnauthorized(() => {
+        if (!signedInAs.current) return;
+        forgetUserHere(null);
+        showToast('ההתחברות פגה. נכנסים מחדש');
+      }),
+    [forgetUserHere, showToast],
+  );
 
   /**
    * Signs out once the server has ended the session (`everywhere`: every device's). Until then nothing here changes and

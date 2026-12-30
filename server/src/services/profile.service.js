@@ -73,6 +73,24 @@ export const profileService = {
     };
   },
 
+  /**
+   * `leaver` leaves the shared journal for good (a deleted account). A name the journal got from both of them ("דנה
+   * ויואב") becomes the one of who stays; a name the couple wrote themselves stays as they wrote it.
+   */
+  async withoutMember(space, leaver, transaction) {
+    const profile = await Profile.findOne({ where: { spaceId: space.id }, transaction });
+    if (!profile || !leaver.name) return;
+    const stays = await SpaceMember.findAll({
+      where: { spaceId: space.id, userId: { [Op.ne]: leaver.id } },
+      include: { model: User, attributes: ['name'] },
+      transaction,
+    });
+    const others = stays.map((m) => m.User?.name).filter(Boolean);
+    const given = [`${leaver.name} ובן/בת הזוג`, ...others.flatMap((o) => [`${leaver.name} ו${o}`, `${o} ו${leaver.name}`])];
+    if (given.includes(profile.displayName))
+      await profile.update({ displayName: others[0] ? `${others[0]} ובן/בת הזוג` : 'הפרופיל הזוגי' }, { transaction });
+  },
+
   async getOrCreateForSpace(space, userId) {
     const existing = await this.forSpace(space.id);
     if (existing) return existing;

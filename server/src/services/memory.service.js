@@ -93,9 +93,9 @@ async function saveAgain(memory, { photoIds, mediaIds, ...data }, userId, transa
     media.map((row) => row.id).join() === mediaIds.join();
   if (isSame) return { saved: memory };
   const row = await crud.findToEdit({ id: memory.spaceId }, memory.id, 1, { transaction });
-  const removed = await photoService.setForMemory(row, photoIds, userId, transaction);
-  const removedMedia = await mediaService.setForMemory(row, mediaIds, userId, transaction);
-  return { saved: await row.set(data).save({ transaction }), removed, removedMedia };
+  await photoService.setForMemory(row, photoIds, userId, transaction);
+  await mediaService.setForMemory(row, mediaIds, userId, transaction);
+  return { saved: await row.set(data).save({ transaction }) };
 }
 
 /**
@@ -150,11 +150,7 @@ export const memoryService = {
    * `clientKey`: one the user already saved with, when the answer never came back, is the same memory, with what it says now.
    */
   async create(space, userId, { photoIds = [], mediaIds = [], ...data }) {
-    const {
-      saved,
-      removed = [],
-      removedMedia = [],
-    } = await sequelize.transaction(async (transaction) => {
+    const { saved } = await sequelize.transaction(async (transaction) => {
       const earlier = await findSaved(userId, data.clientKey, space, transaction);
       if (earlier) return saveAgain(earlier, { ...data, photoIds, mediaIds }, userId, transaction);
       if (data.eventId) await eventService.checkLinkable(userId, data.eventId, { transaction });
@@ -163,8 +159,6 @@ export const memoryService = {
       await mediaService.setForMemory(memory, mediaIds, userId, transaction);
       return { saved: memory };
     });
-    await photoService.removeFiles(removed);
-    await mediaService.removeFiles(removedMedia);
     return saved;
   },
 
@@ -173,19 +167,14 @@ export const memoryService = {
    * that was edited (findToEdit).
    */
   async update(space, id, { photoIds, mediaIds, revision, ...data }, userId) {
-    let removed = [];
-    let removedMedia = [];
-    const memory = await sequelize.transaction(async (transaction) => {
+    return sequelize.transaction(async (transaction) => {
       const row = await crud.findToEdit(space, id, revision, { transaction });
       await keepVersion(row, data, userId, transaction);
-      if (photoIds) removed = await photoService.setForMemory(row, photoIds, userId, transaction);
-      if (mediaIds) removedMedia = await mediaService.setForMemory(row, mediaIds, userId, transaction);
+      if (photoIds) await photoService.setForMemory(row, photoIds, userId, transaction);
+      if (mediaIds) await mediaService.setForMemory(row, mediaIds, userId, transaction);
       // Not row.update(data): it would leave out the revision, which findToEdit changed
       return row.set(data).save({ transaction });
     });
-    await photoService.removeFiles(removed);
-    await mediaService.removeFiles(removedMedia);
-    return memory;
   },
 
   /**

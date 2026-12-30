@@ -98,10 +98,46 @@ async function keepAnswer(user, request, response) {
   const cache = await caches.open(DATA + user);
   if (REFUSED.includes(response.status)) await cache.delete(request);
   if (!response.ok) return;
+  await forgetWhatIsGone(cache, new URL(request.url), response.clone());
   await cache.delete(request); // re-added at the end, as the newest
   await cache.put(request, response);
   await trim(cache);
   if ((await currentUser()) !== user) await caches.delete(DATA + user);
+}
+
+/** A journal's whole list of one kind (the API gives them whole; with a query it is only a part). */
+const WHOLE_LIST = /^\/api\/spaces\/([^/]+)\/(memories|events|ideas)$/;
+/** The journal and the item an address of the API is about: /api/spaces/:journal/:kind/:id/... */
+const ITEM = /^\/api\/spaces\/([^/]+)\/(?:([^/]+)\/([^/]+))?/;
+/** A memory's comments and likes, kept apart from its journal: /api/social/memories/:id/... */
+const SOCIAL_MEMORY = /^\/api\/social\/memories\/([^/]+)\//;
+
+/**
+ * A whole list says what is gone: what was kept of a journal that /api/spaces no longer lists (disconnected), or of an
+ * item its journal's list no longer has (deleted, moved to another journal), goes too, with the comments kept of such a
+ * memory, so none of it opens offline.
+ */
+async function forgetWhatIsGone(cache, url, response) {
+  const isJournals = url.pathname === '/api/spaces';
+  const list = url.pathname.match(WHOLE_LIST);
+  if ((!isJournals && !list) || url.search) return;
+  const items = await response.json().catch(() => null);
+  if (!Array.isArray(items)) return;
+  const listed = new Set(items.map((item) => item?.id));
+  const isGone = ([, journal, kind, id]) =>
+    isJournals ? !listed.has(journal) : journal === list[1] && kind === list[2] && Boolean(id) && !listed.has(id);
+  const keys = await cache.keys();
+  const goneMemories = new Set();
+  for (const request of keys) {
+    const about = new URL(request.url).pathname.match(ITEM);
+    if (!about || !isGone(about)) continue;
+    if (about[2] === 'memories') goneMemories.add(about[3]);
+    await cache.delete(request);
+  }
+  for (const request of keys) {
+    const memory = new URL(request.url).pathname.match(SOCIAL_MEMORY)?.[1];
+    if (goneMemories.has(memory)) await cache.delete(request);
+  }
 }
 
 /** Keeps `urls` that aren't kept yet: what the page loaded before the worker was there to see it. */

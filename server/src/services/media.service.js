@@ -93,10 +93,6 @@ export const mediaService = {
   /** The memory's recordings and videos, in this order (memoryAttachments.setForMemory). */
   setForMemory: attachments.setForMemory,
 
-  removeFiles(ids) {
-    return photoStorage.removeMedia(ids);
-  },
-
   /** Which of these uploads of `userId` still wait to be saved in a memory. */
   findWaiting(space, userId, ids) {
     return MemoryMedia.findAll({

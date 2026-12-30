@@ -20,7 +20,7 @@ export const usersApi = {
     form.set('archive', file);
     return http.post(`/users/me/restore${coupleInto ? `?coupleInto=${coupleInto}` : ''}`, form);
   },
-  /** { sharedStays }: how many shared journals would stay with someone else if the account were deleted now. */
+  /** { withPartner, disconnected }: the shared journals that would stay if the account were deleted now. */
   deletionPreview: () => http.get('/users/me/deletion-preview'),
   /** { password } or, for an account that signs in only with Google, { email }. */
   deleteMe: (confirmation) => http.delete('/users/me', confirmation),

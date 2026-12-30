@@ -54,7 +54,7 @@ export function useMediaField(initial, spaceId, draft = null) {
 
   const add = useCallback(
     (file, kind) => {
-      if (!open.current) return;
+      if (!open.current || latest.current.length >= LIMITS.memoryMedia) return;
       // Said at once, and not after all of it was sent
       const isTooLarge = file.size > MAX_MEDIA_MB[kind] * MB;
       setTooLarge(isTooLarge ? { kind, megabytes: Math.ceil(file.size / MB) } : null);
@@ -65,7 +65,7 @@ export function useMediaField(initial, spaceId, draft = null) {
       change((list) => [...list, { ...item, status: 'uploading', sent: 0 }]);
       send(item);
     },
-    [change, send],
+    [latest, change, send],
   );
 
   const retry = useCallback(
@@ -121,6 +121,8 @@ export function useMediaField(initial, spaceId, draft = null) {
     failed: items.filter((item) => item.status === 'failed'),
     lost,
     tooLarge,
+    /** It holds as many as a memory may (the server refuses more): nothing more is added. */
+    isFull: items.length >= LIMITS.memoryMedia,
     /** What the save sends: in an edit, nothing when unchanged, so what the partner added meanwhile stays. */
     toSend: (isEdit) => (!isEdit || changed ? { mediaIds: ids } : {}),
     /** Whether the memory in the journal, with `saved` recordings and videos, has them all already. */
