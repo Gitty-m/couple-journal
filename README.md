@@ -13,10 +13,11 @@
 
 </div>
 
-> [!WARNING]
-> **🚧 This project is under active development.**
+> [!NOTE]
+> **Status: in active development, and in daily use on a home server.**
 >
-> Features, data structures and APIs may change without notice, and it is not yet ready for production use.
+> Every change passes the unit, API and browser tests (Chromium, WebKit and Firefox) in CI. It has not been run as a
+> public hosted service, and features, data structures and APIs may still change.
 
 ---
 
@@ -25,6 +26,19 @@
 Couple Journal is a mobile-first web app (Hebrew, RTL) where two partners keep one shared journal together, alongside a personal journal for each of them. It brings together important dates, shared memories with photos, and ideas for dates and gifts.
 
 On top of the journals sits a **privacy-first social layer**: everything starts private, and a memory or profile is shared by link or made public only when the couple chooses to.
+
+## Screenshots
+
+The pictures show a demo journal with invented names and drawn photos.
+
+<p align="center">
+  <img src="docs/screens/home-desktop.png" alt="The shared journal's home page on a computer: days together, the question of the day, news, and a mosaic of memories" width="100%">
+</p>
+<p align="center">
+  <img src="docs/screens/memories-phone.png" alt="The memories timeline on a phone" width="45%">
+  &nbsp;
+  <img src="docs/screens/events-phone.png" alt="Upcoming events and dates on a phone, with days left until each" width="45%">
+</p>
 
 ## Features
 
