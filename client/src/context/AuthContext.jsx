@@ -6,12 +6,64 @@ import { ownStore } from '../utils/ownStore.js';
 import { tellWorkerWho } from '../features/offline/offlineWorker.js';
 import { forgetHere } from '../features/reminders/pushReminders.js';
 import { markSignedIn } from '../utils/returningVisitor.js';
+import { announceSession, onSessionElsewhere } from '../utils/sessionAcrossTabs.js';
 import { useToast } from './ToastContext.jsx';
 
 const AuthContext = createContext(null);
 
 /** The parts of the community the server can switch off. Until it says otherwise, they're on. */
 const ALL_FEATURES = { stories: true, tags: true, explore: true };
+
+/**
+ * How a session ends on this device. `forgetUserHere(userId)`: this tab forgets whoever was signed in, what it shows
+ * and that user's things kept here (drafts, the lock; another tab may have erased them already: nothing is lost by doing
+ * it twice). `endedHere()`: for when the server has already ended the session (a sign-out, a deleted account): clears
+ * this device with no further call to the server, and tells the journal's other tabs here.
+ */
+function useEndingHere({ user, signedInAs, identity, setUser, setAccountLinked }) {
+  const forgetUserHere = useCallback(
+    (userId) => {
+      identity.current += 1;
+      signedInAs.current = null; // a refresh that is refused from here on is no surprise
+      if (userId) ownStore.clear(userId);
+      markSignedIn(); // the guards then lead to login, also when this session came from the cookie
+      setUser(null);
+      setAccountLinked(false);
+    },
+    [identity, signedInAs, setUser, setAccountLinked],
+  );
+
+  const endedHere = useCallback(() => {
+    forgetHere().catch(() => {}); // the reminders of whoever signed out stop on this device
+    forgetUserHere(user?.id);
+    announceSession(null);
+  }, [user, forgetUserHere]);
+
+  return { forgetUserHere, endedHere };
+}
+
+/**
+ * Another tab of the journal here signed out, or signed in as someone else: the sign-in is shared, so this one follows at
+ * once rather than at its next refresh. Signed in as the same one: nothing changes. `signedInAs` (a ref): who this tab
+ * shows; `forgetUserHere(userId)`: clears this tab, and that user's things on this device; `start`: asks who is signed in.
+ */
+function useFollowOtherTabs(signedInAs, forgetUserHere, start) {
+  const showToast = useToast();
+  useEffect(
+    () =>
+      onSessionElsewhere((userId) => {
+        const shown = signedInAs.current;
+        if (userId === shown) return;
+        if (shown) {
+          // Whoever signed out there erased their things here too; someone else signing in erases nothing, as here
+          forgetUserHere(userId === null ? shown : null);
+          showToast(userId === null ? 'יצאת מהחשבון בחלון אחר' : 'בחלון אחר נכנסו לחשבון אחר');
+        }
+        if (userId) start(); // who that is, from the server, as on opening the journal
+      }),
+    [signedInAs, forgetUserHere, start, showToast],
+  );
+}
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -23,10 +75,14 @@ export function AuthProvider({ children }) {
   const [initializing, setInitializing] = useState(true);
   const [startError, setStartError] = useState(null);
   const showToast = useToast();
-  const signedIn = useRef(false);
+  // Who is signed in here as this tab shows it, at once (state changes only on the next render).
+  const signedInAs = useRef(null);
+  // Counts each change of who is signed in here: an answer asked for before one (who is signed in, the profile) is
+  // about someone who may not be here any more, so it doesn't land.
+  const identity = useRef(0);
 
   useEffect(() => {
-    signedIn.current = Boolean(user);
+    signedInAs.current = user?.id ?? null;
   }, [user]);
 
   // Once it's known who is signed in, what is kept here for offline is theirs alone (features/offline).
@@ -40,8 +96,8 @@ export function AuthProvider({ children }) {
   useEffect(
     () =>
       onUnauthorized(() => {
-        if (!signedIn.current) return;
-        signedIn.current = false;
+        if (!signedInAs.current) return;
+        signedInAs.current = null;
         markSignedIn();
         setUser(null);
         showToast('ההתחברות פגה. נכנסים מחדש');
@@ -51,7 +107,9 @@ export function AuthProvider({ children }) {
 
   /** Who is signed in here. Only "nobody" (401) is an answer: anything else isn't known yet, and the guards say so. */
   const start = useCallback(async () => {
+    const asked = identity.current;
     const [me, cfg] = await Promise.allSettled([usersApi.getMe(), authApi.getConfig()]);
+    if (asked !== identity.current) return;
     if (me.status === 'rejected' && me.reason.status !== 401) {
       setStartError(me.reason);
       return;
@@ -76,10 +134,12 @@ export function AuthProvider({ children }) {
    */
   const handleSignIn = useCallback(async (promise) => {
     const result = await promise;
+    identity.current += 1;
     setIsNewUser(Boolean(result.isNewUser));
     setAccountLinked(Boolean(result.linked));
     setUser(result.user);
     markSignedIn();
+    announceSession(result.user.id);
     return result;
   }, []);
 
@@ -93,6 +153,8 @@ export function AuthProvider({ children }) {
 
   const dismissAccountLinked = useCallback(() => setAccountLinked(false), []);
 
+  const { forgetUserHere, endedHere } = useEndingHere({ user, signedInAs, identity, setUser, setAccountLinked });
+
   /**
    * Signs out once the server has ended the session (`everywhere`: every device's). Until then nothing here changes and
    * the failure is thrown, so no one is told they signed out while the session still works, and nothing kept on this
@@ -105,26 +167,25 @@ export function AuthProvider({ children }) {
       } catch (err) {
         if (err.status !== 401) throw err;
       }
-      signedIn.current = false; // a refresh that is refused from here on is no surprise
-      if (user) ownStore.clear(user.id);
-      forgetHere().catch(() => {}); // the reminders of whoever signed out stop on this device
-      markSignedIn(); // the guards then lead to login, also when this session came from the cookie
-      setUser(null);
-      setAccountLinked(false);
+      endedHere();
     },
-    [user],
+    [endedHere],
   );
 
+  useFollowOtherTabs(signedInAs, forgetUserHere, start);
+
   const updateProfile = useCallback(async (profile) => {
+    const asked = identity.current;
     const { user: updated } = await usersApi.updateMe(profile);
-    setUser(updated);
+    if (asked === identity.current) setUser(updated);
     return updated;
   }, []);
 
   /** Reloads the user, e.g. after pairing filled in their name. */
   const refreshUser = useCallback(async () => {
+    const asked = identity.current;
     const { user: fresh } = await usersApi.getMe();
-    setUser(fresh);
+    if (asked === identity.current) setUser(fresh);
     return fresh;
   }, []);
 
@@ -149,6 +210,8 @@ export function AuthProvider({ children }) {
       recover,
       loginWithGoogle,
       logout,
+      /** After the server ended the session by itself (the account was deleted): clears this device, asks nothing. */
+      endedHere,
       updateProfile,
       refreshUser,
     }),
@@ -168,6 +231,7 @@ export function AuthProvider({ children }) {
       recover,
       loginWithGoogle,
       logout,
+      endedHere,
       updateProfile,
       refreshUser,
     ],

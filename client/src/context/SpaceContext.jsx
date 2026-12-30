@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { coupleApi } from '../api/couple.api.js';
 import { spacesApi } from '../api/spaces.api.js';
 import { keepJournal } from '../features/offline/offlineWorker.js';
@@ -39,13 +39,22 @@ export function SpaceProvider({ children }) {
   const [error, setError] = useState(null);
   const [mode, setModeState] = useState(readMode);
 
+  // Whose journals are shown now: a list that comes back after someone else signed in here is not theirs.
+  const shownFor = useRef(userId);
+  useEffect(() => {
+    shownFor.current = userId;
+  }, [userId]);
+
   // Keeps the current list while reloading, so a background refresh never blanks the screen.
   const reloadSpaces = useCallback(async () => {
+    const askedFor = shownFor.current;
     try {
-      setSpaces(await spacesApi.list());
+      const list = await spacesApi.list();
+      if (askedFor !== shownFor.current) return;
+      setSpaces(list);
       setError(null);
     } catch (err) {
-      setError(err);
+      if (askedFor === shownFor.current) setError(err);
     }
   }, []);
 
