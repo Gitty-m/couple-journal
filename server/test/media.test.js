@@ -172,3 +172,17 @@ test('the size of a copy counts the recordings and videos in it, and not the one
   await client.createMemory(stranger, stranger.spaceId, { mediaIds: [saved.data.id] });
   expect(await summary()).toMatchObject({ media: before.media + 1, bytes: before.bytes + FILES.webm.length });
 });
+
+test('a memory holds ten recordings and videos at most', async () => {
+  const ids = [];
+  for (let i = 0; i < 11; i += 1) ids.push((await upload(a, a.spaceId, FILES.mp3, 'audio')).data.id);
+  const refused = await client.api(a.cookie, 'POST', `/spaces/${a.spaceId}/memories`, {
+    title: 'הרבה הקלטות',
+    date: '2025-05-01',
+    mediaIds: ids,
+  });
+  expect(refused.status).toBe(400);
+  expect(refused.data.error.message).toContain('10');
+  const memory = await client.createMemory(a, a.spaceId, { mediaIds: ids.slice(0, 10) });
+  expect((await client.ok(a.cookie, 'GET', `/spaces/${a.spaceId}/memories/${memory.id}`)).media).toHaveLength(10);
+});

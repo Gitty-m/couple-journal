@@ -9,6 +9,7 @@ import { engagementService } from './engagement.service.js';
 import { followService } from './follow.service.js';
 import { ACTIVE_PROFILE_INCLUDE, profileService } from './profile.service.js';
 import { tagService } from './tag.service.js';
+import { findVisibleMemory } from './visibleMemory.js';
 
 const PAGE_SIZE = 15;
 const NOT_FOUND = 'החוויה לא נמצאה';
@@ -92,9 +93,7 @@ export const socialMemoryService = {
   },
 
   async getForViewer(viewer, memoryId) {
-    const memory = await Memory.findByPk(memoryId);
-    const owner = memory && (await profileService.forSpace(memory.spaceId));
-    if (!memory || !audienceService.canSeeMemory(viewer, memory, owner)) throw AppError.notFound(NOT_FOUND);
+    const { memory, owner } = await findVisibleMemory(viewer, memoryId);
     const [dto] = await this.serialize([memory], viewer, new Map([[memory.spaceId, owner]]));
     return dto;
   },

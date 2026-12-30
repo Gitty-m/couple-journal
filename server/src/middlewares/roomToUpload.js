@@ -1,5 +1,5 @@
 import os from 'node:os';
-import { assertDiskRoom } from '../services/photo.service.js';
+import { assertDiskRoom } from '../services/storageRoom.service.js';
 import { AppError } from '../utils/AppError.js';
 
 /** The bytes of every file on its way now, whoever sends it: each asks for room beside the others. */

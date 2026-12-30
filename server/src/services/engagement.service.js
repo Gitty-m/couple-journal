@@ -5,17 +5,10 @@ import { countBy } from '../utils/countBy.js';
 import { audienceService } from './audience.service.js';
 import { notificationService } from './notification.service.js';
 import { PROFILE_INCLUDE, profileService } from './profile.service.js';
+import { findVisibleMemory } from './visibleMemory.js';
 
 const COMMENTS_LIMIT = 500;
 const NO_LIKES = { counts: new Map(), mine: new Set() };
-
-/** The memory, if the viewer may see it (and so like or comment on it), with its space's profile. */
-async function visibleMemory(viewer, memoryId) {
-  const memory = await Memory.findByPk(memoryId);
-  const owner = memory && (await profileService.forSpace(memory.spaceId));
-  if (!memory || !audienceService.canSeeMemory(viewer, memory, owner)) throw AppError.notFound('החוויה לא נמצאה');
-  return { memory, owner };
-}
 
 /** Comments the viewer may see: not by a profile blocked either way, and not hidden. */
 const shownComments = (viewer) => ({
@@ -32,7 +25,7 @@ async function visibleComment(viewer, commentId, where = {}) {
     include: AUTHOR_INCLUDE,
   });
   if (!comment) throw AppError.notFound('התגובה לא נמצאה');
-  await visibleMemory(viewer, comment.memoryId);
+  await findVisibleMemory(viewer, comment.memoryId);
   return comment;
 }
 
@@ -97,12 +90,11 @@ function toCommentDto(comment, viewer, memory, likes, mates) {
 
 /** Likes and comments on memories, and on comments, made by the acting profile. */
 export const engagementService = {
-  visibleMemory,
   visibleComment,
 
   async like(viewer, memoryId) {
     const me = audienceService.actingProfile(viewer);
-    const { memory, owner } = await visibleMemory(viewer, memoryId);
+    const { memory, owner } = await findVisibleMemory(viewer, memoryId);
     const [, created] = await MemoryLike.findOrCreate({
       where: { profileId: me.id, memoryId: memory.id },
       defaults: { userId: viewer.userId },
@@ -124,7 +116,7 @@ export const engagementService = {
 
   /** A memory's comments, oldest first, each with its replies (one level deep, oldest first) and likes. */
   async comments(viewer, memoryId) {
-    const { memory } = await visibleMemory(viewer, memoryId);
+    const { memory } = await findVisibleMemory(viewer, memoryId);
     const rows = await MemoryComment.findAll({
       where: { memoryId: memory.id, ...shownComments(viewer) },
       include: [AUTHOR_INCLUDE, WRITER_INCLUDE],
@@ -151,7 +143,7 @@ export const engagementService = {
   /** Adds a comment, or with `parentId` a reply. A reply to a reply joins the same thread. */
   async addComment(viewer, { memoryId, text, parentId }) {
     const me = audienceService.actingProfile(viewer);
-    const { memory, owner } = await visibleMemory(viewer, memoryId);
+    const { memory, owner } = await findVisibleMemory(viewer, memoryId);
     const repliedTo = parentId ? await visibleComment(viewer, parentId, { memoryId: memory.id }) : null;
     const comment = await MemoryComment.create({
       memoryId: memory.id,

@@ -4,6 +4,7 @@ import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { audienceService } from './audience.service.js';
 import { engagementService } from './engagement.service.js';
+import { findVisibleMemory } from './visibleMemory.js';
 import { photoStorage } from './photoStorage.service.js';
 import { PROFILE_INCLUDE, profileService } from './profile.service.js';
 import { storyService } from './story.service.js';
@@ -19,7 +20,7 @@ const TARGETS = {
   memory: {
     Model: Memory,
     async find(viewer, id) {
-      const { memory, owner } = await engagementService.visibleMemory(viewer, id);
+      const { memory, owner } = await findVisibleMemory(viewer, id);
       return { row: memory, owner };
     },
     owner: (memory) => profileService.forSpace(memory.spaceId),

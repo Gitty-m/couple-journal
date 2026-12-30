@@ -1,18 +1,14 @@
 import { randomUUID } from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import { Op, UniqueConstraintError } from 'sequelize';
-import { config } from '../config/index.js';
-import { Memory, MemoryMedia, Photo, sequelize, User } from '../models/index.js';
+import { MemoryMedia, Photo, sequelize } from '../models/index.js';
 import { PHOTO_ORDER } from '../models/Photo.js';
 import { AppError } from '../utils/AppError.js';
 import { MAX_MEMORY_PHOTOS } from '../validators/memory.validator.js';
 import { geocodingService } from './geocoding.service.js';
 import { imageService } from './image.service.js';
+import { memoryAttachments } from './memoryAttachments.js';
 import { photoStorage } from './photoStorage.service.js';
-import { spaceService } from './space.service.js';
-import { assertWriter, EARLY_PURGE_REFUSED } from './spaceScopedCrud.service.js';
-import { daysLeftInTrash, trashCutoff } from './trashWindow.js';
+import { assertDiskRoom, assertQuota } from './storageRoom.service.js';
 
 /** Staged photos (uploaded, not saved into a memory yet) wait as long as the draft they may belong to (memoryDrafts). */
 const STAGED_PHOTO_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -21,40 +17,10 @@ const STAGED_PHOTO_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 /** An upload that isn't in a memory yet, and isn't one taken out of a memory either (those wait in the trash). */
 const STAGED = Object.freeze({ purpose: 'memory', memoryId: null, removedAt: null });
 
-/** A photo of this space that waits in the trash. */
-async function findRemoved(space, id, transaction) {
-  const where = { id, spaceId: space.id, removedAt: { [Op.gt]: trashCutoff() } };
-  const photo = await Photo.findOne({ where, transaction });
-  if (!photo) throw AppError.notFound('התמונה לא נמצאה בסל המחזור');
-  return photo;
-}
-
 async function findInSpace(space, id) {
   const photo = await Photo.findOne({ where: { id, spaceId: space.id } });
   if (!photo) throw AppError.notFound('התמונה לא נמצאה');
   return photo;
-}
-
-/**
- * Every journal has its own room (quotaBytes), and all of them share the computer's disk: an upload that would leave
- * less than minFreeBytes there is refused, whoever sends it, so many people's photos can't fill the disk the database
- * and its backups need. The message says nothing about that computer.
- */
-export async function assertDiskRoom(bytes, dir = path.resolve(config.uploads.dir)) {
-  await fs.mkdir(dir, { recursive: true });
-  const { bavail, bsize } = await fs.statfs(dir);
-  if (bavail * bsize - bytes < config.uploads.minFreeBytes) {
-    throw new AppError(507, 'אין כרגע מקום לדברים חדשים ביומן. כדאי לנסות שוב מאוחר יותר', { code: 'disk_full' });
-  }
-}
-
-/** Refuses `bytes` more in the space when its photos, recordings and videos already take its room (quotaBytes). */
-export async function assertQuota(spaceId, bytes, transaction) {
-  const where = { where: { spaceId }, transaction };
-  const used = ((await Photo.sum('bytes', where)) ?? 0) + ((await MemoryMedia.sum('bytes', where)) ?? 0);
-  if (used + bytes > config.uploads.quotaBytes) {
-    throw new AppError(413, 'נגמר המקום לתמונות ביומן הזה', { code: 'quota_exceeded' });
-  }
 }
 
 /** Adds the photo's row, unless its space has no room left for it. In a transaction, so uploads at once can't all fit. */
@@ -99,6 +65,22 @@ const whereOf = ({ latitude, longitude }) =>
   latitude == null || longitude == null || (latitude === 0 && longitude === 0)
     ? { latitude: null, longitude: null }
     : { latitude, longitude };
+
+const attachments = memoryAttachments({
+  Model: Photo,
+  staged: STAGED,
+  destroyAll,
+  max: MAX_MEMORY_PHOTOS,
+  limitOnlyWhenAdding: true,
+  fields: ['width', 'height'],
+  words: {
+    someGone: 'חלק מהתמונות כבר לא זמינות, נסו לצרף אותן שוב',
+    tooMany: `אפשר לצרף לחוויה עד ${MAX_MEMORY_PHOTOS} תמונות`,
+    notInTrash: 'התמונה לא נמצאה בסל המחזור',
+    memoryInTrash: 'החוויה של התמונה בסל המחזור. משחזרים קודם אותה',
+    full: `בחוויה כבר יש ${MAX_MEMORY_PHOTOS} תמונות`,
+  },
+});
 
 export const photoService = {
   /**
@@ -149,40 +131,8 @@ export const photoService = {
     return geocodingService.placeName(latitude, longitude);
   },
 
-  /**
-   * Makes these the memory's photos, in this order. Each is already in it, or waiting (staged) since `userId` uploaded
-   * it to one of their spaces. Photos of the memory that aren't listed go to the trash, with their files. Returns the
-   * ids of files the caller should delete (`removeFiles`) once the transaction is saved: none, since the trash.
-   */
-  async setForMemory(memory, photoIds, userId, transaction) {
-    const current = await Photo.findAll({ where: { memoryId: memory.id }, transaction });
-    const added = photoIds.filter((id) => !current.some((photo) => photo.id === id));
-    if (added.length > 0) {
-      if (photoIds.length > MAX_MEMORY_PHOTOS)
-        throw AppError.badRequest(`אפשר לצרף לחוויה עד ${MAX_MEMORY_PHOTOS} תמונות`);
-      const waiting = await Photo.count({
-        where: {
-          id: { [Op.in]: added },
-          ...STAGED,
-          createdBy: userId,
-          spaceId: { [Op.in]: await spaceService.activeIdsOf(userId, { transaction }) },
-        },
-        transaction,
-      });
-      if (waiting !== added.length) throw AppError.badRequest('חלק מהתמונות כבר לא זמינות, נסו לצרף אותן שוב');
-    }
-
-    // Those taken out wait in the trash, whoever took them out and whoever uploaded them.
-    const removed = current.filter((photo) => !photoIds.includes(photo.id)).map((photo) => photo.id);
-    await Photo.update(
-      { memoryId: null, position: null, removedFromMemoryId: memory.id, removedAt: new Date(), removedBy: userId },
-      { where: { id: { [Op.in]: removed } }, transaction },
-    );
-    for (const [position, id] of photoIds.entries()) {
-      await Photo.update({ memoryId: memory.id, spaceId: memory.spaceId, position }, { where: { id }, transaction });
-    }
-    return [];
-  },
+  /** The memory's photos, in this order (memoryAttachments.setForMemory). */
+  setForMemory: attachments.setForMemory,
 
   /** Deletes the files of photos whose rows are gone. */
   removeFiles(ids) {
@@ -214,81 +164,12 @@ export const photoService = {
       throw AppError.forbidden(message);
   },
 
-  /** Deletes every photo of a memory, and those taken out of it that wait in the trash (when it is deleted for good). */
-  async removeForMemory(memoryId) {
-    const where = { [Op.or]: [{ memoryId }, { removedFromMemoryId: memoryId }] };
-    await destroyAll(await Photo.findAll({ where, attributes: ['id'] }));
-  },
-
-  /** Photos taken out of memories in these spaces (`where`: the journal's own, as for memories), last first. */
-  async listRemoved(where) {
-    const photos = await Photo.findAll({
-      where: { ...where, removedAt: { [Op.gt]: trashCutoff() } },
-      attributes: ['id', 'spaceId', 'createdBy', 'width', 'height', 'removedFromMemoryId', 'removedAt'],
-      include: [{ model: User, as: 'remover', attributes: ['name'] }],
-      order: [['removedAt', 'DESC']],
-    });
-    const memories = await Memory.findAll({
-      where: { id: { [Op.in]: photos.map((photo) => photo.removedFromMemoryId) } },
-      attributes: ['id', 'title'],
-      paranoid: false,
-    });
-    const titles = new Map(memories.map((memory) => [memory.id, memory.title]));
-    return photos.map((photo) => ({
-      id: photo.id,
-      spaceId: photo.spaceId,
-      createdBy: photo.createdBy,
-      width: photo.width,
-      height: photo.height,
-      memoryId: photo.removedFromMemoryId,
-      memoryTitle: titles.get(photo.removedFromMemoryId) ?? '',
-      deletedByName: photo.remover?.name ?? null,
-      daysLeft: daysLeftInTrash(photo.removedAt),
-    }));
-  },
-
-  /** Puts a photo from the trash back at the end of its memory, which counts as an edit of the memory. */
-  async restore(space, id, userId) {
-    await sequelize.transaction(async (transaction) => {
-      const photo = await findRemoved(space, id, transaction);
-      // Also one that was shared since, by whoever kept this in their own trash
-      const journals = await spaceService.activeIdsOf(userId, { transaction });
-      const memory = await Memory.findOne({
-        where: { id: photo.removedFromMemoryId, spaceId: { [Op.in]: journals } },
-        transaction,
-      });
-      if (!memory)
-        throw AppError.conflict('החוויה של התמונה בסל המחזור. משחזרים קודם אותה', { code: 'memory_in_trash' });
-      const count = await Photo.count({ where: { memoryId: memory.id }, transaction });
-      if (count >= MAX_MEMORY_PHOTOS)
-        throw AppError.conflict(`בחוויה כבר יש ${MAX_MEMORY_PHOTOS} תמונות`, { code: 'memory_full' });
-      await photo.update(
-        {
-          memoryId: memory.id,
-          spaceId: memory.spaceId,
-          position: count,
-          removedFromMemoryId: null,
-          removedAt: null,
-          removedBy: null,
-        },
-        { transaction },
-      );
-      await memory.increment('revision', { transaction });
-    });
-  },
-
-  /** Deletes a photo in the trash for good, with its files: early, only whoever uploaded it. */
-  async purge(space, id, userId) {
-    const photo = await findRemoved(space, id);
-    assertWriter(photo, userId, EARLY_PURGE_REFUSED);
-    await destroyAll([photo]);
-  },
-
-  /** Deletes for good the photos that have waited in the trash 30 days. */
-  async purgeExpired() {
-    const where = { removedAt: { [Op.lte]: trashCutoff() } };
-    await destroyAll(await Photo.findAll({ where, attributes: ['id'] }));
-  },
+  // In a memory and in the trash, as recordings are (memoryAttachments.js)
+  removeForMemory: attachments.removeForMemory,
+  listRemoved: attachments.listRemoved,
+  restore: attachments.restore,
+  purge: attachments.purge,
+  purgeExpired: attachments.purgeExpired,
 
   /** Deletes the images of these stories (used when stories are deleted or expire). */
   async removeForStories(storyIds) {

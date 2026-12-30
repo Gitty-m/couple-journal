@@ -2,7 +2,7 @@ import { Op } from 'sequelize';
 import { Memory, MemoryLike, Space, UserMemory } from '../models/index.js';
 import { AppError } from '../utils/AppError.js';
 import { audienceService } from './audience.service.js';
-import { engagementService } from './engagement.service.js';
+import { findVisibleMemory } from './visibleMemory.js';
 import { photoService } from './photo.service.js';
 import { profileService } from './profile.service.js';
 
@@ -82,7 +82,7 @@ export const activityService = {
   /** Its page was opened. Nothing is kept for those who switched it off. */
   async view(viewer, user, memoryId) {
     if (!user.keepViews) return;
-    await engagementService.visibleMemory(viewer, memoryId);
+    await findVisibleMemory(viewer, memoryId);
     await note(user.id, 'viewed', memoryId);
   },
 
@@ -91,7 +91,7 @@ export const activityService = {
   },
 
   async save(viewer, memoryId) {
-    await engagementService.visibleMemory(viewer, memoryId);
+    await findVisibleMemory(viewer, memoryId);
     await note(viewer.userId, 'saved', memoryId);
   },
 
