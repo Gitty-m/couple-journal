@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Sequelize } from 'sequelize';
@@ -42,6 +43,44 @@ async function rowCounts(query) {
   return Object.fromEntries(tables.map(({ name }, i) => [name, counts[i][0].n]));
 }
 const liveQuery = (sql) => app.models.sequelize.query(sql, { type: 'SELECT' });
+
+/** { path inside `dir`: sha256 } of every file under it. */
+async function checksums(dir) {
+  const files = (await fs.readdir(dir, { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile());
+  const sums = await Promise.all(
+    files.map(async (entry) => {
+      const file = path.join(entry.parentPath, entry.name);
+      return [
+        path.relative(dir, file),
+        createHash('sha256')
+          .update(await fs.readFile(file))
+          .digest('hex'),
+      ];
+    }),
+  );
+  return Object.fromEntries(sums);
+}
+
+/** Whether files can be linked in `dir` (some disks and sandboxes refuse: the backup then copies). */
+async function canLink(dir) {
+  const [from, to] = [path.join(dir, 'link-probe'), path.join(dir, 'link-probe-2')];
+  await fs.mkdir(dir, { recursive: true });
+  await fs.writeFile(from, 'x');
+  const linked = await fs.link(from, to).then(
+    () => true,
+    () => false,
+  );
+  await Promise.all([from, to].map((file) => fs.rm(file, { force: true })));
+  return linked;
+}
+
+/** Makes the backup in `dir` look made long ago, as the one the next backup links its photos to. Returns its path. */
+async function makeOlder(dir) {
+  const old = path.join(path.dirname(dir), '2000-01-01T00-00-00-000Z');
+  await fs.rm(old, { recursive: true, force: true });
+  await fs.rename(dir, old);
+  return old;
+}
 
 /** The one backup that `npm run backup` adds now. */
 async function runBackup() {
@@ -103,6 +142,8 @@ test('a restored backup is a working journal, with the same people, memories and
     const list = `/spaces/${couple.id}/memories`;
     expect(await there.ok(yoav.cookie, 'GET', list)).toEqual(await client.ok(yoav.cookie, 'GET', list));
 
+    // Every file, byte for byte
+    expect(await checksums(path.join(restored, 'uploads'))).toEqual(await checksums(app.config.uploads.dir));
     const photo = `/spaces/${couple.id}/photos/${memory.photos[0].id}/file`;
     const [copy, original] = [await there.api(noa.cookie, 'GET', photo), await client.api(noa.cookie, 'GET', photo)];
     expect(copy.status).toBe(200);
@@ -198,16 +239,21 @@ test('the daily backup is made only when the newest is a day old, and links phot
   await fs.rename(first, old);
   const second = await backupService.createIfDue();
   expect(second).not.toBeNull();
-  const [photo] = (await fs.readdir(path.join(second, 'uploads'))).filter((name) => name.endsWith('.jpg'));
-  const [a, b] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', photo))));
-  expect(b.ino).toBe(a.ino);
-  // And so is a recording: a video is the last thing to copy whole every day
-  const [sound] = await fs.readdir(path.join(second, 'uploads', 'media'));
-  const [c, d] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', 'media', sound))));
-  expect(d.ino).toBe(c.ino);
-  // The old one can go: the new backup still has the photo.
+  expect(await checksums(path.join(second, 'uploads'))).toEqual(await checksums(app.config.uploads.dir));
+  // Only the linking itself needs a disk that links; what the backup holds is checked above everywhere
+  if (await canLink(app.config.backup.dir)) {
+    const [photo] = (await fs.readdir(path.join(second, 'uploads'))).filter((name) => name.endsWith('.jpg'));
+    const [a, b] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', photo))));
+    expect(b.ino).toBe(a.ino);
+    // And so is a recording: a video is the last thing to copy whole every day
+    const [sound] = await fs.readdir(path.join(second, 'uploads', 'media'));
+    const [c, d] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', 'media', sound))));
+    expect(d.ino).toBe(c.ino);
+  }
+  // The old one can go: the new backup still has every photo, whole.
+  const kept = await checksums(path.join(second, 'uploads'));
   await fs.rm(old, { recursive: true });
-  expect((await fs.stat(path.join(second, 'uploads', photo))).size).toBeGreaterThan(0);
+  expect(await checksums(path.join(second, 'uploads'))).toEqual(kept);
 });
 
 test('settings say when the last backup was made, to anyone signed in', async () => {
@@ -215,4 +261,36 @@ test('settings say when the last backup was made, to anyone signed in', async ()
   expect(status).toMatchObject({ supported: true, auto: true, sameDisk: true });
   expect(Date.now() - new Date(status.latestAt)).toBeLessThan(60_000);
   expect((await client.api(null, 'GET', '/backups/status')).status).toBe(401);
+});
+
+test('where the disk refuses to link a file, the backup copies it whole, with the same bytes', async () => {
+  const link = vi.spyOn(fs, 'link').mockRejectedValue(Object.assign(new Error('not here'), { code: 'EPERM' }));
+  try {
+    const old = await makeOlder(await backupService.create());
+    const second = await backupService.create();
+    expect(link).toHaveBeenCalled();
+    expect(await checksums(path.join(second, 'uploads'))).toEqual(await checksums(app.config.uploads.dir));
+    const [photo] = (await fs.readdir(path.join(second, 'uploads'))).filter((name) => name.endsWith('.jpg'));
+    const [a, b] = await Promise.all([old, second].map((dir) => fs.stat(path.join(dir, 'uploads', photo))));
+    expect(b.ino).not.toBe(a.ino);
+  } finally {
+    link.mockRestore();
+  }
+});
+
+test('a photo written again (as photos:reprocess does) is copied anew; the older backup keeps the photo as it was', async () => {
+  const { photoStorage } = await import('../src/services/photoStorage.service.js');
+  const id = memory.photos[0].id;
+  const old = await makeOlder(await backupService.create());
+  const before = await checksums(path.join(old, 'uploads'));
+
+  // The same size, so only the time tells it changed: a new file, written now
+  const full = await photoStorage.read(id, 'full');
+  const thumb = await photoStorage.read(id, 'thumb');
+  await photoStorage.save(id, { full: Buffer.from(full).reverse(), thumb });
+  const second = await backupService.create();
+
+  expect(await checksums(path.join(second, 'uploads'))).toEqual(await checksums(app.config.uploads.dir));
+  expect(await checksums(path.join(old, 'uploads'))).toEqual(before);
+  await photoStorage.save(id, { full, thumb });
 });
