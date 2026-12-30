@@ -14,7 +14,7 @@
 </div>
 
 > [!NOTE]
-> **Status: in active development, and in daily use on a home server.**
+> **Status: in active development.**
 >
 > Every change passes the unit, API and browser tests (Chromium, WebKit and Firefox) in CI. It has not been run as a
 > public hosted service, and features, data structures and APIs may still change.
