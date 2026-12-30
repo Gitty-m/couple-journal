@@ -74,10 +74,24 @@ if (typeof window !== 'undefined' && window.history) {
 
 /** `close` runs on "back" while this dialog is the one on top. Returns what to call when it's gone. */
 export function openInHistory(close) {
-  const layer = { close };
+  const layer = { close, then: [] };
   open.push(layer);
   mark();
-  return () => open.splice(open.indexOf(layer), 1);
+  return () => {
+    open.splice(open.indexOf(layer), 1);
+    layer.then.splice(0).forEach((go) => go());
+  };
+}
+
+/**
+ * Runs `go` once the dialog on top is gone, or at once when none is open. For a dialog whose own act leaves the page
+ * under it (deleting a memory from its page): the dialog goes first, in the same moment, so a "back" can't come in
+ * between and find it still open over a page that is already another (it would close it and stay).
+ */
+export function afterTopDialog(go) {
+  const top = open.at(-1);
+  if (top) top.then.push(go);
+  else go();
 }
 
 /** While `covered()` is true (the lock is over everything), "back" closes nothing. */

@@ -30,6 +30,7 @@ import { useAttachments, useFinishRecording } from './useAttachments.js';
 import { useMemoryDraft } from './useMemoryDraft.js';
 import { useSaveOnceOnline } from './useSaveOnceOnline.js';
 import { LIMITS } from '../../constants/limits.js';
+import { afterTopDialog } from '../../hooks/dialogHistory.js';
 
 const MOOD_OPTIONS = MOODS.map((m) => ({ value: m, label: m }));
 
@@ -175,12 +176,15 @@ function MemoryActions({ memory, unsaved, trash, onDone, onTakenBack }) {
   );
 }
 
-/** Leaves the memory's own page, when that is where the form was opened: there's nothing left to show there. */
+/**
+ * Leaves the memory's own page, when that is where the form was opened: there's nothing left to show there. The page
+ * changes as the form's dialog goes (dialogHistory.js), not before it.
+ */
 function useLeavePage(memory) {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   return () => {
-    if (pathname === `/memories/${memory.id}`) navigate('/memories', { replace: true });
+    if (pathname === `/memories/${memory.id}`) afterTopDialog(() => navigate('/memories', { replace: true }));
   };
 }
 
