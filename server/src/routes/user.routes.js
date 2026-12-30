@@ -32,6 +32,8 @@ router.put('/me/password', authLimiter, validateBody(changePasswordSchema), user
 // A new recovery code asks for the password too, so guessing counts the same way.
 router.post('/me/recovery-code', authLimiter, validateBody(recoveryCodeSchema), userController.makeRecoveryCode);
 router.delete('/me/recovery-code', userController.removeRecoveryCode);
+// What deleting would leave behind, asked just before: never kept (no-store, like every answer, and not offline: sw.js)
+router.get('/me/deletion-preview', userController.deletionPreview);
 // Deleting the account asks for the password (or the email, for Google only): guessing it counts like logins do.
 router.delete('/me', authLimiter, validateBody(deleteAccountSchema), userController.deleteMe);
 

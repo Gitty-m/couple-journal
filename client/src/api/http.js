@@ -33,7 +33,11 @@ const noConnection = () => {
 /** Something on the way answered that the server is down (the server's own errors say what happened, in JSON). */
 const isDown = (response, data) => [502, 503, 504].includes(response.status) && !data?.error;
 
-async function request(method, path, body, { patient = false } = {}) {
+/**
+ * `asking401`: the call asks whether the session is still there, so a 401 answers it and is no news of a session that
+ * ended (onUnauthorized isn't called).
+ */
+async function request(method, path, body, { patient = false, asking401 = false } = {}) {
   // FormData (file uploads) is sent as multipart; the browser sets its Content-Type with the boundary.
   const isForm = body instanceof FormData;
   const waiting = new AbortController();
@@ -55,12 +59,12 @@ async function request(method, path, body, { patient = false } = {}) {
   }
 
   const data = response.status === 204 ? null : await response.json().catch(() => undefined);
-  return settle(response, data, response.headers.get('X-Zugi-Kept') === '1');
+  return settle(response, data, { isKept: response.headers.get('X-Zugi-Kept') === '1', asking401 });
 }
 
 /** What the caller gets for an answer ({ status, ok }) whose body was `data` (undefined: not readable). */
-function settle(response, data, isKept = false) {
-  if (response.status === 401) unauthorizedListeners.forEach((listener) => listener());
+function settle(response, data, { isKept = false, asking401 = false } = {}) {
+  if (response.status === 401 && !asking401) unauthorizedListeners.forEach((listener) => listener());
   // Cut off in the middle, or not from the server at all
   if (isDown(response, data) || (response.ok && data === undefined)) throw noConnection();
   // An answer the offline worker kept from before (public/sw.js) means the server wasn't reached
@@ -107,7 +111,7 @@ function upload(path, form, { onProgress, signal } = {}) {
 }
 
 export const http = {
-  get: (path) => request('GET', path),
+  get: (path, options) => request('GET', path, null, options),
   post: (path, body, options) => request('POST', path, body, options),
   upload,
   patch: (path, body) => request('PATCH', path, body),

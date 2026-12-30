@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { connection } from './connection.js';
-import { http } from './http.js';
+import { http, onUnauthorized } from './http.js';
 
 const answer = (status, body) => vi.fn(async () => new Response(body && JSON.stringify(body), { status }));
 afterEach(() => vi.unstubAllGlobals());
@@ -70,4 +70,15 @@ test('a computer that says nothing is not waited for for ever, except for an upl
   await asked;
   expect(uploaded).toBe(false);
   vi.useRealTimers();
+});
+
+test('a 401 tells that the session ended, unless the call asked just that', async () => {
+  const told = vi.fn();
+  const stop = onUnauthorized(told);
+  vi.stubGlobal('fetch', answer(401, { error: { message: 'צריך להתחבר' } }));
+  await expect(http.get('/users/me', { asking401: true })).rejects.toMatchObject({ status: 401 });
+  expect(told).not.toHaveBeenCalled();
+  await expect(http.get('/users/me')).rejects.toMatchObject({ status: 401 });
+  expect(told).toHaveBeenCalledTimes(1);
+  stop();
 });

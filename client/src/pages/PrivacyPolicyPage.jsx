@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import DocumentPage from '../features/documents/DocumentPage.jsx';
 import ToFill from '../features/documents/ToFill.jsx';
+import { BACKUPS_TURN_OVER } from '../features/documents/backupsTurnOver.js';
 import { problemUrl } from '../features/problems/problemDetails.js';
 
 /** What is kept, and who sees it: the couple, each one alone, and everyone else. */
@@ -162,8 +163,7 @@ export default function PrivacyPolicyPage() {
           <li>הזמנה שנגמרה: 90 יום לפחות. אחריהם היא נמחקת כשיוצרים הזמנה חדשה.</li>
           <li>דיווח על בעיה: עד שמי שמנהל את היומן מטפל בו ומוחק אותו.</li>
           <li>
-            <b>גיבויים:</b> מה שמחקתם יכול להישאר בעותקי גיבוי במחשב של היומן, עד שהם מוחלפים או נמחקים.{' '}
-            <ToFill>לכמה זמן לכל היותר</ToFill>
+            <b>גיבויים:</b> מה שמחקתם יכול להישאר בעותקי גיבוי במחשב של היומן. {BACKUPS_TURN_OVER}
           </li>
         </ul>
       </section>

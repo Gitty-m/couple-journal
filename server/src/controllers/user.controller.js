@@ -55,6 +55,10 @@ export const userController = {
     res.json(await restoreService.restore(req.user, req.archive, { coupleInto: req.query.coupleInto }));
   },
 
+  async deletionPreview(req, res) {
+    res.json(await accountDeletionService.preview(req.user));
+  },
+
   async deleteMe(req, res) {
     await accountDeletionService.remove(req.user, req.body);
     clearAuthCookie(res);

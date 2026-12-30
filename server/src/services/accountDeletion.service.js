@@ -10,7 +10,29 @@ import { photoStorage } from './photoStorage.service.js';
  * left wrote or added there stays, without their name (createdBy becomes empty), and the partner is told
  * (spaces.member_left_at). A shared journal no one is left in goes too.
  */
+/**
+ * Which of the user's journals go with the account and which stay, by the one rule deleting follows: the personal
+ * journal goes, and a shared one stays while someone else is in it, also one disconnected long ago.
+ */
+async function journalsOf(userId, transaction) {
+  const memberships = await SpaceMember.findAll({ where: { userId }, transaction });
+  const spaces = await Space.findAll({ where: { id: memberships.map((m) => m.spaceId) }, transaction });
+  const others = await SpaceMember.findAll({
+    where: { spaceId: spaces.map((s) => s.id), userId: { [Op.ne]: userId } },
+    transaction,
+  });
+  const shared = new Set(others.map((m) => m.spaceId));
+  const goesWithIt = (space) => space.type === 'personal' || !shared.has(space.id);
+  return { goes: spaces.filter(goesWithIt), stays: spaces.filter((space) => !goesWithIt(space)) };
+}
+
 export const accountDeletionService = {
+  /** What deleting would do now, for the question before it: how many shared journals stay with the other one. */
+  async preview(user) {
+    const { stays } = await journalsOf(user.id);
+    return { sharedStays: stays.length };
+  },
+
   /**
    * `confirmation` proves it's the owner, now: the password, or for an account that signs in only with Google, its
    * email typed out.
@@ -23,15 +45,9 @@ export const accountDeletionService = {
     }
 
     const { photoIds, mediaIds } = await sequelize.transaction(async (transaction) => {
-      const memberships = await SpaceMember.findAll({ where: { userId: user.id }, transaction });
-      const spaces = await Space.findAll({ where: { id: memberships.map((m) => m.spaceId) }, transaction });
-      const others = await SpaceMember.findAll({
-        where: { spaceId: spaces.map((s) => s.id), userId: { [Op.ne]: user.id } },
-        transaction,
-      });
-      const shared = new Set(others.map((m) => m.spaceId));
-      const goes = spaces.filter((space) => space.type === 'personal' || !shared.has(space.id)).map((s) => s.id);
-      const stays = spaces.filter((space) => !goes.includes(space.id));
+      const journals = await journalsOf(user.id, transaction);
+      const goes = journals.goes.map((space) => space.id);
+      const { stays } = journals;
 
       const photos = await Photo.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
       const media = await MemoryMedia.findAll({ where: { spaceId: goes }, attributes: ['id'], transaction });
