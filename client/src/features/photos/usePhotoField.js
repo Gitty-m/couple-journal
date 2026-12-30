@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { photosApi } from '../../api/photos.api.js';
-import { connection } from '../../api/connection.js';
 import { newUuid } from '../../utils/uuid.js';
 import { mergeAttached } from '../edits/mergeEdits.js';
 import { preparePhoto } from './preparePhoto.js';
 import { stopsUploads } from './uploadErrors.js';
 import { LIMITS } from '../../constants/limits.js';
+import { isWaiting, useGoneFromDraft, useLiveList, useRetryOnceOnline } from '../../hooks/useAttachedUploads.js';
 
 export const MAX_PHOTOS = LIMITS.memoryPhotos;
 /** Photos prepared and uploaded at the same time. */
@@ -17,9 +17,6 @@ const fromMemory = (photo) => ({
   status: 'ready',
   previewUrl: photosApi.fileUrl(photo, 'thumb'),
 });
-
-/** Uploaded for this form and not part of a memory yet. */
-const isWaiting = (photo) => photo.isNew && photo.id;
 
 /** What a draft keeps of a photo: enough to show it and to save it. */
 const toDraft = ({ id, spaceId, isNew, takenOn, latitude, longitude }) => ({
@@ -47,33 +44,6 @@ async function sendAll(photos, send, refuse) {
   await Promise.all(Array.from({ length: UPLOAD_CONCURRENCY }, worker));
 }
 
-/** Photos cut off by a lost connection are sent again once there is one. The server knows one it already has by its key. */
-function useRetryOnceOnline(photos, retry) {
-  useEffect(() => {
-    const onChange = () => {
-      const cutOff = connection.isOnline() ? photos.current.filter((p) => p.error?.status === 0) : [];
-      cutOff.forEach(retry);
-    };
-    return connection.subscribe(onChange);
-  }, [photos, retry]);
-}
-
-/** The server keeps photos nobody saved for a month: tells `onGone(ids)` which of the draft's are no longer there. */
-function useDraftPhotos(draft, spaceId, onGone) {
-  const gone = useRef(onGone);
-  useEffect(() => {
-    const ids = (draft?.list ?? []).filter(isWaiting).map((photo) => photo.id);
-    if (ids.length === 0) return;
-    photosApi.waiting(spaceId, ids).then(
-      (waiting) => {
-        const missing = ids.filter((id) => !waiting.some((photo) => photo.id === id));
-        if (missing.length > 0) gone.current(missing);
-      },
-      () => {}, // Not known now. Saving would say
-    );
-  }, [draft, spaceId]);
-}
-
 /**
  * The photos of a memory being written. New ones are uploaded to the journal `spaceId` right away, and belong to
  * the memory only when it's saved with `photoIds` (in order; the first is the cover). `leave()` deletes the ones that
@@ -81,26 +51,17 @@ function useDraftPhotos(draft, spaceId, onGone) {
  * Each photo: { key, id, isNew, status: 'uploading' | 'ready' | 'failed', previewUrl, takenOn, latitude, longitude }.
  */
 export function usePhotoField(initial, spaceId, draft = null) {
-  const [photos, setPhotos] = useState(() =>
+  const [first] = useState(() =>
     // A draft from before 2027 has no journal on its new photos: they wait in this one
     (draft?.list ?? initial ?? []).map((photo) => fromMemory({ ...photo, spaceId: photo.spaceId ?? spaceId })),
   );
+  const { items: photos, latest, change, patch } = useLiveList(first);
   const [changed, setChanged] = useState(draft?.changed ?? false);
   // What to say about the last photos that were picked. `refused`: { message, count }, when the server takes no more
   const [notes, setNotes] = useState(NO_NOTES);
   const [lost, setLost] = useState(draft?.pending ?? 0); // Of the draft's photos, the ones that have to be picked again
-  const latest = useRef(photos);
   const open = useRef(true); // false once the form is gone
 
-  /** Changes the list now, so whatever runs next in the same moment sees it. */
-  const change = useCallback((update) => {
-    latest.current = update(latest.current);
-    setPhotos(latest.current);
-  }, []);
-  const patch = useCallback(
-    (key, changes) => change((list) => list.map((p) => (p.key === key ? { ...p, ...changes } : p))),
-    [change],
-  );
   // The server deletes uploads nobody saved after a month, so a failure here leaves nothing behind for good.
   const discard = useCallback((id) => photosApi.remove(spaceId, id).catch(() => {}), [spaceId]);
 
@@ -111,7 +72,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
       change((list) => list.filter((p) => !keys.includes(p.key)));
       setNotes((n) => ({ ...n, refused: { message, count: (n.refused?.count ?? 0) + keys.length } }));
     },
-    [change],
+    [latest, change],
   );
 
   /** Uploads one. Returns the error when there's no point in sending the next ones. */
@@ -141,7 +102,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
       }
       return null;
     },
-    [change, patch, discard, refuse, spaceId],
+    [latest, change, patch, discard, refuse, spaceId],
   );
 
   const add = useCallback(
@@ -160,7 +121,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
       change((list) => [...list, ...chosen]);
       await sendAll(chosen, send, refuse);
     },
-    [change, refuse, send],
+    [latest, change, refuse, send],
   );
 
   const retry = useCallback(
@@ -202,7 +163,7 @@ export function usePhotoField(initial, spaceId, draft = null) {
     return latest.current.map((p) => p.key).join() !== before;
   };
 
-  useDraftPhotos(draft, spaceId, (ids) => {
+  useGoneFromDraft(draft, spaceId, photosApi.waiting, (ids) => {
     change((list) => list.filter((p) => !ids.includes(p.id)));
     setLost((n) => n + ids.length);
   });
@@ -210,7 +171,6 @@ export function usePhotoField(initial, spaceId, draft = null) {
     open.current = true;
     return () => {
       open.current = false;
-      for (const { file, previewUrl } of latest.current) if (file && previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, []);
 

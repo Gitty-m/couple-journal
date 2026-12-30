@@ -1,35 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { mediaApi } from '../../api/media.api.js';
-import { connection } from '../../api/connection.js';
 import { newUuid } from '../../utils/uuid.js';
 import { mergeAttached } from '../edits/mergeEdits.js';
 import { LIMITS } from '../../constants/limits.js';
+import { isWaiting, useGoneFromDraft, useLiveList, useRetryOnceOnline } from '../../hooks/useAttachedUploads.js';
 
 /** The largest file of each kind, in MB. */
 export const MAX_MEDIA_MB = LIMITS.mediaMb;
 const MB = 1024 * 1024;
 
 const fromMemory = (item) => ({ ...item, key: item.id, status: 'ready' });
-/** Uploaded for this form and not part of a memory yet. */
-const isWaiting = (item) => item.isNew && item.id;
 /** What a draft keeps of one: enough to play it and to save it. */
 const toDraft = ({ id, spaceId, kind, mime, isNew }) => ({ id, spaceId, kind, mime, isNew });
-
-/** The server keeps uploads nobody saved for a while: tells `onGone(ids)` which of the draft's are no longer there. */
-function useDraftMedia(draft, spaceId, onGone) {
-  const gone = useRef(onGone);
-  useEffect(() => {
-    const ids = (draft?.list ?? []).filter(isWaiting).map((item) => item.id);
-    if (ids.length === 0) return;
-    mediaApi.waiting(spaceId, ids).then(
-      (waiting) => {
-        const missing = ids.filter((id) => !waiting.some((item) => item.id === id));
-        if (missing.length > 0) gone.current(missing);
-      },
-      () => {}, // Not known now. Saving would say
-    );
-  }, [draft, spaceId]);
-}
 
 /**
  * A memory's recordings and videos while it's written, as usePhotoField is for its photos: those it had, and new ones
@@ -40,23 +22,14 @@ function useDraftMedia(draft, spaceId, onGone) {
  * where `sent` is how much of it is out, from 0 to 1.
  */
 export function useMediaField(initial, spaceId, draft = null) {
-  const [items, setItems] = useState(() => (draft?.list ?? initial ?? []).map(fromMemory));
+  const [first] = useState(() => (draft?.list ?? initial ?? []).map(fromMemory));
+  const { items, latest, change, patch } = useLiveList(first);
   const [changed, setChanged] = useState(draft?.changed ?? false);
   const [lost, setLost] = useState(draft?.pending ?? 0); // Of the draft's, those that never got to the server
   const [tooLarge, setTooLarge] = useState(null); // The last one picked was: { kind, megabytes }
-  const latest = useRef(items);
   const stops = useRef(new Map()); // key → how to stop its upload
   const open = useRef(true); // false once the form is gone
 
-  /** Changes the list now, so whatever runs next in the same moment sees it. */
-  const change = useCallback((update) => {
-    latest.current = update(latest.current);
-    setItems(latest.current);
-  }, []);
-  const patch = useCallback(
-    (key, changes) => change((list) => list.map((item) => (item.key === key ? { ...item, ...changes } : item))),
-    [change],
-  );
   const discard = useCallback((id) => mediaApi.remove(spaceId, id).catch(() => {}), [spaceId]);
 
   const send = useCallback(
@@ -76,7 +49,7 @@ export function useMediaField(initial, spaceId, draft = null) {
         stops.current.delete(key);
       }
     },
-    [spaceId, patch, discard],
+    [spaceId, latest, patch, discard],
   );
 
   const add = useCallback(
@@ -102,14 +75,7 @@ export function useMediaField(initial, spaceId, draft = null) {
     },
     [patch, send],
   );
-  useEffect(
-    () =>
-      connection.subscribe(() => {
-        const cutOff = connection.isOnline() ? latest.current.filter((item) => item.error?.status === 0) : [];
-        cutOff.forEach(retry);
-      }),
-    [retry],
-  );
+  useRetryOnceOnline(latest, retry);
 
   const remove = useCallback(
     (item) => {
@@ -131,7 +97,7 @@ export function useMediaField(initial, spaceId, draft = null) {
     return latest.current.map((item) => item.key).join() !== before;
   };
 
-  useDraftMedia(draft, spaceId, (ids) => {
+  useGoneFromDraft(draft, spaceId, mediaApi.waiting, (ids) => {
     change((list) => list.filter((item) => !ids.includes(item.id)));
     setLost((n) => n + ids.length);
   });
@@ -141,7 +107,6 @@ export function useMediaField(initial, spaceId, draft = null) {
     return () => {
       open.current = false;
       for (const stop of uploads.values()) stop.abort();
-      for (const { previewUrl } of latest.current) if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, []);
 
